@@ -1167,6 +1167,20 @@
             "awaitingOnline": "Waiting for online payment",
             "takeoverNotice": "The guest is paying online. Ask whether they have already paid. If you take payment now, the guest's online payment won't count and must be refunded by hand.",
             "billGone": "This bill is no longer in the Unpaid list (it was paid or cancelled). Close this window and check Transaction History."
+        },
+        "modifiers": {
+            "required": "Required",
+            "optional": "Optional",
+            "range": "Pick {{min}}–{{max}}",
+            "soldOut": "Sold out",
+            "note": "Note",
+            "noteCount": "{{count}}/100",
+            "portionPrice": "Portion price",
+            "add": "Add",
+            "cancel": "Cancel",
+            "incomplete": "Complete your choices: {{group}}",
+            "noteLine": "Note: {{note}}",
+            "offline": "A sale with options or notes cannot be saved offline yet"
         }
     },
     "outlets": {
