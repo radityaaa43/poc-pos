@@ -11,6 +11,7 @@ use App\Models\ProductWarehouse;
 use App\Models\Profit;
 use App\Models\SalesReturn;
 use App\Models\Transaction;
+use App\Services\ComponentStockService;
 use App\Services\KitchenItemService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -265,6 +266,8 @@ class SalesReturnController extends AppsSalesReturnController
                         );
                     }
                 }
+
+                app(ComponentStockService::class)->returnOptions($salesReturn, $item, $request->user()?->id);
 
                 $margin = $detail->returnMargin((int) $item->qty_return);
 

@@ -5,6 +5,8 @@ namespace App\Services;
 use App\Models\ModifierOption;
 use App\Models\Product;
 use App\Models\ProductWarehouse;
+use App\Models\SalesReturn;
+use App\Models\SalesReturnItem;
 use App\Models\Transaction;
 use App\Models\TransactionDetail;
 use Illuminate\Validation\ValidationException;
@@ -71,6 +73,28 @@ class ComponentStockService
                 stockBefore: $available,
                 stockAfter: $available - $componentQty,
                 notes: "Penjualan {$sale->invoice} ({$label})",
+                userId: $userId,
+            );
+        }
+    }
+
+    /**
+     * A completed return line gives back its option ingredients when restocking is ticked (REQ-008 AC-14). Call
+     * inside the return's DB::transaction.
+     */
+    public function returnOptions(SalesReturn $salesReturn, SalesReturnItem $item, ?int $userId): void
+    {
+        if (! $item->restock_to_inventory || ! $item->transactionDetail) {
+            return;
+        }
+
+        foreach ($this->restockOptions($item->transactionDetail, (int) $item->qty_return, $salesReturn->transaction->warehouse_id) as $row) {
+            $this->stockMutationService->recordSalesReturnRestock(
+                product: $row['product'],
+                salesReturn: $salesReturn,
+                stockBefore: $row['stock_before'],
+                stockAfter: $row['stock_before'] + $row['qty'],
+                reason: $item->return_reason,
                 userId: $userId,
             );
         }

@@ -16,6 +16,7 @@ use App\Models\TransactionDetail;
 use App\Models\Warehouse;
 use App\Services\AuditLogService;
 use App\Services\CashierShiftService;
+use App\Services\ComponentStockService;
 use App\Services\KitchenItemService;
 use App\Services\OutletAccessService;
 use App\Services\StockMutationService;
@@ -277,6 +278,8 @@ class SalesReturnController extends Controller
                     }
                 }
 
+                app(ComponentStockService::class)->returnOptions($salesReturn, $item, $request->user()?->id);
+
                 // Reverse margin proportionally: (unit sell - unit cost) x returned qty.
                 $margin = $detail->returnMargin((int) $item->qty_return);
 
@@ -375,6 +378,7 @@ class SalesReturnController extends Controller
                 'customer:id,name',
                 'receivable',
                 'details.product:id,title,barcode,sku,buy_price',
+                'details.modifiers',
                 'details.salesReturnItems.salesReturn:id,status',
             ])
             ->when(! $request->user()->isSuperAdmin(), fn (Builder $query) => $query->where('cashier_id', $request->user()->id))
@@ -465,6 +469,9 @@ class SalesReturnController extends Controller
                     ] : null,
                     'qty' => $qtySold,
                     'price' => (int) $detail->price,
+                    // Tells apart two lines of one menu with different options.
+                    'modifiers' => $detail->modifiers,
+                    'note' => $detail->note,
                     'returned_completed_qty' => $completedReturnedQty,
                     'remaining_returnable_qty' => max(0, $qtySold - $completedReturnedQty),
                     'kitchen_status' => $kitchenStatus,
