@@ -199,7 +199,7 @@ class KitchenAddOnGroupTest extends TestCase
         $this->assertSame(DineOrder::STATUS_COMPLETED, $sale->dineOrder->fresh()->status);
     }
 
-    // Tech Lead note on #251: grouping is display only
+    // Tech Lead note on #251: grouping is display only. The add-on's own ticket carries the original's number (#314).
     public function test_kitchen_tickets_stay_one_per_sale(): void
     {
         $device = new KitchenPrintDevice(['outlet_id' => $this->outlet->id, 'name' => 'Dapur 1']);
@@ -213,7 +213,7 @@ class KitchenAddOnGroupTest extends TestCase
         $response = $this->actingAs($this->staff)->getJson(route('kitchen.print-devices.tickets', $device))->assertOk();
 
         $this->assertSame(['t'.$root->id, 't'.$addOn->id], $response->json('tickets.*.key'));
-        $this->assertSame(['INV-ROOT', 'INV-ADD'], $response->json('tickets.*.number'));
+        $this->assertSame(['INV-ROOT', 'INV-ROOT'], $response->json('tickets.*.number'));
     }
 
     private function display()
