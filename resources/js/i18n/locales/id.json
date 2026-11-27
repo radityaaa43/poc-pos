@@ -1117,7 +1117,8 @@
             "notPrinted": "Belum tercetak",
             "retry": "Coba lagi",
             "unsupported": "Perangkat ini tidak mendukung printer USB",
-            "unsupportedInsecure": "Cetak USB perlu koneksi aman (HTTPS)"
+            "unsupportedInsecure": "Cetak USB perlu koneksi aman (HTTPS)",
+            "addon": "TAMBAHAN"
         },
         "actions": {
             "start": "Mulai buat",

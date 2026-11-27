@@ -1117,7 +1117,8 @@
             "notPrinted": "Not printed",
             "retry": "Try again",
             "unsupported": "This device does not support USB printers",
-            "unsupportedInsecure": "USB printing needs a secure (HTTPS) connection"
+            "unsupportedInsecure": "USB printing needs a secure (HTTPS) connection",
+            "addon": "ADD-ON"
         },
         "actions": {
             "start": "Start",
