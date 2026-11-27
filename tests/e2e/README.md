@@ -72,6 +72,8 @@ This creates `features/08-purchase-orders/01-create-order.spec.js` from `support
 
 - A step arranges its own data and never depends on another step: call `arrange('open-shift', { cash: 100000 })`
   and use `uniq('product')` for names, so reruns and shards do not collide.
+- Keep arranged dates before 2038-01-19, where MySQL `TIMESTAMP` columns end: see
+  [Tests that must also pass on MySQL](../../docs/agents/project-guide.md#tests-that-must-also-pass-on-mysql).
 - Specs must not depend on folder order. Shared data created by other specs (outlets, warehouses) may exist,
   so assert on the cell you mean (`warehouseCell` in `support/inventory.js`), not on a whole row's text.
 - A scenario that creates an outlet or warehouse must give it a code that sorts after `E2E` / `WH-E2E`:

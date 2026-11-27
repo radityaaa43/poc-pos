@@ -125,6 +125,18 @@ After seeding, a default `PUSAT` warehouse is created and existing product stock
 - **PHPUnit 12: no `$faker` property** — use `static int $seq = 0` counters or `uniqid()` for unique values
 - For API tests: `Sanctum::actingAs($user, ['*'])` — explicit abilities required; TransientToken does not bypass `abilities` middleware
 
+### Tests that must also pass on MySQL
+
+CI's Backend job runs PHPUnit on MySQL 8.4. Each line names its fix and the PR that taught it.
+
+- **DDL in a test** (#351, #362): MySQL commits on DDL, so never rely on `RefreshDatabase` rolling it back. Use `DatabaseMigrations`, or wrap the DDL in `Schema::withoutForeignKeyConstraints` (it gets past MySQL's refusal to drop a referenced table, but does not stop the commit), leave the schema complete and re-query rows by natural key afterwards: `tests/Feature/Kitchen/KitchenReleaseBackfillTest.php`.
+- **Numbers** (#372): assert strict types (`assertSame(4.0, …)`) on the service's own return value. Compare values read back through JSON (page props, API responses) with `assertEquals` and a one-line why, because JSON can write `3.0` as `3`: `tests/Feature/Reports/KitchenSpeedReportTest.php`.
+- **Arrange through the service** that owns an invariant (soft delete with `deleted_key`, money writes), not with direct model writes (#372). A direct `->delete()` leaves `deleted_key` at 0, so the unique key `(name, deleted_key)` refuses the reused name. `tests/Feature/Reports/KitchenSpeedReportTest.php` deletes through `KitchenStationService`.
+- **Facade spies** (#373): assert the specific call with `->with(...)->once()`, never "any call, once". Keep `with()` first: `once()->with(...)` counts every call, whatever its arguments: `tests/Feature/Kitchen/RecoverKitchenIntakeTest.php`.
+- **Dates** (#372): keep test dates before 2038-01-19, where MySQL `TIMESTAMP` columns end: `tests/e2e/features/33-kitchen-speed-report/04-station-filter.spec.js`.
+- **List order** (#381): never pick rows by index when the sort key can tie (rows created in the same second), because MySQL does not guarantee the order of ties. Look rows up by id: `tests/Feature/Kitchen/KitchenHandOverTest.php`.
+- **Closing keywords in prose** (#367 closed #325 early; PR text, not a test): GitHub closes an issue for `closes #n`, `fixes #n` or `resolves #n` anywhere in a PR body, even mid-sentence. In prose write "#n stays open" or "Refs #n"; put `Closes #n` only on its own line, for the issue this PR finishes.
+
 ## API ability system
 
 Master-data API routes (`/api/v1/products`, `/customers`, `/categories`, `/warehouses`, `/suppliers`) enforce Sanctum abilities matching Spatie permission names:
