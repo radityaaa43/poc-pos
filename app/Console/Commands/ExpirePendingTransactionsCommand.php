@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\Transaction;
+use App\Services\ComponentStockService;
 use App\Services\StockMutationService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
@@ -13,7 +14,7 @@ class ExpirePendingTransactionsCommand extends Command
 
     protected $description = 'Expire gateway transactions stuck in pending payment and restock their items';
 
-    public function handle(StockMutationService $stockMutationService): int
+    public function handle(StockMutationService $stockMutationService, ComponentStockService $componentStock): int
     {
         $hours = max(1, (int) $this->option('hours'));
         $dryRun = (bool) $this->option('dry-run');
@@ -53,7 +54,7 @@ class ExpirePendingTransactionsCommand extends Command
 
         foreach ($transactions as $transaction) {
             try {
-                DB::transaction(function () use ($transaction, $stockMutationService, &$expired) {
+                DB::transaction(function () use ($transaction, $stockMutationService, $componentStock, &$expired) {
                     $locked = Transaction::query()
                         ->lockForUpdate()
                         ->with(['details.product.components', 'details.batchAllocations'])
@@ -96,6 +97,21 @@ class ExpirePendingTransactionsCommand extends Command
                             notes: "Auto-expire pembayaran {$locked->invoice}",
                             userId: null,
                         );
+
+                        foreach ($componentStock->restockOptions($detail, (int) $detail->qty, $warehouseId) as $row) {
+                            $stockMutationService->recordMutation(
+                                product: $row['product'],
+                                warehouseId: $warehouseId,
+                                referenceType: 'transaction_expire',
+                                referenceId: $locked->id,
+                                mutationType: 'in',
+                                qty: $row['qty'],
+                                stockBefore: $row['stock_before'],
+                                stockAfter: $row['stock_before'] + $row['qty'],
+                                notes: "Auto-expire pembayaran {$locked->invoice} (opsi)",
+                                userId: null,
+                            );
+                        }
                     }
 
                     $locked->update([
