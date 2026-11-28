@@ -1,4 +1,8 @@
 import React from "react";
+import OrderNameLine from "./OrderName";
+
+import { useTranslation } from "react-i18next";
+import { addedTax, billSubtotal, includedTax, includedTaxLabel, taxLabel } from "@/Utils/billTotals";
 
 const paymentLabels = {
     cash: "TUNAI",
@@ -45,6 +49,7 @@ export default function ThermalReceipt({
     storeEmail = "",
     storeWebsite = "",
 }) {
+    const { t } = useTranslation();
     const formatPrice = (price = 0) => {
         return "Rp " + Number(price || 0).toLocaleString("id-ID");
     };
@@ -70,14 +75,7 @@ export default function ThermalReceipt({
     );
 
     // Calculate totals
-    const subtotal =
-        (transaction?.grand_total || 0) +
-        (transaction?.discount || 0) -
-        (transaction?.shipping_cost || 0) -
-        (transaction?.tax_total || 0) +
-        promoDiscount +
-        loyaltyDiscount +
-        voucherDiscount;
+    const subtotal = billSubtotal(transaction, { promo: promoDiscount, loyalty: loyaltyDiscount, voucher: voucherDiscount });
     const discount = transaction?.discount || 0;
     const total = transaction?.grand_total || 0;
     const shipping = transaction?.shipping_cost || 0;
@@ -132,6 +130,7 @@ export default function ThermalReceipt({
                     <span>No:</span>
                     <span>{transaction?.invoice}</span>
                 </div>
+                <OrderNameLine name={transaction?.order_name} />
                 <div className="flex justify-between">
                     <span>Tgl:</span>
                     <span>{formatDate(transaction?.created_at)}</span>
@@ -224,10 +223,22 @@ export default function ThermalReceipt({
                         <span>{formatPrice(shipping)}</span>
                     </div>
                 )}
-                {Number(transaction?.tax_total || 0) > 0 && (
+                {Number(transaction?.service_charge || 0) > 0 && (
                     <div className="flex justify-between">
-                        <span>PPN {Number(transaction?.tax_rate || 11).toFixed(0)}%</span>
-                        <span>{formatPrice(transaction?.tax_total)}</span>
+                        <span>{t("pos.bill.serviceCharge")}</span>
+                        <span>{formatPrice(transaction.service_charge)}</span>
+                    </div>
+                )}
+                {addedTax(transaction) > 0 && (
+                    <div className="flex justify-between">
+                        <span>{taxLabel(transaction, t, { withPpnRate: true })}</span>
+                        <span>{formatPrice(addedTax(transaction))}</span>
+                    </div>
+                )}
+                {includedTax(transaction) > 0 && (
+                    <div className="flex justify-between">
+                        <span>{includedTaxLabel(transaction, t)}</span>
+                        <span>{formatPrice(includedTax(transaction))}</span>
                     </div>
                 )}
                 <div className="flex justify-between font-bold text-sm">
@@ -304,6 +315,7 @@ export function ThermalReceipt58mm({
     storeEmail = "",
     storeWebsite = "",
 }) {
+    const { t } = useTranslation();
     const formatPrice = (price = 0) => {
         return "Rp" + Number(price || 0).toLocaleString("id-ID");
     };
@@ -361,6 +373,7 @@ export function ThermalReceipt58mm({
 
             <pre>{line}</pre>
             <p>#{transaction?.invoice}</p>
+            <OrderNameLine name={transaction?.order_name} />
             <p>{formatTime(transaction?.created_at)}</p>
             <pre>{line}</pre>
 
@@ -397,13 +410,7 @@ export function ThermalReceipt58mm({
                 <span>Subtotal</span>
                 <span>
                     {formatPrice(
-                        (transaction?.grand_total || 0) +
-                            (transaction?.discount || 0) -
-                            (transaction?.shipping_cost || 0) -
-                            (transaction?.tax_total || 0) +
-                            promoDiscount +
-                            loyaltyDiscount +
-                            voucherDiscount
+                        billSubtotal(transaction, { promo: promoDiscount, loyalty: loyaltyDiscount, voucher: voucherDiscount })
                     )}
                 </span>
             </div>
@@ -437,10 +444,22 @@ export function ThermalReceipt58mm({
                     <span>{formatPrice(transaction?.shipping_cost)}</span>
                 </div>
             )}
-            {Number(transaction?.tax_total || 0) > 0 && (
+            {Number(transaction?.service_charge || 0) > 0 && (
                 <div className="flex justify-between">
-                    <span>PPN</span>
-                    <span>{formatPrice(transaction?.tax_total)}</span>
+                    <span>{t("pos.bill.serviceCharge")}</span>
+                    <span>{formatPrice(transaction.service_charge)}</span>
+                </div>
+            )}
+            {addedTax(transaction) > 0 && (
+                <div className="flex justify-between">
+                    <span>{taxLabel(transaction, t)}</span>
+                    <span>{formatPrice(addedTax(transaction))}</span>
+                </div>
+            )}
+            {includedTax(transaction) > 0 && (
+                <div className="flex justify-between">
+                    <span>{includedTaxLabel(transaction, t)}</span>
+                    <span>{formatPrice(includedTax(transaction))}</span>
                 </div>
             )}
             <div className="flex justify-between font-bold">

@@ -43,6 +43,19 @@ describe("sidebar Menu", () => {
         expect(granted[0].href).toBe("/categories.index");
     });
 
+    it("shows the credit approval item to either permission alone", () => {
+        // TC-10 (#349): the queue is open to discounts-approve or customers-credit-approve; the menu must match.
+        const hrefs = (permission) =>
+            leaves(
+                renderMenu({ auth: { super: false, permissions: { [permission]: true } } }),
+            )
+                .filter((i) => i.permissions === true)
+                .map((i) => i.href);
+
+        expect(hrefs("discounts-approve")).toContain("/discount-approvals.pending");
+        expect(hrefs("customers-credit-approve")).toContain("/discount-approvals.pending");
+    });
+
     it.each([
         [["dine-orders-prepare"], 1],
         [["dine-orders-handover"], 1],
@@ -118,6 +131,26 @@ describe("sidebar Menu", () => {
         ).filter((i) => i.permissions === true);
 
         expect(granted.map((i) => i.href)).toContain("/reports.kitchen-speed.index");
+    });
+
+    it("shows the unprinted kitchen tickets report to users with reports-access", () => {
+        const granted = leaves(
+            renderMenu({ auth: { super: false, permissions: { "reports-access": true } } }),
+        ).filter((i) => i.permissions === true);
+
+        expect(granted.map((i) => i.href)).toContain("/reports.kitchen-unprinted.index");
+    });
+
+    it.each([
+        [["stock-waste-create"], 1],
+        [["stock-waste-approve"], 1],
+        [["stock-opnames-access"], 0],
+    ])("shows the waste entry for %j: %i entry", (perms, count) => {
+        const permissions = Object.fromEntries(perms.map((p) => [p, true]));
+        const granted = leaves(renderMenu({ auth: { super: false, permissions } }))
+            .filter((i) => i.href === "/stock-waste.index" && i.permissions === true);
+
+        expect(granted).toHaveLength(count);
     });
 
     it("every menu permission exists in PermissionSeeder", () => {

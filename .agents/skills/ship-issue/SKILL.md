@@ -24,15 +24,15 @@ on its **Done when**; start the next step only once it holds.
 
    ```bash
    # laravel
-   docker compose exec -T app vendor/bin/pint --test --diff=main
-   docker compose exec -T app php artisan test --compact
+   vendor/bin/pint --test --diff=main
+   composer analyse
    # frontend
    npm test
    npm run build
    ```
 
-   Then test by hand as the affected role. UI changes get before/after screenshots
-   (`github-upload-image-to-pr`). **Done when** the checks pass and you can write what you tried and saw.
+   PHPUnit and e2e run only in GitHub CI. No manual test and no screenshots: write the e2e scenarios the plan's test plan lists, and let
+   GitHub CI run them. **Done when** the checks pass and every criterion has its tagged test.
 5. **Docs.** Update every doc the change makes stale, in this branch (`AGENTS.md` → Documentation).
    **Done when** the PR's Docs line can name the files, or `n/a — <reason>`.
 6. **Review** with `/code-review` against the issue, `CODING_STANDARDS.md` and `REVIEW.md`. Fix every

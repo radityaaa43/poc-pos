@@ -66,11 +66,12 @@ class SalesReportController extends Controller
             ')
             ->first();
 
-        // Gateway sales paid after their shift closed: a breakdown inside the totals above, by the sale's own date.
+        // Sales paid after their shift closed, whatever the method: a breakdown inside the totals above, by the sale's own date.
+        // The late amount is stored per sale (#531); an older row without it counts at its grand total and is an estimate.
         $paidAfterClose = (clone $aggregateQuery)
             ->where('payment_status', 'paid')
             ->whereNotNull('paid_after_close_at')
-            ->selectRaw('COUNT(*) as bills_count, COALESCE(SUM(grand_total), 0) as bills_total')
+            ->selectRaw('COUNT(*) as bills_count, COALESCE(SUM(COALESCE(paid_after_close_amount, grand_total)), 0) as bills_total, COALESCE(SUM(CASE WHEN paid_after_close_amount IS NULL THEN 1 ELSE 0 END), 0) as estimated_count')
             ->first();
 
         $transactionIds = (clone $aggregateQuery)->pluck('id');
@@ -94,6 +95,7 @@ class SalesReportController extends Controller
                 : 0,
             'paid_after_close_count' => (int) ($paidAfterClose->bills_count ?? 0),
             'paid_after_close_total' => (int) ($paidAfterClose->bills_total ?? 0),
+            'paid_after_close_estimated_count' => (int) ($paidAfterClose->estimated_count ?? 0),
         ];
 
         return [

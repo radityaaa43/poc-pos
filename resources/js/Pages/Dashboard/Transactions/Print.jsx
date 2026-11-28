@@ -16,10 +16,14 @@ import ThermalReceipt, {
     ThermalReceipt58mm,
 } from "@/Components/Receipt/ThermalReceipt";
 import ShippingLabel from "@/Components/Receipt/ShippingLabel";
+import ReceiptTotalsRows from "@/Components/Receipt/ReceiptTotalsRows";
+import { billSubtotal, receiptBillData } from "@/Utils/billTotals";
+import { useTranslation } from "react-i18next";
 import RetryPaymentPanel from "@/Components/POS/RetryPaymentPanel";
 import AddOnButton, { InvoiceNumber } from "@/Components/POS/AddOnButton";
 import { LateRefundNotice } from "./LateRefundBadge";
 import InvoiceTotal from "./InvoiceTotal";
+import OrderNameLine, { ORDER_TYPE_LABELS, useOrderNameLine } from "@/Components/Receipt/OrderName";
 import { useAuthorization } from "@/Utils/authorization";
 import { hasCachedPrinter, kickDrawer, printReceipt } from "@/Utils/escpos";
 import toast, { Toaster } from "react-hot-toast";
@@ -27,6 +31,7 @@ import toast, { Toaster } from "react-hot-toast";
 export default function Print({ transaction, retryable, bankAccounts, paymentGateways, canAddOn }) {
     const { storeProfile, printerSettings } = usePage().props;
     const { can } = useAuthorization();
+    const { t } = useTranslation();
     const [printMode, setPrintMode] = useState("invoice"); // 'invoice' | 'thermal80' | 'thermal58'
     const [showConfirmModal, setShowConfirmModal] = useState(false);
     const [isConfirming, setIsConfirming] = useState(false);
@@ -96,14 +101,11 @@ export default function Print({ transaction, retryable, bankAccounts, paymentGat
     const voucherDiscountTotal = Number(
         transaction?.customer_voucher_discount || 0
     );
-    const baseSubtotal =
-        (transaction?.grand_total || 0) +
-        (transaction?.discount || 0) -
-        (transaction?.shipping_cost || 0) -
-        (transaction?.tax_total || 0) +
-        promoDiscountTotal +
-        loyaltyDiscountTotal +
-        voucherDiscountTotal;
+    const baseSubtotal = billSubtotal(transaction, {
+        promo: promoDiscountTotal,
+        loyalty: loyaltyDiscountTotal,
+        voucher: voucherDiscountTotal,
+    });
 
     const store = useMemo(
         () => ({
@@ -174,12 +176,8 @@ export default function Print({ transaction, retryable, bankAccounts, paymentGat
     const isNonCash = paymentMethodKey !== "cash";
     const showPaymentLink = isNonCash && transaction.payment_url;
 
+    const orderNameLine = useOrderNameLine(transaction.order_name);
     const receiptData = useMemo(() => {
-        const orderTypeLabels = {
-            in_store: "Di Tempat",
-            takeaway: "Bawa Pulang",
-            delivery: "Diantar",
-        };
         const discountTotal =
             Number(transaction.discount || 0) +
             promoDiscountTotal +
@@ -195,7 +193,8 @@ export default function Print({ transaction, retryable, bankAccounts, paymentGat
             cashier: transaction.cashier?.name,
             customer_name: transaction.customer?.name,
             order_type_label:
-                orderTypeLabels[transaction.order_type] ?? transaction.order_type,
+                ORDER_TYPE_LABELS[transaction.order_type] ?? transaction.order_type,
+            order_name_line: orderNameLine,
             items: items.map((item) => ({
                 qty: Number(item.qty),
                 name: item.product?.title ?? item.product?.name ?? "Item",
@@ -204,7 +203,7 @@ export default function Print({ transaction, retryable, bankAccounts, paymentGat
             money: formatPrice,
             subtotal: baseSubtotal,
             discount_total: discountTotal,
-            tax_total: Number(transaction.tax_total || 0),
+            ...receiptBillData(transaction, t),
             shipping_cost: Number(transaction.shipping_cost || 0),
             grand_total: Number(transaction.grand_total || 0),
             amount_due: transaction.amount_due,
@@ -216,6 +215,7 @@ export default function Print({ transaction, retryable, bankAccounts, paymentGat
         };
     }, [
         store,
+        t,
         transaction,
         items,
         baseSubtotal,
@@ -224,6 +224,7 @@ export default function Print({ transaction, retryable, bankAccounts, paymentGat
         voucherDiscountTotal,
         paymentMethodLabel,
         isNonCash,
+        orderNameLine,
     ]);
 
     const openThermalFallback = async (popup) => {
@@ -607,6 +608,7 @@ export default function Print({ transaction, retryable, bankAccounts, paymentGat
                                                 </span>
                                             </div>
                                             <InvoiceNumber transaction={transaction} />
+                                            <OrderNameLine name={transaction.order_name} className="text-sm font-semibold print:hidden" />
                                             <p className="text-xs sm:text-sm opacity-80 print:opacity-100 mt-1">
                                                 {formatDateTime(
                                                     transaction.created_at
@@ -661,7 +663,7 @@ export default function Print({ transaction, retryable, bankAccounts, paymentGat
                                             )}
                                             {transaction.order_type && (
                                                 <span className="inline-flex items-center px-3 py-1 text-xs font-semibold rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
-                                                    {{ in_store: "Di Tempat", takeaway: "Bawa Pulang", delivery: "Diantar" }[transaction.order_type] ?? transaction.order_type}
+                                                    {ORDER_TYPE_LABELS[transaction.order_type] ?? transaction.order_type}
                                                 </span>
                                             )}
                                             {transaction.payment_method ===
@@ -841,26 +843,7 @@ export default function Print({ transaction, retryable, bankAccounts, paymentGat
                                             {formatPrice(transaction.discount)}
                                         </span>
                                     </div>
-                                    {transaction.shipping_cost > 0 && (
-                                        <div className="flex justify-between text-slate-600 dark:text-slate-400">
-                                            <span>Ongkos Kirim</span>
-                                            <span>
-                                                +{" "}
-                                                {formatPrice(
-                                                    transaction.shipping_cost
-                                                )}
-                                            </span>
-                                        </div>
-                                    )}
-                                    {transaction.tax_total > 0 && (
-                                        <div className="flex justify-between text-slate-600 dark:text-slate-400">
-                                            <span>PPN {transaction.tax_rate ? Number(transaction.tax_rate).toFixed(0) : "11"}%</span>
-                                            <span>
-                                                +{" "}
-                                                {formatPrice(transaction.tax_total)}
-                                            </span>
-                                        </div>
-                                    )}
+                                    <ReceiptTotalsRows transaction={transaction} format={formatPrice} />
                                     <InvoiceTotal transaction={transaction} />
                                     {paymentMethodKey === "cash" && (
                                         <>

@@ -4,6 +4,7 @@ import DashboardLayout from "@/Layouts/DashboardLayout";
 import Button from "@/Components/Dashboard/Button";
 import Table from "@/Components/Dashboard/Table";
 import OpenBillPayModal from "@/Components/POS/OpenBillPayModal";
+import ConfirmPaymentModal from "@/Components/Transactions/ConfirmPaymentModal";
 import AmountDueNote from "@/Components/POS/AmountDueNote";
 import LateRefundBadge from "./LateRefundBadge";
 import PaidAfterCloseBadge from "./PaidAfterCloseBadge";
@@ -51,46 +52,95 @@ const formatDateTime = (value) =>
         minute: "2-digit",
     });
 
-// Accepted dine-in order whose bill is unsettled. A pending bank transfer stays with the existing "Pending - Konfirmasi" action.
+// A claim the request died on: pending, a gateway tender, no reference after 120 s. The server derives it from the
+// same scope the POS "Belum Lunas" list uses, so there is one rule.
+const abandoned = (transaction) =>
+    Boolean(transaction.abandoned_claim) && transaction.payment_status === "pending";
+// A pay-later POS sale the guest or the cashier never settled (mirrors Transaction::payLaterBills). A fully returned
+// sale is no bill: Belum Lunas hides it and the server refuses a payment of what is left.
+const isPosBill = (transaction) =>
+    transaction.is_pay_later &&
+    !transaction.dine_order &&
+    !transaction.receivable &&
+    transaction.can_create_sales_return !== false &&
+    transaction.owed_total > 0;
+const DINE_IN_PROGRESS = ["accepted", "preparing", "ready", "served"];
+// A pay-later POS sale whose gateway attempt failed or expired still offers Bayar, as Belum Lunas does (#532 Q1).
+const isFailedGatewayBill = (transaction) =>
+    isPosBill(transaction) &&
+    ["failed", "expired"].includes(transaction.payment_status);
+// A split sale that holds some money but has a failed or pending rest: the rest is collected on its receipt (#530).
+// The server decides it (the partly paid split scope), so a failed dine split, a returned one or one waiting for
+// discount approval is not offered Bayar here.
+const isSplitRest = (transaction) => transaction.partly_paid_split === true;
+// An unsettled bill: a dine-in order still in progress (the same states as Belum Lunas), a POS pay-later sale whose
+// gateway claim was abandoned or failed, or a partly paid split. A live pending transfer or gateway claim keeps its
+// own action (confirm / QR).
 const isOpenBill = (transaction) =>
-    transaction.dine_order?.status === "accepted" &&
-    (["unpaid", "failed", "expired"].includes(transaction.payment_status) ||
-        (transaction.payment_status === "pending" && transaction.payment_method !== "bank_transfer"));
+    (DINE_IN_PROGRESS.includes(transaction.dine_order?.status) &&
+        (["unpaid", "failed", "expired"].includes(transaction.payment_status) ||
+            (transaction.payment_status === "pending" && transaction.payment_method !== "bank_transfer"))) ||
+    (abandoned(transaction) && isPosBill(transaction)) ||
+    isFailedGatewayBill(transaction) ||
+    isSplitRest(transaction);
 
-// The cashier pays an unpaid bill from here or from the POS "Belum Lunas" section. A pending gateway payment
-// (QRIS) cannot be charged twice: it links to the receipt, which shows the QR, until the webhook marks it paid.
-const OpenBillStatus = ({ transaction, canPay, onPay }) => (
-    <span className="inline-flex items-center gap-2">
-        <span className="inline-flex items-center px-2 py-1 text-xs font-medium bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400 rounded-full">
-            Belum Lunas · {transaction.dine_order.table?.name ?? "Meja"}
-        </span>
-        {transaction.payment_status === "pending" ? (
-            <Link
-                href={route("transactions.print", transaction.invoice)}
-                className="inline-flex items-center px-3 py-1 text-xs font-semibold bg-sky-500 text-white rounded-full hover:bg-sky-600 transition-colors"
-            >
-                Lihat QR
-            </Link>
-        ) : (
-            canPay && (
-                <button
-                    type="button"
-                    onClick={() =>
-                        onPay({
-                            order_id: transaction.dine_order.id,
-                            invoice: transaction.invoice,
-                            table: transaction.dine_order.table?.name,
-                            amount: transaction.owed_total,
-                        })
-                    }
+// The cashier pays an unpaid bill from here or from the POS "Belum Lunas" section. A pending gateway payment keeps
+// its receipt link, which shows the QR, until the webhook marks it paid; an abandoned claim has no QR, so it offers
+// Bayar like the POS list does.
+const OpenBillStatus = ({ transaction, canPay, onPay }) => {
+    const isDine = Boolean(transaction.dine_order);
+    const isSplit = Boolean(transaction.partly_paid_split);
+    const showQr = transaction.payment_status === "pending" && !abandoned(transaction);
+    // A POS bill settles with transactions-access, which this page already requires; a dine bill needs its own permission.
+    const canPayHere = isDine ? canPay : true;
+    return (
+        <span className="inline-flex items-center gap-2">
+            <span className="inline-flex items-center px-2 py-1 text-xs font-medium bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400 rounded-full">
+                {isDine
+                    ? `Belum Lunas · ${transaction.dine_order.table?.name ?? "Meja"}`
+                    : "Belum Lunas"}
+            </span>
+            {isSplit ? (
+                // The rest is collected on the sale's receipt, where the paid part is kept (the same action as Belum Lunas).
+                <Link
+                    href={route("transactions.print", transaction.invoice)}
                     className="inline-flex items-center px-3 py-1 text-xs font-semibold bg-primary-500 text-white rounded-full hover:bg-primary-600 transition-colors"
                 >
                     Bayar
-                </button>
-            )
-        )}
-    </span>
-);
+                </Link>
+            ) : showQr ? (
+                <Link
+                    href={route("transactions.print", transaction.invoice)}
+                    className="inline-flex items-center px-3 py-1 text-xs font-semibold bg-sky-500 text-white rounded-full hover:bg-sky-600 transition-colors"
+                >
+                    Lihat QR
+                </Link>
+            ) : (
+                canPayHere && (
+                    <button
+                        type="button"
+                        onClick={() =>
+                            onPay({
+                                id: transaction.id,
+                                order_id: transaction.dine_order?.id,
+                                invoice: transaction.invoice,
+                                table: transaction.dine_order?.table?.name,
+                                label: isDine
+                                    ? undefined
+                                    : transaction.customer?.name ??
+                                      transaction.note,
+                                amount: transaction.owed_total,
+                            })
+                        }
+                        className="inline-flex items-center px-3 py-1 text-xs font-semibold bg-primary-500 text-white rounded-full hover:bg-primary-600 transition-colors"
+                    >
+                        Bayar
+                    </button>
+                )
+            )}
+        </span>
+    );
+};
 
 const History = ({ transactions, filters, warehouses = [], bankAccounts = [], paymentGateways = [] }) => {
     const { can } = useAuthorization();
@@ -109,8 +159,6 @@ const History = ({ transactions, filters, warehouses = [], bankAccounts = [], pa
         open: false,
         transaction: null,
     });
-    const [isConfirming, setIsConfirming] = useState(false);
-    const [receivedAmount, setReceivedAmount] = useState("");
 
     useEffect(() => {
         setFilterData({
@@ -385,6 +433,11 @@ const History = ({ transactions, filters, warehouses = [], bankAccounts = [], pa
                                                 <span className="text-sm font-semibold text-slate-900 dark:text-white">
                                                     {transaction.invoice}
                                                 </span>
+                                                {transaction.order_name && (
+                                                    <span className="block text-xs text-slate-500 dark:text-slate-400">
+                                                        {transaction.order_name}
+                                                    </span>
+                                                )}
                                             </td>
                                             <td className="px-4 py-4 text-sm text-slate-600 dark:text-slate-400">
                                                 {formatDateTime(transaction.created_at)}
@@ -440,7 +493,6 @@ const History = ({ transactions, filters, warehouses = [], bankAccounts = [], pa
                                                                 open: true,
                                                                 transaction,
                                                             });
-                                                            setReceivedAmount(String(transaction.amount_due ?? transaction.grand_total ?? ""));
                                                         }}
                                                         className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium bg-warning-100 dark:bg-warning-900/30 text-warning-700 dark:text-warning-400 rounded-full hover:bg-warning-200 dark:hover:bg-warning-900/50 transition-colors"
                                                     >
@@ -574,7 +626,6 @@ const History = ({ transactions, filters, warehouses = [], bankAccounts = [], pa
                                                                 open: true,
                                                                 transaction,
                                                             });
-                                                            setReceivedAmount(String(transaction.amount_due ?? transaction.grand_total ?? ""));
                                                         }}
                                                         className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium bg-warning-100 dark:bg-warning-900/30 text-warning-700 dark:text-warning-400 rounded-full"
                                                     >
@@ -733,172 +784,10 @@ const History = ({ transactions, filters, warehouses = [], bankAccounts = [], pa
             )}
 
             {confirmModal.open && confirmModal.transaction && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-                    {/* Backdrop */}
-                    <div
-                        className="absolute inset-0 bg-black/50 backdrop-blur-sm"
-                        onClick={() =>
-                            !isConfirming &&
-                            setConfirmModal({ open: false, transaction: null })
-                        }
-                    />
-
-                    {/* Modal */}
-                    <div className="relative bg-white dark:bg-slate-900 rounded-2xl shadow-2xl w-full max-w-md overflow-hidden animate-in fade-in zoom-in duration-200">
-                        {/* Header */}
-                        <div className="bg-gradient-to-r from-primary-500 to-primary-600 px-6 py-5 text-white">
-                            <div className="flex items-center gap-3">
-                                <div className="w-12 h-12 rounded-full bg-white/20 flex items-center justify-center">
-                                    <IconBuildingBank size={24} />
-                                </div>
-                                <div>
-                                    <h3 className="text-lg font-bold">
-                                        Konfirmasi Pembayaran
-                                    </h3>
-                                    <p className="text-sm opacity-90">
-                                        Transfer Bank
-                                    </p>
-                                </div>
-                            </div>
-                        </div>
-
-                        {/* Content */}
-                        <div className="p-6 space-y-4">
-                            {/* Invoice Info */}
-                            <div className="bg-slate-50 dark:bg-slate-800 rounded-xl p-4">
-                                <div className="flex justify-between items-center mb-2">
-                                    <span className="text-sm text-slate-500 dark:text-slate-400">
-                                        Invoice
-                                    </span>
-                                    <span className="text-sm font-bold text-slate-900 dark:text-white">
-                                        {confirmModal.transaction.invoice}
-                                    </span>
-                                </div>
-                                <div className="flex justify-between items-center mb-2">
-                                    <span className="text-sm text-slate-500 dark:text-slate-400">
-                                        Pelanggan
-                                    </span>
-                                    <span className="text-sm font-medium text-slate-700 dark:text-slate-300">
-                                        {confirmModal.transaction.customer
-                                            ?.name ?? "Umum"}
-                                    </span>
-                                </div>
-                                <div className="flex justify-between items-center">
-                                    <span className="text-sm text-slate-500 dark:text-slate-400">
-                                        {confirmModal.transaction.amount_due != null ? "Sisa tagihan" : "Total"}
-                                    </span>
-                                    <span className="text-lg font-bold text-primary-600 dark:text-primary-400">
-                                        {formatCurrency(
-                                            confirmModal.transaction.amount_due ??
-                                                confirmModal.transaction.grand_total ?? 0
-                                        )}
-                                    </span>
-                                </div>
-                            </div>
-
-                            {/* Amount received: what the bank shows, prefilled with the amount due (#507). */}
-                            <div>
-                                <label htmlFor="received_amount" className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
-                                    Jumlah diterima
-                                </label>
-                                <input
-                                    id="received_amount"
-                                    type="number"
-                                    min="0"
-                                    inputMode="numeric"
-                                    value={receivedAmount}
-                                    onChange={(e) => setReceivedAmount(e.target.value)}
-                                    className="w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-4 py-2 text-slate-900 dark:text-white"
-                                />
-                            </div>
-
-                            {/* Confirmation Message */}
-                            <div className="flex items-start gap-3 p-4 bg-warning-50 dark:bg-warning-900/20 rounded-xl border border-warning-200 dark:border-warning-800">
-                                <IconAlertCircle
-                                    size={20}
-                                    className="text-warning-600 dark:text-warning-400 flex-shrink-0 mt-0.5"
-                                />
-                                <p className="text-sm text-warning-800 dark:text-warning-300">
-                                    Pastikan dana sudah diterima sebelum
-                                    mengkonfirmasi pembayaran ini. Tindakan ini
-                                    tidak dapat dibatalkan.
-                                </p>
-                            </div>
-                        </div>
-
-                        {/* Actions */}
-                        <div className="px-6 pb-6 flex gap-3">
-                            <button
-                                onClick={() =>
-                                    setConfirmModal({
-                                        open: false,
-                                        transaction: null,
-                                    })
-                                }
-                                disabled={isConfirming}
-                                className="flex-1 px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 font-medium hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors disabled:opacity-50"
-                            >
-                                Batal
-                            </button>
-                            <button
-                                onClick={() => {
-                                    setIsConfirming(true);
-                                    router.patch(
-                                        route(
-                                            "transactions.confirm-payment",
-                                            confirmModal.transaction.id
-                                        ),
-                                        { received_amount: receivedAmount === "" ? undefined : Number(receivedAmount) },
-                                        {
-                                            onSuccess: () => {
-                                                setConfirmModal({
-                                                    open: false,
-                                                    transaction: null,
-                                                });
-                                                setIsConfirming(false);
-                                            },
-                                            onError: () => {
-                                                setIsConfirming(false);
-                                            },
-                                        }
-                                    );
-                                }}
-                                disabled={isConfirming}
-                                className="flex-1 px-4 py-3 rounded-xl bg-success-500 hover:bg-success-600 text-white font-medium transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
-                            >
-                                {isConfirming ? (
-                                    <>
-                                        <svg
-                                            className="animate-spin h-4 w-4"
-                                            viewBox="0 0 24 24"
-                                        >
-                                            <circle
-                                                className="opacity-25"
-                                                cx="12"
-                                                cy="12"
-                                                r="10"
-                                                stroke="currentColor"
-                                                strokeWidth="4"
-                                                fill="none"
-                                            />
-                                            <path
-                                                className="opacity-75"
-                                                fill="currentColor"
-                                                d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                                            />
-                                        </svg>
-                                        Memproses...
-                                    </>
-                                ) : (
-                                    <>
-                                        <IconCheck size={18} />
-                                        Konfirmasi Lunas
-                                    </>
-                                )}
-                            </button>
-                        </div>
-                    </div>
-                </div>
+                <ConfirmPaymentModal
+                    transaction={confirmModal.transaction}
+                    onClose={() => setConfirmModal({ open: false, transaction: null })}
+                />
             )}
         </>
     );

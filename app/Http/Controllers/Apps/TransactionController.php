@@ -9,7 +9,6 @@ use App\Models\Cart;
 use App\Models\Category;
 use App\Models\Customer;
 use App\Models\CustomerVoucher;
-use App\Models\DiscountApprovalLog;
 use App\Models\Outlet;
 use App\Models\PaymentSetting;
 use App\Models\Product;
@@ -21,7 +20,9 @@ use App\Services\AddOnOrderService;
 use App\Services\AuditLogService;
 use App\Services\BatchService;
 use App\Services\CashierShiftService;
+use App\Services\CheckoutPreviewService;
 use App\Services\CheckoutService;
+use App\Services\CreditApprovalService;
 use App\Services\LoyaltyService;
 use App\Services\OpenBillListService;
 use App\Services\OutletAccessService;
@@ -32,8 +33,10 @@ use App\Services\TransactionPaymentRetryService;
 use App\Services\TransactionTenderService;
 use App\Services\UnitConversionService;
 use App\Support\Checkout\CheckoutContext;
+use App\Support\Checkout\CheckoutResult;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -54,6 +57,7 @@ class TransactionController extends Controller
         protected readonly OutletAccessService $outletAccessService,
         protected readonly CheckoutService $checkoutService,
         protected readonly TransactionPaymentRetryService $paymentRetryService,
+        protected readonly CheckoutPreviewService $checkoutPreviewService,
     ) {}
 
     public function index()
@@ -71,28 +75,11 @@ class TransactionController extends Controller
             ->latest()
             ->get();
 
-        $initialPricingPreview = $this->loyaltyService->previewCheckout(
-            $this->pricingService->previewCart($carts, null, null, $outlet)
-        );
+        // The POS opens on Di Tempat, so the first paint already carries the dine-in bill.
+        $initialPricingPreview = $this->checkoutPreviewService->checkout(auth()->user(), null, ['order_type' => 'in_store'], $carts);
 
-        // Get held carts grouped by hold_id
-        $heldCarts = Cart::with('product:id,title,sell_price,image')
-            ->where('cashier_id', $userId)
-            ->held()
-            ->get()
-            ->groupBy('hold_id')
-            ->map(function ($items, $holdId) {
-                $first = $items->first();
-
-                return [
-                    'hold_id' => $holdId,
-                    'label' => $first->hold_label,
-                    'held_at' => $first->held_at?->toISOString(),
-                    'items_count' => $items->sum('qty'),
-                    'total' => $items->sum('price'),
-                ];
-            })
-            ->values();
+        $heldCarts = Cart::heldList(Cart::with('product:id,title,sell_price,image', 'creditRequest')
+            ->where('cashier_id', $userId)->held()->get());
 
         // get all customers
         $customers = Customer::latest()->get();
@@ -109,7 +96,7 @@ class TransactionController extends Controller
             ->forPos($warehouseId)
             ->orderBy('title')
             ->get()
-            ->filter(fn (Product $product) => $product->stockIn($warehouseId) > 0)
+            ->filter(fn (Product $product) => $product->is_composite || $product->stockIn($warehouseId) > 0)
             ->values();
         $pricingBadges = $this->pricingService->previewProducts($products, null, null, $outlet);
         $products = $products->map(function (Product $product) use ($pricingBadges, $warehouseId) {
@@ -117,7 +104,7 @@ class TransactionController extends Controller
 
             return [
                 ...collect($product->toArray())->except(['warehouses', 'components'])->all(),
-                'stock' => $product->stockIn($warehouseId),
+                'stock' => ($stock = $product->stockIn($warehouseId)), 'sold_out' => $product->is_composite && $stock < 1,
                 'sell_price' => $product->is_composite ? $product->compositeSellPrice() : (int) $product->sell_price,
                 'units' => $product->units->map(fn ($u) => [
                     'unit_id' => $u->id,
@@ -231,6 +218,7 @@ class TransactionController extends Controller
             'shipping_cost' => ['nullable', 'integer', 'min:0'],
             'redeem_points' => ['nullable', 'integer', 'min:0'],
             'customer_voucher_id' => ['nullable', 'integer', 'exists:customer_vouchers,id'],
+            'order_type' => ['nullable', 'in:in_store,takeaway,delivery'],
         ]);
 
         $customer = isset($validated['customer_id'])
@@ -239,8 +227,6 @@ class TransactionController extends Controller
         $voucher = isset($validated['customer_voucher_id'])
             ? CustomerVoucher::find($validated['customer_voucher_id'])
             : null;
-        $activeShift = $this->cashierShiftService->getActiveShiftForUser($request->user()->id);
-        $activeShift?->loadMissing('warehouse.outlet');
 
         $carts = Cart::with('product.category')
             ->where('cashier_id', $request->user()->id)
@@ -248,16 +234,15 @@ class TransactionController extends Controller
             ->latest()
             ->get();
 
-        $pricingPreview = $this->pricingService->previewCart($carts, $customer, null, $activeShift?->warehouse?->outlet);
-
         return response()->json([
             'success' => true,
-            'data' => $this->loyaltyService->previewCheckout($pricingPreview, $customer, [
+            'data' => $this->checkoutPreviewService->checkout($request->user(), $customer, [
                 'manual_discount' => (int) ($validated['discount'] ?? 0),
                 'shipping_cost' => (int) ($validated['shipping_cost'] ?? 0),
                 'redeem_points' => (int) ($validated['redeem_points'] ?? 0),
                 'voucher' => $voucher,
-            ], null, $activeShift?->warehouse?->outlet),
+                'order_type' => $validated['order_type'] ?? null,
+            ], $carts),
         ]);
     }
 
@@ -605,7 +590,7 @@ class TransactionController extends Controller
      * @param  mixed  $request
      * @return void
      */
-    public function store(Request $request, PaymentGatewayManager $paymentGatewayManager)
+    public function store(Request $request, PaymentGatewayManager $paymentGatewayManager, CreditApprovalService $creditApprovals)
     {
         $isPayLater = $request->boolean('pay_later');
         $paymentGateway = $isPayLater ? null : $request->input('payment_gateway');
@@ -615,9 +600,8 @@ class TransactionController extends Controller
         $activeShift = $this->cashierShiftService->getActiveShiftForUser($request->user()->id);
         $activeShift?->load('warehouse.outlet');
         $outlet = $activeShift?->warehouse?->outlet;
-        $orderType = in_array($request->input('order_type'), ['in_store', 'takeaway', 'delivery'])
-            ? $request->input('order_type')
-            : null;
+        $orderType = in_array($request->input('order_type'), ['in_store', 'takeaway', 'delivery']) ? $request->input('order_type') : null;
+        $orderName = $request->validate(['order_name' => ['nullable', 'string', 'max:20']])['order_name'] ?? null;
         $note = trim((string) $request->input('note', '')) ?: null;
 
         $customer = $request->filled('customer_id') ? Customer::find($request->integer('customer_id')) : null;
@@ -680,29 +664,16 @@ class TransactionController extends Controller
             tenderInput: $tenderInput,
             outlet: $outlet,
             bankAccountId: $request->input('bank_account_id'),
+            orderName: $orderName,
             addOnTo: $request->validate(['add_on_to' => ['nullable', 'string']])['add_on_to'] ?? null,
         );
 
-        $result = $this->checkoutService->execute($context);
-        $request->session()->flash('success', 'Transaksi berhasil!'); // saved: the POS toasts only this flash (#473)
-
-        if ($result->needsDiscountApproval) {
-            $result->transaction->update([
-                'discount_approval_status' => 'pending',
-                'payment_status' => 'pending_approval',
-            ]);
-
-            DiscountApprovalLog::create([
-                'transaction_id' => $result->transaction->id,
-                'cashier_id' => $request->user()->id,
-                'requested_discount' => $result->appliedManualDiscount,
-                'status' => 'pending',
-            ]);
-
-            return redirect()
-                ->route('transactions.print', $result->transaction->invoice)
-                ->with('info', 'Transaksi menunggu approval supervisor.');
+        // "Minta pengecualian" posts the refused sale again with credit_exception: it is then held for an approver.
+        $result = $creditApprovals->checkout($context, $request->boolean('credit_exception'));
+        if (! $result || $result->needsDiscountApproval) {
+            return $this->awaitApproval($result, $request->user()->id);
         }
+        $request->session()->flash('success', 'Transaksi berhasil!'); // saved: the POS toasts only this flash (#473)
 
         if ($useTenders) {
             $gatewayTenders = $result->transaction->tenders()
@@ -754,6 +725,20 @@ class TransactionController extends Controller
         return to_route('transactions.print', $result->transaction->invoice);
     }
 
+    /** No result: the refused credit sale is held. Otherwise the sale's discount waits for its approver. */
+    private function awaitApproval(?CheckoutResult $result, int $cashierId): RedirectResponse
+    {
+        if (! $result) {
+            return back()->with('success', __('messages.credit.awaiting'));
+        }
+
+        $this->checkoutService->requestDiscountApproval($result, $cashierId);
+
+        return redirect()
+            ->route('transactions.print', $result->transaction->invoice)
+            ->with('info', 'Transaksi menunggu approval supervisor.');
+    }
+
     public function print(Request $request, $invoice)
     {
         // get transaction
@@ -764,7 +749,7 @@ class TransactionController extends Controller
 
         // Pay-another-way choices are only needed while the sale can be retried.
         $retryable = $this->paymentRetryService->isRetryable($transaction);
-        $transaction->forceFill(['retry_amount' => $retryable ? $transaction->amountDue() : null, 'amount_due' => $transaction->reducedAmountDue(), ...$transaction->cashRefundNotice()]);
+        $transaction->forceFill(['retry_amount' => $retryable ? $this->paymentRetryService->amountFor($transaction) : null, 'amount_due' => $transaction->reducedAmountDue(), ...$transaction->cashRefundNotice()]);
         $outlet = $retryable ? $transaction->warehouse?->outlet : null;
 
         return Inertia::render('Dashboard/Transactions/Print', [
@@ -862,7 +847,7 @@ class TransactionController extends Controller
             })
             // sales whose superseded attempt was paid after a retry: money to refund by hand
             ->when($filters['late_payment'], fn (Builder $builder) => $builder->whereNotNull('late_superseded_payment_at'))
-            // gateway sales paid after their shift closed: the closed recap was left as it was
+            // sales of any method paid after their shift closed: the closed recap was left as it was
             ->when($filters['paid_after_close'], fn (Builder $builder) => $builder->whereNotNull('paid_after_close_at'));
 
         $transactions = $query->paginate($this->perPage())->withQueryString();
@@ -889,7 +874,7 @@ class TransactionController extends Controller
 
             return [
                 ...$transaction->toArray(),
-                'can_create_sales_return' => $canCreateSalesReturn,
+                'can_create_sales_return' => $canCreateSalesReturn, 'partly_paid_split' => $transaction->isPartlyPaidSplit(),
                 // what the dialogs ask: after returns, not the grand total
                 ...($salesReturnTablesReady ? $transaction->screenAmounts() : ['owed_total' => (int) $transaction->grand_total]),
             ];
@@ -934,17 +919,14 @@ class TransactionController extends Controller
                 ->with('error', 'Transaksi transfer bank belum memiliki rekening tujuan.');
         }
 
-        // A denied discount leaves the sale unpaid with its transfer tender pending; the tender is what is confirmed.
-        $confirmsUnpaid = $transaction->payment_status === 'unpaid' && $tenderService->hasPendingTransfer($transaction);
-
-        if (! in_array($transaction->payment_status, ['pending', 'pending_approval'], true) && ! $confirmsUnpaid) {
+        if (! $tenderService->canConfirmTransfer($transaction)) {
             return redirect()
                 ->back()
                 ->with('error', 'Status transaksi tidak dapat dikonfirmasi saat ini.');
         }
 
         $beforeStatus = $transaction->payment_status;
-        $newStatus = $tenderService->confirmTransfer($transaction, $request->filled('received_amount') ? (int) $request->input('received_amount') : null);
+        $newStatus = $tenderService->confirmTransfer($transaction, $request->input('received_amount'));
 
         $this->auditLogService->log(
             event: 'transaction.payment_confirmed',

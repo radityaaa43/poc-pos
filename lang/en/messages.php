@@ -450,6 +450,43 @@ return [
         'table_has_booking_at_outlet' => 'This table has a reservation of outlet :outlet on :time — mark or cancel it first',
     ],
 
+    'waste' => [
+        'reason_required' => 'Choose a reason.',
+        'item_required' => 'Choose a raw material or menu.',
+        'qty_invalid' => 'The quantity must be a whole number from 1 to 1,000,000.',
+        'recorded' => 'Waste recorded and the stock was taken.',
+        'pending' => 'The waste is pending approval. The stock is unchanged.',
+        'item_not_allowed' => 'Only raw materials and recipe menus can be recorded as waste. ":item" is neither.',
+        'no_recipe' => 'The menu ":item" has no recipe yet.',
+        'nothing_to_take' => 'The quantity of ":item" is too small: no ingredient would be taken.',
+        'insufficient' => 'Not enough stock of :item. Available: :left.',
+        'product_in_use' => 'This product cannot be deleted because it has waste records.',
+        'movement' => 'Stock waste #:id.',
+        'audit_recorded' => 'Waste #:id recorded.',
+        'audit_pending' => 'Waste #:id is pending approval.',
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Customer credit: refusals and the manager exception
+    |--------------------------------------------------------------------------
+    */
+    'credit' => [
+        'credit_limit_exceeded' => 'Over the credit limit — :remaining left',
+        'credit_overdue' => 'Settle the overdue receivable first',
+        'awaiting' => 'Awaiting credit approval',
+        'reason_required' => 'A reason of at least 3 characters is required.',
+        'approved' => 'Approved',
+        'denied' => 'Denied',
+        'already_approved' => 'Already approved',
+        'already_denied' => 'Already denied',
+        'shift_closed' => "The cashier's shift is already closed.",
+        'credit_revoked' => 'The customer may no longer buy on credit.',
+        'pay_later_off' => 'Pay later has been switched off for this outlet',
+        'cart_gone' => 'The cart is no longer there.',
+        'total_changed' => 'The total changed since it was requested. Deny it and ask the cashier to request again.',
+    ],
+
     /*
     |--------------------------------------------------------------------------
     | Validation Messages
