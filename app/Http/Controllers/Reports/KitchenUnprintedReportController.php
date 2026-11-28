@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Reports;
 use App\Http\Controllers\Controller;
 use App\Models\Outlet;
 use App\Models\Warehouse;
+use App\Services\KitchenPrintTimelinessService;
 use App\Services\KitchenUnprintedReportService;
 use App\Services\OutletAccessService;
 use Illuminate\Http\Request;
@@ -17,8 +18,12 @@ class KitchenUnprintedReportController extends Controller
     /**
      * Display the unprinted kitchen tickets report (#555).
      */
-    public function index(Request $request, OutletAccessService $outletAccessService, KitchenUnprintedReportService $service)
-    {
+    public function index(
+        Request $request,
+        OutletAccessService $outletAccessService,
+        KitchenUnprintedReportService $service,
+        KitchenPrintTimelinessService $timeliness,
+    ) {
         $user = $request->user();
         $outlets = $outletAccessService->accessibleOutlets($user);
         $input = $request->validate([
@@ -40,16 +45,17 @@ class KitchenUnprintedReportController extends Controller
         $timezone = config('app.timezone');
         $startDate = $input['start_date'] ?? now($timezone)->startOfMonth()->toDateString();
         $endDate = $input['end_date'] ?? now($timezone)->endOfMonth()->toDateString();
-        $report = $service->build(
-            $warehouseIds,
-            Carbon::parse($startDate, $timezone)->startOfDay(),
-            Carbon::parse($endDate, $timezone)->endOfDay(),
-        );
+        $from = Carbon::parse($startDate, $timezone)->startOfDay();
+        $to = Carbon::parse($endDate, $timezone)->endOfDay();
+        $report = $service->build($warehouseIds, $from, $to);
+        // Same tickets, days and grace as the never-printed list, so the two numbers add up (#579).
+        $onTime = $timeliness->build($warehouseIds, $from, $to, $report['days']);
 
         return Inertia::render('Dashboard/Reports/KitchenUnprinted', [
             'filters' => ['outlet_id' => $outlet?->id, 'start_date' => $startDate, 'end_date' => $endDate],
             'outlets' => $outlets->map(fn ($accessible) => $accessible->only(['id', 'code', 'name']))->values(),
             ...$report,
+            'onTime' => $onTime,
         ]);
     }
 }
