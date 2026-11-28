@@ -9,6 +9,7 @@ use App\Models\DineOrder;
 use App\Models\Transaction;
 use App\Services\CashierShiftService;
 use App\Services\DineOrderService;
+use App\Services\TransactionSettlementService;
 use Database\Seeders\PermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Arr;
@@ -291,7 +292,7 @@ class OverpaidAfterReturnTest extends TestCase
         $this->assertSame(25000, (int) $sale->tenders()->where('method', 'bank_transfer')->value('amount'));
     }
 
-    public function test_confirm_below_the_owed_amount_on_an_unpaid_sale_is_allowed(): void
+    public function test_confirm_below_the_owed_amount_leaves_the_sale_owing(): void
     {
         $sale = $this->posSale('bank_transfer', 'unpaid');
         $sale->tenders()->create(['method' => 'bank_transfer', 'amount' => 25000, 'payment_status' => 'pending', 'bank_account_id' => $this->bankAccount()->id]);
@@ -299,9 +300,38 @@ class OverpaidAfterReturnTest extends TestCase
         $this->confirmOnTheWeb($sale, received: 20000);
 
         $sale->refresh();
-        $this->assertSame('paid', $sale->payment_status);
+        // A short receipt is not a payment of the bill: the rest stays open for collect-rest (#548).
+        $this->assertSame('unpaid', $sale->payment_status);
+        $this->assertSame(5000, $sale->unpaidAmount());
         $this->assertSame(0, (int) $sale->overpaid_amount);
         $this->assertSame(20000, (int) $sale->tenders()->where('method', 'bank_transfer')->value('amount'));
+    }
+
+    /** #507 BR-5 on the sale a denied discount makes: a split with a paid part and a pending transfer, confirmed short. */
+    public function test_a_short_confirm_on_a_partly_paid_split_then_collect_rest_takes_exactly_the_difference(): void
+    {
+        $sale = $this->posSale('split', 'unpaid');
+        $sale->tenders()->create(['method' => 'cash', 'amount' => 15000, 'cash_received' => 15000, 'payment_status' => 'paid']);
+        $sale->tenders()->create(['method' => 'bank_transfer', 'amount' => 10000, 'payment_status' => 'pending', 'bank_account_id' => $this->bankAccount()->id]);
+
+        $this->confirmOnTheWeb($sale, received: 8000);
+
+        $sale->refresh();
+        $this->assertSame('unpaid', $sale->payment_status);
+        $this->assertSame(2000, $sale->unpaidAmount());
+
+        app(TransactionSettlementService::class)->collectRest($sale, $this->cashier, ['method' => 'cash', 'amount' => 2000, 'cash_received' => 2000]);
+        $this->assertSame('paid', $sale->fresh()->payment_status);
+        $this->assertSame(25000, (int) $sale->fresh()->tenders()->where('payment_status', 'paid')->sum('amount'));
+    }
+
+    /** #507 TC-2/TC-6: the recap counts what the bank delivered, not what the sale asked. */
+    public function test_the_recap_counts_the_received_amount_of_a_short_confirm(): void
+    {
+        $sale = $this->posSale('bank_transfer', 'pending');
+        $this->confirmOnTheWeb($sale, received: 20000);
+
+        $this->assertSaleShiftNonCash($sale, 20000);
     }
 
     public function test_confirm_above_the_owed_amount_on_an_unpaid_sale_is_flagged(): void

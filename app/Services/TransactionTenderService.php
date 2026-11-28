@@ -263,14 +263,28 @@ class TransactionTenderService
                 ->where('payment_status', TransactionTender::STATUS_PENDING)
                 ->update($tenderUpdate);
 
+            // A no-tender transfer that recorded Jumlah diterima gets a paid tender of that amount, so the rest this sale
+            // still owes (collect-rest, #548) and the recap can see the money; without one it keeps today's behaviour.
+            if ($receivedAmount !== null && $transaction->tenders()->doesntExist()) {
+                $transaction->tenders()->create([
+                    'method' => TransactionTender::METHOD_BANK_TRANSFER,
+                    'amount' => $receivedAmount,
+                    'payment_status' => TransactionTender::STATUS_PAID,
+                    'paid_at' => now(),
+                ]);
+            }
+
             $tenders = $transaction->tenders()->get();
             $newStatus = $tenders->isEmpty() ? 'paid' : $this->aggregateStatus($tenders);
 
-            // What the bank actually showed (#507): recorded on a no-tender transfer, default the amount due. The recap
-            // and the overpayment flag read this through Transaction::transferSettledAmount().
-            $received = $newStatus === 'paid' && $tenders->isEmpty()
-                ? ($receivedAmount ?? (int) $bill->amountDue())
-                : null;
+            // A short receipt leaves the sale owing the difference: it is not paid, and collect-rest takes the rest.
+            $paidTotal = (int) $tenders->where('payment_status', TransactionTender::STATUS_PAID)->sum('amount');
+            if ($newStatus === 'paid' && $paidTotal < $bill->owedAfterReturns()) {
+                $newStatus = 'unpaid';
+            }
+
+            // What the bank actually showed (#507): stored as given; null keeps #444's inference for older clients.
+            $received = $receivedAmount;
 
             // A plain read after the sale's lock: a close that held the sale has committed and is seen; one still waiting
             // for it counts this payment in its recap ($owed is what this confirmation collects).

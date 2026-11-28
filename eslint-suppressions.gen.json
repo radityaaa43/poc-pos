@@ -172,11 +172,6 @@
       "count": 7
     }
   },
-  "resources/js/Pages/Dashboard/Transactions/Print.jsx": {
-    "no-unused-vars": {
-      "count": 1
-    }
-  },
   "resources/js/Pages/Dashboard/Users/Index.jsx": {
     "no-unused-vars": {
       "count": 1

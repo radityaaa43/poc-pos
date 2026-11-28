@@ -749,7 +749,7 @@ class TransactionController extends Controller
 
         // Pay-another-way choices are only needed while the sale can be retried.
         $retryable = $this->paymentRetryService->isRetryable($transaction);
-        $transaction->forceFill(['retry_amount' => $retryable ? $this->paymentRetryService->amountFor($transaction) : null, 'amount_due' => $transaction->reducedAmountDue(), ...$transaction->cashRefundNotice()]);
+        $transaction->forceFill(['retry_amount' => $retryable ? $this->paymentRetryService->amountFor($transaction) : null, 'amount_due' => $transaction->reducedAmountDue(), 'can_confirm_transfer' => app(TransactionTenderService::class)->canConfirmTransfer($transaction), ...$transaction->cashRefundNotice()]);
         $outlet = $retryable ? $transaction->warehouse?->outlet : null;
 
         return Inertia::render('Dashboard/Transactions/Print', [
@@ -875,6 +875,8 @@ class TransactionController extends Controller
             return [
                 ...$transaction->toArray(),
                 'can_create_sales_return' => $canCreateSalesReturn, 'partly_paid_split' => $transaction->isPartlyPaidSplit(),
+                // Same rule as the confirm endpoint, so a denied-discount unpaid sale can be confirmed from History.
+                'can_confirm_transfer' => app(TransactionTenderService::class)->canConfirmTransfer($transaction),
                 // what the dialogs ask: after returns, not the grand total
                 ...($salesReturnTablesReady ? $transaction->screenAmounts() : ['owed_total' => (int) $transaction->grand_total]),
             ];
@@ -898,6 +900,7 @@ class TransactionController extends Controller
      */
     public function confirmPayment(Request $request, Transaction $transaction)
     {
+        $request->validate(['received_amount' => ['nullable', 'integer', 'min:0']]);
         $this->ensureTransactionAccess($request, $transaction);
         if ($transaction->payment_status === 'paid') {
             return redirect()

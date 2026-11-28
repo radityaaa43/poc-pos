@@ -184,6 +184,13 @@ class CashierShiftService
 
         $nonCashSalesTotal += (int) (clone $splitTenders)->where('method', '!=', TransactionTender::METHOD_CASH)->sum('amount');
 
+        // A bank transfer confirmed at Jumlah diterima counts what the bank delivered, not what it asked (#507).
+        $nonCashSalesTotal -= (int) (clone $nonCashSales)->whereKeyNot($bookedBillIds)
+            ->where('payment_method', TransactionTender::METHOD_BANK_TRANSFER)
+            ->whereNotNull('transfer_received_amount')
+            ->selectRaw('sum(case when grand_total > transfer_received_amount then grand_total - transfer_received_amount else 0 end) as short')
+            ->value('short');
+
         // A booked bill is already a shortfall (BR-16): like a split, only the non-cash part it did receive counts here.
         // A split bill's tenders are counted above already, so they are not added twice.
         $nonCashSalesTotal += (int) (clone $paidTenders)

@@ -484,8 +484,9 @@ const History = ({ transactions, filters, warehouses = [], bankAccounts = [], pa
                                                         canPay={canPayOpenBill}
                                                         onPay={setPayingBill}
                                                     />
-                                                ) : transaction.payment_status ===
-                                                      "pending" &&
+                                                ) : (transaction.can_confirm_transfer ??
+                                                      transaction.payment_status ===
+                                                          "pending") &&
                                                   canConfirmPayment ? (
                                                     <button
                                                         onClick={() => {
@@ -617,8 +618,9 @@ const History = ({ transactions, filters, warehouses = [], bankAccounts = [], pa
                                                         canPay={canPayOpenBill}
                                                         onPay={setPayingBill}
                                                     />
-                                                ) : transaction.payment_status ===
-                                                      "pending" &&
+                                                ) : (transaction.can_confirm_transfer ??
+                                                      transaction.payment_status ===
+                                                          "pending") &&
                                                   canConfirmPayment ? (
                                                     <button
                                                         onClick={() => {
