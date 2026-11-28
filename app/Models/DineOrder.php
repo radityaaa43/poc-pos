@@ -102,6 +102,7 @@ class DineOrder extends Model
         return $this->belongsTo(User::class, 'cashier_id');
     }
 
+    /** @return BelongsTo<Transaction, $this> */
     public function transaction(): BelongsTo
     {
         return $this->belongsTo(Transaction::class);

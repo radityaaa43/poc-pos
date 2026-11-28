@@ -67,7 +67,8 @@ class DineOrderService
             $userId = $cashierId;
 
             // The same builder the POS uses (decision 12): a dine bill is taxed like the same sale at the counter.
-            $bill = $this->computeBill($order, $order->table?->area?->outlet ?? $shift->warehouse?->outlet);
+            $outlet = $order->table?->area?->outlet;
+            $bill = $this->computeBill($order, $outlet ?? $shift->warehouse->outlet);
 
             // No discount and no shipping on a dine bill; the part of the PPN inside an inclusive price is already in the
             // items (#576). A total that does not add up means the shared builder changed.
@@ -302,10 +303,15 @@ class DineOrderService
     {
         $outlet ??= $order->table?->area?->outlet;
 
-        $lines = $order->items->map(fn ($item) => [
-            'product_id' => $item->product_id,
-            'line_total' => (int) $item->price * (int) $item->qty,
-        ])->all();
+        $lines = [];
+        foreach ($order->items as $item) {
+            // only(): the relation is untyped, so its models expose no property types to the analyser.
+            $line = $item->only(['product_id', 'price', 'qty']);
+            $lines[] = [
+                'product_id' => (int) $line['product_id'],
+                'line_total' => (int) $line['price'] * (int) $line['qty'],
+            ];
+        }
 
         return $this->billTotals->compute(
             $outlet,
