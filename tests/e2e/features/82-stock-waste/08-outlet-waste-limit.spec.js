@@ -16,10 +16,18 @@ test.describe('82-stock-waste', () => {
 
         const limit = page.getByLabel('Batas persetujuan waste (Rp)');
         await expect(limit).toHaveValue('100000');
+        // Capture what the form really sends, so a UI that drops the field fails with a clear message.
+        let sent = null;
+        page.on('request', (request) => {
+            if (request.method() === 'PUT' && request.url().includes('/settings/outlets/')) {
+                sent = request.postDataJSON();
+            }
+        });
         await limit.fill('150000');
         await page.getByRole('button', { name: 'Simpan Perubahan' }).click();
         await expect(page.getByRole('button', { name: 'Simpan Perubahan' })).toHaveCount(0);
 
+        expect(sent?.waste_approval_limit, 'the form payload carries the field').toBe('150000');
         // Persistence is read back from the app, not by re-opening the form: the list re-renders after save.
         expect(arrange('waste.limit-value', {}).limit).toBe(150000);
 

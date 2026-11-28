@@ -62,6 +62,24 @@ class OutletBillSettingsTest extends TestCase
             ->put(route('settings.outlets.update', $outlet), $this->payload($outlet, $extra));
     }
 
+    // The settings form sends every top-level field (unchanged bill keys are dropped), numeric strings included.
+    public function test_the_web_form_payload_saves_the_limit_with_its_full_field_set(): void
+    {
+        $outlet = $this->outlet();
+        $editor = $this->userWith(['outlets-update'], $outlet);
+        $payload = [
+            'name' => $outlet->name, 'code' => $outlet->code, 'address' => '', 'phone' => '', 'email' => '',
+            'is_active' => true, 'is_sales_enabled' => true, 'pay_later_enabled' => false,
+            'waste_approval_limit' => '150000', 'warehouse_name' => '', 'warehouse_code' => '',
+        ];
+
+        $this->withSession($this->recentlyConfirmedSession())->actingAs($editor)
+            ->put(route('settings.outlets.update', $outlet), $payload)
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame(150000, app(StockWasteService::class)->approvalLimit($outlet->fresh()));
+    }
+
     // The API twin saves it too (AC-12).
     public function test_the_waste_approval_limit_is_saved_over_the_api(): void
     {
