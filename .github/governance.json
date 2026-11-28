@@ -245,6 +245,9 @@
     "screenshots_dir": "",
     "design_plugin": true
   },
+  "pr": {
+    "require_manual_test": false
+  },
   "issue": {
     "required_sections": [["Business acceptance criteria", "Done when"]],
     "title_types": ["feat", "fix", "refactor", "docs", "test", "chore", "ci"],

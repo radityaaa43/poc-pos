@@ -4,7 +4,8 @@ Rules for everyone changing this repo: developers and AI agents (Claude Code, Co
 Where an agent's defaults conflict with this file, this file wins. Kept to about one page: the why,
 the ownership table and the full parallel-work rules are in [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
-These gates are firm: issue → branch → PR, CI green, a manual test, and docs that match the code.
+These gates are firm: issue → branch → PR, an end-to-end test per acceptance criterion, CI green, and
+docs that match the code.
 Everything else is a default. When a change redesigns a flow, rewrite or delete the tests, glossary
 terms and docs it makes obsolete in the same PR.
 
@@ -25,9 +26,9 @@ Nothing goes directly to `main`. Workflow skills come from
 | 2b. Plan | Tech Lead: technical plan on the issue, Effort, `Builder:`, then `ready-for-*` | `superpowers:writing-plans` |
 | 3. Branch | `git switch main && git pull && git switch -c <type>/<issue>-<slug>` | — |
 | 4. Build | Test-first, in thin vertical slices | `/implement` → `/tdd` |
-| 5. Verify | Fast static checks locally; PHPUnit and e2e run **only on CI**; then test the change by hand | — |
+| 5. Verify | Fast static checks locally; PHPUnit and e2e run **only on CI**; no manual test, no screenshots | — |
 | 6. Review | Self code review of the diff against the issue, the standards and `REVIEW.md`; only on a ticket with Expected size L or larger | `/code-review` |
-| 7. PR | A PR that closes the issue, with manual test, docs, and green CI | `/pr` |
+| 7. PR | A PR that closes the issue, with an e2e test per criterion, docs, and green CI | `/pr` |
 
 For a `ready-for-agent` issue, `/ship-issue <n>` runs steps 3–7 in order.
 
@@ -69,16 +70,16 @@ issue, stdlib and native features before new libraries.
 - Branch `<type>/<issue>-<slug>`, `<type>` ∈ `feat fix refactor docs test chore`. One branch per issue.
 - **Bugs**: reproduce first with a failing test (`/diagnosing-bugs`), then fix. The fix must not
   edit or weaken that test; if the test itself is wrong, say why in the PR.
-- **UI work**: mandatory, and a failed upload blocks the merge. After the manual test, take before/after screenshots (dummy data, as the affected
-  role) and attach them to the PR (`gh pr create --attach`, skill `github-upload-image-to-pr`).
-  Never commit them.
+- **UI work** (maintainer, 2026-11-29): no manual test and no screenshots. Each criterion a user can
+  see has a Playwright test that asserts it on screen, its wording word for word, on its main path and
+  its failure path. CI runs the whole suite on the PR.
 - **Commits**: [Conventional Commits](https://www.conventionalcommits.org/) (`feat(scope): ...`),
   body explains *why*, ends with `Refs #<issue>`. No AI attribution: no `Co-Authored-By` trailer for
   an agent, no "Generated with ..." footer. Instead, issues and PRs say on their **AI used** line
   which agent, model and effort level did the work: `<agent>, <model>, effort <level>` per agent,
   joined by `;` (level `low`…`max`, or `unknown`), or `none`. CI checks the format.
 - **PRs** follow `.github/pull_request_template.md`: `Closes #<n>` per finished issue, one per line
-  (`Refs` closes nothing), the manual test, and the docs updated. CI's *PR checklist* enforces it.
+  (`Refs` closes nothing), the evidence per criterion, and the docs updated. CI's *PR checklist* enforces it.
   The Verifier reviews (technical and business) and merges. While every session shares one GitHub
   login, ask for review by moving the card to Review, and the Verifier's checklist posted as a PR
   comment is its approval. An Owner may merge their own `chore`, `docs`, `ci`, `test` PR
@@ -89,7 +90,10 @@ issue, stdlib and native features before new libraries.
   one folder per feature, one file per step; see `tests/e2e/README.md`) or says
   `E2E: none — <reason>` (only for docs, governance and pure refactors; every feature or flow change,
   backend-only included, has e2e). Every PR whose `Backlog:` line names criteria has, per criterion, an e2e
-  test tagged `@REQ-<n>-AC-<n>` or `E2E: AC-<n> none — <reason>`. CI's *PR checklist* enforces both.
+  test tagged `@REQ-<n>-AC-<n>` (a ticket's own rules: `@BR-<n>`) or `E2E: AC-<n> none — <reason>`. CI's
+  *PR checklist* enforces both. `none` is only for a criterion no screen shows (a migration, a job, a
+  calculation behind the screen), and its reason names the PHPUnit or Vitest test that proves it; a
+  role or data the e2e seed lacks is added to the seed, never a reason.
 - **Standards files** (`AGENTS.md`, `CLAUDE.md`, `CODING_STANDARDS.md`, `REVIEW.md`,
   `CONTRIBUTING.md`, `.agents/skills/`, `.claude/`, `.github/`) need a Standards owner's
   (`@radityaaa43`) approval on the latest commit; CI's *Standards approval* enforces it.
@@ -118,7 +122,7 @@ issue, stdlib and native features before new libraries.
 - Lockfiles: never hand-edit conflicts; take the default branch's, re-run the package manager.
 - Needs an unmerged PR? Write `Blocked by #<n>` in the issue and branch after it merges.
 
-## Verify: run the checks, test by hand
+## Verify: fast checks locally, the tests in CI
 
 **PHPUnit and e2e are not run during development** (maintainer, 2026-11-26). Write the tests, push the
 branch and let CI run them. Every PR passes through the same full suites, which saves the local
@@ -138,8 +142,9 @@ CI runs PHPUnit (SQLite and MySQL 8.4) and the full e2e regression suite (Playwr
 
 - **CI is the gate.** Merge only with CI green; the Verifier checks it before merging. The CI run is
   the evidence for PHPUnit and e2e.
-- **Test it by hand** as the affected role(s) before the PR, and write what you tried and saw under
-  *Manual test*.
+- **No manual test** (maintainer, 2026-11-29). Neither the developer nor the Verifier walks the app by
+  hand or takes screenshots: the e2e test per criterion is the proof, and the Verifier reads it next to
+  CI's result.
 - **Tests for what the change touches**, derived from Done-when: add tests for new behavior, update
   them for changed behavior, delete them for removed behavior. No behavior change → no new tests,
   and the PR says so.

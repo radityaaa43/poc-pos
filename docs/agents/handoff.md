@@ -69,8 +69,8 @@ The Verifier watches the limits and wakes the owner of a column that is off (sec
 - **Self code review (Expected size L or larger, before Review).** The developer
   runs `/code-review` (low, in a sonnet subagent) on their diff, fixes what it finds and pastes the
   result in the PR; for XS, S and M the pre-review and the Verifier's review cover it (owner rule,
-  2026-11-28). The Evidence table (2a) is complete, with one row per AC, BR and TC, plus the
-  screenshots. The Verifier's review confirms; it doesn't discover.
+  2026-11-28). The Evidence table (2a) is complete, with one row per AC, BR and TC, each
+  naming its test (an e2e tag for what a user sees). The Verifier's review confirms; it doesn't discover.
 - **Pre-review gate** (maintainer, 2026-11-28): the Tech Lead pre-reviews every developer PR against
   its plan before it reaches Review (2b). The card stays In progress until it passes.
 - **Tests and flaky tests get no ticket of their own** (maintainer, 2026-11-28). Tests are written
@@ -259,12 +259,13 @@ queues, API), release defaults, how to undo (`down()`, feature off), anything th
 ### 13. Test plan
 One row per AC, BR and behaviour:
 | Line (AC / BR / behaviour) | PHPUnit | Vitest | E2E (`@REQ-<n>-AC-<n>`) |
-Regression impact (existing tests changed, and why, per AC or decision). Before/after screenshots
-for UI changes. The e2e joins the full suite for good (§0d).
+Regression impact (existing tests changed, and why, per AC or decision). Every AC and BR a user can
+see has its e2e row (main and failure path); no manual test, no screenshots (maintainer, 2026-11-29).
+The e2e joins the full suite for good (§0d).
 
 ### 14. Technical acceptance criteria
 - [ ] [TC-1] <one checkable line each: schema, server-side permissions, tests per behaviour, e2e per
-  AC, screenshots, docs, size, standards>
+  AC and BR, docs, size, standards>
 
 ### 15. Files, hotspots, collisions
 Files created and changed, hotspot files (append only), migrations, overlap with other in-flight
@@ -314,11 +315,15 @@ pre-review, so its card is in Review (2b). "Done" without evidence is not done.
 
 ### 2a. Evidence (in the PR body, the `## Evidence` section)
 
-**Mandatory evidence** (maintainer, 2026-11-25):
+**Mandatory evidence** (maintainer, 2026-11-25; screenshots and manual tests dropped 2026-11-29):
 
-- **Every UI change** has before and after screenshots attached to the PR, showing the REQ wording. A failed upload blocks the merge, and there is no waiver.
+- **Every AC and BR a user can see** has a Playwright test tagged `@REQ-<n>-AC-<n>` or `@BR-<n>`
+  that asserts it on screen: the REQ wording word for word, the main path and the failure path. CI
+  runs the whole suite on the PR; nobody tests by hand or takes screenshots.
 - **Every feature or flow change** has e2e tests, including a backend-only flow, which is asserted through the e2e state query.
-- `E2E: none — <reason>` is allowed only for docs, governance and pure refactors.
+- `E2E: none — <reason>` is allowed only for docs, governance and pure refactors, and per criterion
+  only when no screen shows it; the reason names the PHPUnit or Vitest test that proves it. A role or
+  data the e2e seed lacks is added to the seed (`E2eSeeder`, `tests/e2e/support/roles.js`).
 
 One row per Done-when line, per AC on the `Backlog:` line, and per plan item. When the issue has the
 acceptance lists (section 1a), the rows are exactly its `[AC-xx]`, `[BR-n]` and `[TC-n]` lines, in
@@ -329,18 +334,13 @@ that order, with the tag in the first column (`AC-01`, `BR-1`, `TC-1`).
 |---|---|---|---|
 | 1 | [AC-01] <criterion, in the REQ's words> | ✓ | `ProductPreparationTest::test_store_saves_…` pass; e2e `41-products/04-…` `@REQ-003-AC-01` pass |
 | 2 | Plan: migration reversible | ✓ | `down()` drops both columns; `test_release_backfill_…` runs down → up |
-| 3 | Full suite | ✓ | CI run <link>: PHPUnit 831 pass / 0 fail / 1 skip, e2e all shards green; locally Vitest 225 pass, `npm run build` ok |
-| 4 | CI | ✓ | <link to the green run> |
-| 5 | Manual test as <role> | ✓ | <steps> → <what you saw>; screenshot before / after |
+| 3 | Local fast checks | ✓ | Pint ok, Vitest 225 pass, `npm run build` ok (CI runs PHPUnit and e2e; no link needed) |
 ```
 
 Valid evidence is one of these:
 - a test name and its result;
 - a command and its counts;
 - an e2e spec and its `@REQ` tag;
-- a CI run link;
-- a screenshot;
-- a manual step and what you saw;
 - a `path:line` for a pure code fact.
 
 "Works", "tested" or "done" alone is not evidence. UI text must use the REQ's exact wording. A skip
@@ -354,7 +354,7 @@ hotspots, migrations and the `/code-review` result (Expected size L+ only) are i
 
 Before sending, on a ticket with Expected size L or larger: run `/code-review low` in a `sonnet`
 subagent against the worktree diff (not the shared checkout), fix or answer each finding, and post
-the result on the PR. Run the manual test on the host, never Docker (setup: #403).
+the result on the PR. There is no manual test.
 
 The Tech Lead pre-reviews the PR against its plan and posts a **pre-review** comment on it:
 
@@ -372,13 +372,13 @@ reviews each PR in the Review column, technical and business (maintainer, 2026-1
 1. **Pre-review (Tech Lead).** The card is In progress (2b). The Tech Lead checks the PR against its
    plan. On a pass it moves the card to Review.
 2. **Verification (Verifier).** The Verifier checks the PR against the issue's criteria, the plan and
-   the standards, and uses the running app for each AC (below). On a **high-risk** ticket (money,
+   the standards, and reads the tagged e2e test of each AC next to CI's result (below). On a **high-risk** ticket (money,
    stock, locking, a webhook, existing data, or a change of architecture) it also checks lock order,
    idempotency and redelivery, partial failure and rollback, and the plan's TCs against the diff.
 3. **Business acceptance (Verifier).** Still in the Review column, the Verifier checks the business
-   criteria alongside the technical ones. This applies to `feat` PRs and to any PR whose
-   `Backlog:` line names criteria. It happens once per ticket, on the PR that closes it (0g), as the
-   per-AC comment `AC check — Review (verifier)` (section 4, rule 7).
+   criteria in the same checklist as the technical ones: one comment per PR, not two. This applies to
+   `feat` PRs and to any PR whose `Backlog:` line names criteria. It happens once per ticket, on the
+   PR that closes it (0g) (section 4, rule 7).
 4. **Merge (Verifier).** Both reviews passed, CI is green on the latest commit and the `Verifier`
    status is posted (below). A `Backlog: none` PR is merged with its business part skipped.
 5. **Done (Verifier).** The board's *Item closed* workflow moves the card when the merged PR's
@@ -411,7 +411,7 @@ The Verifier's verdict is a **Requirement & AC checklist** comment on the PR
 
 | # | Requirement / AC / plan item | Status | Verified at |
 |---|---|---|---|
-| 1 | [AC-01] <criterion> | ✓ / ✗ | <code line, test, CI run, screenshot, or what I did in the app and saw> |
+| 1 | [AC-01] <criterion> | ✓ / ✗ | <e2e spec + tag and what it asserts; or the PHPUnit/Vitest test; CI result on the head> |
 
 **Findings** (REVIEW.md severities): 🔴 … · 🟡 … · 🟣 …
 ```
@@ -422,10 +422,10 @@ The Verifier's verdict is a **Requirement & AC checklist** comment on the PR
 - **Mechanical checks come first:** CI green on the latest commit, no file of another ticket
   deleted, size inside the limit, no retired term (`GLOSSARY.md` → Retired terms), no test skipped
   or loosened.
-- **Use the app for each AC a user can see,** as the role the criterion names, on its main path and
-  its failure path, in a review app on the host, never Docker (setup: #403). PHPUnit and e2e still run
-  on CI only. When the app can't be
-  run, the verdict says so and names what stays unproven.
+- **Read the e2e test for each AC and BR a user can see** (maintainer, 2026-11-29): it is tagged
+  with the criterion, asserts the REQ wording, covers the main and the failure path, and passed in
+  CI's E2E job on the head commit. A missing or weak test is ✗. The Verifier doesn't run the app, walk
+  criteria by hand, take screenshots or run suites locally.
 - Every Evidence row is re-checked against the REQ text, the plan and the code. It is not copied.
 - Any ✗ or unproven row means **CHANGES**, and there is no merge.
 
@@ -472,27 +472,17 @@ delegation in [`issue-tracker.md` → Delegation](issue-tracker.md#delegation).
    PM confirms or corrects it on the issue under rule 2, and writes the answer into the REQ, so the
    next ticket doesn't ask again.
 7. **Business acceptance of a PR** (step 3 of section 3) is done by the Verifier, not by Business / PM
-   (maintainer, 2026-11-28). Business / PM reviews no PR in the Review column. It is one PR comment:
-
-   ```markdown
-   **AC check — Review (verifier)** (REQ-<n> read on `main` YYYY-MM-DD; issue #<n>)
-
-   **Verdict: AC check: OK | changes requested**
-
-   | # | Requirement / AC | Evidence in the diff | Result |
-   |---|---|---|---|
-   | AC-01 | <criterion> | <code, test, e2e tag> | ✅ / ❌ |
-   ```
+   (maintainer, 2026-11-28), inside its one **Requirement & AC checklist** comment (section 3); there
+   is no separate AC-check comment (2026-11-29). Business / PM reviews no PR in the Review column.
 
    - One row per tagged criterion, Done-when item, recorded decision and business rule or edge case.
    - **Issues with the acceptance lists:** tick only the `[AC-xx]` and `[BR-n]` lines against the
-     Evidence and post `AC check: OK (AC-…, BR-… ✓)`, or name the unticked lines with what was seen. A
+     Evidence in the checklist, or name the unticked lines with what was seen. A
      business rule found at review is first added as a `[BR-n]` line, then checked; if it changes
      scope, it goes back through Planning.
    - UI wording must match the REQ terms exactly.
-   - Start from the technical checklist (section 3), and read the diff where a criterion turns on
-     wording, a decision or a screenshot. Never pass a PR on its description alone.
-   - Add screenshots per role the criterion names.
+   - Read the diff and the e2e assertion where a criterion turns on wording or a decision. Never pass
+     a PR on its description alone.
    - On ✅, the PR is merged under section 3, step 4. On ❌, the PR goes back (section 3, *Sent back*).
 8. **After Done.** Update the REQ's *Delivered by* (issues and PRs per criterion). When every
    criterion has shipped, set the REQ to `done`.
