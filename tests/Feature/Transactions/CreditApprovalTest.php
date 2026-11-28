@@ -497,6 +497,10 @@ class CreditApprovalTest extends TestCase
         $request = $this->requested();
         Setting::setForOutlet('pay_later_enabled', '0', $this->outlet);
 
+        // The wording itself, pinned in both locales (BR-12): the e2e cannot switch off pay later mid-flow.
+        $this->assertSame('Bayar Belakangan sudah dinonaktifkan di outlet ini', __('messages.credit.pay_later_off', [], 'id'));
+        $this->assertSame('Pay later has been switched off for this outlet', __('messages.credit.pay_later_off', [], 'en'));
+
         $this->decide('approve', $request)->assertSessionHasErrors(['reason' => __('messages.credit.pay_later_off')]);
 
         $this->assertStillPending($request);

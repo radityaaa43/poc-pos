@@ -44,6 +44,12 @@ test.describe('POS: manager exception for a refused credit sale', () => {
         const card = manager.getByRole('listitem').filter({ hasText: name });
         await expect(card).toContainText(/Rp\s*300\.000/);
         await expect(card).toContainText('Melebihi batas piutang — sisa Rp 100.000');
+        // An approval needs its reason: the same click without one is refused and the request stays pending.
+        await card.getByRole('button', { name: 'Setujui' }).click();
+        await expect(card.getByRole('alert')).toHaveText('Alasan wajib diisi, minimal 3 karakter.');
+        expect(arrange('paylater.credit-requests', { customer_id })).toMatchObject({
+            requests: [{ status: 'pending' }],
+        });
         await card.getByLabel('Alasan').fill('Pelanggan lama, bayar minggu depan');
         await card.getByRole('button', { name: 'Setujui' }).click();
         await expect(card).toHaveCount(0);
