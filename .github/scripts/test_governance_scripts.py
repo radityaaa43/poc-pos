@@ -115,6 +115,15 @@ class PrBody(unittest.TestCase):
         self.assertEqual(check_pr_body.problems(GOOD_PR + "- Backlog: none — CI fix\n", cfg=c), [])
         self.assertIsNone(backlog.pr_problem("Backlog: PROJ-1", cfg(backlog__enabled=True)))
 
+    def test_backlog_id_without_ac_says_how_to_fix(self):
+        c = cfg(backlog__enabled=True, backlog__require_ac=True)
+        found = check_pr_body.problems(GOOD_PR + "- Backlog: PROJ-12 success metric\n", cfg=c)
+        self.assertEqual(len(found), 1)
+        self.assertIn("but no acceptance criterion", found[0])
+        self.assertIn("`Backlog: none — <reason>`", found[0])
+        fixed = GOOD_PR + "- Backlog: none — builds PROJ-12 success metric\n"
+        self.assertEqual(check_pr_body.problems(fixed, cfg=c), [])
+
     def test_e2e_rule(self):
         c = cfg(e2e_rule__enabled=True, e2e_rule__paths=["tests/e2e/features/"])
         feat, spec = "feat(pos): hold orders", "tests/e2e/features/03-hold/01-hold.spec.js"
