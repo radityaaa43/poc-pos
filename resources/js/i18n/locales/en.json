@@ -538,7 +538,9 @@
         },
         "paidAfterClose": {
             "badge": "Paid after shift closed",
-            "filter": "Paid after shift closed"
+            "filter": "Paid after shift closed",
+            "line": "Paid after shift closed: {{count}} transactions · {{amount}}",
+            "estimatedNote": "Includes {{count}} older transactions counted at their sale total (estimate)."
         }
     },
     "receivables": {
@@ -618,6 +620,21 @@
             "unpaidBooked": "Unpaid bills booked",
             "splitNote": "Split payments not fully paid stay payable.",
             "discountNote": "Discounts still waiting for approval stay pending."
+        },
+        "monthSummary": {
+            "title": "Force-close summary",
+            "outlet": "Outlet",
+            "month": "Month",
+            "apply": "Apply",
+            "closed": "Shifts closed",
+            "forceClosed": "Force-closed",
+            "overHold": "Force-closed over a hold",
+            "empty": "No shifts closed this month",
+            "noHeld": "No shift was force-closed over a hold",
+            "cashier": "Cashier",
+            "closedAt": "Closed",
+            "note": "Note",
+            "viewShift": "View shift #{{id}}"
         }
     },
     "stock": {
@@ -1199,7 +1216,9 @@
             "reprint": "REPRINT",
             "reprintButton": "Reprint",
             "reprintFailed": "Reprint failed",
-            "addon": "ADD-ON"
+            "addon": "ADD-ON",
+            "stations": "Stations this device prints",
+            "stationsHelper": "Leave all unchecked to print every station."
         },
         "actions": {
             "start": "Start",
@@ -1242,7 +1261,7 @@
             "serviceCharge": "Service charge",
             "taxPpn": "PPN",
             "taxPb1": "PB1 {{rate}}%",
-            "offlineOrderTypeLocked": "The order type can't be changed offline at this outlet"
+            "taxIncluded": "Includes {{rate}}% PPN", "taxIncludedNoRate": "Includes PPN", "offlineOrderTypeLocked": "The order type can't be changed offline at this outlet"
         },
         "payLater": {
             "label": "Bayar Belakangan",
@@ -1562,5 +1581,22 @@
         "deletedUser": "Deleted user",
         "wastePercent": "Waste as % of sales cost",
         "noSalesCost": "No sales cost in this period"
+    },
+    "opnameVariance": {
+        "title": "Opname variance by month",
+        "description": "Average absolute variance of finalized stock opnames, before and after waste recording started.",
+        "month": "Month",
+        "phase": "Phase",
+        "before": "Before",
+        "after": "After",
+        "opnames": "Opnames",
+        "avgValue": "Avg variance value",
+        "avgItemsOff": "Avg items off",
+        "wasteStarted": "Waste recording started",
+        "empty": "No finalized stock opname in the last 12 months.",
+        "noWaste": "No waste recorded yet: every month counts as before.",
+        "startedIn": "Waste recording started in {{month}}",
+        "estimated": "Estimated",
+        "estimatedNote": "Estimated rows use today's average cost because the opname has no stored cost."
     }
 }

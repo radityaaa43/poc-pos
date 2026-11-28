@@ -65,6 +65,7 @@ class Transaction extends Model
         'payment_failure_reason',
         'late_superseded_payment_at',
         'paid_after_close_at',
+        'paid_after_close_amount',
         'overpaid_amount',
         'is_pay_later',
         'payment_reference',
@@ -76,6 +77,8 @@ class Transaction extends Model
         'bank_account_id',
         'tax_rate',
         'tax_total',
+        'tax_included',
+        'tax_included_rate',
         'service_charge',
         'service_charge_rate',
         'tax_kind',
@@ -108,6 +111,8 @@ class Transaction extends Model
         'bank_account_id' => 'integer',
         'tax_rate' => 'decimal:2',
         'tax_total' => 'integer',
+        'tax_included' => 'integer',
+        'tax_included_rate' => 'decimal:2',
         'service_charge' => 'integer',
         'service_charge_rate' => 'decimal:2',
         'tax_base' => 'integer',
@@ -115,6 +120,7 @@ class Transaction extends Model
         'payment_attempt' => 'integer',
         'late_superseded_payment_at' => 'datetime',
         'paid_after_close_at' => 'datetime',
+        'paid_after_close_amount' => 'integer',
         'overpaid_amount' => 'integer',
     ];
 

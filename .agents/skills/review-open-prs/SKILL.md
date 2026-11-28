@@ -20,8 +20,8 @@ free; writing to GitHub waits for the user's go-ahead.
    - **Domain:** names and rules match `GLOSSARY.md` and the ADRs. Mark an assumption *Unconfirmed*
      and name who decides (the module Owner).
    - **Tests:** changed behavior has a test; a bug fix leaves its failing test untouched.
-   - **Body:** *In plain words*, Manual test with role and result, Docs line, AI used line,
-     screenshots for UI changes, CI run link.
+   - **Body:** *In plain words*, an Evidence row per criterion naming its tagged test, Docs line,
+     AI used line. No manual test or screenshots: CI runs the e2e tests.
    - **CI:** checks green; *Standards approval* present when Standards files changed.
    - **Size:** over 3000 counted lines without `large-pr` → ask for a split.
    - **Mergeable:** clean against `main`; any migration is newer than the default branch's latest.

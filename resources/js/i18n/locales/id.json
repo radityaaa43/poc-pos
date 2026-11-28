@@ -538,7 +538,9 @@
         },
         "paidAfterClose": {
             "badge": "Dibayar setelah shift ditutup",
-            "filter": "Dibayar setelah shift ditutup"
+            "filter": "Dibayar setelah shift ditutup",
+            "line": "Dibayar setelah shift ditutup: {{count}} transaksi · {{amount}}",
+            "estimatedNote": "Termasuk {{count}} transaksi lama yang dihitung sebesar total penjualannya (perkiraan)."
         }
     },
     "receivables": {
@@ -618,6 +620,21 @@
             "unpaidBooked": "Tagihan belum lunas dibukukan",
             "splitNote": "Split pembayaran yang belum lunas tetap bisa dibayar.",
             "discountNote": "Diskon yang masih menunggu persetujuan tetap berstatus menunggu."
+        },
+        "monthSummary": {
+            "title": "Ringkasan tutup paksa",
+            "outlet": "Outlet",
+            "month": "Bulan",
+            "apply": "Terapkan",
+            "closed": "Shift ditutup",
+            "forceClosed": "Ditutup paksa",
+            "overHold": "Ditutup paksa saat tertahan",
+            "empty": "Belum ada shift ditutup bulan ini",
+            "noHeld": "Tidak ada shift yang ditutup paksa saat tertahan",
+            "cashier": "Kasir",
+            "closedAt": "Ditutup",
+            "note": "Catatan",
+            "viewShift": "Lihat shift #{{id}}"
         }
     },
     "stock": {
@@ -1199,7 +1216,9 @@
             "reprint": "CETAK ULANG",
             "reprintButton": "Cetak ulang",
             "reprintFailed": "Gagal mencetak ulang",
-            "addon": "TAMBAHAN"
+            "addon": "TAMBAHAN",
+            "stations": "Stasiun yang dicetak perangkat ini",
+            "stationsHelper": "Biarkan semua kosong untuk mencetak semua stasiun."
         },
         "actions": {
             "start": "Mulai buat",
@@ -1242,7 +1261,7 @@
             "serviceCharge": "Service charge",
             "taxPpn": "PPN",
             "taxPb1": "PB1 {{rate}}%",
-            "offlineOrderTypeLocked": "Tipe pesanan tidak bisa diubah saat offline di outlet ini"
+            "taxIncluded": "Termasuk PPN {{rate}}%", "taxIncludedNoRate": "Termasuk PPN", "offlineOrderTypeLocked": "Tipe pesanan tidak bisa diubah saat offline di outlet ini"
         },
         "payLater": {
             "label": "Bayar Belakangan",
@@ -1562,5 +1581,22 @@
         "deletedUser": "Pengguna dihapus",
         "wastePercent": "Waste terhadap HPP penjualan",
         "noSalesCost": "Tidak ada biaya penjualan pada periode ini"
+    },
+    "opnameVariance": {
+        "title": "Selisih opname per bulan",
+        "description": "Rata-rata selisih absolut stock opname yang difinalisasi, sebelum dan sesudah pencatatan waste dimulai.",
+        "month": "Bulan",
+        "phase": "Fase",
+        "before": "Sebelum",
+        "after": "Sesudah",
+        "opnames": "Opname",
+        "avgValue": "Rata-rata nilai selisih",
+        "avgItemsOff": "Rata-rata item selisih",
+        "wasteStarted": "Pencatatan waste dimulai",
+        "empty": "Belum ada stock opname final dalam 12 bulan terakhir.",
+        "noWaste": "Belum ada waste tercatat: semua bulan dihitung sebagai sebelum.",
+        "startedIn": "Pencatatan waste dimulai pada {{month}}",
+        "estimated": "Estimasi",
+        "estimatedNote": "Baris estimasi memakai HPP rata-rata hari ini karena opname tidak punya biaya tersimpan."
     }
 }
