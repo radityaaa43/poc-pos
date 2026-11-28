@@ -35,8 +35,9 @@ async function payDifference(page, invoice, cash) {
 test.describe('POS receipt: pay the difference after a denied discount', () => {
     test.describe.configure({ timeout: 240_000 });
 
-    // #509 BR-1, TC-1, TC-2: the cash taken stays in its shift's recap, and Bayar selisih collects the rest later.
-    test('a denied cash discount keeps the cash in its shift and collects the difference', { tag: ['@BR-1', '@TC-1', '@TC-2'] }, async ({ asRole, arrange }) => {
+    // #509 BR-1, BR-3, TC-1, TC-2: the cash taken stays in its shift's recap, the denied sale never holds the close
+    // (it keeps Bayar selisih after it), and Bayar selisih collects the rest later.
+    test('a denied cash discount keeps the cash in its shift and collects the difference', { tag: ['@BR-1', '@BR-3', '@TC-1', '@TC-2'] }, async ({ asRole, arrange }) => {
         const shift = arrange('open-shift', { cash: 100000 });
         const sale = arrange('posops.pending-discount', {
             cashier: 'cashier@e2e.test', shift_id: shift.shift_id, total: 20000, discount: 5000,
