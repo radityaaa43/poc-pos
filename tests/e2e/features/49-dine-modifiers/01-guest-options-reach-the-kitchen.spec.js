@@ -40,6 +40,15 @@ test.describe('49-dine-modifiers', () => {
         const kitchenCard = kitchen.locator('article', { hasText: table_name });
         await expect(kitchenCard).toContainText(`1 × ${title}`);
         await expect(kitchenCard.getByText('+ Large')).toBeVisible();
+        // The free option is shown too, without a price.
+        await expect(kitchenCard.getByText('+ Less')).toBeVisible();
+        await expect(kitchenCard.getByText(note)).toBeVisible();
+
+        // A display filtered to the item's station (Dapur) still carries the free option and the note.
+        const chips = kitchen.getByRole('group', { name: 'Stasiun' });
+        await chips.getByRole('button', { name: 'Dapur', exact: true }).click();
+        await expect(chips.getByRole('button', { name: 'Dapur', exact: true })).toHaveAttribute('aria-pressed', 'true');
+        await expect(kitchenCard.getByText('+ Less')).toBeVisible();
         await expect(kitchenCard.getByText(note)).toBeVisible();
     });
 });
