@@ -112,7 +112,7 @@ issue, stdlib and native features before new libraries.
   start on someone else's issue.
 - One short-lived PR per issue: aim under 1500 counted lines (tests count). Over 2000 the PR size
   check warns, and the PR still merges without a second approval (maintainer, 2026-11-29); over 3000
-  CI fails unless an Owner adds `large-pr`. Code files stay under 1000 lines. No drive-by
+  CI fails unless an Owner adds `large-pr`, and the guard hook refuses the merge. Code files stay under 1000 lines. No drive-by
   refactors, renames or reformatting outside the issue.
 - Sync with `main` daily and before the PR: `git fetch && git rebase origin/main`
   on your own unreviewed branch (`--force-with-lease` is fine); after review, merge it in instead.
