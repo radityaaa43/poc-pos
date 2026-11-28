@@ -74,6 +74,7 @@ class ReceiptTotalsTest extends TestCase
     // #576: an inclusive price holds its PPN; documents show it apart and never add it to the subtotal.
     public function test_inclusive_sale_shows_its_ppn_apart(): void
     {
+        $this->app->setLocale('id');
         // A 20.000 inclusive line at 11 %: 1.982 of PPN inside the price, nothing added.
         $sale = $this->sale([
             'tax_kind' => 'ppn', 'tax_rate' => 11, 'tax_total' => 1982, 'tax_included' => 1982,
@@ -82,7 +83,7 @@ class ReceiptTotalsTest extends TestCase
 
         foreach ($this->documents($sale) as $name => $text) {
             $this->assertMatchesRegularExpression('/Subtotal (Rp )?20\.000/', $text, $name);
-            $this->assertMatchesRegularExpression('/'.preg_quote(__('pos.bill.taxIncluded', ['rate' => 11]), '/').' (Rp )?1\.982/', $text, $name);
+            $this->assertMatchesRegularExpression('/Termasuk PPN 11%\s*(Rp )?1\.982/', $text, $name);
             // The PPN is never added a second time.
             $this->assertDoesNotMatchRegularExpression('/\+ ?(Rp )?1\.982/', $text, $name);
         }

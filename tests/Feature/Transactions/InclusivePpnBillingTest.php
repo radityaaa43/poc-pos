@@ -3,6 +3,8 @@
 namespace Tests\Feature\Transactions;
 
 use App\Models\Cart;
+use App\Models\DineOrder;
+use App\Models\DiningTable;
 use App\Models\Category;
 use App\Models\Outlet;
 use App\Models\Product;
@@ -12,6 +14,7 @@ use App\Models\User;
 use App\Models\Warehouse;
 use App\Services\BillTotalService;
 use App\Services\CashierShiftService;
+use App\Services\DineOrderService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
 use Laravel\Sanctum\Sanctum;
@@ -153,14 +156,34 @@ class InclusivePpnBillingTest extends TestCase
 
         Sanctum::actingAs($this->cashier, ['*']);
         $this->postJson('/api/v1/pos/transactions/sync', [
-            'client_uuid' => '550e8400-e29b-41d4-a716-446655440000',
-            'items' => [['product_id' => $product->id, 'qty' => 1, 'unit_id' => null]],
-            'cash' => 300000,
-        ])->assertCreated();
+            'transactions' => [[
+                'client_uuid' => '550e8400-e29b-41d4-a716-446655440000',
+                'items' => [['product_id' => $product->id, 'qty' => 1, 'unit_id' => null]],
+                'cash' => 300000,
+            ]],
+        ])->assertOk();
 
         $sale = Transaction::sole();
         $this->assertSame(166500, (int) $sale->grand_total);
         $this->assertSame(16500, (int) $sale->tax_included);
+    }
+
+    // BR-4: a dine-in bill charges an inclusive price once (it computes no PPN at all yet, REQ-010 decision 12).
+    public function test_a_dine_in_bill_charges_an_inclusive_price_once(): void
+    {
+        $product = $this->product(166500, 40000, 'inclusive', 11);
+        $table = DiningTable::create(['name' => 'Meja PPN', 'is_active' => true, 'capacity' => 4, 'sort_order' => 0]);
+        $order = DineOrder::create([
+            'dine_table_id' => $table->id, 'cashier_id' => $this->cashier->id,
+            'status' => DineOrder::STATUS_SUBMITTED, 'submitted_at' => now(),
+            'payment_option' => DineOrder::PAY_AT_COUNTER, 'subtotal' => 166500, 'item_count' => 1,
+        ]);
+        $order->items()->create(['product_id' => $product->id, 'qty' => 1, 'price' => 166500]);
+
+        app(DineOrderService::class)->accept($order);
+
+        $sale = Transaction::findOrFail($order->fresh()->transaction_id);
+        $this->assertSame(166500, (int) $sale->grand_total);
     }
 
     private function product(int $sellPrice, int $buyPrice, string $taxType, float $taxRate): Product
