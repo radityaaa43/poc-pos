@@ -123,6 +123,7 @@ The owner watches tickets that never printed: **Tiket Dapur Tidak Tercetak** / "
 - A ticket is listed when no print device of its outlet recorded it as printed, after a 30-second grace from when it was due (`accepted_at`, or `created_at` on release-carried rows). A ticket printed later through **Coba lagi** leaves the list; **Cetak ulang** records nothing and changes nothing.
 - One row per order and station, numbered as the display shows it (`KitchenOrders`), with the order number, the station, the outlet's print devices that existed when the ticket was due, the time and the item count. A null station reads as Dapur. Cancelled items are left out; a served or not collected ticket that never printed stays listed. An outlet with no print device at that time lists nothing ("kitchens that don't print" are out of scope).
 - A per-day count in the app timezone and the period total (the target is 0); 0 says every ticket printed. The ticket list is capped at the newest 500 rows and the page says so, while the counts cover the whole period.
+- The same page shows how fast the other tickets printed: the share of tickets printed **within 10 seconds** of reaching the kitchen, first print on any device, with the never-printed tickets counting against it, marked **Di bawah target 95%** when below. The clock is the server's receipt of the print confirmation (up to 5 s after the paper), and the page says so.
 
 ## Language
 

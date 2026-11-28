@@ -79,10 +79,18 @@ Read-only report **Tiket Dapur Tidak Tercetak** (`reports.kitchen-unprinted.inde
 - Lists every kitchen ticket that was due in the period but no print device of the outlet recorded as printed, after a 30-second grace. It is derived from `kitchen_items` and `kitchen_ticket_prints`; there is no new table and a GET writes nothing.
 - One row per order and station, numbered as on the kitchen display, with the order number, the station, the outlet's print devices that existed by the due time and the time; a ticket printed later through Coba lagi leaves the list, and Cetak ulang (client-side) records nothing. Cancelled items are left out; a served ticket that never printed stays listed, and an outlet with no print device lists nothing.
 - A per-day count table and the period total (target 0); 0 shows "Semua tiket pada periode ini tercetak". The ticket list is capped at the newest 500 rows (the page says so) while the counts stay exact. The service is `KitchenUnprintedReportService`.
+- Above it, a card with the share of tickets **printed within 10 seconds** of reaching the kitchen (`KitchenPrintTimelinessService`): the first print on any device decides, exactly 10 s is on time, and a ticket that never printed counts against the share, so the printed and never-printed halves add up. The share is floored to one decimal (94.96 shows 94.9) and below 95% the period figure and each day row carry **Di bawah target 95%**; no tickets due shows no percentage. The time is when the server learns of the print, up to 5 s after the paper, and the page says so. Days follow the app timezone.
 
 ## Profit Report: Biaya Waste dan Waste Report
 
 Laporan profit menampilkan **Biaya waste** sebagai baris sendiri dan **Profit setelah waste** (profit penjualan dikurangi biaya waste), dihitung dari `stock_wastes` yang berstatus `recorded`/`cancelled` pada `recorded_at` di periode itu, dikurangi nilai yang dibatalkan pada `cancelled_at` di periode itu. Jadi pembatalan mengurangi periodenya sendiri; `pending` dan `rejected` tidak pernah dihitung. Nilai waste tidak masuk ke HPP penjualan: `profit_total` dan `margin` tetap penjualan saja. Kedua baris disembunyikan (dengan catatan penjelasan) saat filter faktur, kasir atau pelanggan aktif, karena waste tidak punya ketiganya. Nilainya juga ada di `GET /api/v1/reports/profits` (`summary.waste_cost_total`, `summary.profit_after_waste`).
+
+## Profit Report: how a sale's profit is worked out
+
+One `profits` row per sale line, written at checkout by `ProfitLedgerService`: the line's price, less its share of every bill-level discount (manual, redeemed points, voucher) and less the PPN its price includes, less its frozen HPP. A promotion is already inside the line price, so it is never taken off twice; service charge, tax on top (PB1, exclusive PPN) and shipping are added to the bill but are not revenue, so they never enter profit. The shares use cumulative rounding, so the rows add up to the sale's net revenue less HPP to the rupiah. Denying a manual discount restores the bill and rebuilds the rows; approving keeps them.
+
+This is forward only: sales recorded before this rule keep their stored profit, so a voucher or points sale from before it still shows the overstatement it recorded. The report has no before/after marker.
+
 
 **Laporan Waste** (`reports.waste.index`, menu Reports, permission `profits-access`) menampilkan satu outlet dan satu periode (default bulan berjalan di zona waktu aplikasi): total biaya waste, jumlah dan nilai per item (menu tampil sebagai menu, nilainya dari harga pokok bahan resep) dan jumlah catatan serta nilai per alasan. Pembatalan mengurangi nilainya; sebuah item yang bersih nol pada periode itu tidak ditampilkan.
 

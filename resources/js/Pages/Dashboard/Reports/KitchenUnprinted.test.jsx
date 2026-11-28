@@ -34,6 +34,7 @@ const props = (over = {}) => ({
     days: [{ date: "2026-11-10", count: 1 }],
     total: 1,
     truncated: false,
+    onTime: { tickets: 0, days: [] },
     ...over,
 });
 
@@ -77,6 +78,79 @@ describe("Kitchen unprinted report page", () => {
 
         expect(screen.getByText("Semua tiket pada periode ini tercetak")).toBeInTheDocument();
         expect(screen.queryByRole("table")).not.toBeInTheDocument();
+    });
+
+    const onTime = (over = {}) => ({
+        tickets: 5,
+        printed: 4,
+        on_time: 3,
+        never: 1,
+        percent: 60,
+        below_target: true,
+        target: 95,
+        seconds: 10,
+        days: [{ date: "2026-11-10", tickets: 5, printed: 4, on_time: 3, never: 1, percent: 60, below_target: true }],
+        ...over,
+    });
+
+    it("shows the share within 10 seconds, the mark below 95% and the lag note (#579)", () => {
+        render(<KitchenUnprinted {...props({ total: 0, tickets: [], days: [], onTime: onTime() })} />);
+        const card = screen.getByRole("region", { name: "Tiket tercetak dalam 10 detik" });
+
+        expect(screen.getByText("Tiket tercetak dalam 10 detik")).toBeInTheDocument();
+        expect(within(card).getByText("60,0%")).toBeInTheDocument();
+        expect(within(card).getByText("3 dari 5 tiket")).toBeInTheDocument();
+        expect(within(card).getByText("Di bawah target 95%")).toBeInTheDocument();
+        expect(
+            screen.getByText("Diukur saat server menerima kabar cetak, bisa hingga 5 detik setelah kertas keluar.")
+        ).toBeInTheDocument();
+    });
+
+    it("shows no mark at or above the target", () => {
+        render(
+            <KitchenUnprinted
+                {...props({ total: 0, tickets: [], days: [], onTime: onTime({ percent: 95, below_target: false, on_time: 19, tickets: 20 }) })}
+            />
+        );
+
+        const card = screen.getByRole("region", { name: "Tiket tercetak dalam 10 detik" });
+        expect(within(card).getByText("95,0%")).toBeInTheDocument();
+        expect(within(card).queryByText("Di bawah target 95%")).not.toBeInTheDocument();
+    });
+
+    it("says no ticket was due instead of a percentage", () => {
+        render(<KitchenUnprinted {...props({ total: 0, tickets: [], days: [], onTime: onTime({ tickets: 0, percent: null, days: [], below_target: false }) })} />);
+
+        expect(screen.getByText("Belum ada tiket yang jatuh tempo pada periode ini")).toBeInTheDocument();
+        expect(screen.queryByRole("table", { name: "Tiket tepat waktu per hari" })).not.toBeInTheDocument();
+    });
+
+    it("lists the per-day shares with a caption and scoped headers", () => {
+        render(<KitchenUnprinted {...props({ onTime: onTime() })} />);
+
+        const table = screen.getByRole("table", { name: "Tiket tepat waktu per hari" });
+        const headers = within(table).getAllByRole("columnheader");
+        expect(headers.map((h) => h.textContent)).toEqual([
+            "Tanggal",
+            "Tiket jatuh tempo",
+            "Dalam 10 detik",
+            "Tidak tercetak",
+            "Persentase",
+        ]);
+        headers.forEach((h) => expect(h).toHaveAttribute("scope", "col"));
+        expect(within(table).getByRole("row", { name: /2026-11-10/ })).toHaveTextContent("60,0%");
+    });
+
+    it("uses the English texts", async () => {
+        await i18n.changeLanguage("en");
+        render(<KitchenUnprinted {...props({ total: 0, tickets: [], days: [], onTime: onTime() })} />);
+
+        const card = screen.getByRole("region", { name: "Tickets printed within 10 seconds" });
+        expect(screen.getByText("Tickets printed within 10 seconds")).toBeInTheDocument();
+        expect(within(card).getByText("Below the 95% target")).toBeInTheDocument();
+        expect(
+            screen.getByText("Measured when the server learns of the print, up to 5 seconds after the paper.")
+        ).toBeInTheDocument();
     });
 
     it("warns when the list is capped", () => {

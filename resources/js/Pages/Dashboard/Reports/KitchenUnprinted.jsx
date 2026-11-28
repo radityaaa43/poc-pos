@@ -12,7 +12,7 @@ const thClass =
     "px-4 py-4 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase whitespace-nowrap";
 const tdClass = "px-4 py-4 text-sm text-slate-600 dark:text-slate-400 whitespace-nowrap";
 
-const KitchenUnprinted = ({ filters, outlets = [], tickets = [], days = [], total = 0, truncated = false, errors = {} }) => {
+const KitchenUnprinted = ({ filters, outlets = [], tickets = [], days = [], total = 0, truncated = false, onTime = { tickets: 0, days: [] }, errors = {} }) => {
     const { t } = useTranslation();
     const [filterData, setFilterData] = useState({
         outlet_id: String(filters?.outlet_id ?? ""),
@@ -83,6 +83,76 @@ const KitchenUnprinted = ({ filters, outlets = [], tickets = [], days = [], tota
                         </button>
                     </div>
                 </form>
+
+                <section aria-labelledby="kitchen-print-on-time" className={`${cardClass} p-5`}>
+                    <h2 id="kitchen-print-on-time" className="text-sm font-medium text-slate-500 dark:text-slate-400">
+                        {t("reports.kitchenUnprinted.onTimeTitle")}
+                    </h2>
+                    {onTime.tickets === 0 ? (
+                        <p className="text-lg font-medium text-slate-600 dark:text-slate-300 mt-1">
+                            {t("reports.kitchenUnprinted.onTimeNone")}
+                        </p>
+                    ) : (
+                        <div className="mt-1 flex flex-wrap items-center gap-3">
+                            <span className="text-2xl font-bold text-slate-900 dark:text-white">
+                                {Number(onTime.percent).toLocaleString("id-ID", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%
+                            </span>
+                            <span className="text-sm text-slate-500 dark:text-slate-400">
+                                {t("reports.kitchenUnprinted.onTimeSummary", { onTime: onTime.on_time, tickets: onTime.tickets })}
+                            </span>
+                            {onTime.below_target && (
+                                <span className="inline-flex items-center gap-1 rounded-lg bg-amber-50 px-2 py-1 text-sm font-medium text-amber-700 dark:bg-amber-950/40 dark:text-amber-400">
+                                    <IconPrinter size={16} />
+                                    {t("reports.kitchenUnprinted.onTimeBelow")}
+                                </span>
+                            )}
+                        </div>
+                    )}
+                    <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
+                        {t("reports.kitchenUnprinted.onTimeNote")}
+                    </p>
+                </section>
+
+                {onTime.tickets > 0 && (
+                    <div className={`${cardClass} overflow-hidden`}>
+                        <div className="overflow-x-auto">
+                            <table className="w-full">
+                                <caption className="sr-only">{t("reports.kitchenUnprinted.onTimePerDay")}</caption>
+                                <thead>
+                                    <tr className="border-b border-slate-100 dark:border-slate-800">
+                                        <th scope="col" className={`${thClass} text-left`}>
+                                            {t("reports.kitchenUnprinted.date")}
+                                        </th>
+                                        <th scope="col" className={thClass}>{t("reports.kitchenUnprinted.onTimeDue")}</th>
+                                        <th scope="col" className={thClass}>{t("reports.kitchenUnprinted.onTimeWithin")}</th>
+                                        <th scope="col" className={thClass}>{t("reports.kitchenUnprinted.onTimeNever")}</th>
+                                        <th scope="col" className={thClass}>{t("reports.kitchenUnprinted.onTimeShare")}</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {onTime.days.map((day) => (
+                                        <tr key={day.date} className="border-b border-slate-50 last:border-0 dark:border-slate-800/60">
+                                            <td className={`${tdClass} text-left`}>{day.date}</td>
+                                            <td className={tdClass}>{day.tickets}</td>
+                                            <td className={tdClass}>{day.on_time}</td>
+                                            <td className={tdClass}>{day.never}</td>
+                                            <td className={tdClass}>
+                                                {day.percent === null
+                                                    ? "-"
+                                                    : `${Number(day.percent).toLocaleString("id-ID", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`}
+                                                {day.below_target && (
+                                                    <span className="ml-2 text-amber-600 dark:text-amber-400">
+                                                        {t("reports.kitchenUnprinted.onTimeBelow")}
+                                                    </span>
+                                                )}
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                )}
 
                 <section aria-labelledby="kitchen-unprinted-total" className={`${cardClass} p-5`}>
                     <h2 id="kitchen-unprinted-total" className="text-sm font-medium text-slate-500 dark:text-slate-400">
