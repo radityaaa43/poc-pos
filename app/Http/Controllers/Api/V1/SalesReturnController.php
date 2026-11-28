@@ -275,7 +275,10 @@ class SalesReturnController extends AppsSalesReturnController
             // The draft's stored figures are display only: recompute what this return gives back from the locked sale
             // and the returns already completed, before any stock row (TC-5).
             $itemValue = (int) $salesReturn->items->sum('subtotal');
-            $share = $this->returnBillShareService->forReturn($sale, $itemValue, $salesReturn->id, lock: true);
+            $exclusiveValue = (int) $salesReturn->items->sum(
+                fn ($item) => $this->returnBillShareService->isExclusiveLine($sale, $item->transactionDetail) ? (int) $item->subtotal : 0
+            );
+            $share = $this->returnBillShareService->forReturn($sale, $itemValue, $salesReturn->id, lock: true, exclusiveValue: $exclusiveValue);
             // The items refund net of their discount share; service and tax follow. A full return equals what was paid.
             $totalReturnAmount = $itemValue - $share['discount_deducted'] + $share['service_refunded'] + $share['tax_refunded'];
 

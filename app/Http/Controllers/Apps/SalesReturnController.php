@@ -280,7 +280,10 @@ class SalesReturnController extends Controller
             // The draft's stored figures are display only: recompute what this return gives back from the locked sale
             // and the returns already completed, before any stock row (TC-5).
             $itemValue = (int) $salesReturn->items->sum('subtotal');
-            $share = $this->returnBillShareService->forReturn($sale, $itemValue, $salesReturn->id, lock: true);
+            $exclusiveValue = (int) $salesReturn->items->sum(
+                fn ($item) => $this->returnBillShareService->isExclusiveLine($sale, $item->transactionDetail) ? (int) $item->subtotal : 0
+            );
+            $share = $this->returnBillShareService->forReturn($sale, $itemValue, $salesReturn->id, lock: true, exclusiveValue: $exclusiveValue);
             // The items refund net of their discount share; service and tax follow. A full return equals what was paid.
             $totalReturnAmount = $itemValue - $share['discount_deducted'] + $share['service_refunded'] + $share['tax_refunded'];
 
@@ -413,7 +416,7 @@ class SalesReturnController extends Controller
                 'cashier:id,name',
                 'customer:id,name',
                 'receivable',
-                'details.product:id,title,barcode,sku,buy_price',
+                'details.product:id,title,barcode,sku,buy_price,tax_type',
                 'details.salesReturnItems.salesReturn:id,status',
             ])
             ->when(! $request->user()->isSuperAdmin(), fn (Builder $query) => $query->where('cashier_id', $request->user()->id))
@@ -436,7 +439,7 @@ class SalesReturnController extends Controller
                 'transaction.cashier:id,name',
                 'transaction.customer:id,name',
                 'transaction.receivable',
-                'transaction.details.product:id,title,barcode,sku,buy_price',
+                'transaction.details.product:id,title,barcode,sku,buy_price,tax_type',
                 'transaction.details.salesReturnItems.salesReturn:id,status',
                 'items.product:id,title,barcode,sku,buy_price',
                 'items.transactionDetail:id,transaction_id,product_id,qty,price',
@@ -488,7 +491,7 @@ class SalesReturnController extends Controller
                 'status' => $transaction->receivable->status,
                 'remaining' => (int) $transaction->receivable->remaining,
             ] : null,
-            'details' => $transaction->details->map(function (TransactionDetail $detail) use ($draftItems, $kitchenItems) {
+            'details' => $transaction->details->map(function (TransactionDetail $detail) use ($transaction, $draftItems, $kitchenItems) {
                 $completedReturnedQty = (int) $detail->salesReturnItems
                     ->filter(fn (SalesReturnItem $item) => $item->salesReturn?->status === 'completed')
                     ->sum('qty_return');
@@ -503,6 +506,8 @@ class SalesReturnController extends Controller
 
                 return [
                     'id' => $detail->id,
+                    // Whether this line's price carried PPN on top: the form's preview weights the tax share by these.
+                    'exclusive' => $this->returnBillShareService->isExclusiveLine($transaction, $detail),
                     'product_id' => $detail->product_id,
                     'product' => $detail->product ? [
                         'id' => $detail->product->id,
@@ -647,6 +652,11 @@ class SalesReturnController extends Controller
             })
             ->filter()
             ->values();
+        $exclusiveItemValue = (int) $items->sum(function (array $item) use ($transaction, $details) {
+            $detail = $details->get($item['transaction_detail_id']);
+
+            return $detail && $this->returnBillShareService->isExclusiveLine($transaction, $detail) ? (int) $item['subtotal'] : 0;
+        });
 
         if ($items->isEmpty()) {
             throw ValidationException::withMessages([
@@ -655,7 +665,7 @@ class SalesReturnController extends Controller
         }
 
         $itemValue = (int) $items->sum('subtotal');
-        $share = $this->returnBillShareService->forReturn($transaction, $itemValue, $excludeSalesReturnId);
+        $share = $this->returnBillShareService->forReturn($transaction, $itemValue, $excludeSalesReturnId, exclusiveValue: $exclusiveItemValue);
         $totalReturnAmount = $itemValue - $share['discount_deducted'] + $share['service_refunded'] + $share['tax_refunded'];
         $settlement = $this->calculateSettlement($transaction, $totalReturnAmount, $returnType);
 

@@ -215,6 +215,13 @@ class TransactionSettlementService
         ($keepPaid ? $transaction->tenders()->where('payment_status', '!=', TransactionTender::STATUS_PAID) : $transaction->tenders())
             ->delete();
         $tenderModels = $transaction->tenders()->createMany($tenders);
+        // The till takes the money now, so a part it collects carries the time it arrived (#531): a later flag can tell it
+        // from a part the closed shift already counted, without relying on the second the close happened in.
+        $transaction->tenders()
+            ->whereIn('id', $tenderModels->modelKeys())
+            ->where('payment_status', TransactionTender::STATUS_PAID)
+            ->whereNull('paid_at')
+            ->update(['paid_at' => now()]);
 
         // A rest is added to the sale's tenders: cash, change and the status sum all of them, and the sale keeps its own
         // method and shift so the earlier money stays in the shift that took it (#530 BR-4).
