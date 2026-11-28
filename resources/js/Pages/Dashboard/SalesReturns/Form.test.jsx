@@ -38,6 +38,7 @@ const detail = (id, title, kitchen_status, restock_default, draft_item = null) =
     kitchen_status,
     restock_default,
     draft_item,
+    exclusive: true,
 });
 
 const transaction = (details) => ({
@@ -167,7 +168,10 @@ describe("SalesReturns/Form service and tax share", () => {
     const row = (label) => screen.getByText(label, { exact: true }).closest("div");
 
     // 5 % service and 10 % PB1 on Rp 20.000: returning 1 of 2 units refunds 10.000 + 500 + 1.050.
-    const billShare = { base: 20000, service_charge: 1000, refundable_tax: 2100, returned_value: 0, returned_total: 0, paid: 23100 };
+    const billShare = {
+        base: 20000, service_charge: 1000, service_tax: 0, refundable_line_tax: 2100, refundable_tax: 2100,
+        exclusive_base: 20000, returned_exclusive_value: 0, returned_value: 0, returned_total: 0, paid: 23100,
+    };
 
     it("shows the proportional service and tax rows and folds them into the refund", async () => {
         await i18n.changeLanguage("id");
@@ -222,7 +226,11 @@ describe("SalesReturns/Form service and tax share", () => {
                     bill_share: {
                         base: 100000,
                         service_charge: 4500,
+                        service_tax: 0,
+                        refundable_line_tax: 9450,
                         refundable_tax: 9450,
+                        exclusive_base: 100000,
+                        returned_exclusive_value: 0,
                         returned_value: 0,
                         returned_total: 0,
                         paid: 103950,
@@ -237,6 +245,47 @@ describe("SalesReturns/Form service and tax share", () => {
 
         expect(row("Refund")).toHaveTextContent(/103\.950/);
         expect(row("Nominal retur")).toHaveTextContent(/103\.950/);
+    });
+
+    it("weights the line PPN by the exclusive item only, in the preview too (#576)", async () => {
+        await i18n.changeLanguage("id");
+        const mixed = (details) => ({
+            ...transaction(details),
+            grand_total: 222000,
+            bill_share: {
+                base: 211000,
+                exclusive_base: 100000,
+                service_charge: 0,
+                service_tax: 0,
+                refundable_line_tax: 11000,
+                refundable_tax: 11000,
+                returned_exclusive_value: 0,
+                returned_value: 0,
+                returned_total: 0,
+                paid: 222000,
+            },
+        });
+        const inclusive = { ...detail(1, "Inklusif", "served", true), qty: 1, price: 111000, exclusive: false };
+        const exclusive = { ...detail(2, "Eksklusif", "served", true), qty: 1, price: 100000, exclusive: true };
+
+        const { rerender } = render(
+            <Form title="Retur" transaction={mixed([inclusive, exclusive])} submitRoute="/x" />
+        );
+        const qtyOf = (title) => within(screen.getByText(title).closest("tr")).getByRole("spinbutton");
+        await userEvent.clear(qtyOf("Inklusif"));
+        await userEvent.type(qtyOf("Inklusif"), "1");
+
+        // The inclusive price already holds its PPN: no tax row and nothing added on top.
+        expect(screen.queryByText("Pajak dikembalikan")).not.toBeInTheDocument();
+        expect(row("Refund")).toHaveTextContent(/111\.000/);
+
+        rerender(<Form title="Retur" transaction={mixed([inclusive, exclusive])} submitRoute="/x" />);
+        await userEvent.clear(qtyOf("Eksklusif"));
+        await userEvent.type(qtyOf("Eksklusif"), "1");
+
+        // The exclusive price carries PPN on top: the whole 11.000 comes back.
+        expect(row("Pajak dikembalikan")).toHaveTextContent(/11\.000/);
+        expect(row("Refund")).toHaveTextContent(/111\.000/);
     });
 
     it("shows no service or tax rows when the sale has no bill share", async () => {

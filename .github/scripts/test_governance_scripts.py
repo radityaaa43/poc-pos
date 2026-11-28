@@ -86,6 +86,15 @@ class PrBody(unittest.TestCase):
         found = check_pr_body.problems("## Manual test\n<!-- hint -->\n", cfg=cfg())
         self.assertEqual(len(found), 4)
 
+    def test_repo_config_drops_manual_test(self):
+        # The maintainer dropped manual tests on 2026-11-29; the repo config overrides the default.
+        repo = gc.load(os.path.join(os.path.dirname(__file__), "..", ".."))
+        self.assertFalse(repo["pr"]["require_manual_test"])
+        body = GOOD_PR.split("## Manual test")[0] + "## Checklist" + GOOD_PR.split("## Checklist")[1]
+        self.assertNotIn("Manual test", body)
+        found = check_pr_body.problems(body, cfg=repo)
+        self.assertEqual([p for p in found if "Manual test" in p], [])
+
     def test_refs_does_not_close(self):
         self.assertTrue(check_pr_body.problems(GOOD_PR.replace("Closes", "Refs"), cfg=cfg()))
 
@@ -105,6 +114,15 @@ class PrBody(unittest.TestCase):
         self.assertEqual(check_pr_body.problems(GOOD_PR + "- Backlog: PROJ-12 AC-01\n", cfg=c), [])
         self.assertEqual(check_pr_body.problems(GOOD_PR + "- Backlog: none — CI fix\n", cfg=c), [])
         self.assertIsNone(backlog.pr_problem("Backlog: PROJ-1", cfg(backlog__enabled=True)))
+
+    def test_backlog_id_without_ac_says_how_to_fix(self):
+        c = cfg(backlog__enabled=True, backlog__require_ac=True)
+        found = check_pr_body.problems(GOOD_PR + "- Backlog: PROJ-12 success metric\n", cfg=c)
+        self.assertEqual(len(found), 1)
+        self.assertIn("but no acceptance criterion", found[0])
+        self.assertIn("`Backlog: none — <reason>`", found[0])
+        fixed = GOOD_PR + "- Backlog: none — builds PROJ-12 success metric\n"
+        self.assertEqual(check_pr_body.problems(fixed, cfg=c), [])
 
     def test_e2e_rule(self):
         c = cfg(e2e_rule__enabled=True, e2e_rule__paths=["tests/e2e/features/"])
@@ -183,6 +201,21 @@ class IssueBody(unittest.TestCase):
         self.assertEqual(len(found), 1)
         self.assertIn("## Business acceptance criteria", found[0])
         self.assertIn("## Done when", found[0])
+
+    def test_hyphenated_heading_still_fails_and_the_message_says_why(self):
+        # 2026-11-28: AGENTS.md said "Done-when" and tickets used `## Done-when`; the rule stays.
+        found = check_issue_body.problems("AI used: none\n\n## Done-when\n- [ ] works\n", cfg=cfg(**self.SECTIONS))
+        self.assertEqual(len(found), 1)
+        self.assertIn("heading written exactly so", found[0])
+
+    def test_backlog_message_names_the_section_and_the_none_route(self):
+        c = cfg(backlog__enabled=True, backlog__require_ac=True, **self.SECTIONS)
+        body = "AI used: none\nBacklog: PROJ-7 success metric\n\n## Business acceptance criteria\n- [ ] [BR-1] x\n"
+        found = check_issue_body.problems(body, cfg=c)
+        self.assertEqual(len(found), 1)
+        self.assertIn("`## Business acceptance criteria`", found[0])
+        self.assertIn("`Backlog: none — <reason>`", found[0])
+        self.assertEqual(check_issue_body.problems(body.replace("PROJ-7 success", "none — builds PROJ-7 success"), cfg=c), [])
 
     def test_backlog_ac_tags_read_from_business_section(self):
         c = cfg(backlog__enabled=True, backlog__require_ac=True, **self.SECTIONS)
