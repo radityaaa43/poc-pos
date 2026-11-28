@@ -5,7 +5,7 @@ const manager = roles.find((role) => role.key === 'manager');
 
 // #509 BR-3: a sale whose discount was denied never holds the close; a split the cashier chose still does.
 describeShiftClose(() => {
-    test('a denied discount never holds the close and the sale keeps Bayar selisih', { tag: ['@BR-3'] }, async ({ asRole, arrange }) => {
+    test('a denied discount never holds the close and the sale keeps Bayar selisih', { tag: ['@BR-3', '@TC-4'] }, async ({ asRole, arrange }) => {
         const { shift_id } = arrange('open-shift', { cash: 100000 });
         const sale = arrange('posops.pending-discount', { shift_id, total: 20000, discount: 5000 });
 
@@ -27,7 +27,7 @@ describeShiftClose(() => {
         await expect(row.getByRole('link', { name: 'Bayar selisih' })).toBeVisible();
     });
 
-    test('a split the cashier chose still holds the close', { tag: ['@BR-3'] }, async ({ asRole, arrange }) => {
+    test('a split the cashier chose still holds the close', { tag: ['@BR-3', '@TC-4'] }, async ({ asRole, arrange }) => {
         const { shift_id } = arrange('open-shift', { cash: 100000 });
         const split = arrange('shiftclose.split-sale');
 

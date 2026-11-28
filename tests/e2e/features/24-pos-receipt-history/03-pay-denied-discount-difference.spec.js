@@ -62,7 +62,7 @@ test.describe('POS receipt: pay the difference after a denied discount', () => {
         // TC-2 failure path: less than the rest is refused, so the sale still owes it.
         const next = arrange('open-shift', { cash: 0 });
         await payDifference(cashierPage, sale.invoice, 4000);
-        await expect(cashierPage.getByRole('alert').first()).toBeVisible();
+        await expect(cashierPage.getByRole('alert').filter({ hasText: 'Uang tunai kurang dari nominal tender.' })).toBeVisible();
         expect(arrange('shiftclose.sale-state', { invoice: sale.invoice })).toMatchObject({ payment_status: 'unpaid' });
 
         // TC-2 main path: the exact amount settles it, counted in the shift that took it.
@@ -90,8 +90,13 @@ test.describe('POS receipt: pay the difference after a denied discount', () => {
         const managerPage = await asRole(manager);
         await deny(managerPage, sale.invoice);
 
-        // The transfer received before the denial stays in the non-cash bucket of its own shift.
+        // After the denial the row says it still owes and asks for the difference, not for the transfer again.
         const cashierPage = await asRole(cashier);
+        await cashierPage.goto(`/dashboard/transactions/history?invoice=${sale.invoice}`);
+        const row = cashierPage.getByRole('row').filter({ hasText: sale.invoice });
+        await expect(row).toContainText('Belum Lunas');
+        await expect(row.getByRole('link', { name: 'Bayar selisih' })).toBeVisible();
+        // The transfer received before the denial stays in the non-cash bucket of its own shift.
         await closeShift(cashierPage, shift.shift_id, 100000);
         expect(arrange('shiftclose.state', { shift_id: shift.shift_id })).toMatchObject({
             status: 'closed', cash_sales_total: 0, non_cash_sales_total: 15000, expected_cash: 100000, cash_difference: 0,
@@ -99,6 +104,10 @@ test.describe('POS receipt: pay the difference after a denied discount', () => {
 
         // Bayar selisih collects the rest in cash in a later shift.
         const next = arrange('open-shift', { cash: 0 });
+        // Failure path: less than the rest is refused with the tender's own wording, the sale still owes it.
+        await payDifference(cashierPage, sale.invoice, 4000);
+        await expect(cashierPage.getByRole('alert').filter({ hasText: 'Uang tunai kurang dari nominal tender.' })).toBeVisible();
+        expect(arrange('shiftclose.sale-state', { invoice: sale.invoice })).toMatchObject({ payment_status: 'unpaid' });
         await payDifference(cashierPage, sale.invoice, 5000);
         await expect(cashierPage.getByText('Lunas', { exact: true })).toBeVisible();
         await closeShift(cashierPage, next.shift_id, 5000);
