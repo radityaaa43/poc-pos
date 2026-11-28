@@ -22,7 +22,7 @@ test.describe('37-dine-guest-menu', () => {
         const cart = page.getByRole('dialog');
         await expect(cart.getByText('Pesanan Anda')).toBeVisible();
         await expect(cart.getByText(title)).toBeVisible();
-        await expect(cart.getByText('Total').locator('..')).toContainText(/Rp\s*20\.000/);
+        await expect(cart.getByText('Total', { exact: true }).locator('..')).toContainText(/Rp\s*20\.000/);
         await cart.getByPlaceholder('Catatan pesanan (opsional)').fill(note);
         await cart.getByRole('button', { name: 'Pesan', exact: true }).click();
 
@@ -32,7 +32,7 @@ test.describe('37-dine-guest-menu', () => {
         await expect(page.getByText(`Meja ${table_name}`)).toBeVisible();
         await expect(page.getByText(title)).toBeVisible();
         await expect(page.getByText(note)).toBeVisible();
-        await expect(page.getByText('Total').locator('..')).toContainText(/Rp\s*20\.000/);
+        await expect(page.getByText('Total', { exact: true }).locator('..')).toContainText(/Rp\s*20\.000/);
 
         // Stored as submitted; stock is only taken when staff accept (docs/features/dine-in.md).
         const accessToken = new URL(page.url()).pathname.split('/').pop();

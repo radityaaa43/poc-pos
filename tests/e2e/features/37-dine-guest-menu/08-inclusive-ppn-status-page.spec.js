@@ -41,7 +41,7 @@ test.describe('37-dine-guest-menu', () => {
         const row = page.getByRole('row').filter({ hasText: accepted.invoice });
         await row.getByRole('button', { name: 'Bayar' }).click();
         const dialog = page.getByRole('dialog');
-        await expect(dialog.getByText('Total tagihan').locator('..')).toContainText(/Rp\s*111\.000/);
+        await expect(dialog.getByText('Total tagihan', { exact: true }).locator('..')).toContainText(/Rp\s*111\.000/);
         await expect(dialog.getByText(/Termasuk PPN 11%:\s*Rp\s*11\.000/)).toBeVisible();
         await dialog.getByLabel('Uang diterima').fill('111000');
         await dialog.getByRole('button', { name: 'Bayar', exact: true }).click();
