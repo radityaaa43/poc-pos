@@ -183,7 +183,6 @@ class TransactionController extends AppsTransactionController
      */
     public function confirmPayment(Request $request, Transaction $transaction): JsonResponse
     {
-        $request->validate(['received_amount' => ['nullable', 'integer', 'min:0']]);
         $this->ensureTransactionAccess($request, $transaction);
 
         if ($transaction->payment_status === 'paid') {

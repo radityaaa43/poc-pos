@@ -217,6 +217,34 @@ class TransactionTenderService
         );
     }
 
+    /**
+     * The same guard for a whole page, in two queries: which of these sales can have a transfer confirmed. A list page
+     * that computed it per row would query the tenders once for each row (#507).
+     *
+     * @param  iterable<int>  $ids
+     * @return array<int, bool>
+     */
+    public function confirmableTransferIds(iterable $ids): array
+    {
+        $ids = collect($ids)->all();
+        $tenders = TransactionTender::whereIn('transaction_id', $ids)
+            ->where('method', TransactionTender::METHOD_BANK_TRANSFER)
+            ->get(['transaction_id', 'payment_status'])
+            ->groupBy('transaction_id');
+
+        $confirmable = [];
+        foreach (Transaction::whereIn('id', $ids)->get(['id', 'payment_status', 'payment_method']) as $sale) {
+            $mine = $tenders->get($sale->id, collect());
+            $confirmable[$sale->id] = $this->canConfirmTransferWith(
+                $sale,
+                $sale->payment_method === TransactionTender::METHOD_BANK_TRANSFER || $mine->isNotEmpty(),
+                $mine->contains(fn (TransactionTender $tender) => $tender->payment_status === TransactionTender::STATUS_PENDING),
+            );
+        }
+
+        return $confirmable;
+    }
+
     /** The same rule with the transfer facts already read: a list page prefetches them for its whole page (#507). */
     public function canConfirmTransferWith(Transaction $transaction, bool $hasTransfer, bool $hasPendingTransfer): bool
     {
@@ -242,8 +270,12 @@ class TransactionTenderService
      */
     public function confirmTransfer(Transaction $transaction, int|string|null $receivedAmount = null): string
     {
-        // The dialog's Jumlah diterima (web and API): anything missing or blank keeps today's behaviour.
-        $receivedAmount = $receivedAmount === null || $receivedAmount === '' ? null : max(0, (int) $receivedAmount);
+        // The dialog's Jumlah diterima (web and API): anything missing or blank keeps today's behaviour; a bad amount is
+        // refused here so both controllers share one rule.
+        if (! in_array($receivedAmount, [null, ''], true) && (! is_numeric($receivedAmount) || (int) $receivedAmount < 0)) {
+            throw ValidationException::withMessages(['received_amount' => 'Jumlah diterima tidak valid.']);
+        }
+        $receivedAmount = $receivedAmount === null || $receivedAmount === '' ? null : (int) $receivedAmount;
 
         return DB::transaction(function () use ($transaction, $receivedAmount) {
             CashierShift::whereKey($transaction->cashier_shift_id)->sharedLock()->value('id');

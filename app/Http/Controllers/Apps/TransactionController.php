@@ -851,16 +851,8 @@ class TransactionController extends Controller
             ->when($filters['paid_after_close'], fn (Builder $builder) => $builder->whereNotNull('paid_after_close_at'));
 
         $transactions = $query->paginate($this->perPage())->withQueryString();
-        $warehouses = $this->outletAccessService->warehousesFor($request->user());
-        // Two queries for the page instead of one per row (#507 pre-review): which sales have a bank transfer at all,
-        // and which of those still wait for the bank.
-        $pageIds = $transactions->pluck('id');
-        $withTransfer = TransactionTender::whereIn('transaction_id', $pageIds)
-            ->where('method', TransactionTender::METHOD_BANK_TRANSFER)->pluck('transaction_id')->flip();
-        $withPendingTransfer = TransactionTender::whereIn('transaction_id', $pageIds)
-            ->where('method', TransactionTender::METHOD_BANK_TRANSFER)
-            ->where('payment_status', TransactionTender::STATUS_PENDING)->pluck('transaction_id')->flip();
-        $transactions->through(function (Transaction $transaction) use ($salesReturnTablesReady, $withTransfer, $withPendingTransfer) {
+        $confirmableTransfer = app(TransactionTenderService::class)->confirmableTransferIds($transactions->pluck('id'));
+        $transactions->through(function (Transaction $transaction) use ($salesReturnTablesReady, $confirmableTransfer) {
             $canCreateSalesReturn = false;
 
             if ($salesReturnTablesReady) {
@@ -882,13 +874,7 @@ class TransactionController extends Controller
 
             return [
                 ...$transaction->toArray(),
-                'can_create_sales_return' => $canCreateSalesReturn, 'partly_paid_split' => $transaction->isPartlyPaidSplit(),
-                // Same rule as the confirm endpoint, so a denied-discount unpaid sale can be confirmed from History.
-                'can_confirm_transfer' => app(TransactionTenderService::class)->canConfirmTransferWith(
-                    $transaction,
-                    $withTransfer->has($transaction->id) || $transaction->payment_method === TransactionTender::METHOD_BANK_TRANSFER,
-                    $withPendingTransfer->has($transaction->id),
-                ),
+                'can_create_sales_return' => $canCreateSalesReturn, 'partly_paid_split' => $transaction->isPartlyPaidSplit(), 'can_confirm_transfer' => $confirmableTransfer[$transaction->id] ?? false,
                 // what the dialogs ask: after returns, not the grand total
                 ...($salesReturnTablesReady ? $transaction->screenAmounts() : ['owed_total' => (int) $transaction->grand_total]),
             ];
@@ -900,7 +886,7 @@ class TransactionController extends Controller
             'transactions' => $transactions,
             'filters' => $filters,
             'salesReturnFeatureReady' => $salesReturnTablesReady,
-            'warehouses' => $warehouses,
+            'warehouses' => $this->outletAccessService->warehousesFor($request->user()),
             // for the "Bayar" modal on an unpaid dine-in bill
             'bankAccounts' => BankAccount::active()->forOutlet($billOutlet)->ordered()->get(['id', 'bank_name', 'account_number', 'account_name']),
             'paymentGateways' => PaymentSetting::forOutlet($billOutlet)?->enabledGateways($billOutlet) ?? [],
@@ -912,7 +898,6 @@ class TransactionController extends Controller
      */
     public function confirmPayment(Request $request, Transaction $transaction)
     {
-        $request->validate(['received_amount' => ['nullable', 'integer', 'min:0']]);
         $this->ensureTransactionAccess($request, $transaction);
         if ($transaction->payment_status === 'paid') {
             return redirect()
