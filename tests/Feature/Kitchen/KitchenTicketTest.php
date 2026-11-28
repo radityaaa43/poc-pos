@@ -60,7 +60,7 @@ class KitchenTicketTest extends TestCase
 
         $ticket = $response->json('tickets.0');
         $this->assertCount(1, $response->json('tickets'));
-        $this->assertSame(['key', 'number', 'type', 'unpaid', 'since', 'item_ids', 'items'], array_keys($ticket));
+        $this->assertSame(['key', 'kind', 'root_id', 'number', 'type', 'unpaid', 'since', 'item_ids', 'items'], array_keys($ticket));
         $this->assertSame('t'.$sale->id, $ticket['key']);
         $this->assertSame('Meja 5', $ticket['number']);
         $this->assertSame('dine_in', $ticket['type']);
@@ -83,6 +83,16 @@ class KitchenTicketTest extends TestCase
 
         $this->assertSame('INV-TAKEAWAY', $ticket['number']);
         $this->assertSame('takeaway', $ticket['type']);
+    }
+
+    // REQ-009 AC-20 (#445)
+    public function test_a_named_order_uses_its_name_as_the_number(): void
+    {
+        $sale = $this->sale('INV-NAMED', orderType: 'takeaway');
+        $sale->update(['order_name' => '0']); // a buzzer number, which PHP would treat as empty
+        $this->kitchenItem($sale, acceptedAt: now()->subMinute());
+
+        $this->assertSame('0', $this->tickets($this->device())[0]['number']);
     }
 
     // AC-02, BR-6

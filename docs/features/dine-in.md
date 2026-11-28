@@ -53,7 +53,7 @@ metode pembayaran saat membayar; `payment_method` transaksi bernilai netral `ope
 
 ## Add-on orders
 
-While an accepted order is not completed, or the server would still link to it (an add-on of it is open), its status page offers **Tambah pesanan** (#251). The link opens the table menu with that order's access token (`?add_on_to=`), and the submit stores the order it was made from (`dine_orders.add_on_to_dine_order_id`). The server refuses (422) a token that is unknown, of another table or of an order staff have not accepted, and a cancelled one: "Pesanan asal sudah dibatalkan — buat pesanan baru" (order cancelled or rejected, or every line returned; a `failed` or `expired` payment is not a cancellation, the bill can still be paid). A new order without that link is never merged, even at the same table. At accept the original is checked again under a lock: cancelled means the accept is refused and nothing is written (staff reject the add-on); finished (the original and every non-cancelled add-on paid, nothing left in the kitchen) means a plain new order; otherwise the new sale gets `transactions.parent_transaction_id` = the root sale; the kitchen display still shows it as its own card. Payment, stock and shift are those of any accepted order.
+While an accepted order is not completed, or the server would still link to it (an add-on of it is open), its status page offers **Tambah pesanan** (#251). The link opens the table menu with that order's access token (`?add_on_to=`), and the submit stores the order it was made from (`dine_orders.add_on_to_dine_order_id`). The server refuses (422) a token that is unknown, of another table or of an order staff have not accepted, and a cancelled one: "Pesanan asal sudah dibatalkan — buat pesanan baru" (order cancelled or rejected, or every line returned; a `failed` or `expired` payment is not a cancellation, the bill can still be paid). A new order without that link is never merged, even at the same table. At accept the original is checked again under a lock: cancelled means the accept is refused and nothing is written (staff reject the add-on); finished (the original and every non-cancelled add-on paid, nothing left in the kitchen) means a plain new order; otherwise the new sale gets `transactions.parent_transaction_id` = the root sale; the kitchen display shows it inside the original's card under **Tambahan** (the tickets stay one per sale). Payment, stock and shift are those of any accepted order.
 
 ## Database
 
@@ -239,6 +239,7 @@ Page **Reservasi** (`/dashboard/dine-reservations`, permission `dine-reservation
 - The list is per outlet and date. Today's list also shows unmarked bookings of earlier days, so they can be released.
 - The phone number is only on this page: `DineReservation` hides it from serialisation, no print path or guest page reads a reservation, and the audit log (`dine_reservation.created`, `.updated`, `.marked`, module `dine_reservations`) records neither the number nor the guest's name, only the flags `phone_changed` and `guest_name_changed`. Old reservations keep their number: there is no retention rule yet.
 - Set `APP_TIMEZONE` to the outlet's zone (`Asia/Jakarta` for WIB) before the first booking: dates and times are stored and compared as wall time in it.
+- **Ringkasan bulanan:** the page shows a card for the month of the shown date: Datang, Batal, Tidak datang, Belum ditandai (still open) and Tingkat tidak datang = Tidak datang / (Datang + Tidak datang), one decimal. Batal and still-open reservations are counted but not in the rate; with nobody arrived or away the rate is "—", never 0%. The month is the booking day (`reserved_at`), the same cut as the list and WIB when `APP_TIMEZONE=Asia/Jakarta`. The card holds counts and the month only: no guest name, phone or id.
 - Not built yet (waits for the table status of #426): a table showing **Dipesan** and the warning when it is used. The seam is `DineReservation::bookedSoon()` / `bookedSoonByTable()` (booked, from 30 minutes before until marked). Refusing to remove a table with an open order is also still open (#426); the reservation half above is done.
 
 ## Pembayaran
@@ -271,7 +272,7 @@ satu metode per tagihan:
   kedua); POS dan Riwayat menampilkan "Lihat QR" ke struk. Pengecualian: tagihan yang `pending` karena charge online tamu
   (tanpa tender) diambil alih kasir (takeover, lihat "Guest online payment").
   Another exception: a gateway tender with no reference after 120 s belongs to a request that died before storing its charge.
-  The POS "Belum Lunas" row then offers **Bayar** again and paying replaces it (Riwayat Transaksi still shows "Lihat QR").
+  The POS "Belum Lunas" row and Transactions History then offer **Bayar** again, with the same flow, and paying replaces it.
 
 Saat dibayar, dalam satu `DB::transaction` dengan `lockForUpdate()` pada pesanan dan transaksi:
 
@@ -377,7 +378,7 @@ Xendit is ready (Settings → Payment). Paying never happens at submit (`pay_onl
   fails, or no queue worker runs (README, "Queue worker"), the late-payment flag is the safety net. A cashier's own charge is
   never expired. A Midtrans page with no method picked is unknown to the Core API (404): the job then cancels the Snap session
   by the token in the page's URL, and retries any answer it does not know. Not yet verified on a sandbox.
-- **Paid after the shift closed**: a gateway payment that settles a bill whose owning shift is closed (or force-closed) sets
+- **Paid after the shift closed**: a payment of any method that settles a bill whose owning shift is closed (or force-closed) sets
   `paid_after_close_at` and audit `payment.paid_after_close`; the closed recap, a stored snapshot, is never changed. It applies when the
   closed recap did not hold the money (`CashierShiftService::countedInClosedRecap`: an unpaid bill (Belum Lunas), a gateway sale unpaid at close,
   an unpaid pay-later sale without a receivable or the unreceived part of a split sale; see `cashier-shifts.md`).
