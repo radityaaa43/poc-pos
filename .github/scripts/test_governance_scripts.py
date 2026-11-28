@@ -86,6 +86,15 @@ class PrBody(unittest.TestCase):
         found = check_pr_body.problems("## Manual test\n<!-- hint -->\n", cfg=cfg())
         self.assertEqual(len(found), 4)
 
+    def test_repo_config_drops_manual_test(self):
+        # The maintainer dropped manual tests on 2026-11-29; the repo config overrides the default.
+        repo = gc.load(os.path.join(os.path.dirname(__file__), "..", ".."))
+        self.assertFalse(repo["pr"]["require_manual_test"])
+        body = GOOD_PR.split("## Manual test")[0] + "## Checklist" + GOOD_PR.split("## Checklist")[1]
+        self.assertNotIn("Manual test", body)
+        found = check_pr_body.problems(body, cfg=repo)
+        self.assertEqual([p for p in found if "Manual test" in p], [])
+
     def test_refs_does_not_close(self):
         self.assertTrue(check_pr_body.problems(GOOD_PR.replace("Closes", "Refs"), cfg=cfg()))
 
