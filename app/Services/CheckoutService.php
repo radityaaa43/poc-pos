@@ -37,7 +37,7 @@ class CheckoutService
         // attempts: a backstop for the deadlocks still left (a store-credit return of the same customer takes stock before
         // the customer; #494 gives every checkout and approval one order, but not that return). The closure only writes
         // to the database, so the victim runs again.
-        return DB::transaction(function () use ($ctx, $original) {
+        return DB::transaction(function () use ($ctx) {
             $activeShift = $this->cashierShiftService->requireActiveShiftForUser(
                 $ctx->userId,
                 lockForUpdate: true,
