@@ -9,6 +9,7 @@ use App\Models\SalesReturn;
 use App\Models\Transaction;
 use App\Services\CashierShiftService;
 use App\Services\DineOrderService;
+use App\Services\TransactionTenderService;
 use Database\Seeders\PermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -121,8 +122,12 @@ class RecapUnowedReturnTest extends TestCase
 
         $this->returnFromBill($this->bill($order), $this->plain);
 
-        // the guest was asked for 25000 and the return refunded nothing: all of it is still to be received
-        $this->assertRecap(cash: 0, nonCash: self::TOTAL, expectedCash: 100000);
+        // a single transfer awaits money: nothing in the recap until it is confirmed
+        $this->assertRecap(cash: 0, nonCash: 0, expectedCash: 100000);
+
+        // confirmed, it counts the 25000 it asked less the 5000 the return made unowed (the #444 excess)
+        app(TransactionTenderService::class)->confirmTransfer($this->bill($order));
+        $this->assertRecap(cash: 0, nonCash: 20000, expectedCash: 100000);
     }
 
     public function test_a_split_takes_off_only_what_was_returned_before_it_was_asked(): void
@@ -161,7 +166,7 @@ class RecapUnowedReturnTest extends TestCase
     {
         $shift = app(CashierShiftService::class)->openShift($this->cashier, $this->cashier, 100000, null, $this->warehouse->id);
         $this->saleWithUnrefundedReturn($shift, ['is_pay_later' => true, 'payment_method' => 'cash', 'payment_status' => 'paid']);
-        $this->saleWithUnrefundedReturn($shift, ['is_pay_later' => false, 'payment_method' => 'bank_transfer', 'payment_status' => 'pending']);
+        $this->saleWithUnrefundedReturn($shift, ['is_pay_later' => false, 'payment_method' => 'bank_transfer', 'payment_status' => 'paid']);
 
         $this->assertRecap(cash: 20000, nonCash: 25000, expectedCash: 120000);
     }
@@ -190,9 +195,9 @@ class RecapUnowedReturnTest extends TestCase
     public function test_a_retried_transfer_never_takes_off_more_than_it_added(): void
     {
         $shift = app(CashierShiftService::class)->openShift($this->cashier, $this->cashier, 100000, null, $this->warehouse->id);
-        // asked again without tenders, discounted to 20000, returns of 25000 at line prices
+        // asked again without tenders, discounted to 20000, returns of 25000 at line prices; paid so the recap counts it
         $this->saleWithUnrefundedReturn($shift, [
-            'payment_attempt' => 1, 'payment_method' => 'bank_transfer', 'payment_status' => 'pending', 'grand_total' => 20000,
+            'payment_attempt' => 1, 'payment_method' => 'bank_transfer', 'payment_status' => 'paid', 'grand_total' => 20000,
         ], returned: 25000);
         Transaction::create([
             'cashier_id' => $this->cashier->id, 'cashier_shift_id' => $shift->id, 'warehouse_id' => $this->warehouse->id,

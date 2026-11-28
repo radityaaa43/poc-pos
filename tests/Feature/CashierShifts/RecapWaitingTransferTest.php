@@ -1,0 +1,155 @@
+<?php
+
+namespace Tests\Feature\CashierShifts;
+
+use App\Models\AuditLog;
+use App\Models\CashierShift;
+use App\Models\SalesReturn;
+use App\Models\Transaction;
+use App\Models\User;
+use App\Services\CashierShiftService;
+use App\Services\TransactionTenderService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\TestCase;
+
+/**
+ * #529 BR-1, BR-2: a single bank transfer counts like a gateway sale — nothing until it is confirmed, then the amount
+ * owed — and a shift already closed keeps the recap it closed with.
+ */
+class RecapWaitingTransferTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private User $cashier;
+
+    private CashierShift $shift;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->cashier = User::factory()->create();
+        $this->shift = $this->openShiftFor($this->cashier);
+    }
+
+    public function test_a_waiting_transfer_counts_zero_in_non_cash_sales(): void
+    {
+        $this->sale($this->shift, 'bank_transfer', 'pending', 20000);
+
+        $this->assertSame(0, $this->recap($this->shift));
+    }
+
+    public function test_a_confirmed_transfer_counts_in_the_shift_that_confirmed_it(): void
+    {
+        $sale = $this->sale($this->shift, 'bank_transfer', 'pending', 20000);
+
+        app(TransactionTenderService::class)->confirmTransfer($sale);
+
+        $this->assertSame(20000, $this->recap($this->shift));
+    }
+
+    /** @return array<string, array<int, string>> */
+    public static function waitingStates(): array
+    {
+        return ['waiting' => ['pending'], 'failed' => ['failed'], 'expired' => ['expired'], 'unapproved' => ['pending_approval']];
+    }
+
+    #[DataProvider('waitingStates')]
+    public function test_failed_expired_and_unapproved_transfers_count_zero(string $status): void
+    {
+        $this->sale($this->shift, 'bank_transfer', $status, 20000);
+
+        $this->assertSame(0, $this->recap($this->shift));
+    }
+
+    public function test_a_waiting_transfer_confirmed_after_its_shift_closed_is_marked_and_not_counted(): void
+    {
+        $sale = $this->sale($this->shift, 'bank_transfer', 'pending', 20000);
+        // A completed return keeps the sale out of the close's auto-cancel, so the waiting transfer survives the close.
+        $this->completedReturn($sale, 5000);
+
+        app(CashierShiftService::class)->closeShift($this->shift, $this->cashier, 100000);
+        $this->assertSame(0, (int) $this->shift->fresh()->non_cash_sales_total);
+
+        app(TransactionTenderService::class)->confirmTransfer($sale->fresh());
+
+        $sale->refresh();
+        $this->assertSame('paid', $sale->payment_status);
+        $this->assertNotNull($sale->paid_after_close_at);
+        $this->assertSame($this->shift->id, AuditLog::where('event', 'payment.paid_after_close')->sole()->meta['shift_id']);
+        // BR-2: the closed recap keeps the totals it closed with.
+        $this->assertSame(0, (int) $this->shift->fresh()->non_cash_sales_total);
+    }
+
+    public function test_another_shifts_waiting_transfer_is_not_in_this_recap(): void
+    {
+        $this->sale($this->openShiftFor(User::factory()->create()), 'bank_transfer', 'pending', 30000);
+
+        $this->assertSame(0, $this->recap($this->shift));
+    }
+
+    /** @return array<string, array<int, string>> */
+    public static function awaitingMethods(): array
+    {
+        return ['Midtrans' => ['midtrans'], 'Xendit' => ['xendit'], 'QRIS' => ['qris'], 'bank transfer' => ['bank_transfer']];
+    }
+
+    /** TC-1: one list of methods that await money drives both the live recap and the closed-recap rule. */
+    #[DataProvider('awaitingMethods')]
+    public function test_one_list_drives_both_the_live_recap_and_the_closed_recap_rule(string $method): void
+    {
+        $waiting = $this->sale($this->shift, $method, 'pending', 20000);
+
+        $this->assertSame(0, $this->recap($this->shift)); // the open recap takes no money that has not arrived
+        $this->assertFalse(CashierShiftService::countedInClosedRecap($waiting)); // so a payment after close is flagged
+    }
+
+    public function test_a_cash_sale_is_still_counted_by_its_method(): void
+    {
+        $cash = $this->sale($this->shift, 'cash', 'paid', 20000);
+
+        $this->assertTrue(CashierShiftService::countedInClosedRecap($cash));
+    }
+
+    private function openShiftFor(User $cashier): CashierShift
+    {
+        return app(CashierShiftService::class)->openShift($cashier, $cashier, 100000);
+    }
+
+    private function sale(CashierShift $shift, string $method, string $status, int $total): Transaction
+    {
+        return Transaction::create([
+            'cashier_id' => $shift->user_id,
+            'cashier_shift_id' => $shift->id,
+            'invoice' => 'TRX-'.Str::upper(Str::random(8)),
+            'cash' => 0,
+            'change' => 0,
+            'discount' => 0,
+            'grand_total' => $total,
+            'payment_method' => $method,
+            'payment_status' => $status,
+        ]);
+    }
+
+    private function completedReturn(Transaction $sale, int $amount): SalesReturn
+    {
+        return SalesReturn::create([
+            'code' => 'SR-'.Str::upper(Str::random(6)),
+            'transaction_id' => $sale->id,
+            'cashier_id' => $this->cashier->id,
+            'status' => 'completed',
+            'return_type' => 'refund_cash',
+            'refund_amount' => 0,
+            'credited_amount' => 0,
+            'total_return_amount' => $amount,
+            'completed_at' => now(),
+        ]);
+    }
+
+    private function recap(CashierShift $shift): int
+    {
+        return app(CashierShiftService::class)->calculateSummary($shift)['non_cash_sales_total'];
+    }
+}

@@ -848,11 +848,10 @@ class PaymentWebhookLockTest extends TestCase
     {
         $counted = fn (string $method) => CashierShiftService::countedInClosedRecap(new Transaction(['payment_method' => $method]));
 
-        foreach (['cash', 'bank_transfer'] as $method) {
-            $this->assertTrue($counted($method), $method);
-        }
+        $this->assertTrue($counted('cash'));
+        // #529: a single bank transfer awaits money like a gateway, so a payment after close is flagged.
         // pay_later here has no receivable; a credit sale (with one) is counted, see the flag test above.
-        foreach ([Transaction::METHOD_OPEN_BILL, 'split', 'pay_later', 'qris', 'midtrans', 'xendit'] as $method) {
+        foreach ([Transaction::METHOD_OPEN_BILL, 'split', 'pay_later', 'qris', 'midtrans', 'xendit', 'bank_transfer'] as $method) {
             $this->assertFalse($counted($method), $method);
         }
     }

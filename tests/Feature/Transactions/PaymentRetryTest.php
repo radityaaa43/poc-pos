@@ -23,6 +23,7 @@ use App\Services\AuditLogService;
 use App\Services\CashierShiftService;
 use App\Services\ThermalPrintService;
 use App\Services\TransactionPaymentRetryService;
+use App\Services\TransactionTenderService;
 use Database\Seeders\PermissionSeeder;
 use Database\Seeders\RoleSeeder;
 use Database\Seeders\UserSeeder;
@@ -630,6 +631,11 @@ class PaymentRetryTest extends TestCase
         $this->actingAs($this->cashier)
             ->post(route('transactions.retry-payment', $sale), ['payment_method' => 'bank_transfer', 'bank_account_id' => $this->bankAccount()->id])
             ->assertSessionHasNoErrors();
+
+        // a single transfer awaits money: nothing in the recap while it is pending
+        $this->assertSame(0, app(CashierShiftService::class)->calculateSummary($this->shift)['non_cash_sales_total']);
+
+        app(TransactionTenderService::class)->confirmTransfer($sale->fresh());
 
         $this->assertSame(20000, app(CashierShiftService::class)->calculateSummary($this->shift)['non_cash_sales_total']);
     }
