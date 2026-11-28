@@ -17,6 +17,7 @@ Mengoreksi transaksi penjualan yang sudah terjadi melalui retur parsial atau pen
 - koreksi receivable untuk transaksi `pay_later`
 - retur mengembalikan service charge dan pajak secara proporsional (pembulatan tunai tidak dikembalikan)
 - retur mengembalikan harga item yang benar-benar dibayar (setelah diskon) dan memindahkan poin loyalty
+- retur membalik profit sebesar pendapatan bersih item dikurangi HPP unit yang kembali ke stok
 - histori retur penjualan
 
 ## Halaman dan Route
@@ -58,6 +59,16 @@ Di API, kemampuan token sama dengan izin web: baca `sales-returns-access`, form/
 - Pajak yang dikembalikan tidak termasuk PPN atas ongkos kirim (ongkir bukan baris item). PB1 tidak mengenakan pajak pada ongkir.
 - Penjualan sebelum rilis (`tax_kind` null) dibaca sebagai PPN tanpa service charge, jadi hanya pajaknya yang dikembalikan (BR-2). Retur yang sudah selesai sebelum rilis tidak pernah dihitung ulang dan tetap bernilai item saja.
 - Pembulatan tunai (`cash_rounding`) tidak pernah dikembalikan.
+
+## Profit Retur
+
+Satu retur completed menulis satu baris `profits` negatif: `−(pendapatan bersih item − HPP unit yang restock)`. Pendapatan bersih item adalah dasar refund #545 (`itemValue − discount_deducted`); `transaction_details.discount_total` hanya informasi dan tidak dipakai.
+
+- HPP hanya dibalik untuk baris dengan `restock_to_inventory`. Baris yang tidak kembali ke stok (mis. menu matang, REQ-003) tetap menanggung HPP-nya, jadi retur penuh baris itu menurunkan profit sebesar HPP-nya — kerugian bahan yang nyata.
+- HPP per baris dibagi berjalan dengan `TransactionDetail::costOfUnits`: seluruh unit yang sudah direstok retur completed sebelumnya plus unit retur ini, dikurangi bagian sebelumnya. Semua retur satu baris berjumlah tepat sebesar HPP baris (tidak ada rupiah yang hilang karena pembulatan tiap retur).
+- Baris lama dengan `cost_total` null memakai `product.buy_price` saat retur; baris baru dengan `cost_total = 0` tidak memakai fallback itu.
+- Retur yang selesai sebelum rilis tidak dihitung ulang dan barisnya tetap seperti tercatat (#545 BR-6).
+- Sisi penjualan masih mencatat profit neto hanya setelah diskon manual; voucher dan poin masuk ke profit penjualan lewat #570.
 
 ## Integrasi Data
 
@@ -106,5 +117,6 @@ Completing a return (`sales-returns-complete`, web and API, in the return's own 
 ## File Sentral
 
 - `app/Http/Controllers/Apps/SalesReturnController.php`
+- `app/Services/SalesReturnProfitService.php`
 - `app/Services/SalesReturnRestockService.php`
 - `resources/js/Pages/Dashboard/SalesReturns`
