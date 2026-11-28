@@ -215,6 +215,27 @@ class StockOpnameVarianceTest extends TestCase
         $this->assertNull($result['waste_started_month']);
     }
 
+    public function test_a_deactivated_warehouse_of_the_outlet_still_counts(): void
+    {
+        [$outlet, $active] = $this->outletWithWarehouse('OUT-A', 'WH-A');
+        $inactive = Warehouse::create([
+            'outlet_id' => $outlet->id, 'code' => 'WH-OLD', 'name' => 'Gudang lama',
+            'type' => 'branch', 'is_active' => false, 'sort_order' => 1,
+        ]);
+        $product = $this->product();
+        $this->attach($inactive, $product, 1000);
+
+        $this->finalizedOpname($inactive, '2026-05-10 10:00:00', [[$product, -2, 1000]]);
+        $this->waste($inactive, StockWaste::STATUS_RECORDED, '2026-05-01 10:00:00');
+
+        // The page resolves an outlet's warehouses without an active filter, so a deactivated one keeps its history.
+        $result = $this->service()->byMonth([$active->id, $inactive->id], $this->clock());
+
+        $this->assertSame(1, $this->row($result, '2026-05')['opnames']);
+        $this->assertSame(2000, $this->row($result, '2026-05')['avg_value']);
+        $this->assertSame('2026-05', $result['waste_started_month']);
+    }
+
     public function test_variance_prop_requires_stock_opnames_access(): void
     {
         [$outlet] = $this->outletWithWarehouse();
