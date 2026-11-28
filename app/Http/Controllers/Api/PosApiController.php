@@ -241,8 +241,7 @@ class PosApiController extends Controller
         return $this->ok([
             'items' => CartResource::collection($carts),
             'summary' => [
-                'subtotal' => (float) data_get($checkout, 'summary.subtotal', 0),
-                'subtotal_after_promo' => (float) data_get($checkout, 'summary.subtotal_after_promo', 0),
+                'subtotal' => (float) data_get($checkout, 'summary.subtotal', 0), 'subtotal_after_promo' => (float) data_get($checkout, 'summary.subtotal_after_promo', 0),
                 'discount_total' => (float) data_get($checkout, 'summary.discount_total', 0),
                 'voucher_discount' => (float) data_get($checkout, 'summary.voucher_discount_total', 0),
                 'loyalty_discount' => (float) data_get($checkout, 'summary.loyalty_discount_total', 0),
@@ -252,6 +251,7 @@ class PosApiController extends Controller
                 'tax_kind' => data_get($checkout, 'summary.tax_kind'),
                 'tax_rate' => (float) data_get($checkout, 'summary.tax_rate', 0),
                 'tax_total' => (float) data_get($checkout, 'summary.tax_total', 0),
+                'tax_included' => (int) data_get($checkout, 'summary.tax_included', 0), 'tax_included_rate' => data_get($checkout, 'summary.tax_included_rate'),
                 'grand_total' => (float) data_get($checkout, 'summary.grand_total', 0),
                 'points_earned' => (int) data_get($checkout, 'summary.points_earned', 0),
                 'available_points' => (int) data_get($checkout, 'customer.available_points', 0),
@@ -538,6 +538,7 @@ class PosApiController extends Controller
             'due_date' => ['nullable', 'date'],
             'customer_npwp' => ['nullable', 'string', 'max:50'],
             'order_type' => ['nullable', 'in:in_store,takeaway,delivery'],
+            'order_name' => ['nullable', 'string', 'max:20'],
             'note' => ['nullable', 'string', 'max:1000'],
             'tenders' => ['nullable', 'array', 'max:2'],
             'tenders.*.method' => ['required', 'string'],
@@ -552,9 +553,7 @@ class PosApiController extends Controller
         $isPayLater = $paymentMethod === 'pay_later';
         $tenderInput = $validated['tenders'] ?? [];
         $useTenders = ! $isPayLater && $tenderInput !== [];
-        $paymentGateway = ! $isPayLater && $paymentMethod !== 'cash'
-            ? $paymentMethod
-            : null;
+        $paymentGateway = ! $isPayLater && $paymentMethod !== 'cash' ? $paymentMethod : null;
         $activeShift = $this->cashierShiftService->getActiveShiftForUser($request->user()->id);
         $activeShift?->load('warehouse.outlet');
         $outlet = $activeShift?->warehouse?->outlet;
@@ -603,6 +602,7 @@ class PosApiController extends Controller
             isPayLater: $isPayLater,
             dueDate: $validated['due_date'] ?? null,
             orderType: $validated['order_type'] ?? null,
+            orderName: $validated['order_name'] ?? null,
             note: isset($validated['note']) ? trim($validated['note']) ?: null : null,
             customerNpwp: $validated['customer_npwp'] ?? null,
             isCashPayment: $isCashPayment,
@@ -707,10 +707,7 @@ class PosApiController extends Controller
             return $this->created($data, 'Transaksi berhasil — scan QR untuk membayar');
         }
 
-        return $this->created(
-            $resource,
-            'Transaksi berhasil'
-        );
+        return $this->created($resource, 'Transaksi berhasil');
     }
 
     /**
@@ -736,6 +733,7 @@ class PosApiController extends Controller
             'transactions.*.add_on_to' => ['nullable', 'string'],
             'transactions.*.due_date' => ['nullable', 'date'],
             'transactions.*.order_type' => ['nullable', 'in:in_store,takeaway,delivery'],
+            'transactions.*.order_name' => ['nullable', 'string', 'max:20'],
             'transactions.*.note' => ['nullable', 'string', 'max:1000'],
             'transactions.*.cart_ids' => ['nullable', 'array'],
             'transactions.*.cart_ids.*' => ['integer'],
@@ -885,6 +883,7 @@ class PosApiController extends Controller
                 'payment_method' => $isBankTransfer ? 'bank_transfer' : 'cash',
                 'bank_account_id' => $payload['bank_account_id'] ?? null,
                 'order_type' => $payload['order_type'] ?? null,
+                'order_name' => $payload['order_name'] ?? null,
                 'note' => $payload['note'] ?? null,
                 'client_uuid' => $uuid,
                 'sync_fingerprint' => $fingerprint,

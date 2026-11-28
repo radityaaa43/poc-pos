@@ -1211,7 +1211,7 @@
             "serviceCharge": "Service charge",
             "taxPpn": "PPN",
             "taxPb1": "PB1 {{rate}}%",
-            "offlineOrderTypeLocked": "The order type can't be changed offline at this outlet"
+            "taxIncluded": "Includes {{rate}}% PPN", "taxIncludedNoRate": "Includes PPN", "offlineOrderTypeLocked": "The order type can't be changed offline at this outlet"
         },
         "payLater": {
             "label": "Bayar Belakangan",
@@ -1244,6 +1244,11 @@
             "overdue": "Overdue receivable exists",
             "loadError": "Could not load the credit limit",
             "retry": "Try again"
+        },
+        "orderName": {
+            "label": "Order name",
+            "placeholder": "Name / buzzer number (optional)",
+            "limit": "Max 20 characters"
         },
         "offlineQueue": {
             "button": "Pending offline sales ({{count}})",
@@ -1435,6 +1440,9 @@
         "marked": "Reservation status changed",
         "failed": "The reservation could not be saved"
     },
+    "receipt": {
+        "orderName": "Order name"
+    },
     "waste": {
         "title": "Waste",
         "subtitle": "Raw materials and menus thrown away.",
@@ -1506,6 +1514,14 @@
         "reasons": "Waste per Reason",
         "reason": "Reason",
         "records": "Records",
-        "empty": "No waste in this period"
+        "empty": "No waste in this period",
+        "date": "Date",
+        "recorderDays": "Waste per Recorder and Day",
+        "recorder": "Recorder",
+        "nearLimit": "At or near limit",
+        "limitNote": "Limit {{amount}} per record; near = within 10%",
+        "deletedUser": "Deleted user",
+        "wastePercent": "Waste as % of sales cost",
+        "noSalesCost": "No sales cost in this period"
     }
 }
