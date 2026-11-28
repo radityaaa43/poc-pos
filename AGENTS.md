@@ -91,6 +91,8 @@ issue, stdlib and native features before new libraries.
   once CI is green; every other PR needs another reviewer's approval.
   Never push to `main` or force-push a reviewed branch. After any
   post-review change, wait for green CI again.
+- **Draft first**: open every PR as a draft. Tests skip drafts, so the Tech Lead's pre-review and its fixes cost
+  no CI run. Mark the PR ready for review after the pre-review passes; Tests then runs once for that head.
 - **E2E**: a `feat` PR adds or updates its feature's e2e folder (`npm run e2e:new -- <NN-feature>`;
   one folder per feature, one file per step; see `tests/e2e/README.md`) or says
   `E2E: none — <reason>` (only for docs, governance and pure refactors; every feature or flow change,

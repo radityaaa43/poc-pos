@@ -3,6 +3,9 @@ name: Tests
 on:
   pull_request:
     branches: [main]
+    # Drafts skip every job: the Tech Lead pre-reviews the draft, and Tests runs once when it is marked ready
+    # (2026-11-29: half of all runs were cancelled by the push that answered a pre-review).
+    types: [opened, synchronize, reopened, ready_for_review]
   push:
     branches: [main]
 
@@ -16,6 +19,7 @@ permissions:
 jobs:
   frontend:
     name: Frontend
+    if: github.event_name == 'push' || !github.event.pull_request.draft
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
@@ -64,6 +68,7 @@ jobs:
 
   backend:
     name: Backend
+    if: github.event_name == 'push' || !github.event.pull_request.draft
     runs-on: ubuntu-latest
     # 2026-11-29: the suite takes 24-25 min and 25 cancelled passing PRs; paratest is the later fix.
     timeout-minutes: 40
@@ -156,6 +161,7 @@ jobs:
 
   e2e:
     name: E2E (shard ${{ matrix.shard }}/${{ strategy.job-total }})
+    if: github.event_name == 'push' || !github.event.pull_request.draft
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
@@ -278,7 +284,7 @@ jobs:
   e2e-report:
     name: E2E
     needs: e2e
-    if: ${{ !cancelled() }}
+    if: ${{ !cancelled() && (github.event_name == 'push' || !github.event.pull_request.draft) }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
