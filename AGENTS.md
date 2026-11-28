@@ -124,8 +124,10 @@ issue, stdlib and native features before new libraries.
 
 ## Verify: fast checks locally, the tests in CI
 
-**PHPUnit and e2e are not run during development** (maintainer, 2026-11-26). Write the tests, push the
-branch and let CI run them. Every PR passes through the same full suites, which saves the local
+**PHPUnit and e2e are not run during development** (maintainer, 2026-11-26; e2e, not even a new spec,
+2026-11-29). The developer writes the e2e scenarios the plan's test plan lists, one per acceptance
+criterion, business rule and behavioural technical criterion, then pushes the branch and lets GitHub
+CI run them. Every PR passes through the same full suites, which saves the local
 machine's CPU and memory. Locally, run only the fast checks:
 
 ```bash

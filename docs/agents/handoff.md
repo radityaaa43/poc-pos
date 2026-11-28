@@ -259,10 +259,13 @@ Migration order against other open PRs, compatibility with old data and old clie
 queues, API), release defaults, how to undo (`down()`, feature off), anything the maintainer must do.
 
 ### 13. Test plan
-One row per AC, BR and behaviour:
-| Line (AC / BR / behaviour) | PHPUnit | Vitest | E2E (`@REQ-<n>-AC-<n>`) |
-Regression impact (existing tests changed, and why, per AC or decision). Every AC and BR a user can
-see has its e2e row (main and failure path); no manual test, no screenshots (maintainer, 2026-11-29).
+The spec of the e2e scripts the developer writes (maintainer, 2026-11-29). One row per `[AC-xx]`,
+`[BR-n]` and behavioural `[TC-n]` (a permission, a refusal, a state change, a calculation the user
+sees):
+| Line (AC / BR / TC) | E2E spec, step and tags (`@REQ-<n>-AC-<n>`, `@BR-<n>`, `@TC-<n>`) | Role and arranged state | Asserts (exact wording; main and failure path) | PHPUnit / Vitest |
+A line no screen shows (a migration, a job, a code fact) names its PHPUnit or Vitest test instead.
+Regression impact (existing tests changed, and why, per AC or decision). No manual test, no
+screenshots, and no local e2e run: GitHub CI runs the scenarios on the PR.
 The e2e joins the full suite for good (§0d).
 
 ### 14. Technical acceptance criteria
@@ -318,8 +321,8 @@ pre-review, so its card is in Review (2b). "Done" without evidence is not done.
 
 **Mandatory evidence** (maintainer, 2026-11-25; screenshots and manual tests dropped 2026-11-29):
 
-- **Every AC and BR a user can see** has a Playwright test tagged `@REQ-<n>-AC-<n>` or `@BR-<n>`
-  that asserts it on screen: the REQ wording word for word, the main path and the failure path. CI
+- **Every AC, BR and behavioural TC a user can see** has the Playwright test its plan row (§13)
+  names, tagged `@REQ-<n>-AC-<n>`, `@BR-<n>` or `@TC-<n>`, that asserts it on screen: the REQ wording word for word, the main path and the failure path. CI
   runs the whole suite on the PR; nobody tests by hand or takes screenshots.
 - **Every feature or flow change** has e2e tests, including a backend-only flow, which is asserted through the e2e state query.
 - `E2E: none — <reason>` is allowed only for docs, governance and pure refactors, and per criterion

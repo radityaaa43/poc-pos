@@ -13,7 +13,7 @@ Mermaid diagram, plus 1–2 sentences. Use GLOSSARY.md terms. -->
 ## Evidence
 
 <!-- One row per Done-when line, per AC on the Backlog line, and per plan item. Evidence = the e2e
-spec + its @REQ-<n>-AC-<n> / @BR-<n> tag for a criterion a user can see; a PHPUnit or Vitest test name
+spec + its @REQ-<n>-AC-<n> / @BR-<n> / @TC-<n> tag, as the plan's test plan names it, for a criterion a user can see; a PHPUnit or Vitest test name
 for one no screen shows; a `path:line` for a code fact. No manual test, no screenshots (maintainer,
 2026-11-29): CI runs every test on this PR. Format: docs/agents/handoff.md → 2a. -->
 
