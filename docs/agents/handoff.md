@@ -150,9 +150,11 @@ full CI run and a merge. So a ticket is sized to the outcome it delivers.
 - **One ticket delivers one user journey of the REQ, end to end:** schema, server, UI, wording and
   its e2e. Business / PM cuts a REQ along its journeys, usually into two or three tickets. A layer
   ("server half", "UI half") or a single AC of a journey belongs inside its journey's ticket.
-- **One PR closes the ticket.** Aim under 1500 counted lines (tests count). 2000 is the limit: above
-  it a PR needs a second approver, and a team on one login has none.
-- **Too big?** When the plan estimates more than 2000 lines, the Tech Lead says so on the issue and
+- **One PR closes the ticket.** Target 800–1500 counted lines (tests count); smaller tickets for the
+  same builder and the same code share one PR. 2000 is the limit: above it a PR needs a second
+  approver, and a team on one login has none. PRs over 1500 lines were sent back twice as often
+  (6 of 9, against 24 of 51; 2026-11-29).
+- **Too big?** When the plan estimates more than about 1,700 lines, the Tech Lead says so on the issue and
   moves the card back to Backlog, and Business / PM cuts the ticket again along the journey. Each part still shows a user something and carries its
   own AC and e2e.
 - **Enabling work ships alone only when other tickets wait on it.** A schema, contract or rename
@@ -275,8 +277,7 @@ tickets, stacking base (`Blocked by` / branch), and the worktree, branch and por
     Decision (Tech Lead, delegated by the maintainer, YYYY-MM-DD): <what>
     Why: <reason, with the rule or code it rests on>
     Rejected: <alternatives and why>
-    Review: rules ✓ code ✓ AC ✓ BR ✓ data ✓ security ✓ parallel ✓ tests ✓
-Risks (risk → impact → mitigation), counted lines (aim < 1500, limit 2000; §0g), **Effort**, **Builder: devN**.
+Risks (risk → impact → mitigation), counted lines (target 800–1500, limit 2000; §0g), **Effort**, **Builder: devN**.
 
 _Plan re-review ✓ (YYYY-MM-DD): cited lines match `origin/main` <sha>; every AC, BR and REQ journey
 step (main and failure paths) maps to a section, a test or a TC; no file overlap with other in-flight
