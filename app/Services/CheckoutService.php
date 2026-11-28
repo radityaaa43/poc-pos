@@ -34,6 +34,7 @@ class CheckoutService
         private readonly ComponentStockService $componentStock,
         private readonly CustomerCreditService $customerCredit,
         private readonly AddOnOrderService $addOnOrderService,
+        private readonly ProfitLedgerService $profitLedger,
     ) {}
 
     public function execute(CheckoutContext $ctx): CheckoutResult
@@ -87,8 +88,8 @@ class CheckoutService
             $grandTotal = (int) data_get($checkoutPreview, 'summary.grand_total', 0);
             $appliedManualDiscount = (int) data_get($checkoutPreview, 'summary.manual_discount_total', 0);
             $loyaltyDiscount = (int) data_get($checkoutPreview, 'summary.loyalty_discount_total', 0);
-            $voucherDiscount = (int) data_get($checkoutPreview, 'summary.voucher_discount_total', 0);
             $subtotalAfterPromo = (int) data_get($pricingPreview, 'summary.subtotal_after_promo', 0);
+            $voucherDiscount = (int) data_get($checkoutPreview, 'summary.voucher_discount_total', 0);
 
             if ($ctx->isCashPayment && $ctx->cashAmount < $grandTotal) {
                 throw ValidationException::withMessages([
@@ -243,6 +244,7 @@ class CheckoutService
         $this->componentStock->lock($carts->pluck('product')
             ->flatMap(fn (Product $product) => $product->is_composite ? $product->components->modelKeys() : [$product->id])
             ->merge($recipes->flatMap->components->pluck('id')), $warehouseId);
+        $profitLines = [];
 
         foreach ($carts as $cart) {
             $pricingItem = $pricingItems->firstWhere('cart_id', $cart->id);
@@ -295,15 +297,11 @@ class CheckoutService
                 $this->componentStock->deduct($transaction, $recipes[$option['id']]->components, 1, (int) $cart->qty, $warehouseId, "opsi {$option['name']} {$product->title}", $userId, $refusal);
             }
 
-            $lineShare = $subtotalAfterPromo > 0 ? $lineTotal / $subtotalAfterPromo : 0;
-            $allocatedManualDiscount = (int) round($appliedManualDiscount * $lineShare);
-            $netSellPrice = max(0, $lineTotal - $allocatedManualDiscount);
-            $profits = $netSellPrice - $costTotal;
-
-            $transaction->profits()->create([
-                'transaction_id' => $transaction->id,
-                'total' => $profits,
-            ]);
+            $profitLines[] = [
+                'price' => $lineTotal,
+                'cost_total' => $costTotal,
+                'included_ppn' => $this->profitLedger->includedPpn($product, $lineTotal, $outlet, $transaction->tax_kind),
+            ];
 
             if ($product->is_composite) {
                 $product->load('components');
@@ -382,5 +380,8 @@ class CheckoutService
                 }
             }
         }
+
+        // One builder for checkout and a denied discount (BR-6); cumulative shares keep the rows exact to the rupiah.
+        $this->profitLedger->writeRows($transaction, $profitLines);
     }
 }
