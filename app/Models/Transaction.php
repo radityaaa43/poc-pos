@@ -71,6 +71,7 @@ class Transaction extends Model
         'payment_url',
         'qr_string',
         'order_type',
+        'order_name',
         'note',
         'bank_account_id',
         'tax_rate',
@@ -123,11 +124,7 @@ class Transaction extends Model
         return $this->hasMany(TransactionDetail::class);
     }
 
-    /**
-     * customer
-     *
-     * @return void
-     */
+    /** @return BelongsTo<Customer, $this> */
     public function customer()
     {
         return $this->belongsTo(Customer::class);

@@ -604,14 +604,19 @@
             "item": "Belum diserahkan",
             "bill": "Belum lunas",
             "syncFirst": "Sinkronkan transaksi offline dulu",
-            "split": "Split pembayaran belum lunas — sisa {{amount}}"
+            "split": "Split pembayaran belum lunas — sisa {{amount}}",
+            "discount": "Diskon menunggu persetujuan — {{amount}}",
+            "approve": "Setujui",
+            "deny": "Tolak",
+            "decideFailed": "Keputusan gagal disimpan."
         },
         "forced": {
             "submit": "Tutup paksa",
             "note": "Catatan tutup paksa",
             "warning": "Item yang belum diserahkan ditandai tidak diambil, dan tagihan belum lunas masuk selisih kas.",
             "unpaidBooked": "Tagihan belum lunas dibukukan",
-            "splitNote": "Split pembayaran yang belum lunas tetap bisa dibayar."
+            "splitNote": "Split pembayaran yang belum lunas tetap bisa dibayar.",
+            "discountNote": "Diskon yang masih menunggu persetujuan tetap berstatus menunggu."
         }
     },
     "stock": {
@@ -1247,6 +1252,11 @@
             "loadError": "Gagal memuat batas piutang",
             "retry": "Coba lagi"
         },
+        "orderName": {
+            "label": "Nama pesanan",
+            "placeholder": "Nama / nomor buzzer (opsional)",
+            "limit": "Maksimal 20 karakter"
+        },
         "offlineQueue": {
             "button": "Transaksi offline tertunda ({{count}})",
             "retryNow": "Coba sinkron sekarang",
@@ -1437,6 +1447,9 @@
         "marked": "Status reservasi diubah",
         "failed": "Reservasi tidak bisa disimpan"
     },
+    "receipt": {
+        "orderName": "Nama pesanan"
+    },
     "waste": {
         "title": "Waste",
         "subtitle": "Bahan baku dan menu yang dibuang.",
@@ -1508,6 +1521,14 @@
         "reasons": "Waste per Alasan",
         "reason": "Alasan",
         "records": "Jumlah catatan",
-        "empty": "Tidak ada waste pada periode ini"
+        "empty": "Tidak ada waste pada periode ini",
+        "date": "Tanggal",
+        "recorderDays": "Waste per Pencatat dan Hari",
+        "recorder": "Pencatat",
+        "nearLimit": "Mendekati batas",
+        "limitNote": "Batas {{amount}} per catatan; mendekati = dalam 10%",
+        "deletedUser": "Pengguna dihapus",
+        "wastePercent": "Waste terhadap HPP penjualan",
+        "noSalesCost": "Tidak ada biaya penjualan pada periode ini"
     }
 }
