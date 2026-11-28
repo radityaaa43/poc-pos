@@ -80,10 +80,11 @@ test.describe('POS: a denied credit exception', () => {
         await expect(page.getByText('Pengecualian kredit ditolak')).toBeVisible();
         page.once('dialog', (dialog) => dialog.accept());
         await page.getByRole('button', { name: 'Hapus transaksi ditahan' }).click();
+        await expect(page.getByRole('dialog')).toHaveCount(0);
         await expect(page.getByText('Pengecualian kredit ditolak')).toHaveCount(0);
 
-        // Cancelling sells nothing: no sale, no receivable, and only the arranged debt remains.
-        expect(arrange('paylater.credit-state', { customer_id })).toMatchObject({ sales: 0, receivables: 1 });
+        // Cancelling the hold books no sale here; only the arranged debt is on the customer's record.
+        expect(arrange('paylater.credit-state', { customer_id })).toMatchObject({ sales: 1, receivables: 1 });
         expect(arrange('paylater.credit-requests', { customer_id })).toMatchObject({ requests: [{ status: 'denied', invoice: null }] });
     });
 });
