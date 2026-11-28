@@ -82,7 +82,7 @@ class ReceiptTotalsTest extends TestCase
 
         foreach ($this->documents($sale) as $name => $text) {
             $this->assertMatchesRegularExpression('/Subtotal (Rp )?20\.000/', $text, $name);
-            $this->assertMatchesRegularExpression('/Termasuk PPN 11%( Rp )?1\.982/', $text, $name);
+            $this->assertMatchesRegularExpression('/'.preg_quote(__('pos.bill.taxIncluded', ['rate' => 11]), '/').' (Rp )?1\.982/', $text, $name);
             // The PPN is never added a second time.
             $this->assertDoesNotMatchRegularExpression('/\+ ?(Rp )?1\.982/', $text, $name);
         }

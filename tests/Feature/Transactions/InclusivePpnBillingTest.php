@@ -86,7 +86,7 @@ class InclusivePpnBillingTest extends TestCase
         $this->assertSame(11000, $bill['tax_included']);
         $this->assertSame(15021, $bill['tax_total']);
         // The inclusive line enters the base at its price without PPN.
-        $this->assertSame(126550, $bill['tax_base']);
+        $this->assertSame(136550, $bill['tax_base']);
         $this->assertSame(2200, $bill['bill_basis']['line_tax_added']);
         $this->assertSame(11000, $bill['bill_basis']['line_tax_included']);
         $this->assertSame(13200, $bill['bill_basis']['line_tax_total']);
@@ -140,7 +140,7 @@ class InclusivePpnBillingTest extends TestCase
         $this->postJson('/api/v1/pos/cart', ['product_id' => $product->id, 'qty' => 1])->assertOk();
         $response = $this->postJson('/api/v1/pos/checkout', ['payment_method' => 'cash', 'cash' => 300000])->assertCreated();
 
-        $response->assertJsonPath('data.tax_included', 16500.0);
+        $response->assertJsonPath('data.tax_included', 16500);
         $sale = Transaction::sole();
         $this->assertSame(166500, (int) $sale->grand_total);
         $this->assertSame(16500, (int) $sale->tax_included);

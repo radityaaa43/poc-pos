@@ -175,9 +175,9 @@ class ReturnServiceAndTaxTest extends TestCase
         // 211.000 items, 5 % service 10.550, PPN 11.000 (line) + 1.161 (service) + 11.000 included.
         $sale = Transaction::create([
             'cashier_id' => $this->user()->id, 'invoice' => 'TRX-'.Str::upper(Str::random(8)),
-            'cash' => 243711, 'change' => 0, 'discount' => 0, 'shipping_cost' => 0, 'service_charge' => 10550,
+            'cash' => 233711, 'change' => 0, 'discount' => 0, 'shipping_cost' => 0, 'service_charge' => 10550,
             'tax_kind' => 'ppn', 'tax_rate' => 11, 'tax_base' => 210550, 'tax_total' => 23161, 'tax_included' => 11000,
-            'tax_included_rate' => 11, 'grand_total' => 243711, 'payment_method' => 'cash', 'payment_status' => 'paid',
+            'tax_included_rate' => 11, 'grand_total' => 233711, 'payment_method' => 'cash', 'payment_status' => 'paid',
         ]);
         $sale->details()->create([
             'product_id' => $inclusive->id, 'qty' => 1, 'conversion_factor' => 1, 'base_unit_price' => 111000,
@@ -200,7 +200,7 @@ class ReturnServiceAndTaxTest extends TestCase
         $this->assertSame(11550, $second['tax_refunded']);
 
         // Items 211.000 + service 10.550 + PPN 12.161 = what the bill took.
-        $this->assertSame(243711, 211000 + $first['service_refunded'] + $second['service_refunded'] + $first['tax_refunded'] + $second['tax_refunded']);
+        $this->assertSame(233711, 211000 + $first['service_refunded'] + $second['service_refunded'] + $first['tax_refunded'] + $second['tax_refunded']);
     }
 
     // #576: PPN added on top belongs to the exclusive lines, so a mixed sale's tax share follows them, not the value.
