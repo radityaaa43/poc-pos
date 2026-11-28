@@ -36,8 +36,20 @@ grup kurang dari minimumnya (pemanggil memblokir menu). Stok tidak diperiksa. `c
   satuan non-dasar tidak), bundle dan "gratis" beli X gratis Y hanya mengenai harga menu.
 - Checkout menyimpan nama, harga dan resep opsi (`transaction_detail_modifiers`), `note` dan `modifier_total`; struk
   membaca salinan ini. Bahan opsi diambil satu transaksi dengan stok menu (`ComponentStockService`, urut `product_id`).
-- Bahan opsi kembali saat pembayaran kedaluwarsa atau tutup shift, **belum** saat retur. Baris beropsi tak bisa
-  diantre offline; baris tanpa pilihan (API mobile, sinkron offline) hanya diperiksa BR-6.
+- Bahan opsi kembali saat pembayaran kedaluwarsa atau tutup shift, **belum** saat retur. Baris tanpa pilihan
+  (API mobile) hanya diperiksa BR-6.
+
+## Penjualan offline
+
+- Saat online, POS menyimpan grup modifier (harga dan `available` tiap opsi, keadaan terakhir — BR-2) ke IndexedDB
+  (`modifier_groups`, skema v3); offline panel membaca cache itu dan **Habis** dari `available` yang tersimpan.
+- Transaksi offline membawa `modifier_option_ids` dan `note` per baris (juga `line_key`). Saat sinkron server
+  membangun ulang baris keranjang lalu memakai checkout yang sama: harga opsi terbaru, opsi mati/hilang ditolak
+  dengan pesan yang menyebut menu dan opsi, stok opsi diambil; hasil gagal tetap di antrean dengan alasannya (#400).
+- `line_key` = id opsi terurut + catatan, dihitung di JS (`Utils/offlineQueue.js`) dan PHP
+  (`ModifierSelection::lineKey`); fixture `tests/fixtures/modifier-line-keys.json` memastikan keduanya sama.
+- Kanal tanpa panel (API mobile; baris antrean lama tanpa opsi) mendapat default tiap grup wajib lewat
+  `ModifierSelection::defaultsFor`; bila default tidak tersedia, ditolak dengan pesan yang menyebut menu dan grup.
 
 ## Deploy
 

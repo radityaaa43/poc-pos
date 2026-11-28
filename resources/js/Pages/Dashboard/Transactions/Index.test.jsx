@@ -15,7 +15,12 @@ vi.mock("@inertiajs/react", () => ({
 }));
 vi.mock("react-hot-toast", () => ({ default: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }) }));
 vi.mock("axios", () => ({ default: { post: vi.fn(() => Promise.resolve({ data: {} })) } }));
-vi.mock("@/Utils/offlineDb", () => ({ getPendingTransactions: async () => [], getPendingCount: async () => 0 }));
+vi.mock("@/Utils/offlineDb", () => ({
+    getPendingTransactions: async () => [],
+    getPendingCount: async () => 0,
+    cacheModifierGroups: async () => {},
+    getCachedModifierGroups: async () => [],
+}));
 vi.mock("@/Layouts/POSLayout", () => ({ default: () => null }));
 vi.mock("@/Components/POS/ProductGrid", () => ({ default: () => null }));
 vi.mock("@/Components/POS/CustomerSelect", () => ({ default: () => null }));

@@ -1,16 +1,41 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { router } from "@inertiajs/react";
 import toast from "react-hot-toast";
 import { useTranslation } from "react-i18next";
 import { withAddOn } from "@/Components/POS/AddOnBanner";
+import { cacheModifierGroups, getCachedModifierGroups } from "@/Utils/offlineDb";
 
 const defaultOptionIds = (groups) =>
     groups.flatMap((group) => group.options.filter((option) => option.is_default && option.available).map((option) => option.id));
+
+// The prop is {productId: groups}; the cache keeps one record per group with its product so the offline panel can
+// find them again (#418). Each option's `available` rides along as the last online load saw it (BR-2).
+const cacheGroups = (modifierGroups) =>
+    cacheModifierGroups(
+        Object.entries(modifierGroups).flatMap(([productId, list]) => list.map((group) => ({ ...group, product_id: Number(productId) })))
+    );
+
+const groupByProduct = (cached) =>
+    cached.reduce((groups, group) => {
+        (groups[group.product_id] ??= []).push(group);
+        return groups;
+    }, {});
 
 export default function useAddToCart(modifierGroups = {}) {
     const { t } = useTranslation();
     const [addingProductId, setAddingProductId] = useState(null);
     const [picking, setPicking] = useState(null);
+    const [groups, setGroups] = useState(modifierGroups);
+
+    useEffect(() => {
+        if (navigator.onLine) {
+            cacheGroups(modifierGroups).catch(() => {});
+        } else {
+            getCachedModifierGroups()
+                .then((cached) => setGroups(groupByProduct(cached)))
+                .catch(() => {});
+        }
+    }, [modifierGroups]);
 
     const post = (product, unit, choice = {}) => {
         setAddingProductId(product.id);
@@ -41,7 +66,7 @@ export default function useAddToCart(modifierGroups = {}) {
             return false;
         }
 
-        if (modifierGroups[product.id]?.length) {
+        if (groups[product.id]?.length) {
             // A scan while the panel is open does not swap the menu under the cashier.
             setPicking((current) => current ?? { product, unit });
             return false;
@@ -54,13 +79,13 @@ export default function useAddToCart(modifierGroups = {}) {
     let panel = null;
 
     if (picking) {
-        const groups = modifierGroups[picking.product.id] ?? [];
+        const menuGroups = groups[picking.product.id] ?? [];
 
         panel = {
             title: picking.product.title,
             basePrice: picking.unit?.sell_price ?? picking.product.menu_price,
-            groups,
-            selected: defaultOptionIds(groups),
+            groups: menuGroups,
+            selected: defaultOptionIds(menuGroups),
             labels: {
                 required: t("pos.modifiers.required"),
                 optional: t("pos.modifiers.optional"),

@@ -436,6 +436,7 @@ return [
         'group_max' => 'Grup :group untuk :menu maksimal :max pilihan.',
         'group_unavailable' => ':menu tidak bisa dipesan di outlet ini: opsi grup :group di sini kurang dari minimum.',
         'note_line' => 'Catatan: :note',
+        'default_unavailable' => ':menu: pilih :group tidak tersedia.',
     ],
     'outlet_bill' => [
         'service_charge_rate' => 'Service charge harus 0 sampai 100, paling banyak 2 angka desimal.',

@@ -31,7 +31,7 @@ import usePosShortcuts from "@/Hooks/usePosShortcuts";
 import { getProductImageUrl } from "@/Utils/imageUrl";
 import { useAuthorization } from "@/Utils/authorization";
 import { getPendingCount } from "@/Utils/offlineDb";
-import { claimSendable, markFailed, markRefused, markSynced } from "@/Utils/offlineQueue";
+import { buildQueueItems, claimSendable, markFailed, markRefused, markSynced } from "@/Utils/offlineQueue";
 import {
     IconUser,
     IconShoppingCart,
@@ -665,10 +665,7 @@ export default function Index({
 
         setIsSubmitting(true);
 
-        // The offline queue carries no options or notes: queuing such a line would sell it without them.
-        const refusal = !navigator.onLine &&
-            (offlineRefusal(splitMode, payLater) ||
-                (carts.some((item) => item.line_key) ? i18n.t("pos.modifiers.offline") : null));
+        const refusal = !navigator.onLine && offlineRefusal(splitMode, payLater);
         if (refusal) {
             toast.error(refusal);
             setIsSubmitting(false);
@@ -695,11 +692,7 @@ export default function Index({
                 order_type: orderType,
                 note: orderNote || null,
                 cart_ids: carts.map((item) => item.id),
-                items: carts.map((item) => ({
-                    product_id: item.product_id,
-                    unit_id: item.unit?.id ?? item.unit_id ?? null,
-                    qty: Number(item.qty),
-                })),
+                items: buildQueueItems(carts),
             };
             queueOfflineSale(payload, offlineScopeKey, carts).then(() => {
                 refreshPendingCount();

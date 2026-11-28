@@ -22,6 +22,8 @@ use App\Models\Warehouse;
 use App\Services\CashierShiftService;
 use App\Services\CheckoutPreviewService;
 use App\Services\CheckoutService;
+use App\Services\Modifiers\ModifierSelection;
+use App\Services\OfflineSaleCartService;
 use App\Services\OutletAccessService;
 use App\Services\Payments\PaymentGatewayManager;
 use App\Services\PriceListService;
@@ -48,6 +50,7 @@ class PosApiController extends Controller
         private readonly TransactionTenderService $tenderService,
         private readonly OutletAccessService $outletAccessService,
         private readonly CheckoutService $checkoutService,
+        private readonly OfflineSaleCartService $offlineCarts,
     ) {}
 
     /**
@@ -278,6 +281,7 @@ class PosApiController extends Controller
         }
 
         $warehouseId = $shift->warehouse_id;
+        $outlet = $shift->loadMissing('warehouse.outlet')->warehouse?->outlet;
 
         $product = Product::find($validated['product_id']);
         $inCart = Cart::baseQtyInCart($request->user()->id, (int) $validated['product_id']);
@@ -324,16 +328,19 @@ class PosApiController extends Controller
             $conversionFactor = $pu?->pivot->conversion_factor ?? 1;
         }
 
+        // The mobile channel has no modifier panel: a menu with groups gets its required defaults (decision 13).
+        $defaults = ModifierSelection::defaultsLine($product, $outlet, $warehouseId);
+
         $cart = Cart::with('product')
             ->where('product_id', $validated['product_id'])
-            ->where(['unit_id' => $unitId, 'line_key' => '']) // never into a web line that carries options or a note
+            ->where(['unit_id' => $unitId, 'line_key' => $defaults['line_key']]) // never into a web line that carries options or a note
             ->where('cashier_id', $request->user()->id)
             ->active()
             ->first();
 
         if ($cart) {
             $cart->increment('qty', $validated['qty']);
-            $cart->price = $sellPrice * $cart->qty;
+            $cart->price = ($sellPrice + $defaults['total']) * $cart->qty;
             $cart->save();
         } else {
             $cart = Cart::create([
@@ -343,7 +350,11 @@ class PosApiController extends Controller
                 'unit_id' => $unitId,
                 'conversion_factor' => $conversionFactor,
                 'qty' => $validated['qty'],
-                'price' => $sellPrice * $validated['qty'],
+                'price' => ($sellPrice + $defaults['total']) * $validated['qty'],
+                'note' => null,
+                'line_key' => $defaults['line_key'],
+                'modifier_option_ids' => $defaults['option_ids'] ?: null,
+                'modifier_total' => $defaults['total'],
             ]);
         }
 
@@ -743,6 +754,10 @@ class PosApiController extends Controller
             'transactions.*.items.*.product_id' => ['required', 'integer', 'exists:products,id'],
             'transactions.*.items.*.qty' => ['required', 'numeric', 'min:0.01'],
             'transactions.*.items.*.unit_id' => ['nullable', 'integer', 'exists:units,id'],
+            'transactions.*.items.*.modifier_option_ids' => ['nullable', 'array', 'max:50'],
+            'transactions.*.items.*.modifier_option_ids.*' => ['integer'],
+            'transactions.*.items.*.note' => ['nullable', 'string', 'max:100'],
+            'transactions.*.items.*.line_key' => ['nullable', 'string', 'max:40'],
         ]);
 
         $results = [];
@@ -808,7 +823,7 @@ class PosApiController extends Controller
                 return ['status' => 'failed', 'reason' => 'Shift kasir belum dibuka. Transaksi offline tetap tersimpan di antrean.'];
             }
 
-            $createdCartIds = [];
+            $outlet = $shift->loadMissing('warehouse.outlet')->warehouse?->outlet;
 
             // Offline contract: an explicitly selected voucher must be
             // valid for this customer, otherwise fail before checkout so
@@ -828,48 +843,9 @@ class PosApiController extends Controller
                 }
             }
 
-            // The offline cart arrives newest-first; create it oldest-first so the cart ids the preview and the
-            // stored total read (id ascending, last line's tax rate) match what the offline screen showed (#450).
-            foreach (array_reverse($payload['items']) as $item) {
-                $product = Product::find($item['product_id']);
-
-                if (! $product) {
-                    $this->deleteCarts($createdCartIds);
-
-                    return ['status' => 'failed', 'reason' => "Produk #{$item['product_id']} tidak ditemukan."];
-                }
-
-                if ($product->is_composite) {
-                    $product->load('components');
-                    $sellPrice = $product->compositeSellPrice();
-                    $cart = Cart::create([
-                        'cashier_id' => $user->id,
-                        'warehouse_id' => $shift->warehouse_id,
-                        'product_id' => $product->id,
-                        'unit_id' => null,
-                        'conversion_factor' => 1,
-                        'qty' => $item['qty'],
-                        'price' => $sellPrice * $item['qty'],
-                    ]);
-                } else {
-                    $unitId = (int) ($item['unit_id'] ?? $product->baseUnit()?->id ?? 1);
-                    $pu = $product->units()->where('unit_id', $unitId)->first();
-                    $conversionFactor = $pu?->pivot->conversion_factor ?? 1;
-                    $sellPrice = $this->unitConversionService->getSellPrice($product, $unitId);
-
-                    $cart = Cart::create([
-                        'cashier_id' => $user->id,
-                        'warehouse_id' => $shift->warehouse_id,
-                        'product_id' => $product->id,
-                        'unit_id' => $unitId,
-                        'conversion_factor' => $conversionFactor,
-                        'qty' => $item['qty'],
-                        'price' => $sellPrice * $item['qty'],
-                    ]);
-                }
-
-                $createdCartIds[] = $cart->id;
-            }
+            // Rebuild the lines with their options and note; a row written before T3 gets the menu's required
+            // defaults. Any refusal removes the lines made so far, so a failed sale leaves no cart behind.
+            $createdCartIds = $this->offlineCarts->build($payload['items'], $user->id, $shift->warehouse_id, $outlet);
 
             // Reuse checkout() with a synthesized request. Offline supports cash and bank_transfer
             // (pay later was refused above); interactive gateways (midtrans/xendit/qris) are validated against payment_method.
@@ -934,6 +910,9 @@ class PosApiController extends Controller
             $this->deleteCarts($createdCartIds);
 
             return ['status' => 'failed', 'reason' => data_get($json, 'message', 'Checkout gagal.')];
+        } catch (ValidationException $e) {
+            // An expected refusal (missing product, a required group with no available default): keep the reason.
+            return ['status' => 'failed', 'reason' => $e->getMessage()];
         } catch (\Throwable $e) {
             report($e);
 

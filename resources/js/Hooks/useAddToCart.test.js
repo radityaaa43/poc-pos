@@ -4,9 +4,14 @@ import { router } from "@inertiajs/react";
 import i18n from "@/i18n";
 import useAddToCart from "./useAddToCart";
 import { modifierLines } from "@/Components/Modifiers/LineModifiers";
+import { cacheModifierGroups, getCachedModifierGroups } from "@/Utils/offlineDb";
 
 vi.mock("@inertiajs/react", () => ({ router: { post: vi.fn() } }));
 vi.mock("react-hot-toast", () => ({ default: { success: vi.fn(), error: vi.fn() } }));
+vi.mock("@/Utils/offlineDb", () => ({
+    cacheModifierGroups: vi.fn(() => Promise.resolve()),
+    getCachedModifierGroups: vi.fn(() => Promise.resolve([])),
+}));
 
 const option = (id, is_default, available = true) => ({ id, is_default, available });
 const groups = {
@@ -16,6 +21,8 @@ const groups = {
     ],
 };
 const menu = { id: 7, title: "Kopi", menu_price: 20000 };
+// Stable identity, as the Inertia prop is between renders: a new {} each render would re-run the cache effect forever.
+const noGroups = {};
 
 beforeAll(() => i18n.changeLanguage("id"));
 beforeEach(() => {
@@ -62,6 +69,29 @@ describe("useAddToCart", () => {
 
         expect(router.post).not.toHaveBeenCalled();
         expect(result.current.panel).toBeNull();
+    });
+
+    it("caches the groups with their product while online", () => {
+        renderHook(() => useAddToCart(groups));
+
+        expect(cacheModifierGroups).toHaveBeenCalledWith([
+            expect.objectContaining({ id: 1, product_id: 7 }),
+            expect.objectContaining({ id: 2, product_id: 7 }),
+        ]);
+    });
+
+    it("reads the cached groups, with their last availability, when offline", async () => {
+        vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+        getCachedModifierGroups.mockResolvedValueOnce([
+            { id: 1, product_id: 7, name: "Size", is_required: true, min_select: 1, max_select: 1, options: [option(11, true, false), option(12, false, true)] },
+        ]);
+        const { result } = renderHook(() => useAddToCart(noGroups));
+        await act(async () => {});
+
+        act(() => expect(result.current.addToCart(menu)).toBe(false));
+
+        expect(result.current.panel).toMatchObject({ title: "Kopi", selected: [] });
+        expect(result.current.panel.groups[0].options[0]).toMatchObject({ id: 11, available: false });
     });
 });
 

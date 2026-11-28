@@ -436,6 +436,7 @@ return [
         'group_max' => 'Group :group for :menu takes at most :max.',
         'group_unavailable' => ':menu cannot be ordered at this outlet: group :group has too few options here.',
         'note_line' => 'Note: :note',
+        'default_unavailable' => ':menu: option :group is not available.',
     ],
     'outlet_bill' => [
         'service_charge_rate' => 'Service charge must be 0 to 100, with at most 2 decimals.',

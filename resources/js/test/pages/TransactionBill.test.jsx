@@ -18,7 +18,12 @@ vi.mock("react-hot-toast", () => ({ default: Object.assign(vi.fn(), { success: v
 // Offline the preview request fails; online it never answers here, so the first preview stays on screen.
 vi.mock("axios", () => ({ default: { post: vi.fn(() => (page.online ? new Promise(() => {}) : Promise.reject(new Error()))) } }));
 vi.mock("@/Context/OnlineStatusContext", () => ({ useOnlineStatus: () => page.online }));
-vi.mock("@/Utils/offlineDb", () => ({ getPendingTransactions: async () => [], getPendingCount: async () => 0 }));
+vi.mock("@/Utils/offlineDb", () => ({
+    getPendingTransactions: async () => [],
+    getPendingCount: async () => 0,
+    cacheModifierGroups: async () => {},
+    getCachedModifierGroups: async () => [],
+}));
 vi.mock("@/Layouts/POSLayout", () => ({ default: () => null }));
 vi.mock("@/Components/POS/ProductGrid", () => ({ default: () => null }));
 vi.mock("@/Components/POS/CustomerSelect", () => ({ default: () => null }));
