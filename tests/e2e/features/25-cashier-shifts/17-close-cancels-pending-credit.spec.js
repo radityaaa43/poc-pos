@@ -33,7 +33,8 @@ test.describe('25-cashier-shifts', () => {
         const manager = await asRole(roleOf(roles, 'manager'));
         await manager.goto(`/dashboard/cashier-shifts/${shift_id}`);
         await manager.getByRole('button', { name: 'Finalisasi Closing' }).click();
-        await expect(manager.getByText('Shift Closed', { exact: true })).toBeVisible();
+        // Default locale is Indonesian: the page confirms with "Shift ditutup", not "Shift Closed".
+        await expect(manager.getByText('Shift ditutup', { exact: true })).toBeVisible();
 
         expect(arrange('paylater.credit-requests', { customer_id })).toMatchObject({
             requests: [{ status: 'cancelled' }],
