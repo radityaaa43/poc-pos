@@ -30,7 +30,7 @@
             "downloadTemplate": "Download Template"
         },
         "labels": {
-            "no": "No",
+            "no": "Tidak",
             "action": "Aksi",
             "status": "Status",
             "date": "Tanggal",
@@ -44,7 +44,6 @@
             "inactive": "Tidak Aktif",
             "all": "Semua",
             "yes": "Ya",
-            "no": "Tidak",
             "required": "Wajib",
             "optional": "Opsional",
             "search": "Pencarian...",
@@ -315,7 +314,8 @@
             "whatsApp": "WhatsApp",
             "modifiers": "Modifier",
             "dineReservations": "Reservasi",
-            "stockWaste": "Waste"
+            "stockWaste": "Waste",
+            "kitchenUnprinted": "Tiket Dapur Tidak Tercetak"
         },
         "menu": {
             "overview": "Overview",
@@ -605,14 +605,19 @@
             "item": "Belum diserahkan",
             "bill": "Belum lunas",
             "syncFirst": "Sinkronkan transaksi offline dulu",
-            "split": "Split pembayaran belum lunas — sisa {{amount}}"
+            "split": "Split pembayaran belum lunas — sisa {{amount}}",
+            "discount": "Diskon menunggu persetujuan — {{amount}}",
+            "approve": "Setujui",
+            "deny": "Tolak",
+            "decideFailed": "Keputusan gagal disimpan."
         },
         "forced": {
             "submit": "Tutup paksa",
             "note": "Catatan tutup paksa",
             "warning": "Item yang belum diserahkan ditandai tidak diambil, dan tagihan belum lunas masuk selisih kas.",
             "unpaidBooked": "Tagihan belum lunas dibukukan",
-            "splitNote": "Split pembayaran yang belum lunas tetap bisa dibayar."
+            "splitNote": "Split pembayaran yang belum lunas tetap bisa dibayar.",
+            "discountNote": "Diskon yang masih menunggu persetujuan tetap berstatus menunggu."
         }
     },
     "stock": {
@@ -955,6 +960,26 @@
             "allStations": "Semua stasiun",
             "stationDeleted": "(dihapus)",
             "handoverAllStations": "Semua pesanan dari semua stasiun"
+        },
+        "kitchenUnprinted": {
+            "title": "Tiket Dapur Tidak Tercetak",
+            "note": "Tiket muncul bila tidak ada perangkat cetak outlet yang mencatatnya tercetak setelah 30 detik.",
+            "outlet": "Outlet",
+            "startDate": "Tanggal Mulai",
+            "endDate": "Tanggal Akhir",
+            "apply": "Terapkan",
+            "total": "Tiket tidak tercetak",
+            "allPrinted": "Semua tiket pada periode ini tercetak",
+            "truncated": "Menampilkan {{shown}} tiket terbaru dari {{total}}",
+            "perDay": "Jumlah per hari",
+            "date": "Tanggal",
+            "count": "Jumlah",
+            "tickets": "Tiket tidak tercetak",
+            "time": "Waktu",
+            "number": "Pesanan",
+            "station": "Stasiun",
+            "device": "Perangkat cetak",
+            "items": "Item"
         }
     },
     "auditLogs": {
@@ -1033,14 +1058,14 @@
             }
         },
         "pos": {
- "search": {
-  "title": "Pencarian Produk",
-  "desc": "Cari produk berdasarkan nama atau scan barcode langsung ke sini. Tekan / untuk fokus cepat."
- },
- "products": {
-  "title": "Daftar Produk",
-  "desc": "Klik produk untuk menambahkannya ke keranjang. Filter kategori tersedia di bagian atas."
- },
+            "search": {
+                "title": "Pencarian Produk",
+                "desc": "Cari produk berdasarkan nama atau scan barcode langsung ke sini. Tekan / untuk fokus cepat."
+            },
+            "products": {
+                "title": "Daftar Produk",
+                "desc": "Klik produk untuk menambahkannya ke keranjang. Filter kategori tersedia di bagian atas."
+            },
             "customer": {
                 "title": "Pilih Pelanggan",
                 "desc": "Opsional — pilih pelanggan untuk poin loyalitas, voucher, dan pencatatan piutang."
@@ -1063,10 +1088,10 @@
                 "title": "Aksi Produk",
                 "desc": "Cetak barcode massal, ekspor/impor produk, dan tambah produk baru."
             },
- "search": {
-  "title": "Pencarian",
-  "desc": "Cari produk berdasarkan nama, SKU, atau barcode."
- },
+            "search": {
+                "title": "Pencarian",
+                "desc": "Cari produk berdasarkan nama, SKU, atau barcode."
+            },
             "view": {
                 "title": "Mode Tampilan",
                 "desc": "Ganti antara tampilan grid dan tabel sesuai kenyamanan."
@@ -1085,18 +1110,18 @@
                 "title": "Buka Shift",
                 "desc": "Isi modal awal dan pilih gudang, lalu buka shift untuk mulai berjualan."
             },
- "active": {
-  "title": "Ringkasan Shift Aktif",
-  "desc": "Modal awal, kas yang diharapkan, dan jumlah transaksi berjalan."
- },
- "filters": {
-  "title": "Filter Histori",
-  "desc": "Filter histori shift berdasarkan kasir, status, dan rentang tanggal."
- },
- "history": {
-  "title": "Histori Shift",
-  "desc": "Tinjau shift yang sudah ditutup, termasuk selisih kas saat penutupan."
- }
+            "active": {
+                "title": "Ringkasan Shift Aktif",
+                "desc": "Modal awal, kas yang diharapkan, dan jumlah transaksi berjalan."
+            },
+            "filters": {
+                "title": "Filter Histori",
+                "desc": "Filter histori shift berdasarkan kasir, status, dan rentang tanggal."
+            },
+            "history": {
+                "title": "Histori Shift",
+                "desc": "Tinjau shift yang sudah ditutup, termasuk selisih kas saat penutupan."
+            }
         },
         "reports": {
             "header": {
@@ -1107,14 +1132,14 @@
                 "title": "Kartu Ringkasan",
                 "desc": "Metrik utama periode terpilih — pendapatan, profit, dan lainnya."
             },
- "filters": {
-  "title": "Filter Laporan",
-  "desc": "Persempit data berdasarkan tanggal, invoice, kasir, atau pelanggan."
- },
- "table": {
-  "title": "Data Laporan",
-  "desc": "Rincian per transaksi. Navigasi halaman tersedia di bawah."
- }
+            "filters": {
+                "title": "Filter Laporan",
+                "desc": "Persempit data berdasarkan tanggal, invoice, kasir, atau pelanggan."
+            },
+            "table": {
+                "title": "Data Laporan",
+                "desc": "Rincian per transaksi. Navigasi halaman tersedia di bawah."
+            }
         }
     },
     "setupChecklist": {
@@ -1220,7 +1245,8 @@
             "change": "Kembalian",
             "bankAccount": "Rekening tujuan",
             "pay": "Bayar",
-            "due": "Sisa tagihan"
+            "due": "Sisa tagihan",
+            "splitRest": "Sisa pembayaran belum diterima."
         },
         "bill": {
             "serviceCharge": "Service charge",
@@ -1240,6 +1266,7 @@
         "unpaidBills": {
             "title": "Belum Lunas",
             "pay": "Bayar",
+            "payRest": "Bayar sisa",
             "ageMinutes": "{{count}} mnt",
             "ageHours": "{{count}} j",
             "awaitingOnline": "Menunggu pembayaran online",
@@ -1259,6 +1286,11 @@
             "overdue": "Ada piutang lewat jatuh tempo",
             "loadError": "Gagal memuat batas piutang",
             "retry": "Coba lagi"
+        },
+        "orderName": {
+            "label": "Nama pesanan",
+            "placeholder": "Nama / nomor buzzer (opsional)",
+            "limit": "Maksimal 20 karakter"
         },
         "offlineQueue": {
             "button": "Transaksi offline tertunda ({{count}})",
@@ -1448,7 +1480,14 @@
         "markConfirm": "Tanda ini tidak bisa diubah lagi.",
         "saved": "Reservasi disimpan",
         "marked": "Status reservasi diubah",
-        "failed": "Reservasi tidak bisa disimpan"
+        "failed": "Reservasi tidak bisa disimpan",
+        "summary": {
+            "title": "Ringkasan {{month}}",
+            "made": "Reservasi dibuat",
+            "open": "Belum ditandai",
+            "noShowRate": "Tingkat tidak datang",
+            "noShowRateNone": "Belum ada tamu datang atau tidak datang bulan ini"
+        }
     },
     "waste": {
         "title": "Waste",
@@ -1521,6 +1560,17 @@
         "reasons": "Waste per Alasan",
         "reason": "Alasan",
         "records": "Jumlah catatan",
-        "empty": "Tidak ada waste pada periode ini"
+        "empty": "Tidak ada waste pada periode ini",
+        "date": "Tanggal",
+        "recorderDays": "Waste per Pencatat dan Hari",
+        "recorder": "Pencatat",
+        "nearLimit": "Mendekati batas",
+        "limitNote": "Batas {{amount}} per catatan; mendekati = dalam 10%",
+        "deletedUser": "Pengguna dihapus",
+        "wastePercent": "Waste terhadap HPP penjualan",
+        "noSalesCost": "Tidak ada biaya penjualan pada periode ini"
+    },
+    "receipt": {
+        "orderName": "Nama pesanan"
     }
 }
