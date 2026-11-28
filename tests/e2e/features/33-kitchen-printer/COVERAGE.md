@@ -27,3 +27,4 @@ Manual checks (REQ-004, K2):
 - A tablet that really sleeps with orders waiting: on waking it shows "Printer dapur offline atau tab tidur" and prints them once. The e2e holds the ticket requests instead.
 
 Steps (REQ-006): `12-station-ticket` (AC-07): a device that serves one station prints only that station's items, under the station-name title; a two-station order splits one titled ticket to each device.
+BR-4 add-ons and cancellations follow the same rule (`12-station-ticket`): a TAMBAHAN ticket for an item at the Bar station is titled BAR and reaches only the Bar device, and returning the Bar item prints DIBATALKAN only on that device. BR-1 (a device with no station ticked serves every station) is asserted in `KitchenTicketTest`.
