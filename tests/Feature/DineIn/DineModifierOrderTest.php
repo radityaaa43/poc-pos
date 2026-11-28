@@ -143,6 +143,9 @@ class DineModifierOrderTest extends ModifierSaleTestCase
             ['product_id' => $this->menu->id, 'qty' => 2, 'modifier_option_ids' => [$large->id]],
         ])->assertSessionHasNoErrors();
 
+        // Submit writes no stock: the option's recipe is taken when staff accept (BR-2).
+        $this->assertSame([10, 10], $this->stockOf($this->milk));
+
         $order = DineOrder::firstOrFail();
         $this->post(route('dine-orders.accept', $order))->assertSessionHasNoErrors();
 
