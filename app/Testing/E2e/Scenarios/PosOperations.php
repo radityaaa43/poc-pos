@@ -117,7 +117,7 @@ class PosOperations
                     'price' => $total,
                     'cost_total' => $qty * 5000,
                 ]);
-                $transaction->profits()->create(['total' => $qty * 5000]);
+                $transaction->profits()->create(['total' => $total - $discount - $qty * 5000]);
 
                 $receivable = $payLater && ! $guest ? Receivable::create([
                     'customer_id' => $customer->id,
