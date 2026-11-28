@@ -15,6 +15,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
 use Laravel\Sanctum\Sanctum;
 use Spatie\Permission\Models\Permission;
+use Tests\Feature\DineIn\Concerns\MakesDineBills;
 use Tests\TestCase;
 
 /**
@@ -23,6 +24,7 @@ use Tests\TestCase;
  */
 class LineTaxSnapshotTest extends TestCase
 {
+    use MakesDineBills;
     use RefreshDatabase;
 
     private Outlet $outlet;
@@ -91,6 +93,20 @@ class LineTaxSnapshotTest extends TestCase
 
         $line = Transaction::sole()->details()->sole();
         $this->assertSame(['exclusive', 11.0], [$line->tax_type, (float) $line->tax_rate]);
+    }
+
+    public function test_an_accepted_dine_order_stamps_every_line(): void
+    {
+        $this->setUpDineBill();
+        $order = $this->acceptedOrder();
+
+        $lines = $this->bill($order)->details()->with('product')->get();
+        $this->assertNotEmpty($lines);
+        foreach ($lines as $line) {
+            $this->assertNotNull($line->tax_type);
+            $this->assertSame($line->product->tax_type, $line->tax_type);
+            $this->assertSame((float) $line->product->tax_rate, (float) $line->tax_rate);
+        }
     }
 
     public function test_editing_the_product_never_changes_a_stamped_line(): void
