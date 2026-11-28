@@ -537,7 +537,9 @@
         },
         "paidAfterClose": {
             "badge": "Dibayar setelah shift ditutup",
-            "filter": "Dibayar setelah shift ditutup"
+            "filter": "Dibayar setelah shift ditutup",
+            "line": "Dibayar setelah shift ditutup: {{count}} transaksi · {{amount}}",
+            "estimatedNote": "Termasuk {{count}} transaksi lama yang dihitung sebesar total penjualannya (perkiraan)."
         }
     },
     "receivables": {
@@ -1258,7 +1260,7 @@
             "serviceCharge": "Service charge",
             "taxPpn": "PPN",
             "taxPb1": "PB1 {{rate}}%",
-            "offlineOrderTypeLocked": "Tipe pesanan tidak bisa diubah saat offline di outlet ini"
+            "taxIncluded": "Termasuk PPN {{rate}}%", "taxIncludedNoRate": "Termasuk PPN", "offlineOrderTypeLocked": "Tipe pesanan tidak bisa diubah saat offline di outlet ini"
         },
         "payLater": {
             "label": "Bayar Belakangan",
