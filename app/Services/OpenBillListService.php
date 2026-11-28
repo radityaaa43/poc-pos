@@ -34,7 +34,7 @@ class OpenBillListService
             ->addSelect(['customer_name' => Customer::select('name')->whereColumn('customers.id', 'transactions.customer_id')->limit(1)])
             ->withSum(['salesReturns' => fn ($returns) => $returns->where('status', 'completed')], 'total_return_amount')
             ->oldest()
-            ->get(['transactions.id', 'invoice', 'grand_total', 'service_charge', 'tax_kind', 'tax_total', 'tax_included', 'payment_status', 'payment_attempt', 'late_superseded_payment_at', 'note', 'order_name', 'transactions.created_at'])
+            ->get(['transactions.id', 'invoice', 'grand_total', 'service_charge', 'tax_kind', 'tax_total', 'tax_included', 'tax_included_rate', 'payment_status', 'payment_attempt', 'late_superseded_payment_at', 'note', 'order_name', 'transactions.created_at'])
             ->map(fn (Transaction $bill) => [
                 'id' => $bill->id,
                 'order_id' => $bill->dineOrder?->id,

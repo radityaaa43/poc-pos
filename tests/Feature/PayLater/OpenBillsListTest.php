@@ -167,6 +167,19 @@ class OpenBillsListTest extends TestCase
                 ->where('openBills.2.grand_total', 20000));
     }
 
+    // #451 TC-11: the row carries the inclusive rate so the dialog can word "Termasuk PPN 11%: Rp ...".
+    public function test_the_row_carries_the_inclusive_tax_amount_and_rate(): void
+    {
+        $this->payLaterBill(['tax_kind' => 'ppn', 'tax_rate' => 11, 'tax_total' => 0, 'tax_included' => 11000, 'tax_included_rate' => 11]);
+
+        $this->actingAs($this->cashier)->get(route('transactions.index'))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('openBills.0.tax_included', 11000)
+                ->where('openBills.0.tax_included_rate', 11));
+        $this->actingAs($this->cashier)->getJson(route('transactions.open-bills'))
+            ->assertJsonPath('openBills.0.tax_included_rate', 11);
+    }
+
     // #445 BR-3
     public function test_a_named_bill_carries_its_order_name_on_the_page_and_in_the_polled_list(): void
     {
