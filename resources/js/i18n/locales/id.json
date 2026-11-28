@@ -1231,7 +1231,8 @@
             "change": "Kembalian",
             "bankAccount": "Rekening tujuan",
             "pay": "Bayar",
-            "due": "Sisa tagihan"
+            "due": "Sisa tagihan",
+            "splitRest": "Sisa pembayaran belum diterima."
         },
         "bill": {
             "serviceCharge": "Service charge",
@@ -1251,6 +1252,7 @@
         "unpaidBills": {
             "title": "Belum Lunas",
             "pay": "Bayar",
+            "payRest": "Bayar sisa",
             "ageMinutes": "{{count}} mnt",
             "ageHours": "{{count}} j",
             "awaitingOnline": "Menunggu pembayaran online",
@@ -1464,7 +1466,14 @@
         "markConfirm": "Tanda ini tidak bisa diubah lagi.",
         "saved": "Reservasi disimpan",
         "marked": "Status reservasi diubah",
-        "failed": "Reservasi tidak bisa disimpan"
+        "failed": "Reservasi tidak bisa disimpan",
+        "summary": {
+            "title": "Ringkasan {{month}}",
+            "made": "Reservasi dibuat",
+                "open": "Belum ditandai",
+            "noShowRate": "Tingkat tidak datang",
+            "noShowRateNone": "Belum ada tamu datang atau tidak datang bulan ini"
+        }
     },
     "receipt": {
         "orderName": "Nama pesanan"
