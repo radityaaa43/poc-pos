@@ -10,7 +10,6 @@ use App\Models\DineOrder;
 use App\Models\KitchenCancellation;
 use App\Models\KitchenItem;
 use App\Models\KitchenStation;
-use App\Models\KitchenTicketPrint;
 use App\Models\Product;
 use App\Models\SalesReturn;
 use App\Models\SalesReturnItem;
@@ -310,7 +309,8 @@ class Kitchen
                     ]);
                     // --arg=printed_after=<seconds>: the item printed that long after it reached the kitchen (#579).
                     if (isset($options['printed_after'])) {
-                        KitchenTicketPrint::create([
+                        // printed_at is not fillable (the app inserts it with the column default), so insert it here.
+                        DB::table('kitchen_ticket_prints')->insert([
                             'kitchen_print_device_id' => $deviceId,
                             'kitchen_item_id' => $item->id,
                             'printed_at' => Carbon::parse($date.' 10:00:00')->addSeconds((int) $options['printed_after']),
