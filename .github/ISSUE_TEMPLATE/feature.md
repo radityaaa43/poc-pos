@@ -48,7 +48,7 @@ The trace runs US → J → AC / BR → TC → test. `n/a — <reason>` for tech
 
 ## Technical acceptance criteria
 
-<!-- Tech Lead fills at Planning: `- [ ] [TC-n] ...` (schema/migration, server-side permissions, tests per behaviour, e2e per criterion, screenshots, docs, size). -->
+<!-- Tech Lead fills at Planning: `- [ ] [TC-n] ...` (schema/migration, server-side permissions, tests per behaviour, e2e per criterion, docs, size). -->
 
 - [ ]
 
