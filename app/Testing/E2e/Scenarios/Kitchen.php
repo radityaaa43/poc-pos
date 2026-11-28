@@ -356,6 +356,15 @@ class Kitchen
                         'warehouse_id' => $warehouse->id, 'qty' => 1, 'status' => KitchenItem::STATUS_ACCEPTED,
                         'accepted_at' => $date.' 10:00:00',
                     ]);
+                    // --arg=printed_after=<seconds>: the item printed that long after it reached the kitchen (#579).
+                    if (isset($options['printed_after'])) {
+                        // printed_at is not fillable (the app inserts it with the column default), so insert it here.
+                        DB::table('kitchen_ticket_prints')->insert([
+                            'kitchen_print_device_id' => $deviceId,
+                            'kitchen_item_id' => $item->id,
+                            'printed_at' => Carbon::parse($date.' 10:00:00')->addSeconds((int) $options['printed_after']),
+                        ]);
+                    }
                     $invoices[] = $invoice;
                     $itemIds[] = $item->id;
                 }

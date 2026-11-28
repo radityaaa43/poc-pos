@@ -148,14 +148,41 @@ export default function SalesReturnForm({
         } else if (billShare) {
             const returnedBefore = Math.min(base, returnedValue);
             const cumulative = Math.min(base, returnedBefore + totalAmount);
-            const shareOf = (total, at) =>
-                base > 0 ? Math.floor((2 * total * at + base) / (2 * base)) : 0;
+            const shareOf = (total, at, of = base) =>
+                of > 0 ? Math.floor((2 * total * at + of) / (2 * of)) : 0;
             serviceShare =
                 shareOf(Number(billShare.service_charge || 0), cumulative) -
                 shareOf(Number(billShare.service_charge || 0), returnedBefore);
-            taxShare =
-                shareOf(Number(billShare.refundable_tax || 0), cumulative) -
-                shareOf(Number(billShare.refundable_tax || 0), returnedBefore);
+            // PPN on the exclusive lines follows their value; PPN on the service charge follows the service share
+            // (#576), never spread over an inclusive line's price.
+            const exclusiveSelected = selectedItems.reduce(
+                (carry, item) => carry + (item.exclusive ? item.subtotal : 0),
+                0
+            );
+            const exclusiveBase = Number(billShare.exclusive_base || 0);
+            const exclusiveBefore = Math.min(
+                exclusiveBase,
+                Number(billShare.returned_exclusive_value || 0)
+            );
+            const exclusiveCumulative = Math.min(
+                exclusiveBase,
+                exclusiveBefore + exclusiveSelected
+            );
+            const lineTax =
+                shareOf(
+                    Number(billShare.refundable_line_tax || 0),
+                    exclusiveCumulative,
+                    exclusiveBase
+                ) -
+                shareOf(
+                    Number(billShare.refundable_line_tax || 0),
+                    exclusiveBefore,
+                    exclusiveBase
+                );
+            const serviceTax =
+                shareOf(Number(billShare.service_tax || 0), cumulative) -
+                shareOf(Number(billShare.service_tax || 0), returnedBefore);
+            taxShare = lineTax + serviceTax;
             // Items refund at pre-discount line prices, so cap the share at what is left of the paid amount.
             if (billShare.paid != null) {
                 const cap = Math.max(
