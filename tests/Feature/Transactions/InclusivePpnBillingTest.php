@@ -3,9 +3,9 @@
 namespace Tests\Feature\Transactions;
 
 use App\Models\Cart;
+use App\Models\Category;
 use App\Models\DineOrder;
 use App\Models\DiningTable;
-use App\Models\Category;
 use App\Models\Outlet;
 use App\Models\Product;
 use App\Models\Setting;
