@@ -185,7 +185,8 @@ class ProfitNetOfDiscountsTest extends TestCase
         $this->checkout(['discount' => 100, 'cash' => 30000])->assertSessionHasNoErrors();
 
         $sale = Transaction::sole();
-        $this->assertSame([33, 34, 33], $sale->profits()->orderBy('id')->pluck('total')->map(fn ($v) => (int) $v)->all());
+        // Each row is its line's price less its discount share (33, 34, 33): the Rp 1 remainder stays on the last line.
+        $this->assertSame([9967, 9966, 9967], $sale->profits()->orderBy('id')->pluck('total')->map(fn ($v) => (int) $v)->all());
         // Σ price − bill discount − Σ cost, to the rupiah.
         $this->assertSame(29900, $this->profit($sale));
     }
