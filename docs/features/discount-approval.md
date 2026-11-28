@@ -10,6 +10,10 @@ Discount approval mengontrol diskon yang melewati batas kebijakan sebelum checko
 4. Permintaan dapat `approved` atau `rejected` dengan catatan.
 5. Checkout hanya memakai diskon yang sudah disetujui.
 
+### Shift ditutup
+
+Penjualan dengan diskon `pending` menahan penutupan shift: barisnya muncul di daftar "Belum selesai" pada halaman shift, dan pemegang permission approval dapat menyetujui atau menolaknya langsung dari daftar itu (kasir tanpa permission hanya melihat barisnya). Close paksa tetap boleh dengan catatan: penjualan dan permintaannya dibiarkan `pending`, uang yang sudah diterima tetap dihitung di rekap shift itu, dan rekap yang tersimpan tidak berubah saat keputusan menyusul. Penolakan setelah shift ditutup ditagih dengan Bayar selisih pada shift yang menerima pembayaran (#509).
+
 ## Pengecualian Kredit
 
 Halaman yang sama (`/dashboard/discount-approvals`) juga memuat pengajuan pengecualian kredit. Halaman terbuka untuk
