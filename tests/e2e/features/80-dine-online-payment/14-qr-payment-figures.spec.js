@@ -1,11 +1,12 @@
 import { test, expect } from '../../support/fixtures.js';
 import { role } from '../../support/inventory.js';
+import { roles } from '../../support/roles.js';
 
 const URL = '/dashboard/reports/qr-payment';
 
 // REQ-005 success metrics: the QR-payment report counts one month of accepted, settled bills.
 test.describe('80-dine-online-payment: QR payment report figures', () => {
-    test('a manager sees the month of the arranged outlet with its share, median and double-paid count', async ({ asRole, arrange }) => {
+    test('a manager sees the month of the arranged outlet with its share, median and double-paid count', { tag: ['@BR-1', '@BR-2'] }, async ({ asRole, arrange }) => {
         // A month no other step shares (400 days ahead), so the figures are exact in the shared database.
         const month = arrange('dine.qr-report', {});
 
@@ -21,5 +22,18 @@ test.describe('80-dine-online-payment: QR payment report figures', () => {
         await expect(value('Sampai masuk dapur')).toContainText('10,0');
         await expect(value('Sampai masuk dapur')).toContainText(String(month.timed));
         await expect(value('Bayar ganda')).toHaveText(String(month.double_paid));
+    });
+
+    // The same permission as the sales report, and labels in both languages (BR-3).
+    test('a role without reports access gets a 403 and the report is also in English', { tag: ['@BR-3'] }, async ({ asRole }) => {
+        const opname = await asRole(roles.find((entry) => entry.key === 'stock-opname'));
+        const denied = await opname.goto(URL);
+        expect(denied.status()).toBe(403);
+
+        const page = await asRole(role('manager'));
+        await page.context().addInitScript(() => localStorage.setItem('i18nextLng', 'en'));
+        await page.goto(URL);
+        await expect(page.getByRole('heading', { name: 'QR Online Payment' })).toBeVisible();
+        await expect(page.getByText('QR bills paid')).toBeVisible();
     });
 });
