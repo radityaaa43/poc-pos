@@ -618,6 +618,21 @@
             "unpaidBooked": "Tagihan belum lunas dibukukan",
             "splitNote": "Split pembayaran yang belum lunas tetap bisa dibayar.",
             "discountNote": "Diskon yang masih menunggu persetujuan tetap berstatus menunggu."
+        },
+        "monthSummary": {
+            "title": "Ringkasan tutup paksa",
+            "outlet": "Outlet",
+            "month": "Bulan",
+            "apply": "Terapkan",
+            "closed": "Shift ditutup",
+            "forceClosed": "Ditutup paksa",
+            "overHold": "Ditutup paksa saat tertahan",
+            "empty": "Belum ada shift ditutup bulan ini",
+            "noHeld": "Tidak ada shift yang ditutup paksa saat tertahan",
+            "cashier": "Kasir",
+            "closedAt": "Ditutup",
+            "note": "Catatan",
+            "viewShift": "Lihat shift #{{id}}"
         }
     },
     "stock": {

@@ -618,6 +618,21 @@
             "unpaidBooked": "Unpaid bills booked",
             "splitNote": "Split payments not fully paid stay payable.",
             "discountNote": "Discounts still waiting for approval stay pending."
+        },
+        "monthSummary": {
+            "title": "Force-close summary",
+            "outlet": "Outlet",
+            "month": "Month",
+            "apply": "Apply",
+            "closed": "Shifts closed",
+            "forceClosed": "Force-closed",
+            "overHold": "Force-closed over a hold",
+            "empty": "No shifts closed this month",
+            "noHeld": "No shift was force-closed over a hold",
+            "cashier": "Cashier",
+            "closedAt": "Closed",
+            "note": "Note",
+            "viewShift": "View shift #{{id}}"
         }
     },
     "stock": {
