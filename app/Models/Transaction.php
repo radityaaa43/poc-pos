@@ -65,6 +65,7 @@ class Transaction extends Model
         'payment_failure_reason',
         'late_superseded_payment_at',
         'paid_after_close_at',
+        'paid_after_close_amount',
         'overpaid_amount',
         'is_pay_later',
         'payment_reference',
@@ -119,6 +120,7 @@ class Transaction extends Model
         'payment_attempt' => 'integer',
         'late_superseded_payment_at' => 'datetime',
         'paid_after_close_at' => 'datetime',
+        'paid_after_close_amount' => 'integer',
         'overpaid_amount' => 'integer',
     ];
 
@@ -128,11 +130,7 @@ class Transaction extends Model
         return $this->hasMany(TransactionDetail::class);
     }
 
-    /**
-     * customer
-     *
-     * @return void
-     */
+    /** @return BelongsTo<Customer, $this> */
     public function customer()
     {
         return $this->belongsTo(Customer::class);
@@ -255,6 +253,12 @@ class Transaction extends Model
             ->where('payment_method', 'split')
             ->where('payment_status', '!=', 'paid')
             ->whereHas('tenders', self::receivedTender());
+    }
+
+    /** Is this row one the partly paid split rule selects? The history page asks it for the Bayar action (#530). */
+    public function isPartlyPaidSplit(): bool
+    {
+        return static::partlyPaidSplit()->whereKey($this->getKey())->exists();
     }
 
     /** The one test of "money received": the close cancels a sale without it and is held by a split with it. */

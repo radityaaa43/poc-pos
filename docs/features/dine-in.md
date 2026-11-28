@@ -239,6 +239,7 @@ Page **Reservasi** (`/dashboard/dine-reservations`, permission `dine-reservation
 - The list is per outlet and date. Today's list also shows unmarked bookings of earlier days, so they can be released.
 - The phone number is only on this page: `DineReservation` hides it from serialisation, no print path or guest page reads a reservation, and the audit log (`dine_reservation.created`, `.updated`, `.marked`, module `dine_reservations`) records neither the number nor the guest's name, only the flags `phone_changed` and `guest_name_changed`. Old reservations keep their number: there is no retention rule yet.
 - Set `APP_TIMEZONE` to the outlet's zone (`Asia/Jakarta` for WIB) before the first booking: dates and times are stored and compared as wall time in it.
+- **Ringkasan bulanan:** the page shows a card for the month of the shown date: Datang, Batal, Tidak datang, Belum ditandai (still open) and Tingkat tidak datang = Tidak datang / (Datang + Tidak datang), one decimal. Batal and still-open reservations are counted but not in the rate; with nobody arrived or away the rate is "—", never 0%. The month is the booking day (`reserved_at`), the same cut as the list and WIB when `APP_TIMEZONE=Asia/Jakarta`. The card holds counts and the month only: no guest name, phone or id.
 - Not built yet (waits for the table status of #426): a table showing **Dipesan** and the warning when it is used. The seam is `DineReservation::bookedSoon()` / `bookedSoonByTable()` (booked, from 30 minutes before until marked). Refusing to remove a table with an open order is also still open (#426); the reservation half above is done.
 
 ## Pembayaran
@@ -389,9 +390,10 @@ Xendit is ready (Settings → Payment). Paying never happens at submit (`pay_onl
   The section refreshes itself every 10 seconds (paused while the tab is hidden, the last list kept when the request fails) from
   `GET /dashboard/transactions/open-bills` (`transactions.open-bills`, permission `transactions-access`, the rows and outlet scope of the
   POS page). Transactions History marks a sale paid after its shift closed with the badge **Dibayar setelah shift ditutup** and has a
-  chip with the same name (`paid_after_close=1`); the sales report shows count and total of those sales for the period as a line under
-  the summary cards (`summary.paid_after_close_count`, `summary.paid_after_close_total`; the web page and `/api/v1/reports/sales`), inside
-  the period's totals, by the sale's own date.
+  chip with the same name (`paid_after_close=1`); the sales report shows the money received after those shifts closed for the
+  period as a line under the summary cards (`summary.paid_after_close_count`, `summary.paid_after_close_total`, and
+  `summary.paid_after_close_estimated_count` for older rows counted at their sale total; the web page and
+  `/api/v1/reports/sales`), inside the period's totals, by the sale's own date.
 - A guest charge never writes `cashier_id` or `cashier_shift_id`: the payment stays in the shift that accepted the order.
 - It creates no tender rows. Therefore a **pending bill that has tender rows is the cashier's own** gateway charge or
   transfer, and a bill with money already taken in a split: the guest cannot start a second charge (state `counter`).
