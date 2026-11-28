@@ -316,4 +316,47 @@ describe("SalesReturns/Form refund net of discount and points", () => {
             expect(row("Nominal retur")).toHaveTextContent(amount(first.total));
         }
     );
+
+    it("names the deduction and the points in English", async () => {
+        await i18n.changeLanguage("en");
+        const discounted = fixture.cases.find((testCase) => testCase.bill.discount > 0);
+        const points = fixture.cases.find((testCase) => testCase.bill.points_redeemed > 0 && testCase.bill.points_earned > 0);
+
+        const { unmount } = render(
+            <Form
+                title="Retur"
+                transaction={{
+                    ...transaction([
+                        { ...detail(1, "Nasi Goreng", "served", true), qty: 2, price: discounted.bill.base },
+                    ]),
+                    bill_share: billShare(discounted.bill),
+                }}
+                submitRoute="/x"
+            />
+        );
+        await userEvent.clear(screen.getByRole("spinbutton"));
+        await userEvent.type(screen.getByRole("spinbutton"), "1");
+
+        expect(screen.getByText("Discount deducted", { exact: true })).toBeInTheDocument();
+        unmount();
+
+        render(
+            <Form
+                title="Retur"
+                transaction={{
+                    ...transaction([
+                        { ...detail(1, "Nasi Goreng", "served", true), qty: 2, price: points.bill.base },
+                    ]),
+                    bill_share: billShare(points.bill),
+                }}
+                submitRoute="/x"
+            />
+        );
+        await userEvent.clear(screen.getByRole("spinbutton"));
+        await userEvent.type(screen.getByRole("spinbutton"), "1");
+
+        expect(screen.getByText("Points back to the customer", { exact: true })).toBeInTheDocument();
+        expect(screen.getByText("Points taken back", { exact: true })).toBeInTheDocument();
+        expect(screen.getByText("Points are applied when the return is completed.")).toBeInTheDocument();
+    });
 });
