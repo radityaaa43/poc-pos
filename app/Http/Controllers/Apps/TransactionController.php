@@ -600,9 +600,8 @@ class TransactionController extends Controller
         $activeShift = $this->cashierShiftService->getActiveShiftForUser($request->user()->id);
         $activeShift?->load('warehouse.outlet');
         $outlet = $activeShift?->warehouse?->outlet;
-        $orderType = in_array($request->input('order_type'), ['in_store', 'takeaway', 'delivery'])
-            ? $request->input('order_type')
-            : null;
+        $orderType = in_array($request->input('order_type'), ['in_store', 'takeaway', 'delivery']) ? $request->input('order_type') : null;
+        $orderName = $request->validate(['order_name' => ['nullable', 'string', 'max:20']])['order_name'] ?? null;
         $note = trim((string) $request->input('note', '')) ?: null;
 
         $customer = $request->filled('customer_id') ? Customer::find($request->integer('customer_id')) : null;
@@ -665,6 +664,7 @@ class TransactionController extends Controller
             tenderInput: $tenderInput,
             outlet: $outlet,
             bankAccountId: $request->input('bank_account_id'),
+            orderName: $orderName,
             addOnTo: $request->validate(['add_on_to' => ['nullable', 'string']])['add_on_to'] ?? null,
         );
 
@@ -749,7 +749,7 @@ class TransactionController extends Controller
 
         // Pay-another-way choices are only needed while the sale can be retried.
         $retryable = $this->paymentRetryService->isRetryable($transaction);
-        $transaction->forceFill(['retry_amount' => $retryable ? $transaction->amountDue() : null, 'amount_due' => $transaction->reducedAmountDue(), ...$transaction->cashRefundNotice()]);
+        $transaction->forceFill(['retry_amount' => $retryable ? $this->paymentRetryService->amountFor($transaction) : null, 'amount_due' => $transaction->reducedAmountDue(), ...$transaction->cashRefundNotice()]);
         $outlet = $retryable ? $transaction->warehouse?->outlet : null;
 
         return Inertia::render('Dashboard/Transactions/Print', [
@@ -847,7 +847,7 @@ class TransactionController extends Controller
             })
             // sales whose superseded attempt was paid after a retry: money to refund by hand
             ->when($filters['late_payment'], fn (Builder $builder) => $builder->whereNotNull('late_superseded_payment_at'))
-            // gateway sales paid after their shift closed: the closed recap was left as it was
+            // sales of any method paid after their shift closed: the closed recap was left as it was
             ->when($filters['paid_after_close'], fn (Builder $builder) => $builder->whereNotNull('paid_after_close_at'));
 
         $transactions = $query->paginate($this->perPage())->withQueryString();
@@ -874,7 +874,7 @@ class TransactionController extends Controller
 
             return [
                 ...$transaction->toArray(),
-                'can_create_sales_return' => $canCreateSalesReturn,
+                'can_create_sales_return' => $canCreateSalesReturn, 'partly_paid_split' => $transaction->isPartlyPaidSplit(),
                 // what the dialogs ask: after returns, not the grand total
                 ...($salesReturnTablesReady ? $transaction->screenAmounts() : ['owed_total' => (int) $transaction->grand_total]),
             ];

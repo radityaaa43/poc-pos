@@ -210,11 +210,7 @@
             "registerLink": "Daftar Sekarang",
             "heroTitle": "Kelola Bisnis Anda dengan Mudah",
             "heroDescription": "Sistem Point of Sale modern yang membantu Anda mengelola transaksi, inventori, dan laporan keuangan dengan efisien.",
-            "features": [
-                "Transaksi Cepat",
-                "Laporan Real-time",
-                "Multi User"
-            ]
+            "features": ["Transaksi Cepat", "Laporan Real-time", "Multi User"]
         },
         "register": {
             "title": "Daftar",
@@ -296,6 +292,8 @@
             "profitReport": "Laporan Keuntungan",
             "advancedInsights": "Advanced Insights",
             "kitchenSpeedReport": "Laporan Kecepatan Dapur",
+            "kitchenUnprinted": "Tiket Dapur Tidak Tercetak",
+            "wasteReport": "Laporan Waste",
             "cashierShifts": "Shift Kasir",
             "auditLogs": "Audit Log",
             "permissions": "Hak Akses",
@@ -354,6 +352,7 @@
             "reports": "Laporan",
             "salesReport": "Laporan Penjualan",
             "profitReport": "Laporan Keuntungan",
+            "wasteReport": "Laporan Waste",
             "operations": "Operasional",
             "cashierShifts": "Shift Kasir",
             "auditLogs": "Audit Log",
@@ -580,7 +579,10 @@
         "exchangeItem": "Tukar Barang",
         "cashRefund": "Refund Tunai",
         "storeCredit": "Saldo Toko",
-        "restockKitchenHint": "Sudah dibuat di dapur: default tidak dikembalikan ke stok"
+        "restockKitchenHint": "Sudah dibuat di dapur: default tidak dikembalikan ke stok",
+        "serviceRefund": "Service charge dikembalikan",
+        "taxRefund": "Pajak dikembalikan",
+        "roundingNotRefunded": "Pembulatan tunai tidak dikembalikan."
     },
     "cashierShifts": {
         "title": "Shift Kasir",
@@ -602,14 +604,34 @@
             "item": "Belum diserahkan",
             "bill": "Belum lunas",
             "syncFirst": "Sinkronkan transaksi offline dulu",
-            "split": "Split pembayaran belum lunas — sisa {{amount}}"
+            "split": "Split pembayaran belum lunas — sisa {{amount}}",
+            "discount": "Diskon menunggu persetujuan — {{amount}}",
+            "approve": "Setujui",
+            "deny": "Tolak",
+            "decideFailed": "Keputusan gagal disimpan."
         },
         "forced": {
             "submit": "Tutup paksa",
             "note": "Catatan tutup paksa",
             "warning": "Item yang belum diserahkan ditandai tidak diambil, dan tagihan belum lunas masuk selisih kas.",
             "unpaidBooked": "Tagihan belum lunas dibukukan",
-            "splitNote": "Split pembayaran yang belum lunas tetap bisa dibayar."
+            "splitNote": "Split pembayaran yang belum lunas tetap bisa dibayar.",
+            "discountNote": "Diskon yang masih menunggu persetujuan tetap berstatus menunggu."
+        },
+        "monthSummary": {
+            "title": "Ringkasan tutup paksa",
+            "outlet": "Outlet",
+            "month": "Bulan",
+            "apply": "Terapkan",
+            "closed": "Shift ditutup",
+            "forceClosed": "Ditutup paksa",
+            "overHold": "Ditutup paksa saat tertahan",
+            "empty": "Belum ada shift ditutup bulan ini",
+            "noHeld": "Tidak ada shift yang ditutup paksa saat tertahan",
+            "cashier": "Kasir",
+            "closedAt": "Ditutup",
+            "note": "Catatan",
+            "viewShift": "Lihat shift #{{id}}"
         }
     },
     "stock": {
@@ -937,7 +959,31 @@
             "station": "Stasiun",
             "allStations": "Semua stasiun",
             "stationDeleted": "(dihapus)",
-            "handoverAllStations": "Semua pesanan dari semua stasiun"
+            "handoverAllStations": "Semua pesanan dari semua stasiun",
+            "completenessTitle": "Kelengkapan data",
+            "completenessSummary": "{{complete}} dari {{items}} item dapur punya waktu lengkap sampai siap",
+            "completenessBelow": "Di bawah target 95%",
+            "completenessHint": "Item yang masih berjalan ikut dihitung; angkanya naik saat item selesai."
+        },
+        "kitchenUnprinted": {
+            "title": "Tiket Dapur Tidak Tercetak",
+            "note": "Tiket muncul bila tidak ada perangkat cetak outlet yang mencatatnya tercetak setelah 30 detik.",
+            "outlet": "Outlet",
+            "startDate": "Tanggal Mulai",
+            "endDate": "Tanggal Akhir",
+            "apply": "Terapkan",
+            "total": "Tiket tidak tercetak",
+            "allPrinted": "Semua tiket pada periode ini tercetak",
+            "truncated": "Menampilkan {{shown}} tiket terbaru dari {{total}}",
+            "perDay": "Jumlah per hari",
+            "date": "Tanggal",
+            "count": "Jumlah",
+            "tickets": "Tiket tidak tercetak",
+            "time": "Waktu",
+            "number": "Pesanan",
+            "station": "Stasiun",
+            "device": "Perangkat cetak",
+            "items": "Item"
         }
     },
     "auditLogs": {
@@ -1166,7 +1212,10 @@
             "wakeLockOff": "Layar bisa tidur — jaga perangkat tetap menyala",
             "reprint": "CETAK ULANG",
             "reprintButton": "Cetak ulang",
-            "reprintFailed": "Gagal mencetak ulang"
+            "reprintFailed": "Gagal mencetak ulang",
+            "addon": "TAMBAHAN",
+            "stations": "Stasiun yang dicetak perangkat ini",
+            "stationsHelper": "Biarkan semua kosong untuk mencetak semua stasiun."
         },
         "actions": {
             "start": "Mulai buat",
@@ -1202,7 +1251,8 @@
             "change": "Kembalian",
             "bankAccount": "Rekening tujuan",
             "pay": "Bayar",
-            "due": "Sisa tagihan"
+            "due": "Sisa tagihan",
+            "splitRest": "Sisa pembayaran belum diterima."
         },
         "bill": {
             "serviceCharge": "Service charge",
@@ -1222,6 +1272,7 @@
         "unpaidBills": {
             "title": "Belum Lunas",
             "pay": "Bayar",
+            "payRest": "Bayar sisa",
             "ageMinutes": "{{count}} mnt",
             "ageHours": "{{count}} j",
             "awaitingOnline": "Menunggu pembayaran online",
@@ -1247,6 +1298,33 @@
             "awaiting": "Menunggu persetujuan kredit",
             "denied": "Pengecualian kredit ditolak",
             "cancelled": "Shift ditutup"
+        },
+        "orderName": {
+            "label": "Nama pesanan",
+            "placeholder": "Nama / nomor buzzer (opsional)",
+            "limit": "Maksimal 20 karakter"
+        },
+        "offlineQueue": {
+            "button": "Transaksi offline tertunda ({{count}})",
+            "retryNow": "Coba sinkron sekarang",
+            "remove": "Hapus",
+            "confirm": "Hapus transaksi offline ini dari perangkat? Penghapusan dicatat di audit log.",
+            "confirmFailed": "Transaksi ini belum tercatat di server. Catat ulang secara online dulu, lalu hapus dari sini.",
+            "conflict": "Transaksi ini sudah tercatat di server.",
+            "onlineOnly": "Hapus hanya bisa saat online.",
+            "changed": "Status berubah, coba lagi.",
+            "empty": "Tidak ada transaksi offline yang tertunda.",
+            "product": "Produk #{{id}}",
+            "loadError": "Gagal membaca antrean di perangkat ini.",
+            "retryError": "Gagal menyinkronkan. Coba lagi.",
+            "removeError": "Gagal menghapus. Transaksi tetap tersimpan di perangkat.",
+            "status": {
+                "pending": "Menunggu dikirim",
+                "syncing": "Sedang dikirim",
+                "failed": "Gagal",
+                "conflict": "Konflik",
+                "discarding": "Sedang dihapus"
+            }
         }
     },
     "outlets": {
@@ -1303,6 +1381,7 @@
     },
     "addOn": {
         "add": "Tambah pesanan",
+        "label": "Tambahan",
         "banner": "Pesanan tambahan untuk {{invoice}}",
         "receipt": "Tambahan untuk {{invoice}}",
         "completed": "Pesanan sebelumnya sudah selesai. Dibuat sebagai pesanan baru.",
@@ -1423,7 +1502,14 @@
         "markConfirm": "Tanda ini tidak bisa diubah lagi.",
         "saved": "Reservasi disimpan",
         "marked": "Status reservasi diubah",
-        "failed": "Reservasi tidak bisa disimpan"
+        "failed": "Reservasi tidak bisa disimpan",
+        "summary": {
+            "title": "Ringkasan {{month}}",
+            "made": "Reservasi dibuat",
+            "open": "Belum ditandai",
+            "noShowRate": "Tingkat tidak datang",
+            "noShowRateNone": "Belum ada tamu datang atau tidak datang bulan ini"
+        }
     },
     "waste": {
         "title": "Waste",
@@ -1473,5 +1559,60 @@
     },
     "cart": {
         "shiftClosed": "Shift ditutup"
+    },
+    "receipt": {
+        "orderName": "Nama pesanan"
+    },
+    "profitReport": {
+        "waste": {
+            "cost": "Biaya waste",
+            "costDescription": "Tidak termasuk HPP penjualan",
+            "afterWaste": "Profit setelah waste",
+            "afterWasteDescription": "Setelah dikurangi waste",
+            "hiddenNote": "Biaya waste tidak ditampilkan saat filter faktur, kasir atau pelanggan aktif",
+            "link": "Lihat laporan waste"
+        }
+    },
+    "wasteReport": {
+        "title": "Laporan Waste",
+        "outlet": "Outlet",
+        "startDate": "Tanggal Mulai",
+        "endDate": "Tanggal Akhir",
+        "apply": "Terapkan",
+        "total": "Total biaya waste",
+        "items": "Waste per Item",
+        "item": "Item",
+        "qty": "Jumlah",
+        "value": "Nilai",
+        "menuTag": "Menu",
+        "reasons": "Waste per Alasan",
+        "reason": "Alasan",
+        "records": "Jumlah catatan",
+        "empty": "Tidak ada waste pada periode ini",
+        "date": "Tanggal",
+        "recorderDays": "Waste per Pencatat dan Hari",
+        "recorder": "Pencatat",
+        "nearLimit": "Mendekati batas",
+        "limitNote": "Batas {{amount}} per catatan; mendekati = dalam 10%",
+        "deletedUser": "Pengguna dihapus",
+        "wastePercent": "Waste terhadap HPP penjualan",
+        "noSalesCost": "Tidak ada biaya penjualan pada periode ini"
+    },
+    "opnameVariance": {
+        "title": "Selisih opname per bulan",
+        "description": "Rata-rata selisih absolut stock opname yang difinalisasi, sebelum dan sesudah pencatatan waste dimulai.",
+        "month": "Bulan",
+        "phase": "Fase",
+        "before": "Sebelum",
+        "after": "Sesudah",
+        "opnames": "Opname",
+        "avgValue": "Rata-rata nilai selisih",
+        "avgItemsOff": "Rata-rata item selisih",
+        "wasteStarted": "Pencatatan waste dimulai",
+        "empty": "Belum ada stock opname final dalam 12 bulan terakhir.",
+        "noWaste": "Belum ada waste tercatat: semua bulan dihitung sebagai sebelum.",
+        "startedIn": "Pencatatan waste dimulai pada {{month}}",
+        "estimated": "Estimasi",
+        "estimatedNote": "Baris estimasi memakai HPP rata-rata hari ini karena opname tidak punya biaya tersimpan."
     }
 }
