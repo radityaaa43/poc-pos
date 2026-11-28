@@ -105,6 +105,8 @@ class DineOrderService
                     'discount_total' => 0,
                     'cost_total' => $costTotal,
                     'needs_preparation' => $product->needs_preparation, // the bill is paid later: freeze the flag at accept
+                    'tax_type' => $product->tax_type, // frozen like the flag: a later product edit never changes it (#582)
+                    'tax_rate' => $product->tax_rate,
                 ]);
 
                 $transaction->profits()->create([

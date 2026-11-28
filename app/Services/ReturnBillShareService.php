@@ -119,7 +119,7 @@ class ReturnBillShareService
     /** Whether a line's price carried PPN on top: every line does on a sale without included PPN (#576). */
     public function isExclusiveLine(Transaction $sale, TransactionDetail $detail): bool
     {
-        return (int) $sale->tax_included === 0 || $detail->product?->tax_type !== 'inclusive';
+        return (int) $sale->tax_included === 0 || $detail->chargedTaxType() !== 'inclusive';
     }
 
     /** The sale's value on exclusive lines: the base the added PPN was charged on. */
@@ -130,7 +130,7 @@ class ReturnBillShareService
         }
 
         return (int) $sale->details()->with('product:id,tax_type')->get()
-            ->filter(fn (TransactionDetail $detail) => $detail->product?->tax_type !== 'inclusive')
+            ->filter(fn (TransactionDetail $detail) => $detail->chargedTaxType() !== 'inclusive')
             ->sum('price');
     }
 
@@ -153,7 +153,7 @@ class ReturnBillShareService
         return (int) SalesReturnItem::whereIn('sales_return_id', $ids)
             ->with('transactionDetail.product:id,tax_type')
             ->get()
-            ->filter(fn (SalesReturnItem $item) => $item->transactionDetail?->product?->tax_type !== 'inclusive')
+            ->filter(fn (SalesReturnItem $item) => $item->transactionDetail?->chargedTaxType() !== 'inclusive')
             ->sum('subtotal');
     }
 

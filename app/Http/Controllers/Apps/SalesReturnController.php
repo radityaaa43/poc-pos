@@ -378,7 +378,7 @@ class SalesReturnController extends Controller
                 'cashier:id,name',
                 'customer:id,name',
                 'receivable',
-                'details.product:id,title,barcode,sku,buy_price,tax_type',
+                'details.product:id,title,barcode,sku,buy_price,tax_type,tax_rate',
                 'details.salesReturnItems.salesReturn:id,status',
             ])
             ->when(! $request->user()->isSuperAdmin(), fn (Builder $query) => $query->where('cashier_id', $request->user()->id))
@@ -401,7 +401,7 @@ class SalesReturnController extends Controller
                 'transaction.cashier:id,name',
                 'transaction.customer:id,name',
                 'transaction.receivable',
-                'transaction.details.product:id,title,barcode,sku,buy_price,tax_type',
+                'transaction.details.product:id,title,barcode,sku,buy_price,tax_type,tax_rate',
                 'transaction.details.salesReturnItems.salesReturn:id,status',
                 'items.product:id,title,barcode,sku,buy_price',
                 'items.transactionDetail:id,transaction_id,product_id,qty,price',

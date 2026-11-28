@@ -29,6 +29,8 @@ class TransactionDetail extends Model
         'discount_total',
         'cost_total',
         'needs_preparation',
+        'tax_type',
+        'tax_rate',
         'product_batch_id',
         'pricing_rule_id',
         'pricing_rule_name',
@@ -48,7 +50,20 @@ class TransactionDetail extends Model
         'pricing_rule_id' => 'integer',
         'pricing_rule_kind' => 'string',
         'conversion_factor' => 'decimal:4',
+        'tax_rate' => 'decimal:2',
     ];
+
+    /** The tax type this line was charged with: frozen at sale time, else (a line from before the snapshot) the product's now. */
+    public function chargedTaxType(): string
+    {
+        return $this->tax_type ?? $this->product?->tax_type ?? 'exclusive';
+    }
+
+    /** The rate this line was charged with, on the same terms as chargedTaxType(). */
+    public function chargedTaxRate(): float
+    {
+        return (float) ($this->tax_rate ?? $this->product?->tax_rate ?? 0);
+    }
 
     /**
      * Whether this line is made in the kitchen: the flag frozen at sale time, else (a line written before the
