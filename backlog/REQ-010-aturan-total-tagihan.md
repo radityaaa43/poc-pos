@@ -193,3 +193,5 @@ n/a — tidak ada status baru; aturan ini hanya mengubah cara total dihitung.
 ## Delivered by
 
 <!-- Issues and PRs, filled in as work ships. -->
+
+- T6 laporan pajak per outlet dan bulan: #454 · e2e `tests/e2e/features/89-tax-report/01-month-and-outlet.spec.js` (AC-11).

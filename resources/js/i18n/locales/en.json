@@ -328,7 +328,8 @@
             "dineReservations": "Reservations",
             "stockWaste": "Waste",
             "qrPaymentReport": "QR Online Payment",
-            "doublePpnReport": "Double PPN Report"
+            "doublePpnReport": "Double PPN Report",
+            "taxReport": "Tax Report"
         },
         "menu": {
             "overview": "Overview",
@@ -1066,6 +1067,30 @@
             "returned": "Returned",
             "needsCheckingBadge": "Needs checking",
             "empty": "No sale was charged PPN twice in this period"
+        },
+        "tax": {
+            "title": "Tax Report",
+            "outlet": "Outlet",
+            "month": "Month",
+            "apply": "Apply",
+            "kind": "Kind",
+            "bills": "Bills",
+            "base": "Tax base",
+            "service": "Service charge",
+            "taxCollected": "Tax collected",
+            "returnedBase": "Returned base",
+            "returnedService": "Returned service",
+            "returnedTax": "Returned tax",
+            "netBase": "Net base",
+            "netService": "Net service",
+            "netTax": "Net tax",
+            "ppn": "PPN",
+            "preRelease": "Before release (recalculated base)",
+            "pb1": "PB1",
+            "total": "Total",
+            "caption": "Tax base, service charge and tax per kind",
+            "empty": "No paid sales in this month",
+            "note": "Only paid sales, dated by the sale in Asia/Jakarta (WIB); a return reduces the month it is completed in."
         }
     },
     "auditLogs": {

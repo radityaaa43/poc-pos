@@ -49,6 +49,7 @@ IconRulerMeasure,
     IconChefHat,
     IconAdjustments,
     IconCalendarEvent,
+    IconReceiptTax,
 } from "@tabler/icons-react";
 import hasAnyPermission from "./Permission";
 import React from "react";
@@ -386,6 +387,13 @@ export default function Menu() {
                     title: t("sidebar.items.doublePpnReport"),
                     href: route("reports.double-ppn.index"),
                     active: url.startsWith("/dashboard/reports/double-ppn"),
+                    icon: <IconReceiptTax size={20} strokeWidth={1.5} />,
+                    permissions: hasAnyPermission(["reports-access"]),
+                },
+                {
+                    title: t("sidebar.items.taxReport"),
+                    href: route("reports.tax.index"),
+                    active: url.startsWith("/dashboard/reports/tax"),
                     icon: <IconReceiptTax size={20} strokeWidth={1.5} />,
                     permissions: hasAnyPermission(["reports-access"]),
                 },
