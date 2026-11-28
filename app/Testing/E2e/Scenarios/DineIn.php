@@ -10,6 +10,7 @@ use App\Models\DineArea;
 use App\Models\DineOrder;
 use App\Models\DineReservation;
 use App\Models\DiningTable;
+use App\Models\KitchenItem;
 use App\Models\ModifierOption;
 use App\Models\Outlet;
 use App\Models\PaymentSetting;
@@ -313,6 +314,85 @@ class DineIn
                 return ['closed' => $closed];
             },
 
+            // The figures of one QR-payment report month: a fresh outlet whose four accepted bills are all
+            // settled — two paid online by the guest 5 and 15 minutes before the kitchen took them, one in
+            // cash, one paid online after a superseded payment. Accepted --arg=days ahead
+            // (default 400) so no other step shares the month.
+            'dine.qr-report' => function (array $options): array {
+                $suffix = Str::upper(Str::random(5));
+                $at = now()->addDays((int) ($options['days'] ?? 400))->startOfDay()->addHours(12);
+
+                return DB::transaction(function () use ($suffix, $at) {
+                    $outlet = Outlet::create(['code' => "QRP{$suffix}", 'name' => "Outlet QR {$suffix}", 'is_active' => true, 'is_sales_enabled' => true]);
+                    $warehouse = Warehouse::create([
+                        'code' => "WH-QRP{$suffix}", 'name' => "Gudang QR {$suffix}", 'type' => 'branch',
+                        'is_active' => true, 'sort_order' => 1, 'outlet_id' => $outlet->id,
+                    ]);
+                    $cashier = User::create([
+                        'name' => "Kasir QR {$suffix}",
+                        'email' => 'qr-'.Str::lower($suffix).'@e2e.test',
+                        'password' => Hash::make(E2eSeeder::PASSWORD),
+                    ]);
+                    $product = Product::create([
+                        'category_id' => Category::where('name', 'E2E Kategori')->firstOrFail()->id,
+                        'barcode' => "E2E-QR{$suffix}", 'title' => "Hidangan QR {$suffix}",
+                        'buy_price' => 5000, 'sell_price' => 10000, 'stock' => 20, 'tax_type' => 'exclusive', 'tax_rate' => 0,
+                    ]);
+                    $warehouse->products()->attach($product->id, ['stock' => 20]);
+                    $area = DineArea::create(['name' => "Area QR {$suffix}", 'outlet_id' => $outlet->id, 'sort_order' => 0, 'is_active' => true]);
+                    $table = DiningTable::create(['dine_area_id' => $area->id, 'name' => "Q{$suffix}", 'capacity' => 4, 'is_active' => true]);
+
+                    // $kitchenMinutes = minutes from accept to the kitchen taking the line (null = no kitchen line).
+                    $bill = function (string $method, bool $payLater, ?int $kitchenMinutes, bool $doublePaid) use ($cashier, $warehouse, $product, $table, $at): void {
+                        $sale = Transaction::create([
+                            'cashier_id' => $cashier->id,
+                            'warehouse_id' => $warehouse->id,
+                            'invoice' => 'TRX-QR'.Str::upper(Str::random(8)),
+                            'cash' => 0, 'change' => 0, 'discount' => 0, 'shipping_cost' => 0,
+                            'grand_total' => 10000,
+                            'payment_method' => $method,
+                            'payment_status' => 'paid',
+                            'is_pay_later' => $payLater,
+                            'late_superseded_payment_at' => $doublePaid ? $at->copy()->addMinutes(3) : null,
+                        ]);
+                        DineOrder::create([
+                            'dine_table_id' => $table->id,
+                            'cashier_id' => $cashier->id,
+                            'status' => DineOrder::STATUS_COMPLETED,
+                            'payment_option' => DineOrder::PAY_AT_COUNTER,
+                            'subtotal' => 10000,
+                            'item_count' => 1,
+                            'submitted_at' => $at,
+                            'accepted_at' => $at,
+                            'transaction_id' => $sale->id,
+                        ]);
+                        if ($kitchenMinutes === null) {
+                            return;
+                        }
+                        $detail = $sale->details()->create([
+                            'transaction_id' => $sale->id, 'product_id' => $product->id, 'qty' => 1, 'conversion_factor' => 1,
+                            'base_unit_price' => 10000, 'unit_price' => 10000, 'price' => 10000, 'discount_total' => 0, 'cost_total' => 0,
+                        ]);
+                        KitchenItem::create([
+                            'transaction_id' => $sale->id, 'transaction_detail_id' => $detail->id, 'product_id' => $product->id,
+                            'warehouse_id' => $warehouse->id, 'qty' => 1, 'status' => KitchenItem::STATUS_ACCEPTED,
+                            'accepted_at' => $at->copy()->addMinutes($kitchenMinutes),
+                        ]);
+                    };
+
+                    $bill('qris', false, 5, false);
+                    $bill('qris', false, 15, false);
+                    $bill('cash', false, null, false);
+                    $bill('qris', true, null, true);
+
+                    return [
+                        'outlet_id' => $outlet->id,
+                        'month' => $at->format('Y-m'),
+                        'paid' => 4, 'paid_online' => 3, 'online_percent' => 75.0,
+                        'median_minutes' => 10.0, 'timed' => 2, 'double_paid' => 1,
+                    ];
+                });
+            },
             // Toggles the guest self-order setting: --arg=enabled=0|1.
             'dine.self-order' => function (array $options): array {
                 Setting::set('dine_in_self_order_enabled', ($options['enabled'] ?? '1') === '1' ? '1' : '0');
