@@ -628,6 +628,21 @@
             "unpaidBooked": "Tagihan belum lunas dibukukan",
             "splitNote": "Split pembayaran yang belum lunas tetap bisa dibayar.",
             "discountNote": "Diskon yang masih menunggu persetujuan tetap berstatus menunggu."
+        },
+        "monthSummary": {
+            "title": "Ringkasan tutup paksa",
+            "outlet": "Outlet",
+            "month": "Bulan",
+            "apply": "Terapkan",
+            "closed": "Shift ditutup",
+            "forceClosed": "Ditutup paksa",
+            "overHold": "Ditutup paksa saat tertahan",
+            "empty": "Belum ada shift ditutup bulan ini",
+            "noHeld": "Tidak ada shift yang ditutup paksa saat tertahan",
+            "cashier": "Kasir",
+            "closedAt": "Ditutup",
+            "note": "Catatan",
+            "viewShift": "Lihat shift #{{id}}"
         }
     },
     "stock": {
@@ -955,7 +970,11 @@
             "station": "Stasiun",
             "allStations": "Semua stasiun",
             "stationDeleted": "(dihapus)",
-            "handoverAllStations": "Semua pesanan dari semua stasiun"
+            "handoverAllStations": "Semua pesanan dari semua stasiun",
+            "completenessTitle": "Kelengkapan data",
+            "completenessSummary": "{{complete}} dari {{items}} item dapur punya waktu lengkap sampai siap",
+            "completenessBelow": "Di bawah target 95%",
+            "completenessHint": "Item yang masih berjalan ikut dihitung; angkanya naik saat item selesai."
         },
         "kitchenUnprinted": {
             "title": "Tiket Dapur Tidak Tercetak",
@@ -1205,7 +1224,9 @@
             "reprint": "CETAK ULANG",
             "reprintButton": "Cetak ulang",
             "reprintFailed": "Gagal mencetak ulang",
-            "addon": "TAMBAHAN"
+            "addon": "TAMBAHAN",
+            "stations": "Stasiun yang dicetak perangkat ini",
+            "stationsHelper": "Biarkan semua kosong untuk mencetak semua stasiun."
         },
         "actions": {
             "start": "Mulai buat",
@@ -1568,5 +1589,22 @@
         "deletedUser": "Pengguna dihapus",
         "wastePercent": "Waste terhadap HPP penjualan",
         "noSalesCost": "Tidak ada biaya penjualan pada periode ini"
+    },
+    "opnameVariance": {
+        "title": "Selisih opname per bulan",
+        "description": "Rata-rata selisih absolut stock opname yang difinalisasi, sebelum dan sesudah pencatatan waste dimulai.",
+        "month": "Bulan",
+        "phase": "Fase",
+        "before": "Sebelum",
+        "after": "Sesudah",
+        "opnames": "Opname",
+        "avgValue": "Rata-rata nilai selisih",
+        "avgItemsOff": "Rata-rata item selisih",
+        "wasteStarted": "Pencatatan waste dimulai",
+        "empty": "Belum ada stock opname final dalam 12 bulan terakhir.",
+        "noWaste": "Belum ada waste tercatat: semua bulan dihitung sebagai sebelum.",
+        "startedIn": "Pencatatan waste dimulai pada {{month}}",
+        "estimated": "Estimasi",
+        "estimatedNote": "Baris estimasi memakai HPP rata-rata hari ini karena opname tidak punya biaya tersimpan."
     }
 }

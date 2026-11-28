@@ -628,6 +628,21 @@
             "unpaidBooked": "Unpaid bills booked",
             "splitNote": "Split payments not fully paid stay payable.",
             "discountNote": "Discounts still waiting for approval stay pending."
+        },
+        "monthSummary": {
+            "title": "Force-close summary",
+            "outlet": "Outlet",
+            "month": "Month",
+            "apply": "Apply",
+            "closed": "Shifts closed",
+            "forceClosed": "Force-closed",
+            "overHold": "Force-closed over a hold",
+            "empty": "No shifts closed this month",
+            "noHeld": "No shift was force-closed over a hold",
+            "cashier": "Cashier",
+            "closedAt": "Closed",
+            "note": "Note",
+            "viewShift": "View shift #{{id}}"
         }
     },
     "stock": {
@@ -955,7 +970,11 @@
             "station": "Station",
             "allStations": "All stations",
             "stationDeleted": "(deleted)",
-            "handoverAllStations": "All orders from all stations"
+            "handoverAllStations": "All orders from all stations",
+            "completenessTitle": "Data completeness",
+            "completenessSummary": "{{complete}} of {{items}} kitchen items have times up to ready",
+            "completenessBelow": "Below the 95% target",
+            "completenessHint": "Open items still count; this share rises as they finish."
         },
         "kitchenUnprinted": {
             "title": "Unprinted Kitchen Tickets",
@@ -1205,7 +1224,9 @@
             "reprint": "REPRINT",
             "reprintButton": "Reprint",
             "reprintFailed": "Reprint failed",
-            "addon": "ADD-ON"
+            "addon": "ADD-ON",
+            "stations": "Stations this device prints",
+            "stationsHelper": "Leave all unchecked to print every station."
         },
         "actions": {
             "start": "Start",
@@ -1568,5 +1589,22 @@
         "deletedUser": "Deleted user",
         "wastePercent": "Waste as % of sales cost",
         "noSalesCost": "No sales cost in this period"
+    },
+    "opnameVariance": {
+        "title": "Opname variance by month",
+        "description": "Average absolute variance of finalized stock opnames, before and after waste recording started.",
+        "month": "Month",
+        "phase": "Phase",
+        "before": "Before",
+        "after": "After",
+        "opnames": "Opnames",
+        "avgValue": "Avg variance value",
+        "avgItemsOff": "Avg items off",
+        "wasteStarted": "Waste recording started",
+        "empty": "No finalized stock opname in the last 12 months.",
+        "noWaste": "No waste recorded yet: every month counts as before.",
+        "startedIn": "Waste recording started in {{month}}",
+        "estimated": "Estimated",
+        "estimatedNote": "Estimated rows use today's average cost because the opname has no stored cost."
     }
 }
