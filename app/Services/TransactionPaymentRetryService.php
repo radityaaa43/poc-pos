@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Exceptions\PaymentGatewayException;
+use App\Models\CashierShift;
 use App\Models\PaymentSetting;
 use App\Models\Transaction;
 use App\Models\TransactionTender;
@@ -29,12 +30,41 @@ class TransactionPaymentRetryService
 
     public function isRetryable(Transaction $transaction): bool
     {
+        if ($this->collectsRest($transaction)) {
+            return true;
+        }
+
         // A dine-in bill is paid through its open bill (dine-orders.pay), which already settles failed bills.
         // A credit sale is collected through its receivable: a retry would charge it a second time.
         return in_array($transaction->payment_status, self::RETRYABLE_STATUSES, true)
             && ! $transaction->dineOrder()->exists()
             && ! $transaction->receivable()->exists()
             && ! $transaction->wasRestocked();
+    }
+
+    /** A pay-now split sale with money received and not paid as a whole: the #396 hold predicate. */
+    public function hasPartlyPaidSplit(Transaction $transaction): bool
+    {
+        return Transaction::partlyPaidSplit()->whereKey($transaction->id)->exists();
+    }
+
+    /**
+     * A split sale whose rest can be collected now: failed or unpaid, or pending with an abandoned claim. A live pending
+     * tender is finished first, and a sale awaiting discount approval may still change its total.
+     */
+    public function collectsRest(Transaction $transaction): bool
+    {
+        if (! $this->hasPartlyPaidSplit($transaction) || $transaction->payment_status === 'pending_approval') {
+            return false;
+        }
+
+        return $transaction->payment_status !== 'pending' || $transaction->tenders()->abandonedClaim()->exists();
+    }
+
+    /** What a retry or a collected rest asks: the rest of a partly paid split, otherwise what the sale owes. */
+    public function amountFor(Transaction $transaction): int
+    {
+        return $this->hasPartlyPaidSplit($transaction) ? $transaction->unpaidAmount() : $transaction->amountDue();
     }
 
     /**
@@ -98,7 +128,7 @@ class TransactionPaymentRetryService
                 'bank_account_id' => $input['bank_account_id'] ?? null,
             ]], $total, allowEmpty: false, outlet: $outlet)[0];
 
-            $before = ['payment_method' => $sale->payment_method, 'payment_status' => $sale->payment_status, 'payment_attempt' => $sale->payment_attempt];
+            $before = ['payment_method' => $sale->payment_method, 'payment_status' => $sale->payment_status, 'payment_attempt' => $sale->payment_attempt, 'cashier_shift_id' => $sale->cashier_shift_id];
 
             // A retry is a single method: the failed attempt's tenders never held money, so they are replaced.
             $sale->tenders()->delete();
@@ -114,6 +144,14 @@ class TransactionPaymentRetryService
                 'payment_url' => null,
                 'qr_string' => null,
             ]);
+
+            // The retry moved the sale to the paying shift: mark a payment its old shift's recap lacks. A cash retry is
+            // paid at once; a gateway retry is still pending, so its webhook marks it (#469 BR-2).
+            $this->tenderService->flagPaidAfterClose(
+                $sale, CashierShift::find($before['cashier_shift_id']), $sale->payment_status,
+                $total, $before['payment_method'], ['source' => 'retry'],
+            );
+            $sale->save();
 
             $this->auditLogService->log(
                 event: 'transaction.payment_retried',

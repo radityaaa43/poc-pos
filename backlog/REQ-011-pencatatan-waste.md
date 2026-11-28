@@ -153,6 +153,7 @@ stateDiagram-v2
 - **Stock:** stok terpotong saat Tercatat (langsung atau saat disetujui), di gudang yang dipilih, dalam satu transaksi dengan `lockForUpdate`; tidak boleh melebihi stok yang ada; pembatalan mengembalikan.
 - **Permissions:** `stock-waste-create` mencatat; `stock-waste-approve` menyetujui, menolak, membatalkan; tidak bisa menyetujui catatan sendiri.
 - **Settings:** batas persetujuan per outlet, default Rp 100.000.
+- **Keputusan saat build (Business/PM, 2026-11-29):** laporan waste per pencatat dan per hari serta persen waste dari HPP penjualan (#553); selisih opname sebelum dan sesudah waste, dinilai dengan biaya saat opname diselesaikan (#571).
 
 ## Non-functional requirements
 

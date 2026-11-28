@@ -49,6 +49,22 @@ describe("buildReceiptBytes", () => {
         expect(render(baseData({ amount_due: null }))).not.toContain("Sisa tagihan");
     });
 
+    it("prints the order name line under the invoice, without control bytes, only when set", () => {
+        const text = lines(baseData({ order_name_line: "Nama pesanan: Budi\x1bp\n7" }));
+        const at = text.indexOf("Nama pesanan: Budip 7");
+
+        expect(at).toBeGreaterThan(0);
+        expect(text[at - 1]).toContain("#INV-1");
+        expect(render(baseData({ order_name_line: null }))).not.toContain("Nama pesanan");
+    });
+
+    it("wraps a long order name line on 58mm paper instead of cutting it", () => {
+        const text = lines(baseData({ order_name_line: "Nama pesanan: Pelanggan Meja Depan" }), "58mm");
+
+        expect(text).toContain("Nama pesanan: Pelanggan Meja");
+        expect(text).toContain("Depan");
+    });
+
     it("starts with init and ends with the cut command", () => {
         const bytes = Array.from(buildReceiptBytes(baseData()));
         expect(bytes.slice(0, 2)).toEqual([0x1b, 0x40]);
@@ -407,6 +423,36 @@ describe("buildKitchenTicketBytes", () => {
         expect(text).not.toMatch(/Rp|25000|25\.000|total/i);
     });
 
+    // REQ-004 AC-03: an add-on order's own ticket.
+    it.each([
+        ["58mm", "TAMBAHAN"],
+        ["80mm", "TAMBAHAN"],
+        ["58mm", "ADD-ON"],
+        ["80mm", "ADD-ON"],
+    ])("marks an add-on ticket in double size under the number on %s with %s, without a price", (paper, addon) => {
+        const add = ticket({ kind: "addon", items: [{ title: "Es Teh", qty: 1, note: null, price: 25000 }] });
+        const text = textOf(add, paper, { ...labels, addon });
+
+        expect(text.startsWith(`\x1b@\x1d!\x11Meja 5\n${addon}\n\x1d!\x00`)).toBe(true);
+        expect(text).toContain("1 x Es Teh");
+        expect(text).not.toMatch(/Rp|25000|25\.000|total/i);
+    });
+
+    it("keeps BELUM LUNAS on an unpaid add-on", () => {
+        const text = textOf(ticket({ kind: "addon", unpaid: true }), "80mm", { ...labels, addon: "TAMBAHAN" });
+
+        expect(text).toContain("TAMBAHAN");
+        expect(text).toContain("BELUM LUNAS");
+    });
+
+    it("prints no add-on marker on an order or a cancellation ticket", () => {
+        const all = { ...labels, addon: "TAMBAHAN", cancelled: "DIBATALKAN" };
+
+        for (const kind of ["order", "cancel", undefined]) {
+            expect(textOf(ticket({ kind }), "80mm", all)).not.toContain("TAMBAHAN");
+        }
+    });
+
     it.each([
         ["58mm", 32],
         ["80mm", 48],
@@ -473,6 +519,11 @@ describe("buildKitchenTicketBytes", () => {
         expect(bytes.filter((b) => b < 0x20 && ![0x0a, 0x1b, 0x1d].includes(b))).toEqual([
             0x11, 0x00, 0x00,
         ]);
+    });
+
+    it("titles the ticket with the station name in double size, in capitals, under the number (#345)", () => {
+        const text = textOf(ticket({ station: "Bar" }), "80mm");
+        expect(text.startsWith(`\x1b@\x1d!\x11Meja 5\nBAR\n\x1d!\x00`)).toBe(true);
     });
 
     describe("cancel layout", () => {
