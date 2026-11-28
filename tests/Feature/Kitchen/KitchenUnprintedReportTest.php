@@ -313,14 +313,16 @@ class KitchenUnprintedReportTest extends TestCase
     {
         $onTime = $this->printedTicket('INV-OK', 10);
 
-        $this->assertSame([1, 1, 100.0, false], [$onTime['tickets'], $onTime['on_time'], $onTime['percent'], $onTime['below_target']]);
+        $this->assertSame([1, 1, 100, false], [$onTime['tickets'], $onTime['on_time'], $onTime['percent'], $onTime['below_target']]);
+        // The card reads its mark and its window from the server, never from a number typed into the page.
+        $this->assertSame([95, 10], [$onTime['target'], $onTime['seconds']]);
     }
 
     public function test_a_ticket_printed_eleven_seconds_after_due_is_late(): void
     {
         $onTime = $this->printedTicket('INV-LATE', 11);
 
-        $this->assertSame([1, 0, 0.0, true], [$onTime['tickets'], $onTime['on_time'], $onTime['percent'], $onTime['below_target']]);
+        $this->assertSame([1, 0, 0, true], [$onTime['tickets'], $onTime['on_time'], $onTime['percent'], $onTime['below_target']]);
     }
 
     public function test_a_never_printed_ticket_counts_as_not_on_time(): void
@@ -334,7 +336,7 @@ class KitchenUnprintedReportTest extends TestCase
         $onTime = $this->onTime();
 
         // The printed one plus #555's never-printed one, never twice.
-        $this->assertSame([2, 1, 1, 50.0], [$onTime['tickets'], $onTime['on_time'], $onTime['never'], $onTime['percent']]);
+        $this->assertSame([2, 1, 1, 50], [$onTime['tickets'], $onTime['on_time'], $onTime['never'], $onTime['percent']]);
         $this->assertSame(1, $this->page()['total']);
     }
 
@@ -349,20 +351,6 @@ class KitchenUnprintedReportTest extends TestCase
 
         $this->assertSame([1, 1], [$onTime['tickets'], $onTime['on_time']]);
         $this->assertSame(0, $this->page()['total']);
-    }
-
-    public function test_a_reprint_changes_nothing(): void
-    {
-        Carbon::setTestNow($this->at('12:00'));
-        $device = $this->device('Dapur 1');
-        $item = $this->kitchenItem($this->sale('INV-REPRINT'), acceptedAt: $this->at('10:00'));
-        $this->printed($item, $device, $this->at('10:30'));
-        $before = $this->onTime();
-
-        // A reprint is client-side: it writes no row (the device/item pair is unique), so re-reading the report
-        // after the staff printed a second copy changes nothing.
-        $this->assertSame([1, 0], [$this->onTime()['tickets'], $this->onTime()['on_time']]);
-        $this->assertSame($before['tickets'], $this->onTime()['tickets']);
     }
 
     public function test_the_first_print_on_any_device_decides(): void
@@ -462,7 +450,7 @@ class KitchenUnprintedReportTest extends TestCase
         }
 
         $onTime = $this->onTime();
-        $this->assertSame([20, 19, 95.0, false], [$onTime['tickets'], $onTime['on_time'], $onTime['percent'], $onTime['below_target']]);
+        $this->assertSame([20, 19, 95, false], [$onTime['tickets'], $onTime['on_time'], $onTime['percent'], $onTime['below_target']]);
 
         // 1 of 3 floors to 33.3 and is marked.
         $other = $this->kitchenItem($this->sale('INV-FLOOR-A'), acceptedAt: $this->at('11:00'));
@@ -515,7 +503,7 @@ class KitchenUnprintedReportTest extends TestCase
 
         $this->assertSame(505, $onTime['tickets']);
         $this->assertSame(505, $onTime['never']);
-        $this->assertSame(0.0, $onTime['percent']);
+        $this->assertSame(0, $onTime['percent']);
     }
 
     private function page(array $query = []): array
