@@ -1228,7 +1228,9 @@
             "reprint": "CETAK ULANG",
             "reprintButton": "Cetak ulang",
             "reprintFailed": "Gagal mencetak ulang",
-            "addon": "TAMBAHAN"
+            "addon": "TAMBAHAN",
+            "stations": "Stasiun yang dicetak perangkat ini",
+            "stationsHelper": "Biarkan semua kosong untuk mencetak semua stasiun."
         },
         "actions": {
             "start": "Mulai buat",
@@ -1591,5 +1593,22 @@
     },
     "receipt": {
         "orderName": "Nama pesanan"
+    },
+    "opnameVariance": {
+        "title": "Selisih opname per bulan",
+        "description": "Rata-rata selisih absolut stock opname yang difinalisasi, sebelum dan sesudah pencatatan waste dimulai.",
+        "month": "Bulan",
+        "phase": "Fase",
+        "before": "Sebelum",
+        "after": "Sesudah",
+        "opnames": "Opname",
+        "avgValue": "Rata-rata nilai selisih",
+        "avgItemsOff": "Rata-rata item selisih",
+        "wasteStarted": "Pencatatan waste dimulai",
+        "empty": "Belum ada stock opname final dalam 12 bulan terakhir.",
+        "noWaste": "Belum ada waste tercatat: semua bulan dihitung sebagai sebelum.",
+        "startedIn": "Pencatatan waste dimulai pada {{month}}",
+        "estimated": "Estimasi",
+        "estimatedNote": "Baris estimasi memakai HPP rata-rata hari ini karena opname tidak punya biaya tersimpan."
     }
 }
