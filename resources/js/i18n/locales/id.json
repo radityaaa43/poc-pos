@@ -997,7 +997,17 @@
             "number": "Pesanan",
             "station": "Stasiun",
             "device": "Perangkat cetak",
-            "items": "Item"
+            "items": "Item",
+            "onTimeTitle": "Tiket tercetak dalam 10 detik",
+            "onTimeSummary": "{{onTime}} dari {{tickets}} tiket",
+            "onTimeBelow": "Di bawah target 95%",
+            "onTimeNone": "Belum ada tiket yang jatuh tempo pada periode ini",
+            "onTimeNote": "Diukur saat server menerima kabar cetak, bisa hingga 5 detik setelah kertas keluar.",
+            "onTimePerDay": "Tiket tepat waktu per hari",
+            "onTimeDue": "Tiket jatuh tempo",
+            "onTimeWithin": "Dalam 10 detik",
+            "onTimeNever": "Tidak tercetak",
+            "onTimeShare": "Persentase"
         }
     },
     "auditLogs": {
@@ -1272,7 +1282,9 @@
             "serviceCharge": "Service charge",
             "taxPpn": "PPN",
             "taxPb1": "PB1 {{rate}}%",
-            "taxIncluded": "Termasuk PPN {{rate}}%", "taxIncludedNoRate": "Termasuk PPN", "offlineOrderTypeLocked": "Tipe pesanan tidak bisa diubah saat offline di outlet ini"
+            "taxIncluded": "Termasuk PPN {{rate}}%",
+            "taxIncludedNoRate": "Termasuk PPN",
+            "offlineOrderTypeLocked": "Tipe pesanan tidak bisa diubah saat offline di outlet ini"
         },
         "payLater": {
             "label": "Bayar Belakangan",
@@ -1305,7 +1317,12 @@
             "noLimit": "Tanpa batas",
             "overdue": "Ada piutang lewat jatuh tempo",
             "loadError": "Gagal memuat batas piutang",
-            "retry": "Coba lagi"
+            "retry": "Coba lagi",
+            "payNow": "Bayar sekarang",
+            "requestException": "Minta pengecualian",
+            "cancel": "Batal",
+            "awaiting": "Menunggu persetujuan kredit",
+            "denied": "Pengecualian kredit ditolak"
         },
         "orderName": {
             "label": "Nama pesanan",
@@ -1623,5 +1640,15 @@
         "startedIn": "Pencatatan waste dimulai pada {{month}}",
         "estimated": "Estimasi",
         "estimatedNote": "Baris estimasi memakai HPP rata-rata hari ini karena opname tidak punya biaya tersimpan."
+    },
+    "creditApprovals": {
+        "title": "Menunggu persetujuan kredit",
+        "customer": "Pelanggan",
+        "cashier": "Kasir",
+        "amount": "Jumlah",
+        "reasonLabel": "Alasan",
+        "approve": "Setujui",
+        "deny": "Tolak",
+        "empty": "Tidak ada pengajuan kredit."
     }
 }

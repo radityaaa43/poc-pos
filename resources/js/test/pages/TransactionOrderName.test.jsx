@@ -9,7 +9,7 @@ import { getPendingTransactions } from "@/Utils/offlineDb";
 vi.mock("@inertiajs/react", () => ({
     Head: () => null,
     Link: ({ children, ...props }) => <a {...props}>{children}</a>,
-    router: { get: vi.fn(), post: vi.fn(), patch: vi.fn(), delete: vi.fn(), reload: vi.fn(), visit: vi.fn() },
+    router: { get: vi.fn(), post: vi.fn(), patch: vi.fn(), delete: vi.fn(), reload: vi.fn(), visit: vi.fn(), on: vi.fn(() => () => {}) },
     usePage: () => ({ props: { auth: { super: true, user: { id: 1 } }, activeCashierShift: { id: 1, warehouse_id: 1 } } }),
 }));
 vi.mock("axios", () => ({ default: { get: vi.fn(() => new Promise(() => {})), post: vi.fn(() => new Promise(() => {})) } }));
