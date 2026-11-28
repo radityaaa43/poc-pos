@@ -1,10 +1,9 @@
 ---
 name: github-upload-image-to-pr
 description: >-
-  Attach local screenshots or videos to a GitHub PR or issue with `gh --attach`. Use after the
-  manual test of a UI change, to put its before/after screenshots in the PR (AGENTS.md → UI work),
-  and whenever someone asks to attach, add, embed or show an image, screenshot or recording in a PR,
-  issue or comment.
+  Attach local screenshots or videos to a GitHub PR or issue with `gh --attach`, when someone asks
+  to attach, add, embed or show an image, screenshot or recording in a PR, issue or comment. Not a
+  delivery step: criteria are proven by e2e tests in CI, with no screenshots (AGENTS.md → UI work).
 ---
 
 # Attach screenshots to a PR
@@ -23,13 +22,13 @@ and `gh issue create`/`edit`/`comment`. That is the only route here: no browser,
 
 ## Attach
 
-Take the before shot on the default branch and the after shot on your branch, both as the affected
-role. Put them in a table when you open the PR; `gh` swaps each local path in the body for the
+When someone asks for before/after images, take the before shot on the default branch and the after
+shot on your branch. Put them in a table; `gh` swaps each local path in the body for the
 uploaded URL. The path in the body must point at the same file as the `--attach` argument:
 
 ```bash
 gh pr create --title '...' --body-file pr.md --attach shots/before.png --attach shots/after.png
-# pr.md contains, under Manual test:
+# pr.md contains:
 # | Before | After |
 # |---|---|
 # | ![before](shots/before.png) | ![after](shots/after.png) |

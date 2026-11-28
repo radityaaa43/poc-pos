@@ -99,7 +99,7 @@ it on the issue.
 | **Planning** | Tech Lead | The plan is a comment on the issue, Effort is set, the plan names the developer, and `ready-for-agent` (or `ready-for-human`) is set | Tech Lead → Todo |
 | **Todo** | Developer | The developer starts on a branch | Developer → In progress |
 | **In progress** | Developer | A PR with `Closes #<n>` is open, and the Tech Lead's pre-review against the plan passed | Tech Lead → Review |
-| **Review** | Verifier | The Verifier reviews technical and business, and the `feat` PR's AC check (`AC check — Review (verifier)`) is OK; CI is green and the `Verifier` status is posted on the head commit. On a failed check the card goes back to In progress | Verifier merges |
+| **Review** | Verifier | The Verifier reviews technical and business in one Requirement & AC checklist, each criterion read against its tagged e2e test; CI is green and the `Verifier` status is posted on the head commit. On a failed check the card goes back to In progress | Verifier merges |
 | **Done** | Verifier | — | The *Item closed* workflow; the Verifier checks it, once every review passed and the PR is merged ([`handoff.md`](handoff.md) → 3) |
 
 New issues land in Backlog. Dependencies stay as `Blocked by #<n>` and sub-issues; there is no
