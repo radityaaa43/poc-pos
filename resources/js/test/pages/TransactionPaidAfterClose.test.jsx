@@ -152,11 +152,14 @@ describe("Sales report paid-after-close line", () => {
     it("reads the line in English too", async () => {
         await i18n.changeLanguage("en");
         try {
-            renderSales({ paid_after_close_count: 2, paid_after_close_total: 45000 });
+            renderSales({ paid_after_close_count: 2, paid_after_close_total: 45000, paid_after_close_estimated_count: 1 });
 
             const line = screen.getByTestId("paid-after-close-line");
             expect(line).toHaveTextContent("Paid after shift closed: 2 transactions");
             expect(line).toHaveTextContent(/45\.000/);
+            expect(screen.getByTestId("paid-after-close-estimated-note")).toHaveTextContent(
+                "Includes 1 older transactions counted at their sale total (estimate)."
+            );
         } finally {
             await i18n.changeLanguage("id");
         }
