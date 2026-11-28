@@ -52,6 +52,8 @@ class QrPaymentReportService
             ->where('transactions.is_pay_later', false)
             ->whereNotExists(fn ($query) => $query->from('transaction_tenders')->whereColumn('transaction_tenders.transaction_id', 'transactions.id')->select(DB::raw(1)))
             ->join('kitchen_items', 'kitchen_items.transaction_id', '=', 'transactions.id')
+            // A release-carried row has no intake time; min() would be null and Carbon::parse(null) is "now".
+            ->whereNotNull('kitchen_items.accepted_at')
             ->groupBy('dine_orders.id', 'dine_orders.accepted_at')
             ->selectRaw('min(kitchen_items.accepted_at) as first_kitchen, dine_orders.accepted_at as accepted')
             ->get();

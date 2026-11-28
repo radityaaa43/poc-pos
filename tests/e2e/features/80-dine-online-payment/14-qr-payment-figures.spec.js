@@ -23,8 +23,8 @@ test.describe('80-dine-online-payment: QR payment report figures', () => {
         await expect(value('Porsi online')).toHaveText('75,0%');
         await expect(value('Sampai masuk dapur')).toContainText('10,0');
         await expect(value('Sampai masuk dapur')).toContainText(String(month.timed));
-        // The label is "Bayar ganda - refund manual"; the prefix is stable.
-        await expect(value('Bayar ganda - refund manual')).toHaveText(String(month.double_paid));
+        // The label is the shared late-refund badge text (em dash).
+        await expect(value('Bayar ganda — refund manual')).toHaveText(String(month.double_paid));
     });
 
     // The same permission as the sales report, and labels in both languages (BR-3).

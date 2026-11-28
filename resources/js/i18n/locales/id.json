@@ -30,7 +30,7 @@
             "downloadTemplate": "Download Template"
         },
         "labels": {
-            "no": "Tidak",
+            "no": "No",
             "action": "Aksi",
             "status": "Status",
             "date": "Tanggal",
@@ -44,6 +44,7 @@
             "inactive": "Tidak Aktif",
             "all": "Semua",
             "yes": "Ya",
+            "no": "Tidak",
             "required": "Wajib",
             "optional": "Opsional",
             "search": "Pencarian...",
@@ -292,8 +293,9 @@
             "profitReport": "Laporan Keuntungan",
             "advancedInsights": "Advanced Insights",
             "kitchenSpeedReport": "Laporan Kecepatan Dapur",
-            "qrPaymentReport": "Pembayaran Online QR",
+            "kitchenUnprinted": "Tiket Dapur Tidak Tercetak",
             "wasteReport": "Laporan Waste",
+            "qrPaymentReport": "Pembayaran Online QR",
             "cashierShifts": "Shift Kasir",
             "auditLogs": "Audit Log",
             "permissions": "Hak Akses",
@@ -314,8 +316,7 @@
             "whatsApp": "WhatsApp",
             "modifiers": "Modifier",
             "dineReservations": "Reservasi",
-            "stockWaste": "Waste",
-            "kitchenUnprinted": "Tiket Dapur Tidak Tercetak"
+            "stockWaste": "Waste"
         },
         "menu": {
             "overview": "Overview",
@@ -538,7 +539,9 @@
         },
         "paidAfterClose": {
             "badge": "Dibayar setelah shift ditutup",
-            "filter": "Dibayar setelah shift ditutup"
+            "filter": "Dibayar setelah shift ditutup",
+            "line": "Dibayar setelah shift ditutup: {{count}} transaksi · {{amount}}",
+            "estimatedNote": "Termasuk {{count}} transaksi lama yang dihitung sebesar total penjualannya (perkiraan)."
         }
     },
     "receivables": {
@@ -915,7 +918,6 @@
             "onlineShare": "Porsi online",
             "median": "Sampai masuk dapur",
             "fromBills": "{{count}} tagihan",
-            "doublePaid": "Bayar ganda - refund manual",
             "empty": "Belum ada tagihan QR lunas bulan ini"
         },
         "title": "Laporan",
@@ -1077,14 +1079,14 @@
             }
         },
         "pos": {
-            "search": {
-                "title": "Pencarian Produk",
-                "desc": "Cari produk berdasarkan nama atau scan barcode langsung ke sini. Tekan / untuk fokus cepat."
-            },
-            "products": {
-                "title": "Daftar Produk",
-                "desc": "Klik produk untuk menambahkannya ke keranjang. Filter kategori tersedia di bagian atas."
-            },
+ "search": {
+  "title": "Pencarian Produk",
+  "desc": "Cari produk berdasarkan nama atau scan barcode langsung ke sini. Tekan / untuk fokus cepat."
+ },
+ "products": {
+  "title": "Daftar Produk",
+  "desc": "Klik produk untuk menambahkannya ke keranjang. Filter kategori tersedia di bagian atas."
+ },
             "customer": {
                 "title": "Pilih Pelanggan",
                 "desc": "Opsional — pilih pelanggan untuk poin loyalitas, voucher, dan pencatatan piutang."
@@ -1107,10 +1109,10 @@
                 "title": "Aksi Produk",
                 "desc": "Cetak barcode massal, ekspor/impor produk, dan tambah produk baru."
             },
-            "search": {
-                "title": "Pencarian",
-                "desc": "Cari produk berdasarkan nama, SKU, atau barcode."
-            },
+ "search": {
+  "title": "Pencarian",
+  "desc": "Cari produk berdasarkan nama, SKU, atau barcode."
+ },
             "view": {
                 "title": "Mode Tampilan",
                 "desc": "Ganti antara tampilan grid dan tabel sesuai kenyamanan."
@@ -1129,18 +1131,18 @@
                 "title": "Buka Shift",
                 "desc": "Isi modal awal dan pilih gudang, lalu buka shift untuk mulai berjualan."
             },
-            "active": {
-                "title": "Ringkasan Shift Aktif",
-                "desc": "Modal awal, kas yang diharapkan, dan jumlah transaksi berjalan."
-            },
-            "filters": {
-                "title": "Filter Histori",
-                "desc": "Filter histori shift berdasarkan kasir, status, dan rentang tanggal."
-            },
-            "history": {
-                "title": "Histori Shift",
-                "desc": "Tinjau shift yang sudah ditutup, termasuk selisih kas saat penutupan."
-            }
+ "active": {
+  "title": "Ringkasan Shift Aktif",
+  "desc": "Modal awal, kas yang diharapkan, dan jumlah transaksi berjalan."
+ },
+ "filters": {
+  "title": "Filter Histori",
+  "desc": "Filter histori shift berdasarkan kasir, status, dan rentang tanggal."
+ },
+ "history": {
+  "title": "Histori Shift",
+  "desc": "Tinjau shift yang sudah ditutup, termasuk selisih kas saat penutupan."
+ }
         },
         "reports": {
             "header": {
@@ -1151,14 +1153,14 @@
                 "title": "Kartu Ringkasan",
                 "desc": "Metrik utama periode terpilih — pendapatan, profit, dan lainnya."
             },
-            "filters": {
-                "title": "Filter Laporan",
-                "desc": "Persempit data berdasarkan tanggal, invoice, kasir, atau pelanggan."
-            },
-            "table": {
-                "title": "Data Laporan",
-                "desc": "Rincian per transaksi. Navigasi halaman tersedia di bawah."
-            }
+ "filters": {
+  "title": "Filter Laporan",
+  "desc": "Persempit data berdasarkan tanggal, invoice, kasir, atau pelanggan."
+ },
+ "table": {
+  "title": "Data Laporan",
+  "desc": "Rincian per transaksi. Navigasi halaman tersedia di bawah."
+ }
         }
     },
     "setupChecklist": {
@@ -1273,7 +1275,7 @@
             "serviceCharge": "Service charge",
             "taxPpn": "PPN",
             "taxPb1": "PB1 {{rate}}%",
-            "offlineOrderTypeLocked": "Tipe pesanan tidak bisa diubah saat offline di outlet ini"
+            "taxIncluded": "Termasuk PPN {{rate}}%", "taxIncludedNoRate": "Termasuk PPN", "offlineOrderTypeLocked": "Tipe pesanan tidak bisa diubah saat offline di outlet ini"
         },
         "payLater": {
             "label": "Bayar Belakangan",
@@ -1505,10 +1507,13 @@
         "summary": {
             "title": "Ringkasan {{month}}",
             "made": "Reservasi dibuat",
-            "open": "Belum ditandai",
+                "open": "Belum ditandai",
             "noShowRate": "Tingkat tidak datang",
             "noShowRateNone": "Belum ada tamu datang atau tidak datang bulan ini"
         }
+    },
+    "receipt": {
+        "orderName": "Nama pesanan"
     },
     "waste": {
         "title": "Waste",
@@ -1590,9 +1595,6 @@
         "deletedUser": "Pengguna dihapus",
         "wastePercent": "Waste terhadap HPP penjualan",
         "noSalesCost": "Tidak ada biaya penjualan pada periode ini"
-    },
-    "receipt": {
-        "orderName": "Nama pesanan"
     },
     "opnameVariance": {
         "title": "Selisih opname per bulan",

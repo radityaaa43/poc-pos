@@ -40,7 +40,7 @@ const QrPayment = ({ filters, outlets = [], summary, errors = {} }) => {
                 <form onSubmit={apply} className={`${cardClass} p-5`}>
                     <div className="grid items-end gap-4 md:grid-cols-2 lg:grid-cols-4">
                         {outlets.length > 1 && (
-                            <Select id="outlet_id" label={t("reports.qrPayment.outlet")} value={filterData.outlet_id} onChange={change("outlet_id")}>
+                            <Select id="outlet_id" label={t("reports.qrPayment.outlet")} value={filterData.outlet_id} onChange={change("outlet_id")} error={errors.outlet_id}>
                                 {outlets.map((outlet) => (
                                     <option key={outlet.id} value={outlet.id}>{outlet.name}</option>
                                 ))}
@@ -67,7 +67,7 @@ const QrPayment = ({ filters, outlets = [], summary, errors = {} }) => {
 
                 <section className={`${cardClass} p-5`}>
                     <h2 className="font-semibold text-slate-800 dark:text-white">{t("reports.qrPayment.cardTitle")}</h2>
-                    {summary.paid === 0 ? (
+                    {summary.paid === 0 && summary.double_paid === 0 ? (
                         <p className="mt-3 text-sm text-slate-500 dark:text-slate-400">{t("reports.qrPayment.empty")}</p>
                     ) : (
                         <dl className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-5">
@@ -95,7 +95,7 @@ const QrPayment = ({ filters, outlets = [], summary, errors = {} }) => {
                                 </dd>
                             </div>
                             <div>
-                                <dt className="text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">{t("reports.qrPayment.doublePaid")}</dt>
+                                <dt className="text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">{t("transactions.lateRefund.badge")}</dt>
                                 <dd className="text-lg font-bold text-slate-900 dark:text-white">{summary.double_paid}</dd>
                             </div>
                         </dl>

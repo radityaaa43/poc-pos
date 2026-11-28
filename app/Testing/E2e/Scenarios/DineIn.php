@@ -309,7 +309,7 @@ class DineIn
 
             // The figures of one QR-payment report month: a fresh outlet whose four accepted bills are all
             // settled — two paid online by the guest 5 and 15 minutes before the kitchen took them, one in
-            // cash (a tender row), one paid online after a superseded payment. Accepted --arg=days ahead
+            // cash, one paid online after a superseded payment. Accepted --arg=days ahead
             // (default 400) so no other step shares the month.
             'dine.qr-report' => function (array $options): array {
                 $suffix = Str::upper(Str::random(5));

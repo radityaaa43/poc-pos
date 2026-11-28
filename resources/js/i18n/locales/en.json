@@ -44,6 +44,7 @@
             "inactive": "Inactive",
             "all": "All",
             "yes": "Yes",
+            "no": "No",
             "required": "Required",
             "optional": "Optional",
             "search": "Search...",
@@ -292,8 +293,9 @@
             "profitReport": "Profit Report",
             "advancedInsights": "Advanced Insights",
             "kitchenSpeedReport": "Kitchen Speed Report",
-            "qrPaymentReport": "QR Online Payment",
+            "kitchenUnprinted": "Unprinted Kitchen Tickets",
             "wasteReport": "Waste Report",
+            "qrPaymentReport": "QR Online Payment",
             "cashierShifts": "Cashier Shifts",
             "auditLogs": "Audit Logs",
             "permissions": "Permissions",
@@ -314,8 +316,7 @@
             "whatsApp": "WhatsApp",
             "modifiers": "Modifier",
             "dineReservations": "Reservations",
-            "stockWaste": "Waste",
-            "kitchenUnprinted": "Unprinted Kitchen Tickets"
+            "stockWaste": "Waste"
         },
         "menu": {
             "overview": "Overview",
@@ -538,7 +539,9 @@
         },
         "paidAfterClose": {
             "badge": "Paid after shift closed",
-            "filter": "Paid after shift closed"
+            "filter": "Paid after shift closed",
+            "line": "Paid after shift closed: {{count}} transactions · {{amount}}",
+            "estimatedNote": "Includes {{count}} older transactions counted at their sale total (estimate)."
         }
     },
     "receivables": {
@@ -915,7 +918,6 @@
             "onlineShare": "Online share",
             "median": "Until it reached the kitchen",
             "fromBills": "{{count}} bills",
-            "doublePaid": "Bayar ganda - refund manual",
             "empty": "No paid QR bills this month"
         },
         "title": "Reports",
@@ -1273,7 +1275,7 @@
             "serviceCharge": "Service charge",
             "taxPpn": "PPN",
             "taxPb1": "PB1 {{rate}}%",
-            "offlineOrderTypeLocked": "The order type can't be changed offline at this outlet"
+            "taxIncluded": "Includes {{rate}}% PPN", "taxIncludedNoRate": "Includes PPN", "offlineOrderTypeLocked": "The order type can't be changed offline at this outlet"
         },
         "payLater": {
             "label": "Bayar Belakangan",
@@ -1510,6 +1512,9 @@
             "noShowRateNone": "No guest has arrived or not shown up this month"
         }
     },
+    "receipt": {
+        "orderName": "Order name"
+    },
     "waste": {
         "title": "Waste",
         "subtitle": "Raw materials and menus thrown away.",
@@ -1590,9 +1595,6 @@
         "deletedUser": "Deleted user",
         "wastePercent": "Waste as % of sales cost",
         "noSalesCost": "No sales cost in this period"
-    },
-    "receipt": {
-        "orderName": "Order name"
     },
     "opnameVariance": {
         "title": "Opname variance by month",

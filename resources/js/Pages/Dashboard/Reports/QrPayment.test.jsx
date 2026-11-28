@@ -46,4 +46,19 @@ describe("QrPayment report", () => {
         render(<QrPayment {...props({ summary: summary({ paid: 0, paid_online: 0, online_percent: null, median_minutes: null, timed: 0, double_paid: 0 }) })} />);
         expect(screen.getByText("reports.qrPayment.empty")).toBeInTheDocument();
     });
+
+    it("shows the figures when only a Bayar ganda flag exists, not the empty note", () => {
+        render(<QrPayment {...props({ summary: summary({ paid: 0, paid_online: 0, online_percent: null, median_minutes: null, timed: 0, double_paid: 2 }) })} />);
+
+        expect(screen.getByText("reports.qrPayment.paid")).toBeInTheDocument();
+        expect(screen.getByText("transactions.lateRefund.badge")).toBeInTheDocument();
+        expect(screen.queryByText("reports.qrPayment.empty")).not.toBeInTheDocument();
+    });
+
+    it("shows an outlet error under the select", () => {
+        render(<QrPayment {...props({ outlets: [{ id: 1, name: "Outlet A" }, { id: 2, name: "Outlet B" }], errors: { outlet_id: "Outlet tidak dikenali" } })} />);
+
+        expect(screen.getByText("reports.qrPayment.outlet")).toBeInTheDocument();
+        expect(screen.getByText("Outlet tidak dikenali")).toBeInTheDocument();
+    });
 });
