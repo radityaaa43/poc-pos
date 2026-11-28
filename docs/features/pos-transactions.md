@@ -30,6 +30,7 @@ Menyediakan alur kasir cepat untuk pencarian produk, pengelolaan cart, checkout,
 - print invoice / receipt / shipping label
 - **Nama pesanan** / "Order name": optional, max 20 characters (a customer or buzzer number), typed under the order type at checkout (web, mobile API and offline sync, field `order_name`; blank is stored empty). The unpaid-bills list (**Belum Lunas**) leads the row with it. It prints on the receipts ("Nama pesanan: X": invoice view, 58/80 mm preview and PDF, printer and thermal browser preview; not on the A4 PDF invoice, the public invoice or the customer portal) and is the number on the kitchen card and ticket. It is set once at checkout, is cleared whenever the cart empties (so a held cart does not keep it), and table orders keep the table name
 - share invoice publik
+- pelanggan berbatas piutang yang ditolak: dialog bayar sekarang atau minta pengecualian persetujuan (lihat `receivables.md`)
 - add customer langsung dari POS
 - penjualan walk-in: tunai, QRIS, dan transfer selesai tanpa memilih pelanggan; pelanggan wajib hanya untuk memakai poin, voucher, atau harga member; pay later (Bayar Belakangan) tidak lagi butuh pelanggan: tamu cukup mengisi catatan minimal 2 karakter
 - Bill settings (**Tagihan**: service charge, PPN or PB1, cash rounding) are set per outlet; see [tax management](tax-management.md#bill-settings-tagihan-per-outlet). The service charge and the tax type change the total ([how](tax-management.md#how-a-bill-is-computed)); cash rounding does not yet.
