@@ -6,6 +6,7 @@ use App\Models\Outlet;
 use App\Models\Product;
 use App\Models\StockWaste;
 use App\Models\Transaction;
+use App\Models\TransactionDetail;
 use App\Models\User;
 use App\Models\Warehouse;
 use Illuminate\Database\Query\Builder;
@@ -152,17 +153,20 @@ class StockWasteReportService
             ->whereIn('transaction_id', (clone $sales)->select('transactions.id'))
             ->sum('cost_total');
 
-        // Per return item, rounded once; a line returned in parts can differ by 1 Rp from a running share.
+        // Per line, one running share over all its restocked units: the rule the profit ledger's
+        // SalesReturnProfitService::reverse uses, so both reports subtract the same rupiah.
         $returns = DB::table('sales_return_items as sri')
             ->join('sales_returns as sr', 'sr.id', '=', 'sri.sales_return_id')
             ->join('transaction_details as td', 'td.id', '=', 'sri.transaction_detail_id')
             ->whereIn('sr.transaction_id', (clone $sales)->select('transactions.id'))
             ->where('sr.status', 'completed')
             ->where('sri.restock_to_inventory', true)
-            ->get(['sri.qty_return', 'td.qty', 'td.cost_total']);
+            ->groupBy('sri.transaction_detail_id', 'td.qty', 'td.cost_total')
+            ->selectRaw('SUM(sri.qty_return) as units, td.qty as qty, td.cost_total as cost_total')
+            ->get();
 
-        foreach ($returns as $item) {
-            $cost -= (int) round((int) ($item->cost_total ?? 0) * (int) $item->qty_return / max(1, (int) $item->qty));
+        foreach ($returns as $line) {
+            $cost -= TransactionDetail::costOfUnits((int) ($line->cost_total ?? 0), (int) $line->qty, (int) $line->units);
         }
 
         return $cost;

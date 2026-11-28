@@ -5,6 +5,7 @@ namespace Tests\Feature\Reports;
 use App\Models\Category;
 use App\Models\Outlet;
 use App\Models\Product;
+use App\Models\Profit;
 use App\Models\SalesReturn;
 use App\Models\Setting;
 use App\Models\StockMutation;
@@ -13,6 +14,7 @@ use App\Models\Transaction;
 use App\Models\TransactionDetail;
 use App\Models\User;
 use App\Models\Warehouse;
+use App\Services\SalesReturnProfitService;
 use App\Services\StockWasteReportService;
 use App\Services\StockWasteService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -304,6 +306,37 @@ class WasteReportTest extends TestCase
         $this->assertSame(30000, $this->service()->salesCost([$this->warehouse->id], self::DAY, self::DAY));
     }
 
+    // #551/#559 handover: the waste sales cost and the profit ledger take back the same rupiah.
+    public function test_waste_sales_cost_and_profit_returned_cost_agree(): void
+    {
+        // A restocked return of a whole line: both take the line's 10.000.
+        $sale = $this->sale(10000, self::DAY, 2);
+        $before = $this->service()->salesCost([$this->warehouse->id], self::DAY, self::DAY);
+        $profitCost = $this->completeReturn($sale, $sale->details()->firstOrFail(), 2, restock: true);
+        $wasteCost = $before - $this->service()->salesCost([$this->warehouse->id], self::DAY, self::DAY);
+        $this->assertSame(10000, $wasteCost);
+        $this->assertSame($wasteCost, $profitCost);
+
+        // A line not restocked lowers neither side.
+        $sale = $this->sale(10000, self::DAY, 2);
+        $before = $this->service()->salesCost([$this->warehouse->id], self::DAY, self::DAY);
+        $profitCost = $this->completeReturn($sale, $sale->details()->firstOrFail(), 2, restock: false);
+        $wasteCost = $before - $this->service()->salesCost([$this->warehouse->id], self::DAY, self::DAY);
+        $this->assertSame(0, $wasteCost);
+        $this->assertSame($wasteCost, $profitCost);
+
+        // Cost 100 on 3 units returned one at a time: 33 + 34 + 33 = 100 on both sides, no lost rupiah.
+        $sale = $this->sale(100, self::DAY, 3);
+        $detail = $sale->details()->firstOrFail();
+        $before = $this->service()->salesCost([$this->warehouse->id], self::DAY, self::DAY);
+        $profitCost = $this->completeReturn($sale, $detail, 1, restock: true)
+            + $this->completeReturn($sale, $detail, 1, restock: true)
+            + $this->completeReturn($sale, $detail, 1, restock: true);
+        $wasteCost = $before - $this->service()->salesCost([$this->warehouse->id], self::DAY, self::DAY);
+        $this->assertSame(100, $wasteCost);
+        $this->assertSame($wasteCost, $profitCost);
+    }
+
     public function test_outlet_filter_covers_a_deactivated_warehouse(): void
     {
         $closed = $this->warehouse($this->outlet, 'WH-A2');
@@ -452,7 +485,7 @@ class WasteReportTest extends TestCase
         return $transaction;
     }
 
-    private function salesReturn(Transaction $sale, TransactionDetail $detail, int $qtyReturn, string $status, bool $restock): void
+    private function salesReturn(Transaction $sale, TransactionDetail $detail, int $qtyReturn, string $status, bool $restock): SalesReturn
     {
         $return = SalesReturn::create([
             'code' => 'RET-'.uniqid(), 'transaction_id' => $sale->id, 'status' => $status, 'return_type' => 'refund_cash',
@@ -463,6 +496,19 @@ class WasteReportTest extends TestCase
             'unit_price' => (int) $detail->unit_price, 'subtotal' => (int) $detail->unit_price * $qtyReturn,
             'return_reason' => 'damaged', 'restock_to_inventory' => $restock,
         ]);
+
+        return $return;
+    }
+
+    /** Complete a return through the real ledger service and read back the cost it reversed: total = -(net revenue - cost). */
+    private function completeReturn(Transaction $sale, TransactionDetail $detail, int $qtyReturn, bool $restock): int
+    {
+        $return = $this->salesReturn($sale, $detail, $qtyReturn, 'draft', $restock);
+        $netRevenue = (int) $detail->unit_price * $qtyReturn;
+        app(SalesReturnProfitService::class)->reverse($return, $netRevenue);
+        $return->update(['status' => 'completed']);
+
+        return (int) Profit::where('transaction_id', $sale->id)->latest('id')->value('total') + $netRevenue;
     }
 
     private function warehouse(Outlet $outlet, string $code): Warehouse
