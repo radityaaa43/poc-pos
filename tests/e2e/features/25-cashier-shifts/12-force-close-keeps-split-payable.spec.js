@@ -6,7 +6,7 @@ const nonCash = (page) => page.getByText('Penjualan Non Tunai', { exact: true })
 
 // #396 BR-2, BR-5, BR-6.
 describeShiftClose(() => {
-    test('a force close leaves the split payable, and its transfer confirmed later is marked paid after close', async ({ asRole, arrange, page }) => {
+    test('a force close leaves the split payable, and its transfer confirmed later is marked paid after close', { tag: ['@BR-1'] }, async ({ asRole, arrange, page }) => {
         const { shift_id } = arrange('open-shift', { cash: 100000 });
         const split = arrange('shiftclose.split-sale');
         // A fresh login, so the password confirmation never leaks into the manager's shared saved session.
