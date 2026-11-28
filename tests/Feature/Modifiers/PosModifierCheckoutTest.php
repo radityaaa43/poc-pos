@@ -22,6 +22,15 @@ use Mockery;
 
 class PosModifierCheckoutTest extends ModifierSaleTestCase
 {
+    public function test_the_modifier_messages_exist_in_both_languages(): void
+    {
+        // AC-20: the server's refusal and receipt texts come from lang/*/messages.php; the keys must match in id and en.
+        $this->assertSame(
+            array_keys(trans('messages.modifiers', [], 'id')),
+            array_keys(trans('messages.modifiers', [], 'en')),
+        );
+    }
+
     public function test_pos_page_offers_the_groups_with_availability_and_no_recipe(): void
     {
         $this->setStock($this->milk, 1);
