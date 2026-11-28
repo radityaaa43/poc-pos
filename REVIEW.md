@@ -18,8 +18,8 @@ first-pass review on every PR, so the human reviewer can spend their time on jud
    are not re-litigated in review.
 
 6. **Business acceptance** (`feat` PRs, and any PR whose `Backlog:` line names criteria): in the
-   Review column, before the merge, the Verifier checks that each criterion on the `Backlog:` line
-   behaves as the issue's *What good looks like* says, or names the criteria that don't. It is part
+   Review column, before the merge, the Verifier checks, through its tagged e2e test and CI's result (no manual test), that each
+   criterion on the `Backlog:` line behaves as the issue's *What good looks like* says, or names the criteria that don't. It is part
    of the verdict; business acceptance stays with the Verifier (owner rule 2026-11-28).
 7. **Evidence and the Requirement & AC checklist**: the PR's `## Evidence` table has a row with
    proof for every Done-when line, every `Backlog:` criterion and every plan item. The Verifier's

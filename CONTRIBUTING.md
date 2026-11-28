@@ -26,7 +26,7 @@ name the date you read it.
 3. **Ask, don't guess.** Interview the requester (`/grill-with-docs`) for whatever the item leaves
    open. Unclear or empty criteria mean `needs-info` until answered.
 4. **File the issue** (`/to-spec`). Put the ID(s) on the `Backlog:` line and tag each
-   Done-when item with the criterion it covers (`- [ ] [AC-01] ...`). Only IDs, numbers and short
+   item under `## Business acceptance criteria` with the criterion it covers (`- [ ] [AC-01] ...`). Only IDs, numbers and short
    names go into the tracker: no copied confidential text, no personal data.
 5. **Split** (`/to-tickets`) into thin end-to-end slices (all layers plus tests for one behavior)
    that merge independently, not into a backend ticket and a frontend ticket. Mark order with
@@ -73,7 +73,7 @@ Owner is away, ask the Backup.
 | `module:whatsapp-service` | WhatsApp service | Node WhatsApp gateway and the Laravel WhatsApp integration | `whatsapp-service/`, `**/*WhatsApp*` | `@radityaaa43` | — |
 
 - **Every issue gets exactly one `module:*` label** at triage: the module whose behavior its
-  Done-when changes. Work that spans modules takes the main one and names the others in Background.
+  acceptance criteria change. Work that spans modules takes the main one and names the others in Background.
 - **Ask for review**: wake the Tech Lead for the pre-review, which moves the card to Review
   (`docs/agents/handoff.md` → 2b); the Verifier then reviews and merges. While every session shares
   one GitHub login (its checklist as a PR comment is the approval), otherwise `gh pr edit <n> --add-reviewer
@@ -192,7 +192,7 @@ on every turn.
 | Tests → Backend (`tests.yml`) | yes | `composer validate`, Pint on changed PHP files (`--diff=origin/main`), PHPUnit on MySQL 8.4 with pcov line coverage, summary and `backend-coverage` artifact |
 | Tests → E2E (shard i/N) (`tests.yml`) | no (informational; `E2E` is the gate) | Playwright features against the real app on MySQL, one job per shard (`tests/e2e/README.md`) |
 | Tests → E2E (`tests.yml`) | yes | Merges the shard reports into the `playwright-report` artifact and fails if any shard failed |
-| PR checklist | yes | `Closes #`, Manual test, Docs, AI used, Backlog lines; no AI attribution; a `feat` PR changes a file under `tests/e2e/features/` or says `E2E: none — <reason>`; each Backlog criterion has a tagged e2e test or a per-criterion exception (see below) |
+| PR checklist | yes | `Closes #`, Docs, AI used, Backlog lines; no AI attribution; a `feat` PR changes a file under `tests/e2e/features/` or says `E2E: none — <reason>`; each Backlog criterion has a tagged e2e test or a per-criterion exception (see below) |
 | Issue checklist | comments | Required sections and lines on new issues |
 | PR size / File length | above the fail limit | Counted changed lines; code files growing past the limit |
 | Standards approval | yes | A Standards owner approved the latest commit when Standards files changed |

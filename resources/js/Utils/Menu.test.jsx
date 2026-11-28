@@ -43,6 +43,19 @@ describe("sidebar Menu", () => {
         expect(granted[0].href).toBe("/categories.index");
     });
 
+    it("shows the credit approval item to either permission alone", () => {
+        // TC-10 (#349): the queue is open to discounts-approve or customers-credit-approve; the menu must match.
+        const hrefs = (permission) =>
+            leaves(
+                renderMenu({ auth: { super: false, permissions: { [permission]: true } } }),
+            )
+                .filter((i) => i.permissions === true)
+                .map((i) => i.href);
+
+        expect(hrefs("discounts-approve")).toContain("/discount-approvals.pending");
+        expect(hrefs("customers-credit-approve")).toContain("/discount-approvals.pending");
+    });
+
     it.each([
         [["dine-orders-prepare"], 1],
         [["dine-orders-handover"], 1],
