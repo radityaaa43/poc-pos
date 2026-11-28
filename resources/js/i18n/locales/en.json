@@ -991,7 +991,17 @@
             "number": "Order",
             "station": "Station",
             "device": "Print device",
-            "items": "Items"
+            "items": "Items",
+            "onTimeTitle": "Tickets printed within 10 seconds",
+            "onTimeSummary": "{{onTime}} of {{tickets}} tickets",
+            "onTimeBelow": "Below the 95% target",
+            "onTimeNone": "No tickets were due in this period",
+            "onTimeNote": "Measured when the server learns of the print, up to 5 seconds after the paper.",
+            "onTimePerDay": "Tickets on time per day",
+            "onTimeDue": "Tickets due",
+            "onTimeWithin": "Within 10 seconds",
+            "onTimeNever": "Never printed",
+            "onTimeShare": "Share"
         }
     },
     "auditLogs": {
@@ -1299,7 +1309,12 @@
             "noLimit": "No limit",
             "overdue": "Overdue receivable exists",
             "loadError": "Could not load the credit limit",
-            "retry": "Try again"
+            "retry": "Try again",
+            "payNow": "Pay now",
+            "requestException": "Request an exception",
+            "cancel": "Cancel",
+            "awaiting": "Awaiting credit approval",
+            "denied": "Credit exception denied"
         },
         "orderName": {
             "label": "Order name",
@@ -1462,6 +1477,16 @@
         "moveUp": "Move {{name}} up",
         "moveDown": "Move {{name}} down",
         "detach": "Detach {{name}}"
+    },
+    "creditApprovals": {
+        "title": "Awaiting credit approval",
+        "customer": "Customer",
+        "cashier": "Cashier",
+        "amount": "Amount",
+        "reasonLabel": "Reason",
+        "approve": "Approve",
+        "deny": "Deny",
+        "empty": "No credit requests."
     },
     "dineReservations": {
         "title": "Reservations",
