@@ -293,6 +293,7 @@
             "profitReport": "Profit Report",
             "advancedInsights": "Advanced Insights",
             "kitchenSpeedReport": "Kitchen Speed Report",
+            "kitchenUnprinted": "Unprinted Kitchen Tickets",
             "wasteReport": "Waste Report",
             "cashierShifts": "Cashier Shifts",
             "auditLogs": "Audit Logs",
@@ -609,14 +610,19 @@
             "item": "Not handed over",
             "bill": "Unpaid",
             "syncFirst": "Sync offline transactions first",
-            "split": "Split payment not fully paid — {{amount}} still owed"
+            "split": "Split payment not fully paid — {{amount}} still owed",
+            "discount": "Discount awaiting approval — {{amount}}",
+            "approve": "Approve",
+            "deny": "Deny",
+            "decideFailed": "Could not save the decision."
         },
         "forced": {
             "submit": "Force close",
             "note": "Force-close note",
             "warning": "Items not handed over are marked not collected, and unpaid bills go into the cash difference.",
             "unpaidBooked": "Unpaid bills booked",
-            "splitNote": "Split payments not fully paid stay payable."
+            "splitNote": "Split payments not fully paid stay payable.",
+            "discountNote": "Discounts still waiting for approval stay pending."
         }
     },
     "stock": {
@@ -945,6 +951,26 @@
             "allStations": "All stations",
             "stationDeleted": "(deleted)",
             "handoverAllStations": "All orders from all stations"
+        },
+        "kitchenUnprinted": {
+            "title": "Unprinted Kitchen Tickets",
+            "note": "A ticket is listed when no print device of the outlet recorded it as printed after 30 seconds.",
+            "outlet": "Outlet",
+            "startDate": "Start date",
+            "endDate": "End date",
+            "apply": "Apply",
+            "total": "Unprinted tickets",
+            "allPrinted": "Every ticket in this period printed",
+            "truncated": "Showing the newest {{shown}} of {{total}} tickets",
+            "perDay": "Count per day",
+            "date": "Date",
+            "count": "Count",
+            "tickets": "Unprinted tickets",
+            "time": "Time",
+            "number": "Order",
+            "station": "Station",
+            "device": "Print device",
+            "items": "Items"
         }
     },
     "auditLogs": {
@@ -1210,7 +1236,8 @@
             "change": "Change",
             "bankAccount": "Destination account",
             "pay": "Pay",
-            "due": "Amount due"
+            "due": "Amount due",
+            "splitRest": "The rest of this split payment is still owed."
         },
         "bill": {
             "serviceCharge": "Service charge",
@@ -1230,6 +1257,7 @@
         "unpaidBills": {
             "title": "Unpaid",
             "pay": "Pay",
+            "payRest": "Pay the rest",
             "ageMinutes": "{{count}} min",
             "ageHours": "{{count}} h",
             "awaitingOnline": "Waiting for online payment",
@@ -1249,6 +1277,11 @@
             "overdue": "Overdue receivable exists",
             "loadError": "Could not load the credit limit",
             "retry": "Try again"
+        },
+        "orderName": {
+            "label": "Order name",
+            "placeholder": "Name / buzzer number (optional)",
+            "limit": "Max 20 characters"
         },
         "offlineQueue": {
             "button": "Pending offline sales ({{count}})",
@@ -1438,7 +1471,17 @@
         "markConfirm": "A mark cannot be changed afterwards.",
         "saved": "Reservation saved",
         "marked": "Reservation status changed",
-        "failed": "The reservation could not be saved"
+        "failed": "The reservation could not be saved",
+        "summary": {
+            "title": "{{month}} summary",
+            "made": "Reservations made",
+            "open": "Not marked",
+            "noShowRate": "No-show rate",
+            "noShowRateNone": "No guest has arrived or not shown up this month"
+        }
+    },
+    "receipt": {
+        "orderName": "Order name"
     },
     "waste": {
         "title": "Waste",
@@ -1511,6 +1554,14 @@
         "reasons": "Waste per Reason",
         "reason": "Reason",
         "records": "Records",
-        "empty": "No waste in this period"
+        "empty": "No waste in this period",
+        "date": "Date",
+        "recorderDays": "Waste per Recorder and Day",
+        "recorder": "Recorder",
+        "nearLimit": "At or near limit",
+        "limitNote": "Limit {{amount}} per record; near = within 10%",
+        "deletedUser": "Deleted user",
+        "wastePercent": "Waste as % of sales cost",
+        "noSalesCost": "No sales cost in this period"
     }
 }
