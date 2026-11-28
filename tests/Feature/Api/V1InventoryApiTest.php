@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Api;
 
+use App\Models\AuditLog;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\PurchaseOrder;
@@ -189,7 +190,7 @@ class V1InventoryApiTest extends TestCase
         ]);
 
         // The API finalize snapshots the unit cost too, so the variance report never revalues this opname (#571 TC-12).
-        $meta = \App\Models\AuditLog::where('event', 'stock.opname.finalized')->latest('id')->firstOrFail()->meta;
+        $meta = AuditLog::where('event', 'stock.opname.finalized')->latest('id')->firstOrFail()->meta;
         $row = collect($meta['items'])->firstWhere('product_id', $this->product->id);
         $this->assertSame((int) $this->product->buy_price, (int) $row['unit_cost']);
     }
