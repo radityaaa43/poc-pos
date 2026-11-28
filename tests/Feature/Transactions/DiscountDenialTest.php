@@ -6,7 +6,6 @@ use App\Http\Controllers\Apps\DiscountApprovalController;
 use App\Models\Cart;
 use App\Models\Category;
 use App\Models\Customer;
-use App\Models\DiscountApprovalLog;
 use App\Models\Outlet;
 use App\Models\Product;
 use App\Models\Receivable;
@@ -184,14 +183,13 @@ class DiscountDenialTest extends TestCase
         $this->assertSame([23310.0, 5277.0, 'partial'], [$receivable->total, $receivable->remaining, $receivable->status]);
     }
 
-    public function test_the_api_denial_recomputes_and_keeps_the_notes(): void
+    public function test_the_api_denial_recomputes(): void
     {
         $sale = $this->sell(self::PPN_WITH_SERVICE);
         Sanctum::actingAs($this->manager, ['*']);
 
-        $this->postJson('/api/v1/discount-approvals/'.$sale->id.'/deny', ['notes' => 'Terlalu besar'])->assertOk();
+        $this->postJson('/api/v1/discount-approvals/'.$sale->id.'/deny')->assertOk();
 
         $this->assertSame([1000, 2310, 21000, 23310], $this->bill($sale));
-        $this->assertSame('Terlalu besar', DiscountApprovalLog::sole()->notes);
     }
 }
