@@ -315,7 +315,8 @@
             "kitchenUnprinted": "Tiket Dapur Tidak Tercetak",
             "wasteReport": "Laporan Waste",
             "dineReservations": "Reservasi",
-            "stockWaste": "Waste"
+            "stockWaste": "Waste",
+            "qrPaymentReport": "Pembayaran Online QR"
         },
         "menu": {
             "overview": "Overview",
@@ -1008,6 +1009,19 @@
             "onTimeWithin": "Dalam 10 detik",
             "onTimeNever": "Tidak tercetak",
             "onTimeShare": "Persentase"
+        },
+        "qrPayment": {
+            "title": "Pembayaran Online QR",
+            "outlet": "Outlet",
+            "month": "Bulan",
+            "apply": "Terapkan",
+            "cardTitle": "Pembayaran online QR meja",
+            "paid": "Tagihan QR lunas",
+            "paidOnline": "Dibayar online",
+            "onlineShare": "Porsi online",
+            "median": "Sampai masuk dapur",
+            "fromBills": "{{count}} tagihan",
+            "empty": "Belum ada tagihan QR lunas bulan ini"
         }
     },
     "auditLogs": {

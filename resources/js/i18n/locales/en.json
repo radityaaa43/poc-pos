@@ -315,7 +315,8 @@
             "kitchenUnprinted": "Unprinted Kitchen Tickets",
             "wasteReport": "Waste Report",
             "dineReservations": "Reservations",
-            "stockWaste": "Waste"
+            "stockWaste": "Waste",
+            "qrPaymentReport": "QR Online Payment"
         },
         "menu": {
             "overview": "Overview",
@@ -1008,6 +1009,19 @@
             "onTimeWithin": "Within 10 seconds",
             "onTimeNever": "Never printed",
             "onTimeShare": "Share"
+        },
+        "qrPayment": {
+            "title": "QR Online Payment",
+            "outlet": "Outlet",
+            "month": "Month",
+            "apply": "Apply",
+            "cardTitle": "Table QR online payment",
+            "paid": "QR bills paid",
+            "paidOnline": "Paid online",
+            "onlineShare": "Online share",
+            "median": "Until it reached the kitchen",
+            "fromBills": "{{count}} bills",
+            "empty": "No paid QR bills this month"
         }
     },
     "auditLogs": {

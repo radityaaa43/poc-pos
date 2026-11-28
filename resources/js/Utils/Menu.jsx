@@ -7,6 +7,7 @@ import {
     IconChartArrowsVertical,
     IconChartBar,
     IconChartBarPopular,
+    IconQrcode,
     IconChartInfographic,
     IconCirclePlus,
     IconClockHour6,
@@ -360,6 +361,10 @@ export default function Menu() {
                     permissions: hasAnyPermission(["profits-access"]),
                 },
                 {
+                    title: t("sidebar.items.qrPaymentReport"),
+                    href: route("reports.qr-payment.index"),
+                    active: url.startsWith("/dashboard/reports/qr-payment"),
+                    icon: <IconQrcode size={20} strokeWidth={1.5} />,
                     title: t("sidebar.items.modifierSalesReport"),
                     href: route("reports.modifiers.index"),
                     active: url.startsWith("/dashboard/reports/modifiers"),
