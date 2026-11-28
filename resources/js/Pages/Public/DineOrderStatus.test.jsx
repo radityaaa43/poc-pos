@@ -233,24 +233,25 @@ describe("DineOrderStatus bill", () => {
         renderBill({ bill: bill() });
 
         expect(amount("Subtotal")).toMatch(/Rp\s*20\.000/);
-        expect(amount("PPN")).toMatch(/Rp\s*2\.750/);
+        expect(amount("PPN 11%")).toMatch(/Rp\s*2\.750/);
+        expect(amount("PPN 11%")).toContain("+");
         expect(amount("Total")).toMatch(/Rp\s*22\.750/);
         expect(screen.queryByText("Service charge")).toBeNull();
     });
 
     it("shows the service charge line and the PB1 label at a PB1 outlet", () => {
-        renderBill({ bill: bill({ service_charge: 1000, tax_kind: "pb1", tax_total: 2100, grand_total: 23100 }) });
+        renderBill({ bill: bill({ service_charge: 1000, tax_kind: "pb1", tax_rate: 10, tax_total: 2100, grand_total: 23100 }) });
 
         expect(amount("Service charge")).toMatch(/Rp\s*1\.000/);
-        expect(amount("PB1")).toMatch(/Rp\s*2\.100/);
+        expect(amount("PB1 10%")).toMatch(/Rp\s*2\.100/);
         expect(amount("Total")).toMatch(/Rp\s*23\.100/);
     });
 
     it("shows no extra line for an old bill that carries no tax", () => {
         renderBill({ bill: bill({ tax_kind: null, tax_total: 0, grand_total: 20000 }) });
 
-        expect(screen.queryByText("PPN")).toBeNull();
-        expect(screen.queryByText("PB1")).toBeNull();
+        expect(screen.queryByText("PPN 11%")).toBeNull();
+        expect(screen.queryByText("PB1 10%")).toBeNull();
         expect(screen.queryByText("Service charge")).toBeNull();
         expect(amount("Total")).toMatch(/Rp\s*20\.000/);
     });
@@ -290,7 +291,7 @@ describe("DineOrderStatus bill", () => {
         renderBill({ bill: bill({ subtotal: 111000, tax_total: 11000, tax_included: 11000, tax_included_rate: 11, grand_total: 111000 }) });
 
         expect(amount("Subtotal")).toMatch(/Rp\s*111\.000/);
-        expect(screen.queryByText("PPN")).toBeNull();
+        expect(screen.queryByText("PPN 11%")).toBeNull();
         expect(screen.getByText(/Termasuk PPN 11%:\s*Rp\s*11\.000/)).toBeInTheDocument();
         expect(amount("Total")).toMatch(/Rp\s*111\.000/);
     });

@@ -35,7 +35,7 @@ test.describe('37-dine-guest-menu', () => {
         // After accept: the stored figures, the estimate note gone.
         await expect(guest.getByTestId('dine-status')).toHaveText('Menunggu Pembayaran', { timeout: 30_000 });
         await expect(guest.getByText('Service charge', { exact: true }).locator('..')).toContainText(/Rp\s*1\.000/);
-        await expect(guest.getByText('PPN', { exact: true }).locator('..')).toContainText(/Rp\s*2\.310/);
+        await expect(guest.getByText('PPN 11%', { exact: true }).locator('..')).toContainText(/Rp\s*2\.310/);
         await expect(guest.getByText('Total', { exact: true }).locator('..')).toContainText(/Rp\s*23\.310/);
         await expect(guest.getByText(/Perkiraan\./)).toHaveCount(0);
 

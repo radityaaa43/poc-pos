@@ -29,8 +29,10 @@ test.describe('38-dine-orders-queue', () => {
         await guest.goto(`/dine-order/${access_token}`);
         await expect(guest.getByTestId('dine-status')).toHaveText('Menunggu Pembayaran');
         await expect(guest.getByText('Subtotal', { exact: true }).locator('..')).toContainText(/Rp\s*20\.000/);
-        await expect(guest.getByText('PPN', { exact: true }).locator('..')).toContainText(/Rp\s*2\.200/);
+        await expect(guest.getByText('PPN 11%', { exact: true }).locator('..')).toContainText(/\+\s*Rp\s*2\.200/);
         await expect(guest.getByText('Total', { exact: true }).locator('..')).toContainText(/Rp\s*22\.200/);
+        // The PPN charged on top is never worded like the part an inclusive price already holds.
+        await expect(guest.getByText(/Termasuk PPN/)).toHaveCount(0);
 
         // The cashier's open bill names the PPN inside the total.
         await page.goto(`/dashboard/transactions/history?invoice=${accepted.invoice}`);

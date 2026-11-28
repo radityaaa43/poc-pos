@@ -17,8 +17,8 @@ test.describe('37-dine-guest-menu', () => {
         arrange('billsettings.set', { tax_kind: 'pb1', pb1_rate: 10 });
 
         await guest.goto(`/dine-order/${access_token}`);
-        await expect(guest.getByText('PB1', { exact: true }).locator('..')).toContainText(/Rp\s*2\.000/);
-        await expect(guest.getByText('PPN', { exact: true })).toHaveCount(0);
+        await expect(guest.getByText('PB1 10%', { exact: true }).locator('..')).toContainText(/Rp\s*2\.000/);
+        await expect(guest.getByText('PPN 11%', { exact: true })).toHaveCount(0);
 
         const page = await asRole(manager);
         await page.goto('/dashboard/dine-orders');
@@ -31,8 +31,8 @@ test.describe('37-dine-guest-menu', () => {
         expect(accepted.grand_total).toBe(22000);
 
         await expect(guest.getByTestId('dine-status')).toHaveText('Menunggu Pembayaran', { timeout: 30_000 });
-        await expect(guest.getByText('PB1', { exact: true }).locator('..')).toContainText(/Rp\s*2\.000/);
+        await expect(guest.getByText('PB1 10%', { exact: true }).locator('..')).toContainText(/Rp\s*2\.000/);
         await expect(guest.getByText('Total', { exact: true }).locator('..')).toContainText(/Rp\s*22\.000/);
-        await expect(guest.getByText('PPN', { exact: true })).toHaveCount(0);
+        await expect(guest.getByText('PPN 11%', { exact: true })).toHaveCount(0);
     });
 });

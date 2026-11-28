@@ -3,7 +3,7 @@ import { Head, router } from "@inertiajs/react";
 import { useTranslation } from "react-i18next";
 import { IconCheck, IconClock, IconX, IconRefresh } from "@tabler/icons-react";
 import GuestPayPanel, { mergePayment } from "@/Components/Dine/GuestPayPanel";
-import { includedTaxLabel } from "@/Utils/billTotals";
+import { includedTaxLabel, taxLabel } from "@/Utils/billTotals";
 
 const fmt = (v) => Number(v || 0).toLocaleString("id-ID", { style: "currency", currency: "IDR", minimumFractionDigits: 0 });
 
@@ -159,8 +159,8 @@ export default function DineOrderStatus({ order, table, storeName, payment: page
                                 )}
                                 {addedTax > 0 && (
                                     <div className="flex justify-between">
-                                        <dt className="text-slate-600">{t(bill.tax_kind === "pb1" ? "dine.bill.pb1" : "dine.bill.ppn")}</dt>
-                                        <dd className="tabular-nums text-slate-700">{fmt(addedTax)}</dd>
+                                        <dt className="text-slate-600">{taxLabel(bill, t, { withPpnRate: true })}</dt>
+                                        <dd className="tabular-nums text-slate-700">+ {fmt(addedTax)}</dd>
                                     </div>
                                 )}
                                 <div className="flex justify-between items-center pt-2">
