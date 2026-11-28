@@ -38,6 +38,8 @@ test.describe('80-dine-online-payment: QR payment report figures', () => {
         await page.goto(URL);
         // The breadcrumb and the card repeat the words; the page heading is the h1 inside main.
         await expect(page.getByRole('main').getByRole('heading', { level: 1, name: 'QR Online Payment' })).toBeVisible();
-        await expect(page.getByText('QR bills paid', { exact: true })).toBeVisible();
+        // The default outlet has no paid bill this month, so the card shows its empty note; its heading is always there.
+        await expect(page.getByRole('heading', { name: 'Table QR online payment' })).toBeVisible();
+        await expect(page.getByText('No paid QR bills this month')).toBeVisible();
     });
 });
