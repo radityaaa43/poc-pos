@@ -20,8 +20,8 @@ test.describe('82-stock-waste', () => {
         await page.getByRole('button', { name: 'Simpan Perubahan' }).click();
         await expect(page.getByRole('button', { name: 'Simpan Perubahan' })).toHaveCount(0);
 
-        await row.getByRole('button').first().click();
-        await expect(page.getByLabel('Batas persetujuan waste (Rp)')).toHaveValue('150000');
+        // Persistence is read back from the app, not by re-opening the form: the list re-renders after save.
+        expect(arrange('waste.limit-value', {}).limit).toBe(150000);
 
         // Leave the shared outlet at the default for the steps that follow.
         arrange('waste.limit', { value: 100000 });

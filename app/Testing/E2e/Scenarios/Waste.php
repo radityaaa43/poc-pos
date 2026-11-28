@@ -43,6 +43,12 @@ class Waste
 
                 return ['limit' => $limit];
             },
+            // Reads the E2E outlet's current approval limit (the settings page only shows it inside the edit form).
+            'waste.limit-value' => function (): array {
+                $warehouse = Warehouse::where('code', E2eSeeder::WAREHOUSE_CODE)->firstOrFail();
+
+                return ['limit' => app(StockWasteService::class)->approvalLimit($warehouse->outlet)];
+            },
             // Seeds two pending rows and one recorded row (creator = a separate user) for the approval-journey step.
             // --arg=product_id=<id>&qty=10&note_a=..&note_b=..&note_c=..
             'waste.seed' => function (array $options): array {
