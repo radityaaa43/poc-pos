@@ -345,7 +345,7 @@ class KitchenUnprintedReportTest extends TestCase
         Carbon::setTestNow($this->at('12:00'));
         $device = $this->device('Dapur 1');
         $item = $this->kitchenItem($this->sale('INV-RETRY'), acceptedAt: $this->at('10:00'));
-        $this->printed($item, $device, $this->at('10:04'));
+        $this->printed($item, $device, $this->at('10:00')->addSeconds(4));
 
         $onTime = $this->onTime();
 
@@ -359,8 +359,8 @@ class KitchenUnprintedReportTest extends TestCase
         $first = $this->device('Dapur 1');
         $second = $this->device('Dapur 2');
         $item = $this->kitchenItem($this->sale('INV-TWO'), acceptedAt: $this->at('10:00'));
-        $this->printed($item, $first, $this->at('10:05'));
-        $this->printed($item, $second, $this->at('10:20'));
+        $this->printed($item, $first, $this->at('10:00')->addSeconds(5));
+        $this->printed($item, $second, $this->at('10:00')->addSeconds(20));
 
         $this->assertSame(1, $this->onTime()['on_time']);
 
