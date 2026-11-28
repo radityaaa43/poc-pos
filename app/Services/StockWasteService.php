@@ -310,7 +310,7 @@ class StockWasteService
             foreach ($moves as $move) {
                 $product = $products[$move->product_id];
                 // From the row locked above, not a second unlocked read of the stock.
-                $stockBefore = (int) ($rows[$move->product_id]?->stock ?? 0);
+                $stockBefore = (int) ($rows[$move->product_id]->stock ?? 0);
 
                 $this->inventoryCostService->receive($product, $locked->warehouse_id, (int) $move->qty, (float) $move->unit_cost);
                 $product->increment('stock', (int) $move->qty);
