@@ -274,6 +274,15 @@ describe("DineOrderStatus bill", () => {
         expect(amount("Total")).toMatch(/Rp\s*23\.000/);
     });
 
+    it("drops the estimate when a rejected order's poll sends bill: null", async () => {
+        renderBill({ order: { ...base, status: "submitted" }, bill: bill({ estimated: true }) });
+
+        await poll({ order: { status: "rejected" }, payment: null, bill: null });
+
+        expect(screen.queryByText(/Perkiraan/)).toBeNull();
+        expect(screen.queryByText("Service charge")).toBeNull();
+    });
+
     it("speaks English to an English browser", async () => {
         await i18n.changeLanguage("en");
         try {

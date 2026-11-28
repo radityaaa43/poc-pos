@@ -180,6 +180,26 @@ class OpenBillsListTest extends TestCase
             ->assertJsonPath('openBills.0.tax_included_rate', 11);
     }
 
+    // #451 (verifier finding): a split row carries the same tax columns, so the pay modal can word "Termasuk PPN …".
+    public function test_a_split_row_carries_the_tax_columns_of_its_sale(): void
+    {
+        $split = $this->payLaterBill([
+            'payment_method' => 'split',
+            'payment_status' => 'pending',
+            'is_pay_later' => false,
+            'tax_kind' => 'ppn', 'tax_rate' => 11, 'tax_total' => 1000, 'tax_included' => 500, 'tax_included_rate' => 11,
+        ]);
+        $split->tenders()->create(['method' => 'cash', 'amount' => 5000, 'payment_status' => 'paid']);
+
+        $this->actingAs($this->cashier)->get(route('transactions.index'))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('openBills.0.kind', 'split')
+                ->where('openBills.0.tax_included', 500)
+                ->where('openBills.0.tax_included_rate', 11)
+                ->where('openBills.0.tax_kind', 'ppn')
+                ->where('openBills.0.tax_total', 1000));
+    }
+
     // #445 BR-3
     public function test_a_named_bill_carries_its_order_name_on_the_page_and_in_the_polled_list(): void
     {

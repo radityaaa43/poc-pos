@@ -63,8 +63,10 @@ export default function DineOrderStatus({ order, table, storeName, payment: page
                         // status-check returns minimal scalar fields — merge so items/product rows from the initial render are kept
                         setCurrentOrder((prev) => ({ ...prev, ...data.order }));
                         setPayment((shown) => mergePayment(shown, data.payment));
-                        // The poll has no bill before accept; the page load's estimate stays on screen.
+                        // The poll carries no bill before accept, so keep the page load's estimate; a rejected order
+                        // must clear it, because the estimate is not shown under "Ditolak".
                         if (data.bill) setBill(data.bill);
+                        else if (data.order.status === 'rejected') setBill(null);
                         if (!ACTIVE.includes(data.order.status)) {
                             clearInterval(interval);
                         }

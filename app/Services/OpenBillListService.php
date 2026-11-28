@@ -63,7 +63,7 @@ class OpenBillListService
         $splits = Transaction::partlyPaidSplit()
             ->whereIn('warehouse_id', $warehouses)
             ->oldest()
-            ->get(['transactions.id', 'invoice', 'note', 'grand_total', 'payment_status', 'payment_attempt', 'late_superseded_payment_at', 'transactions.created_at'])
+            ->get(['transactions.id', 'invoice', 'note', 'grand_total', 'service_charge', 'tax_kind', 'tax_total', 'tax_included', 'tax_included_rate', 'payment_status', 'payment_attempt', 'late_superseded_payment_at', 'transactions.created_at'])
             ->map(fn (Transaction $split) => [
                 'id' => $split->id,
                 'order_id' => null,
@@ -72,6 +72,12 @@ class OpenBillListService
                 'table' => null,
                 'grand_total' => (int) $split->grand_total,
                 'amount' => $split->unpaidAmount(),
+                // Same tax columns as the open bills, so the pay modal can word "Termasuk PPN …" for a split too.
+                'service_charge' => (int) $split->service_charge,
+                'tax_kind' => $split->tax_kind,
+                'tax_total' => (int) $split->tax_total,
+                'tax_included' => (int) $split->tax_included,
+                'tax_included_rate' => $split->tax_included_rate === null ? null : (float) $split->tax_included_rate,
                 'order_status' => null,
                 'pending' => $split->payment_status === 'pending' && ! $split->tenders()->abandonedClaim()->exists(),
                 'awaiting_online' => false,
