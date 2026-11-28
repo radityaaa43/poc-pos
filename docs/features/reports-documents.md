@@ -96,6 +96,10 @@ This is forward only: sales recorded before this rule keep their stored profit, 
 
 Laporan yang sama juga menampilkan **waste per pencatat dan per hari** (jumlah catatan, nilai, dan berapa catatan yang nilainya di batas persetujuan outlet atau sampai 10% di bawahnya; batas yang dipakai adalah batas outlet saat ini, ditulis di tabel) supaya deretan catatan kecil di bawah batas terlihat, dan **persentase waste**: biaya waste bersih periode itu dibagi HPP penjualan periode itu (harga pokok `cost_total` penjualan, dikurangi retur yang barangnya dikembalikan ke stok; penjualan yang dibatalkan permanen tidak dihitung). Tanpa penjualan, persentase tidak ditampilkan.
 
+## QR Payment Report (REQ-005 success metrics)
+
+**Pembayaran Online QR** (`reports.qr-payment.index`, menu Reports → Pembayaran Online QR, permission `reports-access`) menunjukkan satu outlet dan satu bulan (zona waktu aplikasi): jumlah tagihan QR yang lunas, berapa yang dibayar online oleh tamu (metode gateway, tanpa baris tender — bayaran kasir selalu punya tender, jadi tidak terhitung online), porsi online, median waktu dari pesanan diterima sampai masukan dapur pertama untuk tagihan bayar-sekarang yang dibayar online dan punya baris dapur (satu desimal; "-" bila tidak ada), dan jumlah tagihan bertanda *Bayar ganda — refund manual* di bulan itu. Sumbernya penjualan yang punya pesanan dine-in, dihitung pada bulan `dine_orders.accepted_at`; `QrPaymentReportService::monthSummary()` mengembalikan `month, paid, paid_online, online_percent, median_minutes, timed, double_paid`. Bulan tanpa tagihan lunas menampilkan catatan kosong.
+
 ## Efek Bisnis Penting
 
 - laporan sales dan profit bergantung pada kualitas data transaksi
