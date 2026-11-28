@@ -53,7 +53,7 @@ metode pembayaran saat membayar; `payment_method` transaksi bernilai netral `ope
 
 ## Add-on orders
 
-While an accepted order is not completed, or the server would still link to it (an add-on of it is open), its status page offers **Tambah pesanan** (#251). The link opens the table menu with that order's access token (`?add_on_to=`), and the submit stores the order it was made from (`dine_orders.add_on_to_dine_order_id`). The server refuses (422) a token that is unknown, of another table or of an order staff have not accepted, and a cancelled one: "Pesanan asal sudah dibatalkan — buat pesanan baru" (order cancelled or rejected, or every line returned; a `failed` or `expired` payment is not a cancellation, the bill can still be paid). A new order without that link is never merged, even at the same table. At accept the original is checked again under a lock: cancelled means the accept is refused and nothing is written (staff reject the add-on); finished (the original and every non-cancelled add-on paid, nothing left in the kitchen) means a plain new order; otherwise the new sale gets `transactions.parent_transaction_id` = the root sale; the kitchen display still shows it as its own card. Payment, stock and shift are those of any accepted order.
+While an accepted order is not completed, or the server would still link to it (an add-on of it is open), its status page offers **Tambah pesanan** (#251). The link opens the table menu with that order's access token (`?add_on_to=`), and the submit stores the order it was made from (`dine_orders.add_on_to_dine_order_id`). The server refuses (422) a token that is unknown, of another table or of an order staff have not accepted, and a cancelled one: "Pesanan asal sudah dibatalkan — buat pesanan baru" (order cancelled or rejected, or every line returned; a `failed` or `expired` payment is not a cancellation, the bill can still be paid). A new order without that link is never merged, even at the same table. At accept the original is checked again under a lock: cancelled means the accept is refused and nothing is written (staff reject the add-on); finished (the original and every non-cancelled add-on paid, nothing left in the kitchen) means a plain new order; otherwise the new sale gets `transactions.parent_transaction_id` = the root sale; the kitchen display shows it inside the original's card under **Tambahan** (the tickets stay one per sale). Payment, stock and shift are those of any accepted order.
 
 ## Pesanan meja dari POS
 
@@ -227,7 +227,7 @@ Dikontrol via `Setting` table:
 ### QR Code Generation
 - QR berisi URL: `{APP_URL}/dine/{token}`
 - Di-generate via `simplesoftwareio/simple-qrcode`
-- Dashboard membuka QR sebagai SVG (format PNG butuh ekstensi `imagick`, yang tidak ada di image Docker/CI); endpoint API `/api/v1/dine-tables/{table}/qr` masih PNG
+- Dashboard membuka QR sebagai SVG (format PNG butuh ekstensi `imagick`, yang tidak dipasang di setup host maupun CI); endpoint API `/api/v1/dine-tables/{table}/qr` masih PNG
 
 ### Self-Order Pelanggan
 - Pilih kategori & produk
@@ -262,6 +262,7 @@ Page **Reservasi** (`/dashboard/dine-reservations`, permission `dine-reservation
 - The list is per outlet and date. Today's list also shows unmarked bookings of earlier days, so they can be released.
 - The phone number is only on this page: `DineReservation` hides it from serialisation, no print path or guest page reads a reservation, and the audit log (`dine_reservation.created`, `.updated`, `.marked`, module `dine_reservations`) records neither the number nor the guest's name, only the flags `phone_changed` and `guest_name_changed`. Old reservations keep their number: there is no retention rule yet.
 - Set `APP_TIMEZONE` to the outlet's zone (`Asia/Jakarta` for WIB) before the first booking: dates and times are stored and compared as wall time in it.
+- **Ringkasan bulanan:** the page shows a card for the month of the shown date: Datang, Batal, Tidak datang, Belum ditandai (still open) and Tingkat tidak datang = Tidak datang / (Datang + Tidak datang), one decimal. Batal and still-open reservations are counted but not in the rate; with nobody arrived or away the rate is "—", never 0%. The month is the booking day (`reserved_at`), the same cut as the list and WIB when `APP_TIMEZONE=Asia/Jakarta`. The card holds counts and the month only: no guest name, phone or id.
 - Not built yet (waits for the table status of #426): a table showing **Dipesan** and the warning when it is used. The seam is `DineReservation::bookedSoon()` / `bookedSoonByTable()` (booked, from 30 minutes before until marked). Refusing to remove a table with an open order is also still open (#426); the reservation half above is done.
 
 ## Pembayaran
@@ -294,7 +295,7 @@ satu metode per tagihan:
   kedua); POS dan Riwayat menampilkan "Lihat QR" ke struk. Pengecualian: tagihan yang `pending` karena charge online tamu
   (tanpa tender) diambil alih kasir (takeover, lihat "Guest online payment").
   Another exception: a gateway tender with no reference after 120 s belongs to a request that died before storing its charge.
-  The POS "Belum Lunas" row then offers **Bayar** again and paying replaces it (Riwayat Transaksi still shows "Lihat QR").
+  The POS "Belum Lunas" row and Transactions History then offer **Bayar** again, with the same flow, and paying replaces it.
 
 Saat dibayar, dalam satu `DB::transaction` dengan `lockForUpdate()` pada pesanan dan transaksi:
 
@@ -377,6 +378,9 @@ Xendit is ready (Settings → Payment). Paying never happens at submit (`pay_onl
   A failed bill of attempt 0 takes the late path above when it has a gateway charge of its own (a gateway tender row, a single-method gateway sale, or a
   credit sale with a receivable, #380; any gateway tender in any status counts, a pending or paid one then blocks the booking); one without any stays failed. A bill settled by cash or transfer at attempt 0 flags a later gateway payment as a second payment. A late payment of a sale that was restocked is flagged, not booked.
   When a flagged payment is later booked (the same reference redelivered after the blocking tender failed), `late_superseded_payment_at` is cleared, unless another reference was flagged; the earlier flag stays in the audit trail next to the `booked: true` entry.
+  A booked payment of the current attempt that is more than the bill owes after a return completed while it waited is
+  flagged too, with the excess in `overpaid_amount` and the audit `payment.overpaid_after_return` (#444, see
+  [`pos-transactions.md`](pos-transactions.md)); a transfer confirmation applies the same rule.
 - **Cashier takeover**: the cashier can always take the money. `DineOrderService::pay` accepts a bill whose guest charge is
   pending (`Transaction::isAwaitingGuestPayment()`: pending, attempt above 0, no tender rows) and still refuses the cashier's own pending
   charge. Every settlement of a bill with attempts moves the counter (`TransactionSettlementService::claim`), so the guest's charge is
@@ -397,9 +401,10 @@ Xendit is ready (Settings → Payment). Paying never happens at submit (`pay_onl
   fails, or no queue worker runs (README, "Queue worker"), the late-payment flag is the safety net. A cashier's own charge is
   never expired. A Midtrans page with no method picked is unknown to the Core API (404): the job then cancels the Snap session
   by the token in the page's URL, and retries any answer it does not know. Not yet verified on a sandbox.
-- **Paid after the shift closed**: a gateway payment that settles a bill whose owning shift is closed (or force-closed) sets
+- **Paid after the shift closed**: a payment of any method that settles a bill whose owning shift is closed (or force-closed) sets
   `paid_after_close_at` and audit `payment.paid_after_close`; the closed recap, a stored snapshot, is never changed. It applies when the
-  closed recap did not hold the bill (`CashierShiftService::countedInClosedRecap`: an unpaid bill (Belum Lunas) or a gateway sale unpaid at close).
+  closed recap did not hold the money (`CashierShiftService::countedInClosedRecap`: an unpaid bill (Belum Lunas), a gateway sale unpaid at close,
+  an unpaid pay-later sale without a receivable or the unreceived part of a split sale; see `cashier-shifts.md`).
 - **What the cashier sees** (REQ-005 AC-06, AC-08, AC-10). The POS unpaid bill (Belum Lunas) section marks a dine-in bill whose
   guest charge is pending **Menunggu pembayaran online** (`awaiting_online`, from `Transaction::isAwaitingGuestPayment()`), in place of
   "Menunggu Pembayaran"; **Bayar** stays, and **Lihat QR** stays only for the cashier's own pending charge. Opening **Bayar** on such a
@@ -408,9 +413,10 @@ Xendit is ready (Settings → Payment). Paying never happens at submit (`pay_onl
   The section refreshes itself every 10 seconds (paused while the tab is hidden, the last list kept when the request fails) from
   `GET /dashboard/transactions/open-bills` (`transactions.open-bills`, permission `transactions-access`, the rows and outlet scope of the
   POS page). Transactions History marks a sale paid after its shift closed with the badge **Dibayar setelah shift ditutup** and has a
-  chip with the same name (`paid_after_close=1`); the sales report shows count and total of those sales for the period as a line under
-  the summary cards (`summary.paid_after_close_count`, `summary.paid_after_close_total`; the web page and `/api/v1/reports/sales`), inside
-  the period's totals, by the sale's own date.
+  chip with the same name (`paid_after_close=1`); the sales report shows the money received after those shifts closed for the
+  period as a line under the summary cards (`summary.paid_after_close_count`, `summary.paid_after_close_total`, and
+  `summary.paid_after_close_estimated_count` for older rows counted at their sale total; the web page and
+  `/api/v1/reports/sales`), inside the period's totals, by the sale's own date.
 - A guest charge never writes `cashier_id` or `cashier_shift_id`: the payment stays in the shift that accepted the order.
 - It creates no tender rows. Therefore a **pending bill that has tender rows is the cashier's own** gateway charge or
   transfer, and a bill with money already taken in a split: the guest cannot start a second charge (state `counter`).

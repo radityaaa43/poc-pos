@@ -264,7 +264,10 @@ export default function Show({ cashierShift, canForceClose = false, closeBlocker
                             </div>
                         </div>
 
-                        <ShiftCloseBlockedList blockers={closeBlockers} />
+                        <ShiftCloseBlockedList
+                            blockers={closeBlockers}
+                            canDecide={Boolean(can("discounts-approve") || auth?.super)}
+                        />
 
                         {/* Outside the form: a shift closed meanwhile removes the form but must still say why. */}
                         {errors?.shift && (
@@ -299,6 +302,12 @@ export default function Show({ cashierShift, canForceClose = false, closeBlocker
                                     {forcing && (
                                         <p id="force-close-warning" className="rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:bg-amber-950/30 dark:text-amber-300">
                                             {t("cashierShifts.forced.warning")}
+                                            {closeBlockers.some((row) => row.type === "split") && (
+                                                <span className="mt-1 block">{t("cashierShifts.forced.splitNote")}</span>
+                                            )}
+                                            {closeBlockers.some((row) => row.type === "discount") && (
+                                                <span className="mt-1 block">{t("cashierShifts.forced.discountNote")}</span>
+                                            )}
                                         </p>
                                     )}
                                     <div>

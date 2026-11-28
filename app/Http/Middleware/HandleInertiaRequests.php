@@ -11,6 +11,7 @@ use App\Models\ProductBatch;
 use App\Models\Receivable;
 use App\Models\Setting;
 use App\Models\Transaction;
+use App\Services\BillSettingsService;
 use App\Services\CashierShiftService;
 use App\Services\OutletAccessService;
 use App\Services\PayableAgingService;
@@ -39,8 +40,6 @@ class HandleInertiaRequests extends Middleware
         $activeCashierShift = null;
         $securityWarnings = [];
         $stepUpFreshUntil = null;
-        $payableAgingSummary = null;
-        $receivableAgingSummary = null;
         $pendingApprovalCount = 0;
         $pendingDineOrdersCount = 0;
         $activeShift = null;
@@ -142,9 +141,6 @@ class HandleInertiaRequests extends Middleware
             $payableAgingService = new PayableAgingService;
             $receivableService = new ReceivableService;
 
-            $payableAgingSummary = $payableAgingService->getAgingSummary($warehouseIds);
-            $receivableAgingSummary = $receivableService->getAgingSummary($warehouseIds);
-
             $receivableNotifications = $receivableService->scopeQuery(Receivable::query(), $warehouseIds)
                 ->whereNot('status', 'paid')
                 ->whereNotNull('due_date')
@@ -197,6 +193,9 @@ class HandleInertiaRequests extends Middleware
 
             if ($activeShift) {
                 $activeCashierShift = app(CashierShiftService::class)->summarizeForDisplay($activeShift);
+                // The POS locks the order type offline at an outlet with a service charge (REQ-010 BR-5).
+                $billSettings = app(BillSettingsService::class)->get($activeShift->warehouse?->outlet);
+                $activeCashierShift['service_charge_rate'] = $billSettings['service_charge_rate'];
             }
 
             $securityWarnings = ProductionSecurityBaseline::issues();
@@ -278,8 +277,6 @@ class HandleInertiaRequests extends Middleware
             'expiringBatchNotifications' => $expiringBatchNotifications,
             'receivableNotifications' => $receivableNotifications,
             'payableNotifications' => $payableNotifications,
-            'payableAgingSummary' => $payableAgingSummary,
-            'receivableAgingSummary' => $receivableAgingSummary,
             'activeCashierShift' => $activeCashierShift,
             'storeProfile' => $storeProfile,
             'printerSettings' => $printerSettings,
