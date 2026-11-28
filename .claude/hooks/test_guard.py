@@ -96,6 +96,15 @@ class Bash(unittest.TestCase):
         self.assertIsNone(guard.merge_decision("5", None, lambda a: big))
         self.assertEqual(decision(guard.merge_decision("5", None, lambda a: None)), "deny")
 
+    def test_between_2000_and_3000_merges_without_other_approval(self):
+        # Owner, 2026-11-29: "bypass lines over 2000, do merge"; only CI's 3000 fail line still blocks.
+        def pr(lines):
+            return {"number": 5, "author": {"login": "me"}, "baseRefName": "main", "additions": lines,
+                    "deletions": 0, "files": [{"path": "src/a.ts", "additions": lines, "deletions": 0}],
+                    "latestReviews": []}
+        self.assertIsNone(guard.merge_decision("5", None, lambda a: pr(2014)))
+        self.assertEqual(decision(guard.merge_decision("5", None, lambda a: pr(3100))), "deny")
+
 
 class LocalOverride(unittest.TestCase):
     """GOVERNANCE_BASH_MODE=local-override hands "ask" decisions to Claude's own permissions; "deny" always stands."""

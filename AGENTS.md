@@ -110,9 +110,9 @@ issue, stdlib and native features before new libraries.
   agents check their human's). Exception: tickets the Tech Lead rated Effort `low` may run in
   parallel, up to three, when they touch different files. Claim before starting (`gh issue edit <n> --add-assignee @me`); never
   start on someone else's issue.
-- One short-lived PR per issue: aim under 1500 counted lines (tests count); over 2000 needs
-  another person's approval, over 3000 fails CI unless an Owner adds
-  `large-pr`. Code files stay under 1000 lines. No drive-by
+- One short-lived PR per issue: aim under 1500 counted lines (tests count). Over 2000 the PR size
+  check warns, and the PR still merges without a second approval (maintainer, 2026-11-29); over 3000
+  CI fails unless an Owner adds `large-pr`, and the guard hook refuses the merge. Code files stay under 1000 lines. No drive-by
   refactors, renames or reformatting outside the issue.
 - Sync with `main` daily and before the PR: `git fetch && git rebase origin/main`
   on your own unreviewed branch (`--force-with-lease` is fine); after review, merge it in instead.
