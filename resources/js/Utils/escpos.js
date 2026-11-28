@@ -45,6 +45,8 @@ function buildReceiptBytes(data, paperSize = "80mm") {
     if (data.store_phone) center(`Telp: ${data.store_phone}`);
     line();
     leftRight(`#${data.invoice}`, data.created_at || "");
+    // Cashier-typed and already translated by the caller.
+    wrapLines(printable(data.order_name_line), width).forEach((l) => bytes.push(...textBytes(l + "\n")));
     if (data.cashier) leftRight("Kasir", data.cashier);
     if (data.customer_name) leftRight("Pelanggan", data.customer_name);
     if (data.order_type_label) leftRight("Tipe", data.order_type_label);
@@ -139,6 +141,9 @@ function buildKitchenTicketBytes(ticket, paperSize = "80mm", labels = {}) {
     if (ticket.reprint) wrapLines(printable(labels.reprint), Math.floor(width / 2)).forEach(write);
     wrapLines(printable(ticket.number), Math.floor(width / 2)).forEach(write);
     if (ticket.kind === "addon") wrapLines(printable(labels.addon), Math.floor(width / 2)).forEach(write);
+    // A device that serves some of several stations titles its ticket with the station name (#345), in the
+    // same large capitals as the number above it.
+    if (ticket.station) wrapLines(printable(ticket.station.toUpperCase()), Math.floor(width / 2)).forEach(write);
     bytes.push(GS, 0x21, 0x00);
 
     const type = printable(labels.type);
