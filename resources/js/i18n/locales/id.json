@@ -1223,6 +1223,11 @@
             "overdue": "Ada piutang lewat jatuh tempo",
             "loadError": "Gagal memuat batas piutang",
             "retry": "Coba lagi"
+        },
+        "orderName": {
+            "label": "Nama pesanan",
+            "placeholder": "Nama / nomor buzzer (opsional)",
+            "limit": "Maksimal 20 karakter"
         }
     },
     "outlets": {
@@ -1325,5 +1330,8 @@
         "moveUp": "Naikkan {{name}}",
         "moveDown": "Turunkan {{name}}",
         "detach": "Lepas {{name}}"
+    },
+    "receipt": {
+        "orderName": "Nama pesanan"
     }
 }

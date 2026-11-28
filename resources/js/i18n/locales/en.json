@@ -1223,6 +1223,11 @@
             "overdue": "Overdue receivable exists",
             "loadError": "Could not load the credit limit",
             "retry": "Try again"
+        },
+        "orderName": {
+            "label": "Order name",
+            "placeholder": "Name / buzzer number (optional)",
+            "limit": "20 characters maximum"
         }
     },
     "outlets": {
@@ -1325,5 +1330,8 @@
         "moveUp": "Move {{name}} up",
         "moveDown": "Move {{name}} down",
         "detach": "Detach {{name}}"
+    },
+    "receipt": {
+        "orderName": "Order name"
     }
 }
