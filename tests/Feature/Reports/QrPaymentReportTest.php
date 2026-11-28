@@ -13,6 +13,7 @@ use App\Models\Warehouse;
 use App\Services\CashierShiftService;
 use App\Services\DineOrderService;
 use App\Services\QrPaymentReportService;
+use Database\Seeders\PermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Tests\TestCase;
@@ -112,5 +113,32 @@ class QrPaymentReportTest extends TestCase
         $this->assertSame(0, $summary['paid']);
         $this->assertNull($summary['online_percent']);
         $this->assertNull($summary['median_minutes']);
+    }
+
+    public function test_the_page_renders_for_a_month_ahead_and_refuses_a_bad_outlet_or_month(): void
+    {
+        $this->withoutVite();
+        $this->seed(PermissionSeeder::class);
+        $manager = User::factory()->create();
+        $manager->givePermissionTo('reports-access');
+
+        $this->actingAs($manager)
+            ->get(route('reports.qr-payment.index', ['month' => '2026-06']))
+            ->assertOk()
+            ->assertInertia(fn (\Inertia\Testing\AssertableInertia $page) => $page
+                ->component('Dashboard/Reports/QrPayment')
+                ->where('summary.paid', 0)
+                ->where('summary.online_percent', null));
+
+        $this->actingAs($manager)
+            ->get(route('reports.qr-payment.index', ['month' => '2026-6']))
+            ->assertSessionHasErrors('month');
+
+        $other = Outlet::create(['code' => 'OTH', 'name' => 'Lain', 'is_active' => true]);
+        $this->actingAs($manager)
+            ->get(route('reports.qr-payment.index', ['outlet_id' => $other->id]))
+            ->assertSessionHasErrors('outlet_id');
+
+        $this->actingAs(User::factory()->create())->get(route('reports.qr-payment.index'))->assertForbidden();
     }
 }
