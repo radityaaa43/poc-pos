@@ -201,7 +201,10 @@ class DiscountApprovalController extends Controller
             return [];
         }
 
-        $paidTenders = $sale->tenders()->where('payment_status', TransactionTender::STATUS_PAID)->get();
+        // Locking read: the denial holds the sale row, but the transaction's snapshot was fixed by the plain read
+        // above, so a transfer confirmed meanwhile must be read under the lock or it is mistaken for pending and
+        // recorded a second time (verifier finding 2, MySQL REPEATABLE READ).
+        $paidTenders = $sale->tenders()->where('payment_status', TransactionTender::STATUS_PAID)->lockForUpdate()->get();
         $received = (int) $paidTenders->sum('amount');
 
         // A sale from before tenders: a paid sale collected its total; a cash sale waiting for approval holds the cash
@@ -227,7 +230,8 @@ class DiscountApprovalController extends Controller
                 'cash_received' => $sale->payment_method === 'cash' ? $received : null,
                 'cashier_shift_id' => $sale->cashier_shift_id,
                 'payment_status' => TransactionTender::STATUS_PAID,
-                'paid_at' => now(),
+                // No paid_at: checkout's own cash tenders carry none, and lateAmount() would count this money as
+                // arriving after a closed shift even though it was taken at the till (#531, verifier finding 1).
             ]);
         }
 

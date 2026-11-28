@@ -334,6 +334,34 @@ class DiscountDenialTest extends TestCase
         $this->assertSame(0, $summary['expected_cash']);
     }
 
+    /** Finding 1 (verifier, 2026-11-29): money taken at the till is not counted again as arriving after the close. */
+    public function test_a_denial_after_the_shift_closed_counts_only_the_rest_as_paid_after_close(): void
+    {
+        $sale = $this->sell(self::PPN_WITH_SERVICE);
+        $shift = $sale->cashierShift;
+        $taken = (int) $sale->grand_total;
+
+        // The cash was taken at the till but the shift closes with the discount still pending (#542 force close).
+        app(CashierShiftService::class)->closeShift($shift, $this->manager, $taken, 'Tutup paksa', forceClose: true);
+
+        $this->deny($sale);
+
+        $payer = User::factory()->create();
+        $payer->markEmailAsVerified();
+        $payer->outlets()->attach($this->outlet->id, ['is_default' => true]);
+        app(CashierShiftService::class)->openShift($payer, $payer, 0, null, $this->warehouse->id);
+        $sale->refresh();
+        $rest = $sale->unpaidAmount();
+        $paid = app(TransactionSettlementService::class)->collectRest($sale, $payer, [
+            'payment_method' => 'cash', 'cash_amount' => $rest,
+        ]);
+
+        // Only the rest arrived after the close; the cash from checkout keeps its own shift's recap (#531).
+        $this->assertSame('paid', $paid->payment_status);
+        $this->assertNotNull($sale->fresh()->paid_after_close_at);
+        $this->assertSame($rest, (int) $sale->fresh()->paid_after_close_amount);
+    }
+
     /** TC-2: Bayar selisih collects the rest through collectRest, and it counts in the shift that takes it. */
     public function test_the_denied_difference_is_collected_in_the_paying_shift(): void
     {
