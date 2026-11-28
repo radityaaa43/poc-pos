@@ -30,7 +30,7 @@ test.describe('kitchen unprinted report: printed within 10 seconds', () => {
         await expect(card).toContainText('60,0%');
         await expect(card).toContainText('3 dari 5 tiket');
         await expect(card).toContainText('Di bawah target 95%');
-        await expect(card).toContainText('Diukur saat server menerima kabar cetak');
+        await expect(card).toContainText('Diukur saat server menerima kabar cetak, bisa hingga 5 detik setelah kertas keluar.');
 
         // The per-day row carries the same figures: due, within 10 s, never, share.
         const row = page.getByRole('table', { name: 'Tiket tepat waktu per hari' }).getByRole('row').filter({ hasText: date });
