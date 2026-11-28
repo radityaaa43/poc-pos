@@ -19,7 +19,7 @@ class ReturnBillShareService
      * The sale's figures a return shares out, plus the item value and the full total its completed returns already
      * gave back (excluding $exceptReturnId), and what the sale actually took.
      *
-     * @return array{base:int, exclusive_base:int, service_charge:int, refundable_tax:int, returned_value:int, returned_exclusive_value:int, returned_total:int, paid:int}
+     * @return array{base:int, exclusive_base:int, service_charge:int, service_tax:int, refundable_line_tax:int, refundable_tax:int, returned_value:int, returned_exclusive_value:int, returned_total:int, paid:int}
      */
     public function billShare(Transaction $sale, ?int $exceptReturnId = null, bool $lock = false): array
     {
@@ -30,12 +30,19 @@ class ReturnBillShareService
 
         $completed = $this->completedReturns($sale, $exceptReturnId, $lock);
 
+        $refundableTax = $this->refundableTax($sale);
+        $serviceTax = $this->serviceTax($sale, $service);
+
         return [
             'base' => $base,
             // PPN added on top belongs to the exclusive lines only; a return weights its tax share by their value.
             'exclusive_base' => $this->exclusiveBase($sale, $base),
             'service_charge' => $service,
-            'refundable_tax' => $this->refundableTax($sale),
+            // PPN on the added lines and on the service charge, apart: the first follows the exclusive lines, the
+            // second the service share, so a full return gives back the whole bill without the shipping tax (#576).
+            'service_tax' => $serviceTax,
+            'refundable_line_tax' => max(0, $refundableTax - $serviceTax),
+            'refundable_tax' => $refundableTax,
             'returned_value' => min($base, max(0, (int) $completed->sum(
                 fn (SalesReturn $return) => (int) $return->total_return_amount
                     - (int) $return->service_refunded
@@ -74,9 +81,12 @@ class ReturnBillShareService
         $exclusive = $exclusiveValue ?? ((int) $sale->tax_included === 0 ? max(0, $itemValue) : 0);
         $taxFrom = $bill['returned_exclusive_value'];
         $taxTo = min($bill['exclusive_base'], $taxFrom + max(0, $exclusive));
-        $tax = $bill['exclusive_base'] > 0
-            ? $this->share($bill['refundable_tax'], $taxTo, $bill['exclusive_base']) - $this->share($bill['refundable_tax'], $taxFrom, $bill['exclusive_base'])
+        $lineTax = $bill['exclusive_base'] > 0
+            ? $this->share($bill['refundable_line_tax'], $taxTo, $bill['exclusive_base']) - $this->share($bill['refundable_line_tax'], $taxFrom, $bill['exclusive_base'])
             : 0;
+        // The PPN on the service charge follows the service share.
+        $serviceTax = $this->share($bill['service_tax'], $to, $base) - $this->share($bill['service_tax'], $from, $base);
+        $tax = $lineTax + $serviceTax;
 
         // Items refund at pre-discount line prices, so a discounted sale can already give back more than it took. Cap
         // the share at what is left of the paid amount after the completed returns and this return's actual item
@@ -145,6 +155,16 @@ class ReturnBillShareService
             ->get()
             ->filter(fn (SalesReturnItem $item) => $item->transactionDetail?->product?->tax_type !== 'inclusive')
             ->sum('subtotal');
+    }
+
+    /** PPN charged on the service charge: part of the added tax, refunded with the service share. */
+    private function serviceTax(Transaction $sale, int $service): int
+    {
+        if ($service < 1 || $sale->tax_kind === 'pb1') {
+            return 0;
+        }
+
+        return (int) round($service * (float) $sale->tax_rate / 100);
     }
 
     /** PPN on shipping, or 0 when no tax was charged or PB1 never taxes shipping. */

@@ -139,6 +139,69 @@ class ReturnServiceAndTaxTest extends TestCase
         $this->assertSame(0, $sale->fresh()->remainingTotal());
     }
 
+    // #576: the PPN on the service charge is shared by all item value, so a full return gets the whole paid amount.
+    public function test_a_full_return_includes_the_service_charge_ppn(): void
+    {
+        $user = $this->user();
+        $this->openShiftFor($user);
+        // Inclusive 166.500 at 11 %, 5 % service 8.325, PPN on the service 916: paid 175.741.
+        [$sale, $details] = $this->makeSale($user, [['price' => 166500, 'qty' => 1]], [
+            'service_charge' => 8325, 'tax_kind' => 'ppn', 'tax_rate' => 11,
+            'tax_total' => 17416, 'tax_included' => 16500, 'tax_included_rate' => 11,
+            'tax_base' => 158325, 'grand_total' => 175741,
+        ]);
+
+        $return = $this->complete($user, $this->draft($user, $sale, [$this->item($details[0], 1)]));
+
+        $this->assertSame(8325, $return->service_refunded);
+        $this->assertSame(916, $return->tax_refunded);
+        $this->assertSame(175741, $return->total_return_amount);
+    }
+
+    // #576: mixed sale with a service charge — line PPN follows the exclusive line, service PPN follows all items,
+    // and the two returns add up to exactly what the bill took.
+    public function test_a_mixed_sale_shares_service_ppn_by_all_items_and_line_ppn_by_exclusive_ones(): void
+    {
+        $category = Category::create(['name' => 'Kategori', 'image' => '', 'description' => '']);
+        $inclusive = Product::create([
+            'category_id' => $category->id, 'image' => '', 'barcode' => 'MXS-1', 'sku' => 'MXS-1', 'title' => 'Inklusif',
+            'description' => '', 'buy_price' => 50000, 'sell_price' => 111000, 'stock' => 10, 'tax_type' => 'inclusive', 'tax_rate' => 11,
+        ]);
+        $exclusive = Product::create([
+            'category_id' => $category->id, 'image' => '', 'barcode' => 'MXS-2', 'sku' => 'MXS-2', 'title' => 'Eksklusif',
+            'description' => '', 'buy_price' => 50000, 'sell_price' => 100000, 'stock' => 10, 'tax_type' => 'exclusive', 'tax_rate' => 11,
+        ]);
+        // 211.000 items, 5 % service 10.550, PPN 11.000 (line) + 1.161 (service) + 11.000 included.
+        $sale = Transaction::create([
+            'cashier_id' => $this->user()->id, 'invoice' => 'TRX-'.Str::upper(Str::random(8)),
+            'cash' => 243711, 'change' => 0, 'discount' => 0, 'shipping_cost' => 0, 'service_charge' => 10550,
+            'tax_kind' => 'ppn', 'tax_rate' => 11, 'tax_base' => 210550, 'tax_total' => 23161, 'tax_included' => 11000,
+            'tax_included_rate' => 11, 'grand_total' => 243711, 'payment_method' => 'cash', 'payment_status' => 'paid',
+        ]);
+        $sale->details()->create([
+            'product_id' => $inclusive->id, 'qty' => 1, 'conversion_factor' => 1, 'base_unit_price' => 111000,
+            'unit_price' => 111000, 'price' => 111000, 'cost_total' => 50000,
+        ]);
+        $sale->details()->create([
+            'product_id' => $exclusive->id, 'qty' => 1, 'conversion_factor' => 1, 'base_unit_price' => 100000,
+            'unit_price' => 100000, 'price' => 100000, 'cost_total' => 50000,
+        ]);
+
+        $service = app(ReturnBillShareService::class);
+
+        $first = $service->forReturn($sale, 111000, exclusiveValue: 0);
+        $this->assertSame(5550, $first['service_refunded']);
+        $this->assertSame(611, $first['tax_refunded']);
+        $this->recordCompleted($sale, 111000, $first['service_refunded'], $first['tax_refunded']);
+
+        $second = $service->forReturn($sale, 100000, exclusiveValue: 100000);
+        $this->assertSame(5000, $second['service_refunded']);
+        $this->assertSame(11550, $second['tax_refunded']);
+
+        // Items 211.000 + service 10.550 + PPN 12.161 = what the bill took.
+        $this->assertSame(243711, 211000 + $first['service_refunded'] + $second['service_refunded'] + $first['tax_refunded'] + $second['tax_refunded']);
+    }
+
     // #576: PPN added on top belongs to the exclusive lines, so a mixed sale's tax share follows them, not the value.
     public function test_a_mixed_sale_weights_the_tax_refund_by_its_exclusive_lines(): void
     {

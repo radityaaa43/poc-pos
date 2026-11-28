@@ -453,7 +453,7 @@ class SalesReturnController extends Controller
                 'status' => $transaction->receivable->status,
                 'remaining' => (int) $transaction->receivable->remaining,
             ] : null,
-            'details' => $transaction->details->map(function (TransactionDetail $detail) use ($draftItems, $kitchenItems) {
+            'details' => $transaction->details->map(function (TransactionDetail $detail) use ($transaction, $draftItems, $kitchenItems) {
                 $completedReturnedQty = (int) $detail->salesReturnItems
                     ->filter(fn (SalesReturnItem $item) => $item->salesReturn?->status === 'completed')
                     ->sum('qty_return');
@@ -468,6 +468,8 @@ class SalesReturnController extends Controller
 
                 return [
                     'id' => $detail->id,
+                    // Whether this line's price carried PPN on top: the form's preview weights the tax share by these.
+                    'exclusive' => $this->returnBillShareService->isExclusiveLine($transaction, $detail),
                     'product_id' => $detail->product_id,
                     'product' => $detail->product ? [
                         'id' => $detail->product->id,

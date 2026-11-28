@@ -251,7 +251,7 @@ class PosApiController extends Controller
                 'tax_kind' => data_get($checkout, 'summary.tax_kind'),
                 'tax_rate' => (float) data_get($checkout, 'summary.tax_rate', 0),
                 'tax_total' => (float) data_get($checkout, 'summary.tax_total', 0),
-                'tax_included' => (int) data_get($checkout, 'summary.tax_included', 0),
+                'tax_included' => (int) data_get($checkout, 'summary.tax_included', 0), 'tax_included_rate' => data_get($checkout, 'summary.tax_included_rate'),
                 'grand_total' => (float) data_get($checkout, 'summary.grand_total', 0),
                 'points_earned' => (int) data_get($checkout, 'summary.points_earned', 0),
                 'available_points' => (int) data_get($checkout, 'customer.available_points', 0),
