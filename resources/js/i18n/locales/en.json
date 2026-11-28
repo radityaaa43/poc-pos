@@ -44,7 +44,6 @@
             "inactive": "Inactive",
             "all": "All",
             "yes": "Yes",
-            "no": "No",
             "required": "Required",
             "optional": "Optional",
             "search": "Search...",
@@ -316,7 +315,8 @@
             "whatsApp": "WhatsApp",
             "modifiers": "Modifier",
             "dineReservations": "Reservations",
-            "stockWaste": "Waste"
+            "stockWaste": "Waste",
+            "doublePpnReport": "Double PPN Report"
         },
         "menu": {
             "overview": "Overview",
@@ -1011,6 +1011,33 @@
             "onTimeWithin": "Within 10 seconds",
             "onTimeNever": "Never printed",
             "onTimeShare": "Share"
+        },
+        "doublePpn": {
+            "title": "Double PPN Report",
+            "outlet": "Outlet",
+            "startDate": "Start date",
+            "endDate": "End date",
+            "apply": "Apply",
+            "explanation": "PPN was charged on top of a price that already included it; recorded sales are not changed and refunds are outside this page.",
+            "limit": "Computed with today's product tax settings; 'Needs checking' rows have no exact amount.",
+            "affectedSales": "Affected sales",
+            "totalOvercharge": "Total overcharge",
+            "needsChecking": "Needs checking",
+            "summary": "Per outlet and month",
+            "outletColumn": "Outlet",
+            "month": "Month",
+            "salesCount": "Sales",
+            "salesTable": "Affected sales",
+            "date": "Date",
+            "invoice": "Invoice",
+            "customer": "Customer",
+            "charged": "Charged",
+            "shouldHaveBeen": "Should have been",
+            "overcharge": "Overcharge",
+            "status": "Status",
+            "returned": "Returned",
+            "needsCheckingBadge": "Needs checking",
+            "empty": "No sale was charged PPN twice in this period"
         }
     },
     "auditLogs": {
@@ -1285,7 +1312,9 @@
             "serviceCharge": "Service charge",
             "taxPpn": "PPN",
             "taxPb1": "PB1 {{rate}}%",
-            "taxIncluded": "Includes {{rate}}% PPN", "taxIncludedNoRate": "Includes PPN", "offlineOrderTypeLocked": "The order type can't be changed offline at this outlet"
+            "taxIncluded": "Includes {{rate}}% PPN",
+            "taxIncludedNoRate": "Includes PPN",
+            "offlineOrderTypeLocked": "The order type can't be changed offline at this outlet"
         },
         "payLater": {
             "label": "Bayar Belakangan",
