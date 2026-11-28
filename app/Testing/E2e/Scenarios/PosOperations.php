@@ -171,11 +171,13 @@ class PosOperations
             },
 
             // A pay-later sale with its receivable: --arg=total (default 100000), --arg=paid (default 0),
-            // --arg=due_days from today (negative = overdue, default 14), --arg=customer=<name> (a new
+            // --arg=due_days from today (negative = overdue, default 14), --arg=created_days_ago (backdate
+            // the sale and the receivable, for month-end reports), --arg=customer=<name> (a new
             // customer) or --arg=customer_id=<id> (an existing one).
             'posops.receivable' => function (array $options): array {
                 $total = (int) ($options['total'] ?? 100000);
                 $paid = (int) ($options['paid'] ?? 0);
+                $createdAgo = (int) ($options['created_days_ago'] ?? 0);
                 $customer = isset($options['customer_id'])
                     ? Customer::findOrFail($options['customer_id'])
                     : self::customer($options['customer'] ?? 'Pelanggan '.Str::upper(Str::random(5)));
@@ -202,6 +204,11 @@ class PosOperations
                     'due_date' => now()->addDays((int) ($options['due_days'] ?? 14)),
                     'status' => $paid > 0 ? 'partial' : 'unpaid',
                 ]);
+                if ($createdAgo > 0) {
+                    $at = now()->subDays($createdAgo);
+                    $transaction->forceFill(['created_at' => $at, 'updated_at' => $at])->save();
+                    $receivable->forceFill(['created_at' => $at, 'updated_at' => $at])->save();
+                }
 
                 return [
                     'receivable_id' => $receivable->id,
