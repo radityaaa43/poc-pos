@@ -130,11 +130,18 @@ jobs:
           cp .env.example .env
           php artisan key:generate --force
 
-      - name: Run backend tests with coverage
+      # ParaTest on a PR: the suite is CI's critical path and nothing gates on the coverage report.
+      - name: Run backend tests in parallel
+        if: github.event_name == 'pull_request'
+        run: php artisan test --parallel --processes=4
+
+      # Coverage stays on pushes to main, where the summary is published.
+      - name: Run backend tests with coverage (main only)
+        if: github.event_name == 'push'
         run: vendor/bin/phpunit --coverage-clover=coverage/backend/clover.xml --coverage-html=coverage/backend/html
 
       - name: Coverage summary
-        if: always()
+        if: github.event_name == 'push'
         run: |
           if [ -f coverage/backend/clover.xml ]; then
             php -r '
@@ -147,7 +154,7 @@ jobs:
           fi
 
       - name: Upload coverage
-        if: always()
+        if: github.event_name == 'push'
         uses: actions/upload-artifact@v4
         with:
           name: backend-coverage
