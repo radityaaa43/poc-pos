@@ -57,7 +57,8 @@ class QrPaymentReportService
             ->get();
 
         $minutes = $samples
-            ->map(fn ($sample) => (float) Carbon::parse($sample->accepted)->diffInMinutes(Carbon::parse($sample->first_kitchen), false))
+            // Array access: the two aliases are not model columns, so Larastan refuses property reads.
+            ->map(fn ($sample) => (float) Carbon::parse($sample['accepted'])->diffInMinutes(Carbon::parse($sample['first_kitchen']), false))
             ->sort()
             ->values()
             ->all();
