@@ -10,6 +10,7 @@ use App\Models\DineOrder;
 use App\Models\KitchenCancellation;
 use App\Models\KitchenItem;
 use App\Models\KitchenStation;
+use App\Models\KitchenTicketPrint;
 use App\Models\Product;
 use App\Models\SalesReturn;
 use App\Models\SalesReturnItem;
@@ -307,6 +308,14 @@ class Kitchen
                         'warehouse_id' => $warehouse->id, 'qty' => 1, 'status' => KitchenItem::STATUS_ACCEPTED,
                         'accepted_at' => $date.' 10:00:00',
                     ]);
+                    // --arg=printed_after=<seconds>: the item printed that long after it reached the kitchen (#579).
+                    if (isset($options['printed_after'])) {
+                        KitchenTicketPrint::create([
+                            'kitchen_print_device_id' => $deviceId,
+                            'kitchen_item_id' => $item->id,
+                            'printed_at' => Carbon::parse($date.' 10:00:00')->addSeconds((int) $options['printed_after']),
+                        ]);
+                    }
                     $invoices[] = $invoice;
                     $itemIds[] = $item->id;
                 }

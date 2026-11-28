@@ -965,7 +965,17 @@
             "number": "Pesanan",
             "station": "Stasiun",
             "device": "Perangkat cetak",
-            "items": "Item"
+            "items": "Item",
+            "onTimeTitle": "Tiket tercetak dalam 10 detik",
+            "onTimeSummary": "{{onTime}} dari {{tickets}} tiket",
+            "onTimeBelow": "Di bawah target 95%",
+            "onTimeNone": "Belum ada tiket yang jatuh tempo pada periode ini",
+            "onTimeNote": "Diukur saat server menerima kabar cetak, bisa hingga 5 detik setelah kertas keluar.",
+            "onTimePerDay": "Tiket tepat waktu per hari",
+            "onTimeDue": "Tiket jatuh tempo",
+            "onTimeWithin": "Dalam 10 detik",
+            "onTimeNever": "Tidak tercetak",
+            "onTimeShare": "Persentase"
         }
     },
     "auditLogs": {
