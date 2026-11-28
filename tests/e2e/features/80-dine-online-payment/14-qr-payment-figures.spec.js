@@ -10,7 +10,9 @@ test.describe('80-dine-online-payment: QR payment report figures', () => {
         // A month no other step shares (400 days ahead), so the figures are exact in the shared database.
         const month = arrange('dine.qr-report', {});
 
-        const page = await asRole(role('manager'));
+        // Super admin: the arranged outlet is not one a seeded manager is attached to, and an outlet_id it cannot
+        // see would redirect instead of rendering the report.
+        const page = await asRole(roles.find((role) => role.key === 'super-admin'));
         await page.goto(`${URL}?outlet_id=${month.outlet_id}&month=${month.month}`);
 
         const card = page.locator('section', { hasText: 'Pembayaran online QR meja' });
@@ -33,7 +35,8 @@ test.describe('80-dine-online-payment: QR payment report figures', () => {
         const page = await asRole(role('manager'));
         await page.context().addInitScript(() => localStorage.setItem('i18nextLng', 'en'));
         await page.goto(URL);
-        await expect(page.getByRole('heading', { name: 'QR Online Payment' })).toBeVisible();
-        await expect(page.getByText('QR bills paid')).toBeVisible();
+        // The breadcrumb and the card repeat the words; the page heading is the h1 inside main.
+        await expect(page.getByRole('main').getByRole('heading', { level: 1, name: 'QR Online Payment' })).toBeVisible();
+        await expect(page.getByText('QR bills paid', { exact: true })).toBeVisible();
     });
 });

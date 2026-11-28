@@ -16,6 +16,7 @@ use App\Services\QrPaymentReportService;
 use Database\Seeders\PermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Inertia\Testing\AssertableInertia;
 use Tests\TestCase;
 
 // REQ-005 success metrics: the QR online-payment figures for one outlet and month.
@@ -125,7 +126,7 @@ class QrPaymentReportTest extends TestCase
         $this->actingAs($manager)
             ->get(route('reports.qr-payment.index', ['month' => '2026-06']))
             ->assertOk()
-            ->assertInertia(fn (\Inertia\Testing\AssertableInertia $page) => $page
+            ->assertInertia(fn (AssertableInertia $page) => $page
                 ->component('Dashboard/Reports/QrPayment')
                 ->where('summary.paid', 0)
                 ->where('summary.online_percent', null));
