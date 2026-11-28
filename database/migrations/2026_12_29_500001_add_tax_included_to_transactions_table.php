@@ -15,13 +15,15 @@ return new class extends Migration
     {
         Schema::table('transactions', function (Blueprint $table) {
             $table->unsignedBigInteger('tax_included')->default(0)->after('tax_total');
+            // The rate the included PPN came from; null when inclusive lines carried more than one rate (#576 BR-6).
+            $table->decimal('tax_included_rate', 5, 2)->nullable()->after('tax_included');
         });
     }
 
     public function down(): void
     {
         Schema::table('transactions', function (Blueprint $table) {
-            $table->dropColumn('tax_included');
+            $table->dropColumn(['tax_included', 'tax_included_rate']);
         });
     }
 };

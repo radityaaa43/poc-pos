@@ -139,6 +139,48 @@ class ReturnServiceAndTaxTest extends TestCase
         $this->assertSame(0, $sale->fresh()->remainingTotal());
     }
 
+    // #576: PPN added on top belongs to the exclusive lines, so a mixed sale's tax share follows them, not the value.
+    public function test_a_mixed_sale_weights_the_tax_refund_by_its_exclusive_lines(): void
+    {
+        $category = Category::create(['name' => 'Kategori', 'image' => '', 'description' => '']);
+        $inclusive = Product::create([
+            'category_id' => $category->id, 'image' => '', 'barcode' => 'MIX-1', 'sku' => 'MIX-1', 'title' => 'Inklusif',
+            'description' => '', 'buy_price' => 50000, 'sell_price' => 111000, 'stock' => 10, 'tax_type' => 'inclusive', 'tax_rate' => 11,
+        ]);
+        $exclusive = Product::create([
+            'category_id' => $category->id, 'image' => '', 'barcode' => 'MIX-2', 'sku' => 'MIX-2', 'title' => 'Eksklusif',
+            'description' => '', 'buy_price' => 50000, 'sell_price' => 100000, 'stock' => 10, 'tax_type' => 'exclusive', 'tax_rate' => 11,
+        ]);
+        $sale = Transaction::create([
+            'cashier_id' => $this->user()->id, 'invoice' => 'TRX-'.Str::upper(Str::random(8)),
+            'cash' => 222000, 'change' => 0, 'discount' => 0, 'shipping_cost' => 0, 'service_charge' => 0,
+            'tax_kind' => 'ppn', 'tax_rate' => 11, 'tax_base' => 211000, 'tax_total' => 22000, 'tax_included' => 11000,
+            'tax_included_rate' => 11, 'grand_total' => 222000, 'payment_method' => 'cash', 'payment_status' => 'paid',
+        ]);
+        $inclusiveDetail = $sale->details()->create([
+            'product_id' => $inclusive->id, 'qty' => 1, 'conversion_factor' => 1, 'base_unit_price' => 111000,
+            'unit_price' => 111000, 'price' => 111000, 'cost_total' => 50000,
+        ]);
+        $exclusiveDetail = $sale->details()->create([
+            'product_id' => $exclusive->id, 'qty' => 1, 'conversion_factor' => 1, 'base_unit_price' => 100000,
+            'unit_price' => 100000, 'price' => 100000, 'cost_total' => 50000,
+        ]);
+
+        $service = app(ReturnBillShareService::class);
+
+        // The inclusive item refunds its price only; the exclusive one also refunds the PPN added on top.
+        $this->assertSame(['service_refunded' => 0, 'tax_refunded' => 0], $service->forReturn($sale, 111000, exclusiveValue: 0));
+        $exclusiveShare = $service->forReturn($sale, 100000, exclusiveValue: 100000);
+        $this->assertSame(11000, $exclusiveShare['tax_refunded']);
+
+        // Once the exclusive line has been returned, no further tax is left to refund.
+        $this->recordCompleted($sale, 100000, 0, 11000);
+        $this->assertSame(0, $service->forReturn($sale, 111000, exclusiveValue: 0)['tax_refunded']);
+
+        $this->assertSame(111000, (int) $inclusiveDetail->price);
+        $this->assertSame(100000, (int) $exclusiveDetail->price);
+    }
+
     // #576: an inclusive price already holds its PPN, so a return refunds the price once and never the PPN again.
     public function test_a_full_return_of_an_inclusive_sale_refunds_its_price_once(): void
     {

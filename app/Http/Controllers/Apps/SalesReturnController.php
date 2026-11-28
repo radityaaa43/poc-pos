@@ -265,7 +265,10 @@ class SalesReturnController extends Controller
             // The draft's stored figures are display only: recompute what this return gives back from the locked sale
             // and the returns already completed, before any stock row (TC-5).
             $itemValue = (int) $salesReturn->items->sum('subtotal');
-            $share = $this->returnBillShareService->forReturn($sale, $itemValue, $salesReturn->id, lock: true);
+            $exclusiveValue = (int) $salesReturn->items->sum(
+                fn ($item) => $this->returnBillShareService->isExclusiveLine($sale, $item->transactionDetail) ? (int) $item->subtotal : 0
+            );
+            $share = $this->returnBillShareService->forReturn($sale, $itemValue, $salesReturn->id, lock: true, exclusiveValue: $exclusiveValue);
             $totalReturnAmount = $itemValue + $share['service_refunded'] + $share['tax_refunded'];
 
             foreach ($salesReturn->items as $item) {
@@ -606,6 +609,11 @@ class SalesReturnController extends Controller
             })
             ->filter()
             ->values();
+        $exclusiveItemValue = (int) $items->sum(function (array $item) use ($transaction, $details) {
+            $detail = $details->get($item['transaction_detail_id']);
+
+            return $detail && $this->returnBillShareService->isExclusiveLine($transaction, $detail) ? (int) $item['subtotal'] : 0;
+        });
 
         if ($items->isEmpty()) {
             throw ValidationException::withMessages([
@@ -614,7 +622,7 @@ class SalesReturnController extends Controller
         }
 
         $itemValue = (int) $items->sum('subtotal');
-        $share = $this->returnBillShareService->forReturn($transaction, $itemValue, $excludeSalesReturnId);
+        $share = $this->returnBillShareService->forReturn($transaction, $itemValue, $excludeSalesReturnId, exclusiveValue: $exclusiveItemValue);
         $totalReturnAmount = $itemValue + $share['service_refunded'] + $share['tax_refunded'];
         $settlement = $this->calculateSettlement($transaction, $totalReturnAmount, $returnType);
 

@@ -3,7 +3,9 @@
 namespace App\Services;
 
 use App\Models\SalesReturn;
+use App\Models\SalesReturnItem;
 use App\Models\Transaction;
+use App\Models\TransactionDetail;
 use Illuminate\Support\Collection;
 
 /**
@@ -17,7 +19,7 @@ class ReturnBillShareService
      * The sale's figures a return shares out, plus the item value and the full total its completed returns already
      * gave back (excluding $exceptReturnId), and what the sale actually took.
      *
-     * @return array{base:int, service_charge:int, refundable_tax:int, returned_value:int, returned_total:int, paid:int}
+     * @return array{base:int, exclusive_base:int, service_charge:int, refundable_tax:int, returned_value:int, returned_exclusive_value:int, returned_total:int, paid:int}
      */
     public function billShare(Transaction $sale, ?int $exceptReturnId = null, bool $lock = false): array
     {
@@ -30,6 +32,8 @@ class ReturnBillShareService
 
         return [
             'base' => $base,
+            // PPN added on top belongs to the exclusive lines only; a return weights its tax share by their value.
+            'exclusive_base' => $this->exclusiveBase($sale, $base),
             'service_charge' => $service,
             'refundable_tax' => $this->refundableTax($sale),
             'returned_value' => min($base, max(0, (int) $completed->sum(
@@ -37,6 +41,7 @@ class ReturnBillShareService
                     - (int) $return->service_refunded
                     - (int) $return->tax_refunded
             ))),
+            'returned_exclusive_value' => $this->returnedExclusiveValue($sale, $completed, $base),
             'returned_total' => (int) $completed->sum(fn (SalesReturn $return) => (int) $return->total_return_amount),
             // What the sale actually took: shipping and its tax are never refunded.
             'paid' => max(0, (int) $sale->grand_total - (int) $sale->shipping_cost - $this->shippingTax($sale)),
@@ -45,11 +50,14 @@ class ReturnBillShareService
 
     /**
      * The service charge and tax to refund for returning $itemValue more of $sale, over what its completed returns
-     * already took. Integer cumulative rounding, so successive returns never over- or under-refund.
+     * already took. `$exclusiveValue` is the part of $itemValue that sits on exclusive lines: only their value
+     * carries PPN charged on top, so an inclusive line never refunds tax twice. Null reads as the whole value on a
+     * sale without included PPN, and 0 on one with it. Integer cumulative rounding, so successive returns never
+     * over- or under-refund.
      *
      * @return array{service_refunded:int, tax_refunded:int}
      */
-    public function forReturn(Transaction $sale, int $itemValue, ?int $exceptReturnId = null, bool $lock = false): array
+    public function forReturn(Transaction $sale, int $itemValue, ?int $exceptReturnId = null, bool $lock = false, ?int $exclusiveValue = null): array
     {
         $bill = $this->billShare($sale, $exceptReturnId, $lock);
         $base = $bill['base'];
@@ -62,7 +70,13 @@ class ReturnBillShareService
         $to = min($base, $from + max(0, $itemValue));
 
         $service = $this->share($bill['service_charge'], $to, $base) - $this->share($bill['service_charge'], $from, $base);
-        $tax = $this->share($bill['refundable_tax'], $to, $base) - $this->share($bill['refundable_tax'], $from, $base);
+
+        $exclusive = $exclusiveValue ?? ((int) $sale->tax_included === 0 ? max(0, $itemValue) : 0);
+        $taxFrom = $bill['returned_exclusive_value'];
+        $taxTo = min($bill['exclusive_base'], $taxFrom + max(0, $exclusive));
+        $tax = $bill['exclusive_base'] > 0
+            ? $this->share($bill['refundable_tax'], $taxTo, $bill['exclusive_base']) - $this->share($bill['refundable_tax'], $taxFrom, $bill['exclusive_base'])
+            : 0;
 
         // Items refund at pre-discount line prices, so a discounted sale can already give back more than it took. Cap
         // the share at what is left of the paid amount after the completed returns and this return's actual item
@@ -90,6 +104,47 @@ class ReturnBillShareService
     private function refundableTax(Transaction $sale): int
     {
         return max(0, max(0, (int) $sale->tax_total - (int) $sale->tax_included) - $this->shippingTax($sale));
+    }
+
+    /** Whether a line's price carried PPN on top: every line does on a sale without included PPN (#576). */
+    public function isExclusiveLine(Transaction $sale, TransactionDetail $detail): bool
+    {
+        return (int) $sale->tax_included === 0 || $detail->product?->tax_type !== 'inclusive';
+    }
+
+    /** The sale's value on exclusive lines: the base the added PPN was charged on. */
+    private function exclusiveBase(Transaction $sale, int $base): int
+    {
+        if ((int) $sale->tax_included === 0) {
+            return $base;
+        }
+
+        return (int) $sale->details()->with('product:id,tax_type')->get()
+            ->filter(fn (TransactionDetail $detail) => $detail->product?->tax_type !== 'inclusive')
+            ->sum('price');
+    }
+
+    /** The value of the exclusive lines its completed returns already gave back, for the same reason. */
+    private function returnedExclusiveValue(Transaction $sale, Collection $completed, int $base): int
+    {
+        if ((int) $sale->tax_included === 0) {
+            return min($base, max(0, (int) $completed->sum(
+                fn (SalesReturn $return) => (int) $return->total_return_amount
+                    - (int) $return->service_refunded
+                    - (int) $return->tax_refunded
+            )));
+        }
+
+        $ids = $completed->pluck('id')->all();
+        if ($ids === []) {
+            return 0;
+        }
+
+        return (int) SalesReturnItem::whereIn('sales_return_id', $ids)
+            ->with('transactionDetail.product:id,tax_type')
+            ->get()
+            ->filter(fn (SalesReturnItem $item) => $item->transactionDetail?->product?->tax_type !== 'inclusive')
+            ->sum('subtotal');
     }
 
     /** PPN on shipping, or 0 when no tax was charged or PB1 never taxes shipping. */

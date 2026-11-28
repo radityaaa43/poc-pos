@@ -58,7 +58,7 @@ describe("receipts of a sale with a service charge", () => {
     });
 
     it("an inclusive sale shows its PPN on its own line, never added again (#576)", () => {
-        const inclusive = { ...sale, service_charge: 0, tax_total: 16500, tax_included: 16500, tax_rate: "11.00", grand_total: 166500 };
+        const inclusive = { ...sale, service_charge: 0, tax_total: 16500, tax_included: 16500, tax_rate: "11.00", tax_included_rate: "11.00", grand_total: 166500 };
         const { container } = render(<ReceiptTotalsRows transaction={inclusive} format={(amount) => `Rp${amount}`} />);
 
         expect(value("Termasuk PPN 11%")).toHaveTextContent("Rp16500");

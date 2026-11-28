@@ -20,11 +20,14 @@ export const includedTax = (sale) => amount(sale?.tax_included);
 
 const rateText = (rate) => String(Number(Number(rate || 0).toFixed(2)));
 
-// "Termasuk PPN 11%" / "Includes 11% PPN"; without a rate when the sale stored none.
-export const includedTaxLabel = (sale, t) =>
-    Number(sale?.tax_rate || 0) > 0
-        ? t("pos.bill.taxIncluded", { rate: rateText(sale.tax_rate) })
+// "Termasuk PPN 11%" / "Includes 11% PPN"; without a rate when the inclusive lines carried more than one
+// (`tax_included_rate` is null then), so a mixed-rate sale never shows a wrong one (#576 BR-6).
+export const includedTaxLabel = (sale, t) => {
+    const rate = sale?.tax_included_rate;
+    return Number(rate || 0) > 0
+        ? t("pos.bill.taxIncluded", { rate: rateText(rate) })
         : t("pos.bill.taxIncludedNoRate");
+};
 
 // A null kind (a sale from before the bill rules) reads as PPN; `withPpnRate` keeps each surface's PPN wording.
 export function taxLabel(sale, t, { withPpnRate = false } = {}) {

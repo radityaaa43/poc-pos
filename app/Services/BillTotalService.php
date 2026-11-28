@@ -90,6 +90,7 @@ class BillTotalService
         $taxAdded = 0;
         $lineTaxAdded = 0;
         $taxIncluded = 0;
+        $taxIncludedRates = [];
         $shippingTax = 0;
         $effectiveRate = 0.0;
 
@@ -111,8 +112,12 @@ class BillTotalService
                 $lineTax = (int) $this->taxService->calculateLineItem($lineTotal, $line['tax_type'], $lineRate)['tax_amount'];
                 $inclusive = $line['tax_type'] === 'inclusive';
                 if ($inclusive) {
-                    // Already inside the price: reported, never charged again.
+                    // Already inside the price: reported, never charged again. Its rate is kept for the receipt, and
+                    // dropped when inclusive lines carried more than one (the label then shows no rate, BR-6).
                     $taxIncluded += $lineTax;
+                    if ($lineRate > 0) {
+                        $taxIncludedRates[(string) $lineRate] = true;
+                    }
                 } else {
                     $lineTaxAdded += $lineTax;
                 }
@@ -136,6 +141,7 @@ class BillTotalService
             'tax_kind' => $settings['tax_kind'],
             'tax_total' => $taxTotal,
             'tax_included' => $taxIncluded,
+            'tax_included_rate' => count($taxIncludedRates) === 1 ? (float) array_key_first($taxIncludedRates) : null,
             'tax_rate' => $rate ?: null,
             'tax_base' => $taxBase,
             'grand_total' => $afterDiscount + $shipping + $service + $taxAdded,

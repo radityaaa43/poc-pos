@@ -65,7 +65,7 @@ class TransactionsExport implements FromCollection, ShouldAutoSize, WithHeadings
 
     public function headings(): array
     {
-        return ['Invoice', 'Tanggal', 'Kasir', 'Pelanggan', 'Metode', 'Status', 'Subtotal', 'Diskon', 'Ongkir', 'Service Charge', 'Jenis Pajak', 'Pajak', 'Grand Total'];
+        return ['Invoice', 'Tanggal', 'Kasir', 'Pelanggan', 'Metode', 'Status', 'Subtotal', 'Diskon', 'Ongkir', 'Service Charge', 'Jenis Pajak', 'Pajak', 'PPN Termasuk', 'Grand Total'];
     }
 
     public function map($transaction): array
@@ -86,6 +86,7 @@ class TransactionsExport implements FromCollection, ShouldAutoSize, WithHeadings
             (int) ($transaction->service_charge ?? 0),
             $transaction->tax_kind === 'pb1' ? 'PB1' : 'PPN',
             (int) ($transaction->tax_total ?? 0),
+            (int) ($transaction->tax_included ?? 0),
             (int) $transaction->grand_total,
         ];
     }

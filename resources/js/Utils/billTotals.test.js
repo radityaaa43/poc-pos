@@ -40,7 +40,7 @@ describe("taxLabel", () => {
     });
 
     it("hands the thermal printer the service charge with translated labels", () => {
-        expect(receiptBillData({ service_charge: 1000, tax_kind: "pb1", tax_rate: 10, tax_total: 2100 }, t)).toEqual({
+        expect(receiptBillData({ service_charge: 1000, tax_kind: "pb1", tax_rate: 10, tax_included_rate: 10, tax_total: 2100 }, t)).toEqual({
             service_charge: 1000,
             service_charge_label: "Service charge",
             tax_added: 2100,
@@ -51,7 +51,7 @@ describe("taxLabel", () => {
     });
 
     it("labels the PPN already inside the price, with its rate, and without one when the sale stored none", () => {
-        expect(includedTaxLabel({ tax_included: 16500, tax_rate: "11.00" }, t)).toBe("Termasuk PPN 11%");
-        expect(includedTaxLabel({ tax_included: 16500, tax_rate: null }, t)).toBe("Termasuk PPN");
+        expect(includedTaxLabel({ tax_included: 16500, tax_included_rate: "11.00" }, t)).toBe("Termasuk PPN 11%");
+        expect(includedTaxLabel({ tax_included: 16500, tax_included_rate: null }, t)).toBe("Termasuk PPN");
     });
 });

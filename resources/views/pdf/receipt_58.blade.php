@@ -87,6 +87,7 @@
         $shipping = $transaction->shipping_cost ?? 0;
         $taxTotal = ($transaction->tax_total ?? 0) - ($transaction->tax_included ?? 0);
         $taxIncluded = $transaction->tax_included ?? 0;
+        $includedRate = $transaction->tax_included_rate ?? null;
         $taxRate = $transaction->tax_rate ?? 0;
         $cash = $transaction->cash ?? 0;
         $change = $transaction->change ?? 0;
@@ -142,7 +143,9 @@
         @endif
         @if($taxIncluded > 0)
             <div style="display:flex; justify-content:space-between;">
-                <span>{{ __('pdf/labels.receipt.tax_included', ['rate' => rtrim(rtrim(number_format($taxRate, 2, ',', ''), '0'), ',')]) }}</span>
+                <span>{{ $includedRate === null
+                    ? __('pdf/labels.receipt.tax_included_no_rate')
+                    : __('pdf/labels.receipt.tax_included', ['rate' => rtrim(rtrim(number_format((float) $includedRate, 2, ',', ''), '0'), ',')]) }}</span>
                 <span>{{ $formatPrice($taxIncluded) }}</span>
             </div>
         @endif

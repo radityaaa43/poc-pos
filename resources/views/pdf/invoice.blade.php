@@ -338,7 +338,9 @@
                     @endif
                     @if (($includedTax = (int) ($transaction->tax_included ?? 0)) > 0)
                         <tr>
-                            <td style="color:#475569;">{{ __('pdf/labels.receipt.tax_included', ['rate' => rtrim(rtrim(number_format((float) ($transaction->tax_rate ?? 0), 2, ',', ''), '0'), ',')]) }}</td>
+                            <td style="color:#475569;">{{ ($transaction->tax_included_rate ?? null) === null
+                                ? __('pdf/labels.receipt.tax_included_no_rate')
+                                : __('pdf/labels.receipt.tax_included', ['rate' => rtrim(rtrim(number_format((float) $transaction->tax_included_rate, 2, ',', ''), '0'), ',')]) }}</td>
                             <td class="right" style="font-weight:600;">
                                 {{ number_format($includedTax, 0, ',', '.') }}
                             </td>

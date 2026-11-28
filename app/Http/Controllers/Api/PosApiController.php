@@ -241,8 +241,7 @@ class PosApiController extends Controller
         return $this->ok([
             'items' => CartResource::collection($carts),
             'summary' => [
-                'subtotal' => (float) data_get($checkout, 'summary.subtotal', 0),
-                'subtotal_after_promo' => (float) data_get($checkout, 'summary.subtotal_after_promo', 0),
+                'subtotal' => (float) data_get($checkout, 'summary.subtotal', 0), 'subtotal_after_promo' => (float) data_get($checkout, 'summary.subtotal_after_promo', 0),
                 'discount_total' => (float) data_get($checkout, 'summary.discount_total', 0),
                 'voucher_discount' => (float) data_get($checkout, 'summary.voucher_discount_total', 0),
                 'loyalty_discount' => (float) data_get($checkout, 'summary.loyalty_discount_total', 0),
@@ -252,6 +251,7 @@ class PosApiController extends Controller
                 'tax_kind' => data_get($checkout, 'summary.tax_kind'),
                 'tax_rate' => (float) data_get($checkout, 'summary.tax_rate', 0),
                 'tax_total' => (float) data_get($checkout, 'summary.tax_total', 0),
+                'tax_included' => (int) data_get($checkout, 'summary.tax_included', 0),
                 'grand_total' => (float) data_get($checkout, 'summary.grand_total', 0),
                 'points_earned' => (int) data_get($checkout, 'summary.points_earned', 0),
                 'available_points' => (int) data_get($checkout, 'customer.available_points', 0),

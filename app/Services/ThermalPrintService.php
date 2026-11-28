@@ -243,10 +243,10 @@ class ThermalPrintService
         return str_repeat('-', $width);
     }
 
-    /** "Termasuk PPN 11%" for the PPN already inside the prices; without a rate when the sale stored none (#576). */
+    /** "Termasuk PPN 11%" for the PPN inside the prices; no rate when the inclusive lines had more than one (#576). */
     private function includedTaxLabel(Transaction $transaction): string
     {
-        $rate = (float) ($transaction->tax_rate ?? 0);
+        $rate = (float) ($transaction->tax_included_rate ?? 0);
 
         return $rate > 0
             ? 'Termasuk PPN '.rtrim(rtrim(number_format($rate, 2, ',', ''), '0'), ',').'%'
