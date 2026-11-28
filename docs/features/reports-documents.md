@@ -69,13 +69,24 @@ Read-only report **Laporan Kecepatan Dapur** (`reports.kitchen-speed.index`, men
 - The period counts a kitchen item on the day it was accepted (paid), in the app timezone. Only `ready` and `served` items count; cancelled, *tidak diambil* and release-carried items are left out.
 - Per menu item: *Jumlah pesanan* (kitchen item rows), *Jumlah porsi* (summed quantity), median and average of *waktu buat* (preparing to ready) and of *waktu tunggu + buat* (accepted to ready), the product's `prep_target_minutes` and the share of items made within it (current target, so changing a target changes old numbers). An item without a step time counts only where both ends exist.
 - One card with the average time from payment to the last item served, over orders whose live items are all served. It is order level, so the station filter does not narrow it; with a station chosen the card carries the caption *Semua pesanan dari semua stasiun*.
+- A card above the table shows the data's completeness for the same filters: the kitchen items counted, how many have both a start and a ready time (cancelled and *tidak diambil* items are left out; an item still accepted or being prepared counts as incomplete), and the share of those with both, rounded to one decimal. Below the 95% target it carries the badge **Di bawah target 95%**; the target is `KitchenSpeedReportService::COMPLETENESS_TARGET`, not a setting.
 - Medians are computed in PHP (`KitchenSpeedReportService`); minutes show with one decimal ("4,5 mnt"). An empty period says so instead of showing zeros.
+
+## Unprinted Kitchen Tickets Report
+
+Read-only report **Tiket Dapur Tidak Tercetak** (`reports.kitchen-unprinted.index`, menu Reports, permission `reports-access`), per outlet and date range; the default is the current month in the app timezone.
+
+- Lists every kitchen ticket that was due in the period but no print device of the outlet recorded as printed, after a 30-second grace. It is derived from `kitchen_items` and `kitchen_ticket_prints`; there is no new table and a GET writes nothing.
+- One row per order and station, numbered as on the kitchen display, with the order number, the station, the outlet's print devices that existed by the due time and the time; a ticket printed later through Coba lagi leaves the list, and Cetak ulang (client-side) records nothing. Cancelled items are left out; a served ticket that never printed stays listed, and an outlet with no print device lists nothing.
+- A per-day count table and the period total (target 0); 0 shows "Semua tiket pada periode ini tercetak". The ticket list is capped at the newest 500 rows (the page says so) while the counts stay exact. The service is `KitchenUnprintedReportService`.
 
 ## Profit Report: Biaya Waste dan Waste Report
 
 Laporan profit menampilkan **Biaya waste** sebagai baris sendiri dan **Profit setelah waste** (profit penjualan dikurangi biaya waste), dihitung dari `stock_wastes` yang berstatus `recorded`/`cancelled` pada `recorded_at` di periode itu, dikurangi nilai yang dibatalkan pada `cancelled_at` di periode itu. Jadi pembatalan mengurangi periodenya sendiri; `pending` dan `rejected` tidak pernah dihitung. Nilai waste tidak masuk ke HPP penjualan: `profit_total` dan `margin` tetap penjualan saja. Kedua baris disembunyikan (dengan catatan penjelasan) saat filter faktur, kasir atau pelanggan aktif, karena waste tidak punya ketiganya. Nilainya juga ada di `GET /api/v1/reports/profits` (`summary.waste_cost_total`, `summary.profit_after_waste`).
 
 **Laporan Waste** (`reports.waste.index`, menu Reports, permission `profits-access`) menampilkan satu outlet dan satu periode (default bulan berjalan di zona waktu aplikasi): total biaya waste, jumlah dan nilai per item (menu tampil sebagai menu, nilainya dari harga pokok bahan resep) dan jumlah catatan serta nilai per alasan. Pembatalan mengurangi nilainya; sebuah item yang bersih nol pada periode itu tidak ditampilkan.
+
+Laporan yang sama juga menampilkan **waste per pencatat dan per hari** (jumlah catatan, nilai, dan berapa catatan yang nilainya di batas persetujuan outlet atau sampai 10% di bawahnya; batas yang dipakai adalah batas outlet saat ini, ditulis di tabel) supaya deretan catatan kecil di bawah batas terlihat, dan **persentase waste**: biaya waste bersih periode itu dibagi HPP penjualan periode itu (harga pokok `cost_total` penjualan, dikurangi retur yang barangnya dikembalikan ke stok; penjualan yang dibatalkan permanen tidak dihitung). Tanpa penjualan, persentase tidak ditampilkan.
 
 ## Efek Bisnis Penting
 
