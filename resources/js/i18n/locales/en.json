@@ -986,7 +986,17 @@
             "number": "Order",
             "station": "Station",
             "device": "Print device",
-            "items": "Items"
+            "items": "Items",
+            "onTimeTitle": "Tickets printed within 10 seconds",
+            "onTimeSummary": "{{onTime}} of {{tickets}} tickets",
+            "onTimeBelow": "Below the 95% target",
+            "onTimeNone": "No tickets were due in this period",
+            "onTimeNote": "Measured when the server learns of the print, up to 5 seconds after the paper.",
+            "onTimePerDay": "Tickets on time per day",
+            "onTimeDue": "Tickets due",
+            "onTimeWithin": "Within 10 seconds",
+            "onTimeNever": "Never printed",
+            "onTimeShare": "Share"
         }
     },
     "auditLogs": {
