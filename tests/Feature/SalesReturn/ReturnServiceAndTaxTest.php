@@ -16,6 +16,7 @@ use App\Models\User;
 use App\Services\ReturnBillShareService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
+use Inertia\Testing\AssertableInertia as Assert;
 use Laravel\Sanctum\Sanctum;
 use Spatie\Permission\Models\Permission;
 use Tests\TestCase;
@@ -242,6 +243,42 @@ class ReturnServiceAndTaxTest extends TestCase
 
         $this->assertSame(111000, (int) $inclusiveDetail->price);
         $this->assertSame(100000, (int) $exclusiveDetail->price);
+    }
+
+    // #576 / tech-lead: the preview needs the line's own flag, which needs the product's tax type in the select.
+    public function test_the_create_form_marks_each_line_inclusive_or_exclusive(): void
+    {
+        $this->withoutVite();
+        $user = $this->user();
+        $category = Category::create(['name' => 'Kategori', 'image' => '', 'description' => '']);
+        $inclusive = Product::create([
+            'category_id' => $category->id, 'image' => '', 'barcode' => 'PRV-1', 'sku' => 'PRV-1', 'title' => 'Inklusif',
+            'description' => '', 'buy_price' => 5000, 'sell_price' => 111000, 'stock' => 10, 'tax_type' => 'inclusive', 'tax_rate' => 11,
+        ]);
+        $exclusive = Product::create([
+            'category_id' => $category->id, 'image' => '', 'barcode' => 'PRV-2', 'sku' => 'PRV-2', 'title' => 'Eksklusif',
+            'description' => '', 'buy_price' => 5000, 'sell_price' => 100000, 'stock' => 10, 'tax_type' => 'exclusive', 'tax_rate' => 11,
+        ]);
+        $sale = Transaction::create([
+            'cashier_id' => $user->id, 'invoice' => 'TRX-'.Str::upper(Str::random(8)),
+            'cash' => 222000, 'change' => 0, 'discount' => 0, 'shipping_cost' => 0, 'service_charge' => 0,
+            'tax_kind' => 'ppn', 'tax_rate' => 11, 'tax_total' => 22000, 'tax_included' => 11000, 'tax_included_rate' => 11,
+            'grand_total' => 222000, 'payment_method' => 'cash', 'payment_status' => 'paid',
+        ]);
+        $sale->details()->create([
+            'product_id' => $inclusive->id, 'qty' => 1, 'conversion_factor' => 1, 'base_unit_price' => 111000,
+            'unit_price' => 111000, 'price' => 111000, 'cost_total' => 5000,
+        ]);
+        $sale->details()->create([
+            'product_id' => $exclusive->id, 'qty' => 1, 'conversion_factor' => 1, 'base_unit_price' => 100000,
+            'unit_price' => 100000, 'price' => 100000, 'cost_total' => 5000,
+        ]);
+
+        $this->actingAs($user)->get(route('sales-returns.create', $sale))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('transaction.details.0.exclusive', false)
+                ->where('transaction.details.1.exclusive', true));
     }
 
     // #576: an inclusive price already holds its PPN, so a return refunds the price once and never the PPN again.
