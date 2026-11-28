@@ -76,6 +76,14 @@ describe("Shift close", () => {
         await expectPlainClose();
     });
 
+    it("warns that a pending discount stays pending on a force close, and offers it no decision to a cashier (#542)", () => {
+        renderShow({ canForceClose: true, closeBlockers: [{ type: "discount", id: 42, order: "TRX-9", label: "Budi", amount: 5000 }] });
+
+        expect(screen.getByText("Diskon menunggu persetujuan — Rp 5.000")).toBeInTheDocument();
+        expect(screen.getByText("Diskon yang masih menunggu persetujuan tetap berstatus menunggu.")).toBeInTheDocument();
+        expect(screen.queryByRole("button", { name: /Setujui|Tolak/ })).not.toBeInTheDocument();
+    });
+
     it("closes someone else's unheld shift as before: no note, no force flag", async () => {
         signIn({ id: 1 });
         renderShow({ canForceClose: true });
@@ -121,6 +129,20 @@ describe("Shift close", () => {
         renderShow({ canForceClose: true, closeBlockers: [...held, bill] });
         await fillCash();
         expect(screen.getByText(/Selisih closing: -Rp\s*25\.000/)).toBeInTheDocument();
+    });
+
+    it("warns that a split stays payable, only when one holds the shift, and books nothing for it", async () => {
+        const note = "Split pembayaran yang belum lunas tetap bisa dibayar.";
+        const { unmount } = renderShow({ canForceClose: true, closeBlockers: held });
+        expect(screen.queryByText(note)).not.toBeInTheDocument();
+        unmount();
+
+        const split = { type: "split", order: "TRX-3", label: null, amount: 15000 };
+        renderShow({ canForceClose: true, closeBlockers: [split] });
+        expect(screen.getByText(note)).toBeInTheDocument();
+        expect(screen.getByLabelText("Catatan tutup paksa")).toHaveAccessibleDescription(new RegExp(note));
+        await fillCash();
+        expect(screen.getByText(/Selisih closing: Rp\s*0/)).toBeInTheDocument();
     });
 
     it("shows the unpaid bills booked on the recap only when there are any", () => {

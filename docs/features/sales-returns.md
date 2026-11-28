@@ -15,6 +15,7 @@ Mengoreksi transaksi penjualan yang sudah terjadi melalui retur parsial atau pen
 - store credit
 - restock ke inventory, termasuk bahan opsi modifier sesuai resep saat dijual (`docs/features/modifiers.md` → Retur)
 - koreksi receivable untuk transaksi `pay_later`
+- retur mengembalikan service charge dan pajak secara proporsional (pembulatan tunai tidak dikembalikan)
 - histori retur penjualan
 
 ## Halaman dan Route
@@ -26,12 +27,15 @@ Mengoreksi transaksi penjualan yang sudah terjadi melalui retur parsial atau pen
 - `sales-returns.show`
 - `sales-returns.update`
 - `sales-returns.complete`
+- API: `POST /api/v1/sales-returns` takes the sale as `transaction_id` in the body, with the same fields as the web form (201 with the draft; 404 for a sale the user cannot access, 422 without `transaction_id`)
 
 ## Permission
 
 - `sales-returns-access`
 - `sales-returns-create`
 - `sales-returns-complete`
+
+Di API, kemampuan token sama dengan izin web: baca `sales-returns-access`, form/buat/ubah draft `sales-returns-create`, selesaikan `sales-returns-complete`.
 
 ## Alur User
 
@@ -43,6 +47,15 @@ Mengoreksi transaksi penjualan yang sudah terjadi melalui retur parsial atau pen
 6. user menyelesaikan retur
 7. sistem memperbarui stok, profit, dan receivable bila relevan
 
+## Nilai Retur
+
+`total_return_amount` = nilai item yang diretur + `service_refunded` + `tax_refunded`. Refund tunai, saldo toko, penurunan piutang, sisa tagihan (`remainingTotal()`), daftar open bill, dan rekap shift semuanya membaca nilai ini.
+
+- Service charge dan pajak dibagi proporsional terhadap nilai item yang diretur, dengan pembulatan kumulatif bilangan bulat: bagian dari seluruh retur satu penjualan berjumlah tepat sebesar yang pernah ditagih dan retur terakhir menanggung sisa pembulatan. Karena harga baris masih sebelum diskon, bagian ini dibatasi agar total retur tidak pernah melebihi yang dibayar pembeli (`grand_total` dikurangi ongkir dan pajaknya).
+- Pajak yang dikembalikan tidak termasuk PPN atas ongkos kirim (ongkir bukan baris item). PB1 tidak mengenakan pajak pada ongkir.
+- Penjualan sebelum rilis (`tax_kind` null) dibaca sebagai PPN tanpa service charge, jadi hanya pajaknya yang dikembalikan (BR-2). Retur yang sudah selesai sebelum rilis tidak pernah dihitung ulang dan tetap bernilai item saja.
+- Pembulatan tunai (`cash_rounding`) tidak pernah dikembalikan.
+
 ## Integrasi Data
 
 - `sales_returns`
@@ -53,6 +66,15 @@ Mengoreksi transaksi penjualan yang sudah terjadi melalui retur parsial atau pen
 - `profits`
 - `receivables`
 - `stock_mutations`
+
+## Restock
+
+Completing a return puts every line with restock ticked back into the sale's warehouse, in `product_warehouse.stock` and `products.stock` (`SalesReturnRestockService`).
+
+- A plain product gets the returned quantity × conversion factor back, with one stock mutation.
+- A recipe (composite) menu holds no stock: each component gets recipe quantity × returned quantity × conversion factor back, rounded to whole base units per return, with one mutation per component (warehouse stock before and after). The menu's stock is untouched. The same routine restocks a cancelled unpaid sale.
+- The recipe is read at completion, not as it was at the sale.
+- Returns of recipe menus completed before #486 restocked the menu itself and are not corrected (no backfill).
 
 ## Kitchen items
 
@@ -70,7 +92,7 @@ Completing a return (`sales-returns-complete`, web and API, in the return's own 
 - retur completed bisa menambah stok kembali
 - retur pada transaksi piutang bisa mengurangi total receivable
 - overpayment dari piutang dapat berubah menjadi refund atau customer credit
-- completing a return locks the sale (and its receivable) before working out the refund, so it is serialised with a payment of that sale: a payment committed first is refunded, a return completed first lowers what the payment asks. Lock order: shift, return, kitchen items, dine order, receivable, sale, stock
+- completing a return locks the sale (and its receivable) before working out the refund, so it is serialised with a payment of that sale: a payment committed first is refunded, a return completed first lowers what the payment asks. Two returns of one sale are serialised the same way: the second one checks the remaining quantity with locking reads of the completed returns, so a line is never returned (or restocked) beyond what was sold. Lock order: shift, return, kitchen items, dine order, receivable, sale, the sale's completed returns, stock
 
 ## Batasan Saat Ini
 

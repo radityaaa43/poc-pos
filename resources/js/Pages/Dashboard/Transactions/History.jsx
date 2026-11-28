@@ -51,46 +51,95 @@ const formatDateTime = (value) =>
         minute: "2-digit",
     });
 
-// Accepted dine-in order whose bill is unsettled. A pending bank transfer stays with the existing "Pending - Konfirmasi" action.
+// A claim the request died on: pending, a gateway tender, no reference after 120 s. The server derives it from the
+// same scope the POS "Belum Lunas" list uses, so there is one rule.
+const abandoned = (transaction) =>
+    Boolean(transaction.abandoned_claim) && transaction.payment_status === "pending";
+// A pay-later POS sale the guest or the cashier never settled (mirrors Transaction::payLaterBills). A fully returned
+// sale is no bill: Belum Lunas hides it and the server refuses a payment of what is left.
+const isPosBill = (transaction) =>
+    transaction.is_pay_later &&
+    !transaction.dine_order &&
+    !transaction.receivable &&
+    transaction.can_create_sales_return !== false &&
+    transaction.owed_total > 0;
+const DINE_IN_PROGRESS = ["accepted", "preparing", "ready", "served"];
+// A pay-later POS sale whose gateway attempt failed or expired still offers Bayar, as Belum Lunas does (#532 Q1).
+const isFailedGatewayBill = (transaction) =>
+    isPosBill(transaction) &&
+    ["failed", "expired"].includes(transaction.payment_status);
+// A split sale that holds some money but has a failed or pending rest: the rest is collected on its receipt (#530).
+// The server decides it (the partly paid split scope), so a failed dine split, a returned one or one waiting for
+// discount approval is not offered Bayar here.
+const isSplitRest = (transaction) => transaction.partly_paid_split === true;
+// An unsettled bill: a dine-in order still in progress (the same states as Belum Lunas), a POS pay-later sale whose
+// gateway claim was abandoned or failed, or a partly paid split. A live pending transfer or gateway claim keeps its
+// own action (confirm / QR).
 const isOpenBill = (transaction) =>
-    transaction.dine_order?.status === "accepted" &&
-    (["unpaid", "failed", "expired"].includes(transaction.payment_status) ||
-        (transaction.payment_status === "pending" && transaction.payment_method !== "bank_transfer"));
+    (DINE_IN_PROGRESS.includes(transaction.dine_order?.status) &&
+        (["unpaid", "failed", "expired"].includes(transaction.payment_status) ||
+            (transaction.payment_status === "pending" && transaction.payment_method !== "bank_transfer"))) ||
+    (abandoned(transaction) && isPosBill(transaction)) ||
+    isFailedGatewayBill(transaction) ||
+    isSplitRest(transaction);
 
-// The cashier pays an unpaid bill from here or from the POS "Belum Lunas" section. A pending gateway payment
-// (QRIS) cannot be charged twice: it links to the receipt, which shows the QR, until the webhook marks it paid.
-const OpenBillStatus = ({ transaction, canPay, onPay }) => (
-    <span className="inline-flex items-center gap-2">
-        <span className="inline-flex items-center px-2 py-1 text-xs font-medium bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400 rounded-full">
-            Belum Lunas · {transaction.dine_order.table?.name ?? "Meja"}
-        </span>
-        {transaction.payment_status === "pending" ? (
-            <Link
-                href={route("transactions.print", transaction.invoice)}
-                className="inline-flex items-center px-3 py-1 text-xs font-semibold bg-sky-500 text-white rounded-full hover:bg-sky-600 transition-colors"
-            >
-                Lihat QR
-            </Link>
-        ) : (
-            canPay && (
-                <button
-                    type="button"
-                    onClick={() =>
-                        onPay({
-                            order_id: transaction.dine_order.id,
-                            invoice: transaction.invoice,
-                            table: transaction.dine_order.table?.name,
-                            amount: transaction.owed_total,
-                        })
-                    }
+// The cashier pays an unpaid bill from here or from the POS "Belum Lunas" section. A pending gateway payment keeps
+// its receipt link, which shows the QR, until the webhook marks it paid; an abandoned claim has no QR, so it offers
+// Bayar like the POS list does.
+const OpenBillStatus = ({ transaction, canPay, onPay }) => {
+    const isDine = Boolean(transaction.dine_order);
+    const isSplit = Boolean(transaction.partly_paid_split);
+    const showQr = transaction.payment_status === "pending" && !abandoned(transaction);
+    // A POS bill settles with transactions-access, which this page already requires; a dine bill needs its own permission.
+    const canPayHere = isDine ? canPay : true;
+    return (
+        <span className="inline-flex items-center gap-2">
+            <span className="inline-flex items-center px-2 py-1 text-xs font-medium bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400 rounded-full">
+                {isDine
+                    ? `Belum Lunas · ${transaction.dine_order.table?.name ?? "Meja"}`
+                    : "Belum Lunas"}
+            </span>
+            {isSplit ? (
+                // The rest is collected on the sale's receipt, where the paid part is kept (the same action as Belum Lunas).
+                <Link
+                    href={route("transactions.print", transaction.invoice)}
                     className="inline-flex items-center px-3 py-1 text-xs font-semibold bg-primary-500 text-white rounded-full hover:bg-primary-600 transition-colors"
                 >
                     Bayar
-                </button>
-            )
-        )}
-    </span>
-);
+                </Link>
+            ) : showQr ? (
+                <Link
+                    href={route("transactions.print", transaction.invoice)}
+                    className="inline-flex items-center px-3 py-1 text-xs font-semibold bg-sky-500 text-white rounded-full hover:bg-sky-600 transition-colors"
+                >
+                    Lihat QR
+                </Link>
+            ) : (
+                canPayHere && (
+                    <button
+                        type="button"
+                        onClick={() =>
+                            onPay({
+                                id: transaction.id,
+                                order_id: transaction.dine_order?.id,
+                                invoice: transaction.invoice,
+                                table: transaction.dine_order?.table?.name,
+                                label: isDine
+                                    ? undefined
+                                    : transaction.customer?.name ??
+                                      transaction.note,
+                                amount: transaction.owed_total,
+                            })
+                        }
+                        className="inline-flex items-center px-3 py-1 text-xs font-semibold bg-primary-500 text-white rounded-full hover:bg-primary-600 transition-colors"
+                    >
+                        Bayar
+                    </button>
+                )
+            )}
+        </span>
+    );
+};
 
 const History = ({ transactions, filters, warehouses = [], bankAccounts = [], paymentGateways = [] }) => {
     const { can } = useAuthorization();
@@ -384,6 +433,11 @@ const History = ({ transactions, filters, warehouses = [], bankAccounts = [], pa
                                                 <span className="text-sm font-semibold text-slate-900 dark:text-white">
                                                     {transaction.invoice}
                                                 </span>
+                                                {transaction.order_name && (
+                                                    <span className="block text-xs text-slate-500 dark:text-slate-400">
+                                                        {transaction.order_name}
+                                                    </span>
+                                                )}
                                             </td>
                                             <td className="px-4 py-4 text-sm text-slate-600 dark:text-slate-400">
                                                 {formatDateTime(transaction.created_at)}

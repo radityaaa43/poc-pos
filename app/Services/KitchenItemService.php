@@ -10,6 +10,7 @@ use App\Models\SalesReturnItem;
 use App\Models\Transaction;
 use App\Models\TransactionDetail;
 use App\Models\User;
+use Closure;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -45,6 +46,7 @@ class KitchenItemService
     public function allReady(Transaction $transaction, User $user, ?array $stationIds = null): void
     {
         DB::transaction(function () use ($transaction, $user, $stationIds) {
+            $this->lockKitchenRows([$transaction->id]);
             $now = now();
 
             $items = KitchenItem::where('transaction_id', $transaction->id)
@@ -82,6 +84,7 @@ class KitchenItemService
     public function handOverAll(Transaction $transaction, User $user, ?array $stationIds = null): void
     {
         DB::transaction(function () use ($transaction, $user, $stationIds) {
+            $this->lockKitchenRows([$transaction->id]);
             $now = now();
 
             KitchenItem::where('transaction_id', $transaction->id)
@@ -97,6 +100,36 @@ class KitchenItemService
 
             $this->syncDineOrder($transaction);
         });
+    }
+
+    /** @param  array<int, int>|null  $stationIds  The card's Semua siap over the original order and its add-ons (#251). */
+    public function allReadyOrderGroup(Transaction $root, User $user, ?array $stationIds = null): void
+    {
+        $this->tapOrderGroup($root, fn (Transaction $sale) => $this->allReady($sale, $user, $stationIds));
+    }
+
+    /** @param  array<int, int>|null  $stationIds  Serahkan semua over the group (#251): each sale syncs its own dine order. */
+    public function handOverOrderGroup(Transaction $root, User $user, ?array $stationIds = null): void
+    {
+        $this->tapOrderGroup($root, fn (Transaction $sale) => $this->handOverAll($sale, $user, $stationIds));
+    }
+
+    /** @param  Closure(Transaction): void  $tap  run over the sale and its add-ons, newest first: an add-on's bill is locked before its original's */
+    private function tapOrderGroup(Transaction $root, Closure $tap): void
+    {
+        // Read before the transaction: a plain read inside it would fix MySQL's snapshot before the rows are locked.
+        $sales = Transaction::whereKey($root->id)->orWhere('parent_transaction_id', $root->id)->orderByDesc('id')->get();
+        DB::transaction(function () use ($sales, $tap) {
+            $this->lockKitchenRows($sales->modelKeys());
+            $sales->each($tap);
+        });
+    }
+
+    /** Taken first by every kitchen write, in a shift close's order: all the items, then the dine orders, then any bill. */
+    public function lockKitchenRows(array $transactionIds): void
+    {
+        KitchenItem::whereIn('transaction_id', $transactionIds)->lockForUpdate()->get(['id']);
+        DineOrder::whereIn('transaction_id', $transactionIds)->lockForUpdate()->get(['id']);
     }
 
     /**
@@ -145,6 +178,7 @@ class KitchenItemService
      */
     public function cancelForReturn(SalesReturn $return): void
     {
+        $this->lockKitchenRows([$return->transaction_id]);
         // items() and a query, not the property: Larastan cannot see the untyped SalesReturn relations.
         $lines = $return->items()->get();
         $items = KitchenItem::whereIn('transaction_detail_id', $lines->pluck('transaction_detail_id'))
@@ -172,6 +206,7 @@ class KitchenItemService
     private function step(KitchenItem $item, string $from, string $to, User $user): void
     {
         DB::transaction(function () use ($item, $from, $to, $user) {
+            $this->lockKitchenRows([$item->transaction_id]);
             $item = KitchenItem::whereKey($item->id)->lockForUpdate()->firstOrFail();
 
             // BR-7: a return that won the race has already cancelled the item
@@ -228,7 +263,8 @@ class KitchenItemService
             return;
         }
 
-        $all = KitchenItem::where('transaction_id', $transaction->id)->get();
+        // A locking read: the snapshot misses a tap of another station that committed while this one waited.
+        $all = KitchenItem::where('transaction_id', $transaction->id)->lockForUpdate()->get();
         $items = $all->where('status', '!=', KitchenItem::STATUS_CANCELLED); // a cancelled item no longer holds the order back
 
         // BR-11: nothing left to make. Every item cancelled cancels the order; a served one means it was fulfilled, so it completes as usual.

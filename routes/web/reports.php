@@ -3,9 +3,11 @@
 use App\Http\Controllers\Apps\AgingController;
 use App\Http\Controllers\Reports\AdvancedSalesInsightsController;
 use App\Http\Controllers\Reports\KitchenSpeedReportController;
+use App\Http\Controllers\Reports\KitchenUnprintedReportController;
 use App\Http\Controllers\Reports\ModifierSalesReportController;
 use App\Http\Controllers\Reports\ProfitReportController;
 use App\Http\Controllers\Reports\SalesReportController;
+use App\Http\Controllers\Reports\WasteReportController;
 use Illuminate\Support\Facades\Route;
 
 // Required by routes/web.php inside its /dashboard group, so the prefix and `auth` apply.
@@ -16,6 +18,8 @@ Route::get('/reports/profits', [ProfitReportController::class, 'index'])->middle
 Route::get('/reports/insights', [AdvancedSalesInsightsController::class, 'index'])->middleware('permission:reports-access')->name('reports.insights.index');
 Route::get('/reports/kitchen-speed', [KitchenSpeedReportController::class, 'index'])->middleware('permission:reports-access')->name('reports.kitchen-speed.index');
 Route::get('/reports/modifiers', [ModifierSalesReportController::class, 'index'])->middleware('permission:reports-access')->name('reports.modifiers.index');
+Route::get('/reports/kitchen-unprinted', [KitchenUnprintedReportController::class, 'index'])->middleware('permission:reports-access')->name('reports.kitchen-unprinted.index');
+Route::get('/reports/waste', [WasteReportController::class, 'index'])->middleware('permission:profits-access')->name('reports.waste.index');
 
 // aging & reminders
 Route::get('/aging', [AgingController::class, 'index'])->middleware('permission:receivables-access')->name('aging.index');
