@@ -852,7 +852,15 @@ class TransactionController extends Controller
 
         $transactions = $query->paginate($this->perPage())->withQueryString();
         $warehouses = $this->outletAccessService->warehousesFor($request->user());
-        $transactions->through(function (Transaction $transaction) use ($salesReturnTablesReady) {
+        // Two queries for the page instead of one per row (#507 pre-review): which sales have a bank transfer at all,
+        // and which of those still wait for the bank.
+        $pageIds = $transactions->pluck('id');
+        $withTransfer = TransactionTender::whereIn('transaction_id', $pageIds)
+            ->where('method', TransactionTender::METHOD_BANK_TRANSFER)->pluck('transaction_id')->flip();
+        $withPendingTransfer = TransactionTender::whereIn('transaction_id', $pageIds)
+            ->where('method', TransactionTender::METHOD_BANK_TRANSFER)
+            ->where('payment_status', TransactionTender::STATUS_PENDING)->pluck('transaction_id')->flip();
+        $transactions->through(function (Transaction $transaction) use ($salesReturnTablesReady, $withTransfer, $withPendingTransfer) {
             $canCreateSalesReturn = false;
 
             if ($salesReturnTablesReady) {
@@ -876,7 +884,11 @@ class TransactionController extends Controller
                 ...$transaction->toArray(),
                 'can_create_sales_return' => $canCreateSalesReturn, 'partly_paid_split' => $transaction->isPartlyPaidSplit(),
                 // Same rule as the confirm endpoint, so a denied-discount unpaid sale can be confirmed from History.
-                'can_confirm_transfer' => app(TransactionTenderService::class)->canConfirmTransfer($transaction),
+                'can_confirm_transfer' => app(TransactionTenderService::class)->canConfirmTransferWith(
+                    $transaction,
+                    $withTransfer->has($transaction->id) || $transaction->payment_method === TransactionTender::METHOD_BANK_TRANSFER,
+                    $withPendingTransfer->has($transaction->id),
+                ),
                 // what the dialogs ask: after returns, not the grand total
                 ...($salesReturnTablesReady ? $transaction->screenAmounts() : ['owed_total' => (int) $transaction->grand_total]),
             ];

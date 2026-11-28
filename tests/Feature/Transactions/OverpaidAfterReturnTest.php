@@ -297,7 +297,7 @@ class OverpaidAfterReturnTest extends TestCase
         $sale = $this->posSale('bank_transfer', 'unpaid');
         $sale->tenders()->create(['method' => 'bank_transfer', 'amount' => 25000, 'payment_status' => 'pending', 'bank_account_id' => $this->bankAccount()->id]);
 
-        $this->confirmOnTheWeb($sale, received: 20000);
+        $this->confirmOnTheWeb($sale, received: 20000, expectedStatus: 'unpaid');
 
         $sale->refresh();
         // A short receipt is not a payment of the bill: the rest stays open for collect-rest (#548).
@@ -314,7 +314,7 @@ class OverpaidAfterReturnTest extends TestCase
         $sale->tenders()->create(['method' => 'cash', 'amount' => 15000, 'cash_received' => 15000, 'payment_status' => 'paid']);
         $sale->tenders()->create(['method' => 'bank_transfer', 'amount' => 10000, 'payment_status' => 'pending', 'bank_account_id' => $this->bankAccount()->id]);
 
-        $this->confirmOnTheWeb($sale, received: 8000);
+        $this->confirmOnTheWeb($sale, received: 8000, expectedStatus: 'unpaid');
 
         $sale->refresh();
         $this->assertSame('unpaid', $sale->payment_status);
@@ -325,11 +325,32 @@ class OverpaidAfterReturnTest extends TestCase
         $this->assertSame(25000, (int) $sale->fresh()->tenders()->where('payment_status', 'paid')->sum('amount'));
     }
 
+    /** #507 decision: a no-tender short receipt becomes a split sale, so collect-rest takes the rest and the recap counts both. */
+    public function test_a_short_confirm_on_a_no_tender_transfer_becomes_a_split_and_collect_rest_takes_the_rest(): void
+    {
+        $sale = $this->posSale('bank_transfer', 'pending');
+        $sale->update(['grand_total' => 10000]);
+
+        $this->confirmOnTheWeb($sale, received: 4000, expectedStatus: 'unpaid');
+
+        $sale->refresh();
+        $this->assertSame('split', $sale->payment_method);
+        $this->assertSame(6000, $sale->unpaidAmount());
+        $this->assertSame(0, (int) $sale->overpaid_amount);
+
+        app(TransactionSettlementService::class)->collectRest($sale, $this->cashier, ['method' => 'cash', 'amount' => 6000, 'cash_received' => 6000]);
+
+        $this->assertSame('paid', $sale->fresh()->payment_status);
+        $this->assertSame(0, (int) $sale->fresh()->overpaid_amount);
+        $recap = app(CashierShiftService::class)->calculateSummary(CashierShift::findOrFail($sale->cashier_shift_id));
+        $this->assertSame([6000, 4000], [$recap['cash_sales_total'], $recap['non_cash_sales_total']]);
+    }
+
     /** #507 TC-2/TC-6: the recap counts what the bank delivered, not what the sale asked. */
     public function test_the_recap_counts_the_received_amount_of_a_short_confirm(): void
     {
         $sale = $this->posSale('bank_transfer', 'pending');
-        $this->confirmOnTheWeb($sale, received: 20000);
+        $this->confirmOnTheWeb($sale, received: 20000, expectedStatus: 'unpaid');
 
         $this->assertSaleShiftNonCash($sale, 20000);
     }
@@ -467,12 +488,12 @@ class OverpaidAfterReturnTest extends TestCase
         $this->assertSame($expected, app(CashierShiftService::class)->calculateSummary($shift)['non_cash_sales_total']);
     }
 
-    private function confirmOnTheWeb(Transaction $sale, ?int $received = null): void
+    private function confirmOnTheWeb(Transaction $sale, ?int $received = null, string $expectedStatus = 'paid'): void
     {
         $this->actingAs($this->cashier)->withSession(['auth.password_confirmed_at' => time()])
             ->patch(route('transactions.confirm-payment', $sale), $received === null ? [] : ['received_amount' => $received])
             ->assertSessionHas('success');
-        $this->assertSame('paid', $sale->fresh()->payment_status);
+        $this->assertSame($expectedStatus, $sale->fresh()->payment_status);
     }
 
     private function assertFlagged(Transaction $bill, int $excess): void

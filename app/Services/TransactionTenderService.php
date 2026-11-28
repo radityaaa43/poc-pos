@@ -205,13 +205,24 @@ class TransactionTenderService
             || $transaction->tenders()->where('method', TransactionTender::METHOD_BANK_TRANSFER)->exists();
     }
 
-    /** A transfer tender still waiting for the bank: the only thing a confirm settles, whatever the sale's status (#507). */
-    /** Whether a transfer can be confirmed: a pending/pending_approval sale, or an unpaid one the denied discount left
-     *  with a pending transfer tender (BR-5, #507). The controller guard; confirmTransfer() re-checks under the lock. */
+    /** Whether a bank transfer can be confirmed: a pending/pending_approval sale, or an unpaid one the denied discount
+     *  left with a pending transfer tender (BR-5, #507). A QRIS check is not a transfer. The controller guard;
+     *  confirmTransfer() re-checks under the lock. */
     public function canConfirmTransfer(Transaction $transaction): bool
     {
-        return in_array($transaction->payment_status, ['pending', 'pending_approval'], true)
-            || ($transaction->payment_status === 'unpaid' && $this->hasPendingTransfer($transaction));
+        return $this->canConfirmTransferWith(
+            $transaction,
+            $this->hasTransfer($transaction),
+            $this->hasPendingTransfer($transaction),
+        );
+    }
+
+    /** The same rule with the transfer facts already read: a list page prefetches them for its whole page (#507). */
+    public function canConfirmTransferWith(Transaction $transaction, bool $hasTransfer, bool $hasPendingTransfer): bool
+    {
+        return $hasTransfer
+            && (in_array($transaction->payment_status, ['pending', 'pending_approval'], true)
+                || ($transaction->payment_status === 'unpaid' && $hasPendingTransfer));
     }
 
     public function hasPendingTransfer(Transaction $transaction): bool
@@ -278,9 +289,15 @@ class TransactionTenderService
             $newStatus = $tenders->isEmpty() ? 'paid' : $this->aggregateStatus($tenders);
 
             // A short receipt leaves the sale owing the difference: it is not paid, and collect-rest takes the rest.
+            // Only a confirm that recorded money (tenders exist) can be short; one without an amount keeps #444.
             $paidTotal = (int) $tenders->where('payment_status', TransactionTender::STATUS_PAID)->sum('amount');
-            if ($newStatus === 'paid' && $paidTotal < $bill->owedAfterReturns()) {
+            if ($newStatus === 'paid' && $tenders->isNotEmpty() && $paidTotal < $bill->owedAfterReturns()) {
                 $newStatus = 'unpaid';
+                // A no-tender transfer that paid part of the bill becomes a split: collect-rest and the recap's split
+                // path know it (decision, #507 pre-review).
+                if ($bill->payment_method === TransactionTender::METHOD_BANK_TRANSFER) {
+                    $bill->update(['payment_method' => 'split']);
+                }
             }
 
             // What the bank actually showed (#507): stored as given; null keeps #444's inference for older clients.
