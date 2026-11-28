@@ -1,6 +1,8 @@
 {
     "overdueTrend": {
         "title": "Overdue receivables trend",
+        "outlet": "Outlet",
+        "allOutlets": "All outlets",
         "month": "Month",
         "bills": "Bills",
         "overdue": "Overdue",

@@ -1,6 +1,8 @@
 {
     "overdueTrend": {
         "title": "Tren piutang macet",
+        "outlet": "Outlet",
+        "allOutlets": "Semua outlet",
         "month": "Bulan",
         "bills": "Tagihan",
         "overdue": "Piutang macet",
