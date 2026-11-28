@@ -12,12 +12,15 @@ use App\Models\Product;
 use App\Models\Receivable;
 use App\Models\Setting;
 use App\Models\Transaction;
+use App\Models\TransactionTender;
 use App\Models\User;
 use App\Models\Warehouse;
 use App\Services\CashierShiftService;
 use App\Services\LoyaltyService;
+use App\Services\TransactionSettlementService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Laravel\Sanctum\Sanctum;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Spatie\Permission\Models\Permission;
@@ -266,5 +269,93 @@ class DiscountDenialTest extends TestCase
 
         $this->assertSame([1000, 2310, 21000, 23310], $this->bill($sale));
         $this->assertSame('Terlalu besar', DiscountApprovalLog::sole()->notes);
+    }
+
+    /** BR-1, TC-1: the cash taken stays in the sale's own shift, counted as a paid tender. */
+    public function test_a_denied_cash_sale_keeps_the_cash_taken_in_its_shift_recap(): void
+    {
+        $sale = $this->sell(self::PPN_WITH_SERVICE);
+        $received = (int) $sale->grand_total;
+        $this->assertSame(18033, $received);
+
+        $this->deny($sale);
+
+        $sale->refresh();
+        $this->assertSame(['split', 'unpaid'], [$sale->payment_method, $sale->payment_status]);
+
+        $tender = $sale->tenders()->sole();
+        $this->assertSame([TransactionTender::METHOD_CASH, TransactionTender::STATUS_PAID, $received], [
+            $tender->method, $tender->payment_status, (int) $tender->amount,
+        ]);
+        $this->assertSame($sale->cashier_shift_id, $tender->cashier_shift_id);
+
+        $summary = app(CashierShiftService::class)->calculateSummary($sale->cashierShift);
+        $this->assertSame($received, $summary['cash_sales_total']);
+        $this->assertSame($received, $summary['expected_cash']);
+        $this->assertSame(0, $summary['non_cash_sales_total']);
+    }
+
+    /** @return array<string, array{string}> */
+    public static function nonCashMethods(): array
+    {
+        return ['bank transfer' => ['bank_transfer'], 'gateway' => ['qris']];
+    }
+
+    /** BR-2: the rule covers every method — a paid non-cash sale keeps its money in the non-cash bucket. */
+    #[DataProvider('nonCashMethods')]
+    public function test_a_denied_non_cash_sale_keeps_the_money_under_its_own_method(string $method): void
+    {
+        $shift = app(CashierShiftService::class)->openShift($this->manager, $this->manager, 0, null, $this->warehouse->id);
+        $sale = Transaction::create([
+            'cashier_id' => $this->manager->id, 'cashier_shift_id' => $shift->id, 'warehouse_id' => $this->warehouse->id,
+            'invoice' => 'TRX-'.Str::upper(Str::random(8)), 'cash' => 0, 'change' => 0, 'discount' => 5000,
+            'grand_total' => 15000, 'payment_method' => $method, 'payment_status' => 'paid',
+            'discount_approval_status' => 'pending',
+        ]);
+        $sale->tenders()->create([
+            'method' => $method, 'amount' => 15000, 'payment_status' => TransactionTender::STATUS_PAID,
+            'cashier_shift_id' => $shift->id,
+        ]);
+        DiscountApprovalLog::create([
+            'transaction_id' => $sale->id, 'cashier_id' => $this->manager->id, 'requested_discount' => 5000, 'status' => 'pending',
+        ]);
+
+        $this->actingAs($this->manager);
+        $this->deny($sale);
+
+        $sale->refresh();
+        $this->assertSame('split', $sale->payment_method);
+        // The tender already there is kept, not duplicated.
+        $this->assertSame(1, $sale->tenders()->count());
+
+        $summary = app(CashierShiftService::class)->calculateSummary($shift);
+        $this->assertSame(15000, $summary['non_cash_sales_total']);
+        $this->assertSame(0, $summary['cash_sales_total']);
+        $this->assertSame(0, $summary['expected_cash']);
+    }
+
+    /** TC-2: Bayar selisih collects the rest through collectRest, and it counts in the shift that takes it. */
+    public function test_the_denied_difference_is_collected_in_the_paying_shift(): void
+    {
+        $sale = $this->sell(self::PPN_WITH_SERVICE);
+        $received = (int) $sale->grand_total;
+        $this->deny($sale);
+
+        $payer = User::factory()->create();
+        $payer->markEmailAsVerified();
+        $payer->outlets()->attach($this->outlet->id, ['is_default' => true]);
+        $payingShift = app(CashierShiftService::class)->openShift($payer, $payer, 0, null, $this->warehouse->id);
+
+        $paid = app(TransactionSettlementService::class)->collectRest($sale->fresh(), $payer, [
+            'payment_method' => 'cash', 'cash_amount' => 5277,
+        ]);
+
+        $this->assertSame('paid', $paid->payment_status);
+        $rest = $paid->tenders()->where('cashier_shift_id', $payingShift->id)->sole();
+        $this->assertSame([TransactionTender::METHOD_CASH, 5277], [$rest->method, (int) $rest->amount]);
+
+        // The shift that took the rest counts only the rest; the sale's own shift keeps what it already took.
+        $this->assertSame(5277, app(CashierShiftService::class)->calculateSummary($payingShift)['cash_sales_total']);
+        $this->assertSame($received, app(CashierShiftService::class)->calculateSummary($sale->cashierShift)['cash_sales_total']);
     }
 }

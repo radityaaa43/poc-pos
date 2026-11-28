@@ -9,6 +9,7 @@ use App\Models\DiscountApprovalLog;
 use App\Models\Receivable;
 use App\Models\Setting;
 use App\Models\Transaction;
+use App\Models\TransactionTender;
 use App\Models\User;
 use App\Models\Warehouse;
 use App\Testing\E2e\Scenarios;
@@ -140,27 +141,35 @@ class PosOperations
 
             // A cash sale of --arg=total (default 20000) waiting for discount approval: --arg=discount
             // (default 5000) is already taken off the total, as checkout does. --arg=shift_id puts it in that shift (#542),
-            // --arg=note is the hold row's label.
+            // --arg=note is the hold row's label. --arg=method=bank_transfer|qris makes it an already-paid non-cash sale
+            // (a paid tender) whose discount still waits, for BR-2 of #509.
             'posops.pending-discount' => function (array $options): array {
                 $cashier = self::user($options['cashier'] ?? 'cashier@e2e.test');
                 $discount = (int) ($options['discount'] ?? 5000);
                 $grandTotal = (int) ($options['total'] ?? 20000) - $discount;
+                $method = $options['method'] ?? 'cash';
 
                 $transaction = Transaction::create([
                     'cashier_id' => $cashier->id,
                     'cashier_shift_id' => isset($options['shift_id']) ? (int) $options['shift_id'] : null,
                     'warehouse_id' => self::warehouse()->id,
                     'invoice' => 'TRX-E2E'.Str::upper(Str::random(8)),
-                    'cash' => $grandTotal,
+                    'cash' => $method === 'cash' ? $grandTotal : 0,
                     'change' => 0,
                     'discount' => $discount,
                     'shipping_cost' => 0,
                     'grand_total' => $grandTotal,
-                    'payment_method' => 'cash',
-                    'payment_status' => 'pending_approval',
+                    'payment_method' => $method,
+                    'payment_status' => $method === 'cash' ? 'pending_approval' : 'paid',
                     'discount_approval_status' => 'pending',
                     'note' => $options['note'] ?? null,
                 ]);
+                if ($method !== 'cash') {
+                    $transaction->tenders()->create([
+                        'method' => $method, 'amount' => $grandTotal, 'payment_status' => TransactionTender::STATUS_PAID,
+                        'cashier_shift_id' => $transaction->cashier_shift_id,
+                    ]);
+                }
                 DiscountApprovalLog::create([
                     'transaction_id' => $transaction->id,
                     'cashier_id' => $cashier->id,
