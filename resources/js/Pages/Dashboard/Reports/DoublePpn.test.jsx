@@ -49,6 +49,10 @@ describe("Double PPN report page", () => {
     it("shows the charged amount, the amount that should have been charged and the overcharge", () => {
         render(<DoublePpn {...props()} />);
 
+        const headers = screen.getAllByRole("columnheader");
+        expect(headers.length).toBeGreaterThan(0);
+        headers.forEach((header) => expect(header).toHaveAttribute("scope", "col"));
+
         const cells = within(screen.getByRole("row", { name: /INV-001/ })).getAllByRole("cell");
         expect(cells[3]).toHaveTextContent(/183\.000/); // charged
         expect(cells[4]).toHaveTextContent(/166\.500/); // should have been

@@ -70,16 +70,21 @@ class DoublePpnReportTest extends TestCase
 
     public function test_a_mixed_bill_counts_only_the_inclusive_line(): void
     {
+        // The shipping and service PPN stay on top; only the inclusive line is the overcharge.
         $inclusive = $this->product('Kopi', 'inclusive');
         $exclusive = $this->product('Roti', 'exclusive');
-        $this->sale([['product' => $inclusive, 'price' => 111000], ['product' => $exclusive, 'price' => 100000]]);
+        $this->sale(
+            [['product' => $inclusive, 'price' => 111000], ['product' => $exclusive, 'price' => 100000]],
+            shipping: 20000,
+            service: 10000,
+        );
 
         $row = $this->page()['sales']['data'][0];
 
-        $this->assertSame(22000, (int) Transaction::first()->tax_total);
+        $this->assertSame(25300, (int) Transaction::first()->tax_total);
         $this->assertSame(11000, $row['overcharge']);
-        $this->assertSame(233000, $row['grand_total']);
-        $this->assertSame(222000, $row['should_have_been']);
+        $this->assertSame(266300, $row['grand_total']);
+        $this->assertSame(255300, $row['should_have_been']);
     }
 
     public function test_a_discount_does_not_change_the_overcharge(): void
