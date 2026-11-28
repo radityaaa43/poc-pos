@@ -54,4 +54,15 @@ describe("taxLabel", () => {
         expect(includedTaxLabel({ tax_included: 16500, tax_included_rate: "11.00" }, t)).toBe("Termasuk PPN 11%");
         expect(includedTaxLabel({ tax_included: 16500, tax_included_rate: null }, t)).toBe("Termasuk PPN");
     });
+
+    it("reads the included-PPN label in English too", async () => {
+        await i18n.changeLanguage("en");
+        try {
+            const en = i18n.t.bind(i18n);
+            expect(includedTaxLabel({ tax_included: 16500, tax_included_rate: "11.00" }, en)).toBe("Includes 11% PPN");
+            expect(includedTaxLabel({ tax_included: 16500, tax_included_rate: null }, en)).toBe("Includes PPN");
+        } finally {
+            await i18n.changeLanguage("id");
+        }
+    });
 });

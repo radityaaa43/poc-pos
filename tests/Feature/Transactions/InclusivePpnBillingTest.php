@@ -146,6 +146,23 @@ class InclusivePpnBillingTest extends TestCase
         $this->assertSame(16500, (int) $sale->tax_included);
     }
 
+    // BR-4 / TC-3: the offline sync path takes the same split as the live checkout.
+    public function test_the_offline_sync_stores_tax_included(): void
+    {
+        $product = $this->product(166500, 40000, 'inclusive', 11);
+
+        Sanctum::actingAs($this->cashier, ['*']);
+        $this->postJson('/api/v1/pos/transactions/sync', [
+            'client_uuid' => '550e8400-e29b-41d4-a716-446655440000',
+            'items' => [['product_id' => $product->id, 'qty' => 1, 'unit_id' => null]],
+            'cash' => 300000,
+        ])->assertCreated();
+
+        $sale = Transaction::sole();
+        $this->assertSame(166500, (int) $sale->grand_total);
+        $this->assertSame(16500, (int) $sale->tax_included);
+    }
+
     private function product(int $sellPrice, int $buyPrice, string $taxType, float $taxRate): Product
     {
         $category = Category::create(['name' => 'KPPN '.Str::random(5), 'image' => '', 'description' => '']);
