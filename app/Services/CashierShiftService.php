@@ -109,17 +109,18 @@ class CashierShiftService
     }
 
     /**
-     * The shift whose forced close booked this pay-later sale as a shortfall, if one did. A payment at the till moves the
-     * sale to the paying shift while a transfer or gateway charge still waits, so the sale's own shift is open when the
-     * money arrives: the booking is what says it is paid after a close (#396 TC-8). Never a dine-in bill (a till payment
-     * after a close is not marked, REQ-005) or a credit sale. A plain read: call it after the caller's row locks.
+     * The shift whose forced close booked this sale as a shortfall, if one did. A payment at the till moves the sale to
+     * the paying shift while a transfer or gateway charge still waits, so the sale's own shift is open when the money
+     * arrives: the booking is what says it is paid after a close (#396 TC-8). Covers every bill in the forced-close list,
+     * dine-in included (#469); a credit sale is collected through its receivable and is not marked. A plain read: call it
+     * after the caller's row locks.
      *
      * shortcut: the link is the invoice list of the forced close's audit entry, so a bill booked before #242 has none and
      * gets no mark; store the booking shift's id on the sale if that matters.
      */
     public static function forcedCloseThatBooked(Transaction $sale): ?CashierShift
     {
-        if (! $sale->is_pay_later || $sale->dineOrder()->exists() || $sale->receivable()->exists()) {
+        if ($sale->receivable()->exists()) {
             return null;
         }
 
@@ -145,9 +146,11 @@ class CashierShiftService
             ->where('cashier_shift_id', $shift->id)
             ->where('status', 'completed');
 
+        // Cash already in the drawer counts, a sale whose discount still waits for approval included (#542 BR-5): its
+        // money was taken at checkout, so leaving it out would show a false surplus at the force close that reads it.
         $cashSalesTotal = (int) (clone $transactions)
             ->where('payment_method', 'cash')
-            ->where('payment_status', 'paid')
+            ->whereIn('payment_status', ['paid', 'pending_approval'])
             ->sum('grand_total');
 
         // A split sale counts only the money received (#396): its paid cash tenders are in the drawer, its paid non-cash
@@ -214,7 +217,7 @@ class CashierShiftService
 
         $cashSalesTotal -= $neverAsked((clone $transactions)
             ->where('payment_method', 'cash')
-            ->where('payment_status', 'paid'));
+            ->whereIn('payment_status', ['paid', 'pending_approval']));
         // The same sales as added above, so nothing comes off that never went in (no split, no unpaid pay later).
         $nonCashSalesTotal -= $neverAsked(clone $nonCashSales);
 
@@ -341,7 +344,9 @@ class CashierShiftService
                 ->each(fn (Transaction $sale) => $this->kitchenIntakeService->recover($sale));
 
             $blockers = $this->blockerService->blockersFor($lockedShift);
-            $held = $blockers['items']->isNotEmpty() || $blockers['bills']->isNotEmpty() || $blockers['splits']->isNotEmpty();
+            // #542: a sale whose discount still waits for approval is not final, so it holds the close like the rest.
+            $held = $blockers['items']->isNotEmpty() || $blockers['bills']->isNotEmpty() || $blockers['splits']->isNotEmpty()
+                || $blockers['discounts']->isNotEmpty();
 
             // AC-12: a held shift closes only by force, and then only with a note (AC-13).
             if ($held && ! $overrideHold) {
@@ -377,6 +382,10 @@ class CashierShiftService
                         // Left payable and never booked as a shortfall: the unpaid part of a split is not cash (#396).
                         'partly_paid_splits' => $blockers['splits']->toBase()
                             ->map(fn (Transaction $sale) => ['invoice' => $sale->invoice, 'owed' => $sale->unpaidAmount()])
+                            ->all(),
+                        // Left pending, and its cash may already be in the drawer: listed so the manager can reconcile (#542).
+                        'pending_discounts' => $blockers['discounts']->toBase()
+                            ->map(fn (Transaction $sale) => ['invoice' => $sale->invoice, 'discount' => (int) $sale->discount])
                             ->all(),
                         'cancelled_pay_now' => $cancelled,
                     ],

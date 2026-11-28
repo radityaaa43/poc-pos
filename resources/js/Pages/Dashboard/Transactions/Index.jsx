@@ -18,20 +18,18 @@ import HeldTransactions, {
 import OpenBills from "@/Components/POS/OpenBills";
 import AddOnBanner, { offlineRefusal, withAddOn } from "@/Components/POS/AddOnBanner";
 import PayLaterOption from "@/Components/POS/PayLaterOption";
+import OrderDetails from "@/Components/POS/OrderDetails";
 import { queueOfflineSale } from "@/Components/POS/OfflineKitchenNotice";
+import OfflineQueuePanel from "@/Components/POS/OfflineQueuePanel";
 import i18n from "@/i18n";
 import useBarcodeScanner from "@/Hooks/useBarcodeScanner";
 import CheckoutSummaryRows from "@/Components/POS/CheckoutSummaryRows";
-import OrderTypeLock from "@/Components/POS/OrderTypeLock";
+
 import usePosShortcuts from "@/Hooks/usePosShortcuts";
 import { getProductImageUrl } from "@/Utils/imageUrl";
 import { useAuthorization } from "@/Utils/authorization";
-import {
-    getPendingTransactions,
-    getPendingCount,
-    updatePendingTransaction,
-    removePendingTransaction,
-} from "@/Utils/offlineDb";
+import { getPendingCount } from "@/Utils/offlineDb";
+import { claimSendable, markFailed, markRefused, markSynced } from "@/Utils/offlineQueue";
 import {
     IconUser,
     IconShoppingCart,
@@ -105,6 +103,7 @@ export default function Index({
     const [cashInput, setCashInput] = useState("");
     const [shippingInput, setShippingInput] = useState("");
     const [orderType, setOrderType] = useState("in_store");
+    const [orderName, setOrderName] = useState("");
     const [orderNote, setOrderNote] = useState("");
     const [paymentMethod, setPaymentMethod] = useState(
         defaultPaymentGateway ?? "cash"
@@ -169,7 +168,7 @@ export default function Index({
                     handleAddToCart(product);
                     toast.success(`${product.title} ditambahkan (barcode)`);
                 } else {
-                    toast.error(`${product.title} stok habis`);
+                    toast.error(`${product.title} ${i18n.t("common.soldOut")}`);
                 }
             } else {
                 toast.error(`Produk tidak ditemukan: ${barcode}`);
@@ -375,6 +374,22 @@ export default function Index({
         setSplitMode(false);
         setSplitTenders([{ ...emptyTender }, { ...emptyTender }]);
     };
+    // What belongs to one sale, cleared once it is posted or queued offline (the order name goes with the cart).
+    const resetSaleForm = () => {
+        setDiscountInput("");
+        setRedeemPointsInput("");
+        setCashInput("");
+        setShippingInput("");
+        setSelectedCustomer(null);
+        setSelectedBankAccount(null);
+        resetSplitTenders();
+        setSelectedVoucherId("");
+        setPaymentMethod(defaultPaymentGateway ?? "cash");
+        setPayLater(false);
+        setDueDate("");
+        setOrderType("in_store");
+        setOrderNote("");
+    };
 
     const handleOpenShift = () => {
         router.post(route("cashier-shifts.store"), withAddOn({
@@ -449,6 +464,11 @@ export default function Index({
         }
     };
 
+    // An emptied cart (sold, held, queued offline or items removed) ends that order and its name.
+    useEffect(() => {
+        if (carts.length === 0) setOrderName("");
+    }, [carts.length]);
+
     // Handle hold transaction
     const [isHolding, setIsHolding] = useState(false);
 
@@ -491,25 +511,11 @@ export default function Index({
         if (flushPromiseRef.current) return flushPromiseRef.current;
 
         flushPromiseRef.current = (async () => {
-            const pending = await getPendingTransactions(offlineScopeKey);
             // Conflicts require user intervention and must not be retried
             // automatically. Failed rows are retryable; the API remains the
             // source of truth for duplicate detection.
-            const sendable = pending.filter((row) =>
-                ["pending", "failed"].includes(row.status)
-            );
+            const sendable = await claimSendable(offlineScopeKey);
             if (sendable.length === 0) return;
-
-            const attemptAt = new Date().toISOString();
-            await Promise.all(
-                sendable.map((row) =>
-                    updatePendingTransaction(row.id, {
-                        status: "syncing",
-                        attempts: (row.attempts ?? 0) + 1,
-                        last_attempt_at: attemptAt,
-                    })
-                )
-            );
 
             let data;
             try {
@@ -528,56 +534,25 @@ export default function Index({
                 const reason =
                     error?.response?.data?.message ||
                     "Server tidak tersedia. Transaksi akan dicoba lagi.";
-                await Promise.all(
-                    sendable.map((row) =>
-                        updatePendingTransaction(row.id, {
-                            status: "failed",
-                            last_error: reason,
-                            last_attempt_at: new Date().toISOString(),
-                        })
-                    )
-                );
+                await Promise.all(sendable.map((row) => markFailed(row, reason)));
                 await refreshPendingCount();
                 return;
             }
 
             const results = data?.data?.results || [];
             let synced = 0;
-            let failed = 0;
 
             for (let i = 0; i < sendable.length; i++) {
                 const result = results[i];
                 const row = sendable[i];
 
                 if (!result) {
-                    failed++;
-                    await updatePendingTransaction(row.id, {
-                        status: "failed",
-                        last_error: "Server mengembalikan hasil sync yang tidak lengkap.",
-                        last_attempt_at: new Date().toISOString(),
-                    });
-                    continue;
-                }
-
-                if (["synced", "pending_approval", "duplicate"].includes(result.status)) {
-                    await updatePendingTransaction(row.id, {
-                        status: result.status === "pending_approval" ? "synced" : result.status,
-                        synced_at: new Date().toISOString(),
-                        last_attempt_at: new Date().toISOString(),
-                        last_error: null,
-                    });
-                    await removePendingTransaction(row.id);
+                    await markFailed(row, "Server mengembalikan hasil sync yang tidak lengkap.");
+                } else if (["synced", "pending_approval", "duplicate"].includes(result.status)) {
+                    await markSynced(row, result.status);
                     synced++;
                 } else {
-                    failed++;
-                    await updatePendingTransaction(row.id, {
-                        status: result.status === "conflict" ? "conflict" : "failed",
-                        last_error: result.reason || "kesalahan tidak diketahui",
-                        last_attempt_at: new Date().toISOString(),
-                    });
-                    toast.error(
-                        `Sync gagal: ${result.reason || "kesalahan tidak diketahui"}`
-                    );
+                    toast.error(`Sync gagal: ${await markRefused(row, result)}`);
                 }
             }
 
@@ -763,6 +738,7 @@ export default function Index({
                 payment_gateway: null,
                 bank_account_id: isBankTransfer ? selectedBankAccount?.id : null,
                 order_type: orderType,
+                order_name: orderName || null,
                 note: orderNote || null,
                 cart_ids: carts.map((item) => item.id),
                 items: carts.map((item) => ({
@@ -775,6 +751,7 @@ export default function Index({
                 refreshPendingCount();
                 setQueuedCartIds(payload.cart_ids);
                 setPricingPreview(initialPricingPreview);
+                resetSaleForm();
                 toast.success("Transaksi disimpan offline. Akan dikirim saat online.");
             });
             setIsSubmitting(false);
@@ -815,6 +792,7 @@ export default function Index({
                 pay_later: payLater,
                 due_date: dueDate,
                 order_type: orderType,
+                order_name: orderName || null,
                 note: orderNote || null,
             }),
             {
@@ -822,25 +800,14 @@ export default function Index({
                     setIsSubmitting(false);
                     // Only a saved sale flashes success. A refusal also lands here, and keeps the form (#473).
                     if (!page.props.flash?.success) return;
-                    setDiscountInput("");
-                    setRedeemPointsInput("");
-                    setCashInput("");
-                    setShippingInput("");
-                    setSelectedCustomer(null);
-                    setSelectedBankAccount(null);
-                    resetSplitTenders();
-                    setSelectedVoucherId("");
-                    setPaymentMethod(defaultPaymentGateway ?? "cash");
-                    setPayLater(false);
-                    setDueDate("");
-                    setOrderType("in_store");
-                    setOrderNote("");
+                    resetSaleForm();
+                    setOrderName("");
                     toast.success(page.props.flash.success);
                 },
                 onError: (errors) => {
                     setIsSubmitting(false);
-                    // The pay-later gate and the guest note rule answer with their own message.
-                    toast.error(errors?.add_on_to || errors?.pay_later || errors?.note || "Gagal menyimpan transaksi");
+                    // The credit rules, the add-on, the pay-later gate, the guest note rule and the order name answer with their own message.
+                    toast.error(errors?.add_on_to || errors?.credit || errors?.pay_later || errors?.note || errors?.order_name || "Gagal menyimpan transaksi");
                 },
             }
         );
@@ -1051,6 +1018,7 @@ export default function Index({
                         />
                     </div>
 
+                    <OfflineQueuePanel scopeKey={offlineScopeKey} count={pendingSyncCount} products={products} onRetry={flushPendingTransactions} onChange={refreshPendingCount} />
                     <AddOnBanner />
                     <OpenBills openBills={openBills} bankAccounts={bankAccounts} paymentGateways={paymentGateways} />
 
@@ -1260,31 +1228,12 @@ export default function Index({
                                     Detail Pesanan
                                 </p>
 
-                                <OrderTypeLock>
-                                    <label className="mb-2 block text-xs font-medium text-slate-600 dark:text-slate-400">
-                                        Tipe Pesanan
-                                    </label>
-                                    <div className="grid grid-cols-3 gap-2">
-                                        {[
-                                            { value: "in_store", label: "Di Tempat" },
-                                            { value: "takeaway", label: "Bawa Pulang" },
-                                            { value: "delivery", label: "Diantar" },
-                                        ].map((type) => (
-                                            <button
-                                                key={type.value}
-                                                type="button"
-                                                onClick={() => handleOrderTypeChange(type.value)}
-                                                className={`min-h-10 rounded-lg px-1 py-2 text-xs font-semibold transition-all ${
-                                                    orderType === type.value
-                                                        ? "bg-primary-500 text-white"
-                                                        : "bg-white text-slate-600 hover:bg-slate-100 dark:bg-slate-800 dark:text-slate-400 dark:hover:bg-slate-700"
-                                                }`}
-                                            >
-                                                {type.label}
-                                            </button>
-                                        ))}
-                                    </div>
-                                </OrderTypeLock>
+                                <OrderDetails
+                                    orderType={orderType}
+                                    onOrderTypeChange={handleOrderTypeChange}
+                                    orderName={orderName}
+                                    onOrderNameChange={setOrderName}
+                                />
 
                                 {isDelivery && (
                                     <div>

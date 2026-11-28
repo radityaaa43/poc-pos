@@ -110,7 +110,7 @@ class TransactionController extends Controller
             ->forPos($warehouseId)
             ->orderBy('title')
             ->get()
-            ->filter(fn (Product $product) => $product->stockIn($warehouseId) > 0)
+            ->filter(fn (Product $product) => $product->is_composite || $product->stockIn($warehouseId) > 0)
             ->values();
         $pricingBadges = $this->pricingService->previewProducts($products, null, null, $outlet);
         $products = $products->map(function (Product $product) use ($pricingBadges, $warehouseId) {
@@ -118,7 +118,7 @@ class TransactionController extends Controller
 
             return [
                 ...collect($product->toArray())->except(['warehouses', 'components'])->all(),
-                'stock' => $product->stockIn($warehouseId),
+                'stock' => ($stock = $product->stockIn($warehouseId)), 'sold_out' => $product->is_composite && $stock < 1,
                 'sell_price' => $product->is_composite ? $product->compositeSellPrice() : (int) $product->sell_price,
                 'units' => $product->units->map(fn ($u) => [
                     'unit_id' => $u->id,
@@ -614,9 +614,8 @@ class TransactionController extends Controller
         $activeShift = $this->cashierShiftService->getActiveShiftForUser($request->user()->id);
         $activeShift?->load('warehouse.outlet');
         $outlet = $activeShift?->warehouse?->outlet;
-        $orderType = in_array($request->input('order_type'), ['in_store', 'takeaway', 'delivery'])
-            ? $request->input('order_type')
-            : null;
+        $orderType = in_array($request->input('order_type'), ['in_store', 'takeaway', 'delivery']) ? $request->input('order_type') : null;
+        $orderName = $request->validate(['order_name' => ['nullable', 'string', 'max:20']])['order_name'] ?? null;
         $note = trim((string) $request->input('note', '')) ?: null;
 
         $customer = $request->filled('customer_id') ? Customer::find($request->integer('customer_id')) : null;
@@ -679,6 +678,7 @@ class TransactionController extends Controller
             tenderInput: $tenderInput,
             outlet: $outlet,
             bankAccountId: $request->input('bank_account_id'),
+            orderName: $orderName,
             addOnTo: $request->validate(['add_on_to' => ['nullable', 'string']])['add_on_to'] ?? null,
         );
 
@@ -861,7 +861,7 @@ class TransactionController extends Controller
             })
             // sales whose superseded attempt was paid after a retry: money to refund by hand
             ->when($filters['late_payment'], fn (Builder $builder) => $builder->whereNotNull('late_superseded_payment_at'))
-            // gateway sales paid after their shift closed: the closed recap was left as it was
+            // sales of any method paid after their shift closed: the closed recap was left as it was
             ->when($filters['paid_after_close'], fn (Builder $builder) => $builder->whereNotNull('paid_after_close_at'));
 
         $transactions = $query->paginate($this->perPage())->withQueryString();
