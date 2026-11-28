@@ -49,8 +49,9 @@ class CheckoutService
                 $this->customerCredit->lock($ctx->customer->id);
             }
 
-            // The add-on parent is only read, and only after the customer lock (#494: no plain read before it).
-            $original = $ctx->addOnTo ? Transaction::where('invoice', $ctx->addOnTo)->first() : null;
+            // The add-on parent is locked, after the customer lock (#494: no plain read before it), so a cancellation of
+            // that sale cannot land between this check and the new sale.
+            $original = $ctx->addOnTo ? Transaction::where('invoice', $ctx->addOnTo)->lockForUpdate()->first() : null;
             $parentId = $ctx->addOnTo ? $this->addOnOrderService->resolveForPos($original, $activeShift) : null;
             $carts = Cart::with('product')
                 ->where('cashier_id', $ctx->userId)
