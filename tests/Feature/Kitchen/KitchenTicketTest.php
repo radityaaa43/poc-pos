@@ -682,6 +682,19 @@ class KitchenTicketTest extends TestCase
         ]);
     }
 
+    /**
+     * The sale's first line, or a new one when it already has a kitchen item: one item per line is a unique index,
+     * and a second station's item of the same sale is its own line.
+     */
+    private function lineFor(Transaction $sale): TransactionDetail
+    {
+        $first = $sale->details->first();
+
+        return KitchenItem::where('transaction_detail_id', $first->id)->exists()
+            ? $this->detail($sale, $this->product('Menu '.$sale->invoice.' '.($sale->details->count() + 1)))
+            : $first;
+    }
+
     /** One kitchen item, for the sale's first line unless a line is given, as intake would have created it. */
     private function kitchenItem(
         Transaction $sale,
@@ -694,7 +707,7 @@ class KitchenTicketTest extends TestCase
         bool $backfilled = false,
         ?TransactionDetail $detail = null,
     ): KitchenItem {
-        $detail ??= $sale->details->first();
+        $detail ??= $this->lineFor($sale);
         $item = new KitchenItem([
             'transaction_id' => $sale->id,
             'transaction_detail_id' => $detail->id,
