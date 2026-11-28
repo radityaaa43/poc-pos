@@ -34,7 +34,7 @@ class OpenBillListService
             ->addSelect(['customer_name' => Customer::select('name')->whereColumn('customers.id', 'transactions.customer_id')->limit(1)])
             ->withSum(['salesReturns' => fn ($returns) => $returns->where('status', 'completed')], 'total_return_amount')
             ->oldest()
-            ->get(['transactions.id', 'invoice', 'grand_total', 'payment_status', 'payment_attempt', 'late_superseded_payment_at', 'note', 'order_name', 'transactions.created_at'])
+            ->get(['transactions.id', 'invoice', 'grand_total', 'service_charge', 'tax_kind', 'tax_total', 'tax_included', 'payment_status', 'payment_attempt', 'late_superseded_payment_at', 'note', 'order_name', 'transactions.created_at'])
             ->map(fn (Transaction $bill) => [
                 'id' => $bill->id,
                 'order_id' => $bill->dineOrder?->id,
@@ -44,6 +44,12 @@ class OpenBillListService
                 'order_name' => $bill->order_name,
                 'grand_total' => (int) $bill->grand_total,
                 'amount' => max(0, (int) $bill->grand_total - (int) $bill->getAttribute('sales_returns_sum_total_return_amount')),
+                // REQ-010: what the total already includes, so the cashier sees why it is higher than the items.
+                'service_charge' => (int) $bill->service_charge,
+                'tax_kind' => $bill->tax_kind,
+                'tax_total' => (int) $bill->tax_total,
+                'tax_included' => (int) $bill->tax_included,
+                'tax_included_rate' => $bill->tax_included_rate === null ? null : (float) $bill->tax_included_rate,
                 'order_status' => $bill->dineOrder?->status,
                 'pending' => $bill->payment_status === 'pending' && ! $bill->getAttribute('abandoned_claim'),
                 // Dine-in only: taking over is DineOrderService::pay, and a pay-later POS sale has no guest charge.

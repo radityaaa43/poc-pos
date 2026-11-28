@@ -38,6 +38,14 @@ export default function OpenBillPayModal({ bill, gone = false, bankAccounts = []
     const received = Number(cashReceived || 0);
     const change = Math.max(received - total, 0);
 
+    // REQ-010: what the bill total already includes; the row only names the parts that apply.
+    const included = [
+        bill.service_charge > 0 && `${t("dine.bill.serviceCharge")} ${formatPrice(bill.service_charge)}`,
+        bill.tax_total > 0 && `${t(bill.tax_kind === "pb1" ? "dine.bill.pb1" : "dine.bill.ppn")} ${formatPrice(bill.tax_total)}`,
+    ]
+        .filter(Boolean)
+        .join(" · ");
+
     const handleSubmit = (event) => {
         event.preventDefault();
 
@@ -87,6 +95,8 @@ export default function OpenBillPayModal({ bill, gone = false, bankAccounts = []
                     <span className="text-sm text-slate-500 dark:text-slate-400">Total tagihan</span>
                     <span className="text-lg font-bold text-slate-900 dark:text-white">{formatPrice(total)}</span>
                 </div>
+
+                {included && <p className="text-xs text-slate-500 dark:text-slate-400">{t("dine.bill.includes", { amounts: included })}</p>}
 
                 <div>
                     <label htmlFor="open-bill-method" className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">

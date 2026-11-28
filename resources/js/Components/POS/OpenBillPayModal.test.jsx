@@ -75,4 +75,23 @@ describe("OpenBillPayModal", () => {
 
         expect(screen.getByRole("button", { name: "Bayar" })).toBeDisabled();
     });
+
+    // REQ-010 AC-05/AC-06/AC-07: the cashier sees what the bill total already includes.
+    it("names the service charge and PPN the total already includes", () => {
+        render(<OpenBillPayModal bill={{ ...dineBill, service_charge: 1000, tax_kind: "ppn", tax_total: 2310, amount: 23310 }} onClose={() => {}} />);
+
+        expect(screen.getByText(/Sudah termasuk Service charge Rp\s*1\.000 · PPN Rp\s*2\.310/)).toBeInTheDocument();
+    });
+
+    it("names PB1 and drops the service charge when it is zero", () => {
+        render(<OpenBillPayModal bill={{ ...dineBill, service_charge: 0, tax_kind: "pb1", tax_total: 2000, amount: 22000 }} onClose={() => {}} />);
+
+        expect(screen.getByText(/Sudah termasuk PB1 Rp\s*2\.000$/)).toBeInTheDocument();
+    });
+
+    it("shows no included line when the bill has neither", () => {
+        render(<OpenBillPayModal bill={posBill} onClose={() => {}} />);
+
+        expect(screen.queryByText(/Sudah termasuk/)).toBeNull();
+    });
 });

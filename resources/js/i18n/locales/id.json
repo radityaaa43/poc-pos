@@ -1409,6 +1409,16 @@
         "menu": {
             "submitOnline": "Pesan",
             "submitOnlineHint": "Bisa bayar online setelah pesanan diterima"
+        },
+        "bill": {
+            "subtotal": "Subtotal",
+            "serviceCharge": "Service charge",
+            "ppn": "PPN",
+            "pb1": "PB1",
+            "total": "Total",
+            "estimateNote": "Perkiraan. Total akhir ditetapkan saat staf menerima pesanan Anda.",
+            "menuNote": "Service charge dan pajak, bila ada, ditambahkan ke tagihan Anda.",
+            "includes": "Sudah termasuk {{amounts}}"
         }
     },
     "modifiers": {

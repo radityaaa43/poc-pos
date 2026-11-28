@@ -29,11 +29,13 @@ const STATUS_CONFIG = {
     cancelled: { label: "Dibatalkan", color: "bg-slate-100 text-slate-500", icon: IconX, desc: "Pesanan dibatalkan." },
 };
 
-export default function DineOrderStatus({ order, table, storeName, payment: pagePayment }) {
+export default function DineOrderStatus({ order, table, storeName, payment: pagePayment, bill: pageBill }) {
     const { t } = useTranslation();
     const [currentOrder, setCurrentOrder] = useState(order);
     const [refreshing, setRefreshing] = useState(false);
     const [payment, setPayment] = useState(() => mergePayment(null, pagePayment));
+    // The bill lines (REQ-010): the estimate from the page load, then the figures stored at accept. A null poll never clears them.
+    const [bill, setBill] = useState(pageBill ?? null);
     // The attempt whose QR this page already received or asked for (the page load carries it).
     const qrAsked = useRef(pagePayment?.payment_url ? pagePayment.attempt : null);
 
@@ -60,6 +62,8 @@ export default function DineOrderStatus({ order, table, storeName, payment: page
                         // status-check returns minimal scalar fields — merge so items/product rows from the initial render are kept
                         setCurrentOrder((prev) => ({ ...prev, ...data.order }));
                         setPayment((shown) => mergePayment(shown, data.payment));
+                        // The poll has no bill before accept; the page load's estimate stays on screen.
+                        if (data.bill) setBill(data.bill);
                         if (!ACTIVE.includes(data.order.status)) {
                             clearInterval(interval);
                         }
@@ -136,10 +140,36 @@ export default function DineOrderStatus({ order, table, storeName, payment: page
                             ))}
                         </div>
 
-                        <div className="flex justify-between items-center pt-3 border-t border-slate-200">
-                            <span className="font-semibold text-slate-700">Total</span>
-                            <span className="font-bold text-lg text-primary-600">{fmt(currentOrder.subtotal)}</span>
-                        </div>
+                        {bill ? (
+                            <dl className="space-y-1 pt-3 border-t border-slate-200 text-sm">
+                                <div className="flex justify-between">
+                                    <dt className="text-slate-600">{t("dine.bill.subtotal")}</dt>
+                                    <dd className="tabular-nums text-slate-700">{fmt(bill.subtotal)}</dd>
+                                </div>
+                                {bill.service_charge > 0 && (
+                                    <div className="flex justify-between">
+                                        <dt className="text-slate-600">{t("dine.bill.serviceCharge")}</dt>
+                                        <dd className="tabular-nums text-slate-700">{fmt(bill.service_charge)}</dd>
+                                    </div>
+                                )}
+                                {bill.tax_total > 0 && (
+                                    <div className="flex justify-between">
+                                        <dt className="text-slate-600">{t(bill.tax_kind === "pb1" ? "dine.bill.pb1" : "dine.bill.ppn")}</dt>
+                                        <dd className="tabular-nums text-slate-700">{fmt(bill.tax_total)}</dd>
+                                    </div>
+                                )}
+                                <div className="flex justify-between items-center pt-2">
+                                    <dt className="font-semibold text-slate-700">{t("dine.bill.total")}</dt>
+                                    <dd className="font-bold text-lg text-primary-600 tabular-nums">{fmt(bill.grand_total)}</dd>
+                                </div>
+                            </dl>
+                        ) : (
+                            <div className="flex justify-between items-center pt-3 border-t border-slate-200">
+                                <span className="font-semibold text-slate-700">Total</span>
+                                <span className="font-bold text-lg text-primary-600">{fmt(currentOrder.subtotal)}</span>
+                            </div>
+                        )}
+                        {bill?.estimated && <p className="mt-2 text-xs text-slate-500">{t("dine.bill.estimateNote")}</p>}
 
                         <GuestPayPanel
                             token={currentOrder.access_token}

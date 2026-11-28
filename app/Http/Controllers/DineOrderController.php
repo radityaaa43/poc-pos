@@ -8,6 +8,7 @@ use App\Models\Product;
 use App\Models\Setting;
 use App\Services\AddOnOrderService;
 use App\Services\DineOrderOnlinePaymentService;
+use App\Services\DineOrderService;
 use App\Services\PricingService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -20,6 +21,7 @@ class DineOrderController extends Controller
         private PricingService $pricingService,
         private DineOrderOnlinePaymentService $onlinePayment,
         private AddOnOrderService $addOnOrder,
+        private DineOrderService $dineOrders,
     ) {}
 
     public function store(Request $request, string $token)
@@ -127,7 +129,7 @@ class DineOrderController extends Controller
 
     public function status(string $accessToken)
     {
-        $order = DineOrder::with(['table.area', 'items.product', 'transaction:id,payment_status'])
+        $order = DineOrder::with(['table.area.outlet', 'items.product', 'transaction:id,payment_status,service_charge,tax_kind,tax_total,grand_total'])
             ->where('access_token', $accessToken)
             ->firstOrFail();
 
@@ -138,6 +140,7 @@ class DineOrderController extends Controller
         $storeName = Setting::getForOutlet('store_name', $order->table?->area?->outlet, 'Restoran');
         $order->setAttribute('is_paid', $order->isPaid());
         $order->setAttribute('add_on_open', $this->addOnOrder->wouldLink($order));
+        $bill = $this->dineOrders->billLines($order);
         $order->makeHidden('transaction');
 
         return Inertia::render('Public/DineOrderStatus', [
@@ -149,12 +152,14 @@ class DineOrderController extends Controller
             ],
             'storeName' => $storeName,
             'payment' => $this->onlinePayment->state($order),
+            'bill' => $bill,
         ]);
     }
 
     public function statusCheck(string $accessToken)
     {
-        $order = DineOrder::where('access_token', $accessToken)
+        $order = DineOrder::with('transaction:id,payment_status,service_charge,tax_kind,tax_total,grand_total')
+            ->where('access_token', $accessToken)
             ->first(['id', 'transaction_id', 'status', 'payment_option', 'payment_status', 'subtotal', 'item_count', 'updated_at']);
 
         if (! $order) {
@@ -172,7 +177,13 @@ class DineOrderController extends Controller
 
         // No QR here: the page already holds it, and the poll stays light.
         $payment = $this->onlinePayment->state($order, withQr: false);
+        // No estimate on the poll either: the page load showed one, and this runs every 5 s.
+        $bill = $this->dineOrders->billLines($order, estimate: false);
 
-        return response()->json(['order' => $order->makeHidden(['transaction_id', 'transaction']), 'payment' => $payment]);
+        return response()->json([
+            'order' => $order->makeHidden(['transaction_id', 'transaction']),
+            'payment' => $payment,
+            'bill' => $bill,
+        ]);
     }
 }

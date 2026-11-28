@@ -6,6 +6,7 @@ use App\Jobs\ExpireSupersededGatewayCharge;
 use App\Models\CashierShift;
 use App\Models\DineOrder;
 use App\Models\KitchenItem;
+use App\Models\Outlet;
 use App\Models\ProductBatch;
 use App\Models\ProductWarehouse;
 use App\Models\Transaction;
@@ -14,6 +15,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use RuntimeException;
 
 class DineOrderService
 {
@@ -25,6 +27,7 @@ class DineOrderService
         private TransactionSettlementService $settlementService,
         private KitchenItemService $kitchenItemService,
         private AddOnOrderService $addOnOrderService,
+        private BillTotalService $billTotals,
     ) {}
 
     public function accept(DineOrder $order): void
@@ -63,6 +66,14 @@ class DineOrderService
 
             $userId = $cashierId;
 
+            // The same builder the POS uses (decision 12): a dine bill is taxed like the same sale at the counter.
+            $bill = $this->computeBill($order, $order->table?->area?->outlet ?? $shift->warehouse?->outlet);
+
+            // No discount and no shipping on a dine bill: a total that does not add up means the shared builder changed.
+            if ($bill['grand_total'] !== (int) $order->subtotal + $bill['service_charge'] + $bill['tax_total']) {
+                throw new RuntimeException('Dine bill total does not add up.');
+            }
+
             // ponytail: accepting a dine order is a sale — record a Transaction so revenue, profit, stock ledger and stock mutations all stay in sync with the POS path
             $transaction = Transaction::create([
                 'cashier_id' => $userId,
@@ -74,7 +85,13 @@ class DineOrderService
                 'cash' => 0,
                 'change' => 0,
                 'discount' => 0,
-                'grand_total' => (int) $order->subtotal,
+                'grand_total' => $bill['grand_total'],
+                'service_charge' => $bill['service_charge'],
+                'service_charge_rate' => $bill['service_charge_rate'],
+                'tax_kind' => $bill['tax_kind'],
+                'tax_rate' => $bill['tax_rate'],
+                'tax_total' => $bill['tax_total'],
+                'tax_base' => $bill['tax_base'],
                 'payment_method' => Transaction::METHOD_OPEN_BILL, // chosen by the cashier when the bill is settled
                 'payment_status' => 'unpaid',
                 'is_pay_later' => $order->payment_option === DineOrder::PAY_LATER, // no receivable: the guest settles at the counter
@@ -232,6 +249,63 @@ class DineOrderService
                 }));
             }
         }, 3); // retried on a deadlock with a close of another shift; kitchen intake runs only after the commit
+    }
+
+    /**
+     * The guest-facing bill (REQ-010): the stored sale once accepted, an estimate before, null when there is no bill.
+     * A bill is never recomputed, so a later settings change cannot move an accepted total (BR-2).
+     *
+     * @return array{subtotal: int, service_charge: int, tax_kind: ?string, tax_total: int, grand_total: int, estimated: bool}|null
+     */
+    public function billLines(DineOrder $order, bool $estimate = true): ?array
+    {
+        if ($order->transaction_id) {
+            $sale = $order->transaction;
+
+            return [
+                'subtotal' => (int) $order->subtotal,
+                'service_charge' => (int) $sale->service_charge,
+                'tax_kind' => $sale->tax_kind,
+                'tax_total' => (int) $sale->tax_total,
+                'grand_total' => (int) $sale->grand_total,
+                'estimated' => false,
+            ];
+        }
+
+        // The poll asks for no estimate: it runs every 5 s and the page load already showed one.
+        if (! $estimate || $order->status !== DineOrder::STATUS_SUBMITTED) {
+            return null;
+        }
+
+        $bill = $this->computeBill($order);
+
+        return [
+            'subtotal' => (int) $order->subtotal,
+            'service_charge' => $bill['service_charge'],
+            'tax_kind' => $bill['tax_kind'],
+            'tax_total' => $bill['tax_total'],
+            'grand_total' => $bill['grand_total'],
+            'estimated' => true,
+        ];
+    }
+
+    /** The order's item total through the POS builder: dine-in, no discount, no shipping, nothing written. */
+    private function computeBill(DineOrder $order, ?Outlet $outlet = null): array
+    {
+        $outlet ??= $order->table?->area?->outlet;
+
+        $lines = $order->items->map(fn ($item) => [
+            'product_id' => $item->product_id,
+            'line_total' => (int) $item->price * (int) $item->qty,
+        ])->all();
+
+        return $this->billTotals->compute(
+            $outlet,
+            $this->billTotals->taxLines($lines, $outlet),
+            (int) $order->subtotal,
+            0,
+            true,
+        );
     }
 
     /**

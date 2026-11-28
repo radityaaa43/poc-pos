@@ -12,6 +12,7 @@ use Database\Seeders\RoleSeeder;
 use Database\Seeders\UserSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
+use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 class DineOrderStatusTest extends TestCase
@@ -139,5 +140,38 @@ class DineOrderStatusTest extends TestCase
 
         $response->assertOk();
         $response->assertSee('Menu Dine');
+    }
+
+    // REQ-010 TC-6: the public bill holds only what the guest page shows, never an internal id or figure.
+    public function test_status_page_bill_holds_only_the_public_fields(): void
+    {
+        $order = $this->createOrder();
+
+        $this->get(route('dine-order.status', $order->access_token))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('bill', fn ($bill) => array_keys($bill->toArray()) === ['subtotal', 'service_charge', 'tax_kind', 'tax_total', 'grand_total', 'estimated'])
+                ->where('bill.subtotal', 10000)
+                ->where('bill.estimated', true));
+    }
+
+    // REQ-010 TC-4: the poll stays light and never computes an estimate.
+    public function test_poll_returns_no_bill_before_accept(): void
+    {
+        $order = $this->createOrder();
+
+        $this->getJson(route('dine-order.status-check', $order->access_token))
+            ->assertOk()
+            ->assertJsonPath('bill', null);
+    }
+
+    public function test_rejected_order_has_no_bill(): void
+    {
+        $order = $this->createOrder(fn (DineOrder $order) => $order->update(['status' => DineOrder::STATUS_REJECTED]));
+
+        $this->get(route('dine-order.status', $order->access_token))
+            ->assertInertia(fn (Assert $page) => $page->where('bill', null));
+        $this->getJson(route('dine-order.status-check', $order->access_token))
+            ->assertOk()
+            ->assertJsonPath('bill', null);
     }
 }

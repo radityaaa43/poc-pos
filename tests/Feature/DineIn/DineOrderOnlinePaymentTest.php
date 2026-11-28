@@ -4,12 +4,15 @@ namespace Tests\Feature\DineIn;
 
 use App\Models\CashierShift;
 use App\Models\Category;
+use App\Models\DineArea;
 use App\Models\DineOrder;
 use App\Models\DiningTable;
 use App\Models\KitchenItem;
+use App\Models\Outlet;
 use App\Models\PaymentSetting;
 use App\Models\Product;
 use App\Models\SalesReturn;
+use App\Models\Setting;
 use App\Models\Transaction;
 use App\Models\TransactionTender;
 use App\Models\User;
@@ -402,6 +405,26 @@ class DineOrderOnlinePaymentTest extends TestCase
     }
 
     // ---- refusals -----------------------------------------------------------------------------------
+
+    // REQ-010 BR-1: the guest's online charge is the taxed grand total, with no change in the payment code.
+    public function test_online_charge_includes_service_charge_and_tax(): void
+    {
+        $this->enableMidtrans();
+        $this->fakeGateways();
+        $outlet = Outlet::create(['code' => 'PAYOUT', 'name' => 'Outlet Bayar']);
+        $area = DineArea::create(['name' => 'Indoor', 'outlet_id' => $outlet->id, 'sort_order' => 0, 'is_active' => true]);
+        $this->table->update(['dine_area_id' => $area->id]);
+        Setting::setForOutlet('service_charge_rate', '5', $outlet);
+        $this->flagged->update(['tax_rate' => 11]);
+        $this->plain->update(['tax_rate' => 11]);
+
+        $order = $this->order();
+
+        // 25,000 items + 1,250 service charge + PPN (2,750 on the items + 138 on the service charge).
+        $this->check($order)->assertJsonPath('payment.amount', 29138);
+        $this->pay($order)->assertOk()->assertJsonPath('payment.amount', 29138);
+        Http::assertSent(fn (Request $request) => $request['transaction_details']['gross_amount'] === 29138);
+    }
 
     public function test_refuses_before_accept(): void
     {

@@ -258,6 +258,7 @@ export default function DineMenu({ table, categories, products, selfOrderEnabled
                                 <span>Total</span>
                                 <span>{fmt(cartTotal())}</span>
                             </div>
+                            <p className="text-xs text-slate-500">{t("dine.bill.menuNote")}</p>
                             <button
                                 onClick={() => {
                                     document.getElementById("cart-modal")?.close();
