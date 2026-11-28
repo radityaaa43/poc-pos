@@ -44,7 +44,6 @@
             "inactive": "Inactive",
             "all": "All",
             "yes": "Yes",
-            "no": "No",
             "required": "Required",
             "optional": "Optional",
             "search": "Search...",
@@ -211,7 +210,11 @@
             "registerLink": "Register Now",
             "heroTitle": "Manage Your Business with Ease",
             "heroDescription": "A modern Point of Sale system that helps you manage transactions, inventory, and financial reports efficiently.",
-            "features": ["Fast Transactions", "Real-time Reports", "Multi User"]
+            "features": [
+                "Fast Transactions",
+                "Real-time Reports",
+                "Multi User"
+            ]
         },
         "register": {
             "title": "Register",
@@ -1467,5 +1470,8 @@
             "not_collected": "Not collected",
             "other": "Other"
         }
+    },
+    "cart": {
+        "shiftClosed": "Shift closed"
     }
 }

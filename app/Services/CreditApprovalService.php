@@ -168,8 +168,8 @@ class CreditApprovalService
             ->where('status', CreditApprovalRequest::PENDING)->orderBy('id')->lockForUpdate()->get();
 
         foreach ($pending as $request) {
-            Cart::where('cashier_id', $request->cashier_id)->forHold($request->hold_id)->update(['hold_label' => 'Shift ditutup']);
-            $this->decide($request, CreditApprovalRequest::CANCELLED, 'Shift ditutup', $actor);
+            Cart::where('cashier_id', $request->cashier_id)->forHold($request->hold_id)->update(['hold_label' => 'shift_closed']);
+            $this->decide($request, CreditApprovalRequest::CANCELLED, 'shift_closed', $actor);
             $this->audit($request, 'cancelled', 'Pengecualian kredit dibatalkan: shift ditutup', $actor, ['amount' => $request->amount]);
         }
     }

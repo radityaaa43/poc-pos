@@ -151,7 +151,7 @@ export default function HeldTransactions({
                                 </p>
                             ) : (
                                 <p className="text-xs font-medium text-amber-800 dark:text-amber-200 truncate">
-                                    {hold.label}
+                                    {hold.label === "shift_closed" ? t("cart.shiftClosed") : hold.label}
                                 </p>
                             )}
                             {hold.credit_status === "denied" && (

@@ -295,7 +295,7 @@ describe("HeldTransactions: credit exception holds", () => {
 
     it("a basket cancelled by the shift close says why and is free again", async () => {
         const user = userEvent.setup();
-        render(<HeldTransactions heldCarts={[{ ...held[1], credit_status: "cancelled" }]} />);
+        render(<HeldTransactions heldCarts={[{ ...held[1], credit_status: "cancelled", label: "shift_closed" }]} />);
         await user.click(screen.getByRole("button"));
 
         expect(screen.getByText("Shift ditutup")).toBeInTheDocument();
