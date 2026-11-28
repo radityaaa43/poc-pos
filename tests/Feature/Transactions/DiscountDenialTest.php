@@ -3,22 +3,15 @@
 namespace Tests\Feature\Transactions;
 
 use App\Http\Controllers\Apps\DiscountApprovalController;
-use App\Models\Cart;
-use App\Models\Category;
 use App\Models\Customer;
-use App\Models\Outlet;
-use App\Models\Product;
 use App\Models\Receivable;
 use App\Models\Setting;
 use App\Models\Transaction;
-use App\Models\User;
-use App\Models\Warehouse;
-use App\Services\CashierShiftService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
 use PHPUnit\Framework\Attributes\DataProvider;
-use Spatie\Permission\Models\Permission;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
+use Tests\Feature\Transactions\Concerns\SellsAtOneOutlet;
 use Tests\TestCase;
 
 /**
@@ -27,44 +20,17 @@ use Tests\TestCase;
  */
 class DiscountDenialTest extends TestCase
 {
-    use RefreshDatabase;
+    use RefreshDatabase, SellsAtOneOutlet;
 
     private const PPN_WITH_SERVICE = ['service_charge_rate' => '5'];
 
     private const PB1_WITH_SERVICE = ['service_charge_rate' => '5', 'tax_kind' => 'pb1', 'pb1_rate' => '10'];
 
-    private Outlet $outlet;
-
-    private Warehouse $warehouse;
-
-    private User $manager;
-
-    private Product $product;
-
     protected function setUp(): void
     {
         parent::setUp();
 
-        foreach (['transactions-access', 'cashier-shifts-access', 'discounts-approve'] as $name) {
-            Permission::firstOrCreate(['name' => $name, 'guard_name' => 'web']);
-        }
-
-        $this->outlet = Outlet::create(['code' => 'DSC', 'name' => 'Discount']);
-        $this->warehouse = Warehouse::create([
-            'code' => 'WH-DSC', 'name' => 'Gudang', 'status' => 'active', 'outlet_id' => $this->outlet->id,
-        ]);
-        $category = Category::create(['name' => 'Kategori', 'image' => '', 'description' => '']);
-        $this->product = Product::create([
-            'title' => 'Nasi', 'barcode' => 'DSC-001', 'sku' => 'SKU-DSC-001', 'image' => '', 'description' => '',
-            'buy_price' => 5000, 'sell_price' => 10000, 'stock' => 50, 'category_id' => $category->id,
-            'tax_type' => 'exclusive', 'tax_rate' => 11,
-        ]);
-        $this->product->warehouses()->attach($this->warehouse->id, ['stock' => 50]);
-
-        $this->manager = User::factory()->create();
-        $this->manager->markEmailAsVerified();
-        $this->manager->givePermissionTo(['transactions-access', 'cashier-shifts-access', 'discounts-approve']);
-        $this->manager->outlets()->attach($this->outlet->id, ['is_default' => true]);
+        $this->setUpOutlet('discounts-approve');
 
         // Every manual discount waits for approval.
         Setting::set('discount_approval_threshold', '1');
@@ -75,13 +41,10 @@ class DiscountDenialTest extends TestCase
         foreach ($rules as $key => $value) {
             Setting::setForOutlet($key, $value, $this->outlet);
         }
-        app(CashierShiftService::class)->openShift($this->manager, $this->manager, 0, null, $this->warehouse->id);
-        Cart::create([
-            'cashier_id' => $this->manager->id, 'warehouse_id' => $this->warehouse->id,
-            'product_id' => $this->product->id, 'qty' => 2, 'price' => 20000,
-        ]);
+        $this->openShift();
+        $this->fillCart();
 
-        $this->actingAs($this->manager)
+        $this->actingAs($this->cashier)
             ->post(route('transactions.store'), $body + ['order_type' => 'in_store', 'discount' => 5000, 'cash' => 50000])
             ->assertSessionHasNoErrors();
 
@@ -140,13 +103,13 @@ class DiscountDenialTest extends TestCase
     public function test_a_sale_from_before_the_bill_rules_only_gets_the_discount_back(): void
     {
         $sale = Transaction::create([
-            'cashier_id' => $this->manager->id, 'warehouse_id' => $this->warehouse->id, 'invoice' => 'TRX-OLD',
+            'cashier_id' => $this->cashier->id, 'warehouse_id' => $this->warehouse->id, 'invoice' => 'TRX-OLD',
             'grand_total' => 91000, 'discount' => 20000, 'tax_rate' => 11, 'tax_total' => 11000, 'cash' => 100000,
             'change' => 0, 'payment_method' => 'cash', 'payment_status' => 'pending_approval',
             'discount_approval_status' => 'pending',
         ]);
 
-        $this->actingAs($this->manager);
+        $this->actingAs($this->cashier);
         $this->deny($sale);
 
         $this->assertSame([0, 11000, null, 111000], $this->bill($sale));
@@ -186,7 +149,7 @@ class DiscountDenialTest extends TestCase
     public function test_the_api_denial_recomputes(): void
     {
         $sale = $this->sell(self::PPN_WITH_SERVICE);
-        Sanctum::actingAs($this->manager, ['*']);
+        Sanctum::actingAs($this->cashier, ['*']);
 
         $this->postJson('/api/v1/discount-approvals/'.$sale->id.'/deny')->assertOk();
 

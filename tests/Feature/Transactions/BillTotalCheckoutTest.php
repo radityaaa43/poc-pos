@@ -4,21 +4,15 @@ namespace Tests\Feature\Transactions;
 
 use App\Models\BankAccount;
 use App\Models\Cart;
-use App\Models\Category;
 use App\Models\Customer;
-use App\Models\Outlet;
-use App\Models\Product;
 use App\Models\Receivable;
 use App\Models\Setting;
 use App\Models\Transaction;
-use App\Models\User;
-use App\Models\Warehouse;
-use App\Services\CashierShiftService;
 use App\Services\CheckoutPreviewService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
 use Laravel\Sanctum\Sanctum;
-use Spatie\Permission\Models\Permission;
+use Tests\Feature\Transactions\Concerns\SellsAtOneOutlet;
 use Tests\TestCase;
 
 /**
@@ -27,56 +21,16 @@ use Tests\TestCase;
  */
 class BillTotalCheckoutTest extends TestCase
 {
-    use RefreshDatabase;
+    use RefreshDatabase, SellsAtOneOutlet;
 
     // What a tampered client claims; the server never reads any of it.
     private const TAMPERED = ['grand_total' => 1, 'service_charge' => 999999, 'tax_total' => 0, 'tax_kind' => 'pb1'];
-
-    private Outlet $outlet;
-
-    private Warehouse $warehouse;
-
-    private User $cashier;
-
-    private Product $product;
 
     protected function setUp(): void
     {
         parent::setUp();
 
-        foreach (['transactions-access', 'cashier-shifts-access'] as $name) {
-            Permission::firstOrCreate(['name' => $name, 'guard_name' => 'web']);
-        }
-
-        $this->outlet = Outlet::create(['code' => 'SVC', 'name' => 'Service']);
-        $this->warehouse = Warehouse::create([
-            'code' => 'WH-SVC', 'name' => 'Gudang', 'status' => 'active', 'outlet_id' => $this->outlet->id,
-        ]);
-        $category = Category::create(['name' => 'Kategori', 'image' => '', 'description' => '']);
-        $this->product = Product::create([
-            'title' => 'Nasi', 'barcode' => 'SVC-001', 'sku' => 'SKU-SVC-001', 'image' => '', 'description' => '',
-            'buy_price' => 5000, 'sell_price' => 10000, 'stock' => 50, 'category_id' => $category->id,
-            'tax_type' => 'exclusive', 'tax_rate' => 11,
-        ]);
-        $this->product->warehouses()->attach($this->warehouse->id, ['stock' => 50]);
-
-        $this->cashier = User::factory()->create();
-        $this->cashier->markEmailAsVerified();
-        $this->cashier->givePermissionTo(['transactions-access', 'cashier-shifts-access']);
-        $this->cashier->outlets()->attach($this->outlet->id, ['is_default' => true]);
-    }
-
-    private function openShift(): void
-    {
-        app(CashierShiftService::class)->openShift($this->cashier, $this->cashier, 0, null, $this->warehouse->id);
-    }
-
-    private function fillCart(): void
-    {
-        Cart::create([
-            'cashier_id' => $this->cashier->id, 'warehouse_id' => $this->warehouse->id,
-            'product_id' => $this->product->id, 'qty' => 2, 'price' => 20000,
-        ]);
+        $this->setUpOutlet();
     }
 
     private function charge(string $rate = '5'): void
