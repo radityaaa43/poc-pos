@@ -193,6 +193,21 @@ class IssueBody(unittest.TestCase):
         self.assertIn("## Business acceptance criteria", found[0])
         self.assertIn("## Done when", found[0])
 
+    def test_hyphenated_heading_still_fails_and_the_message_says_why(self):
+        # 2026-11-28: AGENTS.md said "Done-when" and tickets used `## Done-when`; the rule stays.
+        found = check_issue_body.problems("AI used: none\n\n## Done-when\n- [ ] works\n", cfg=cfg(**self.SECTIONS))
+        self.assertEqual(len(found), 1)
+        self.assertIn("heading written exactly so", found[0])
+
+    def test_backlog_message_names_the_section_and_the_none_route(self):
+        c = cfg(backlog__enabled=True, backlog__require_ac=True, **self.SECTIONS)
+        body = "AI used: none\nBacklog: PROJ-7 success metric\n\n## Business acceptance criteria\n- [ ] [BR-1] x\n"
+        found = check_issue_body.problems(body, cfg=c)
+        self.assertEqual(len(found), 1)
+        self.assertIn("`## Business acceptance criteria`", found[0])
+        self.assertIn("`Backlog: none — <reason>`", found[0])
+        self.assertEqual(check_issue_body.problems(body.replace("PROJ-7 success", "none — builds PROJ-7 success"), cfg=c), [])
+
     def test_backlog_ac_tags_read_from_business_section(self):
         c = cfg(backlog__enabled=True, backlog__require_ac=True, **self.SECTIONS)
         body = "AI used: none\nBacklog: PROJ-7\n\n## Business acceptance criteria\n- [ ] [AC-01] x\n"

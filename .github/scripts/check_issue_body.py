@@ -26,7 +26,8 @@ def problems(body: str, created_at: str = "9999", cfg: dict | None = None, title
     for entry in cfg["issue"].get("required_sections", []):
         names = entry if isinstance(entry, list) else [entry]  # a list means "any of these headings"
         if not any((gc.section(body, n) or "").strip(" \n-[]") for n in names):
-            found.append(f"Fill the `## {names[0]}` section" + (f" (or `## {names[1]}`)." if len(names) > 1 else "."))
+            found.append(f"Fill the `## {names[0]}` section" + (f" (or `## {names[1]}`)" if len(names) > 1 else "")
+                         + ", with the heading written exactly so.")
     if cfg["ai_used"].get("required") and day >= cfg["ai_used"]["rule_start"]:
         found.append(ai_used.problem(body, "drafted this issue"))
     if day >= cfg["backlog"]["rule_start"]:
