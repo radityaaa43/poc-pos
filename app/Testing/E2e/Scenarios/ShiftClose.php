@@ -65,6 +65,22 @@ class ShiftClose
 
                 return $sale + ['owed' => 15000];
             },
+            // A single bank transfer sale of 20.000 in the open shift of --arg=cashier=<email> (default
+            // cashier@e2e.test): the whole amount waits to be confirmed. Stock already taken.
+            'shiftclose.transfer-sale' => function (array $options): array {
+                $sale = Scenarios::registry()['posretry.failed-sale']([...$options, 'qty' => '2', 'status' => 'pending']);
+                $accountId = Scenarios::registry()['pos.bank-account']([])['bank_account_id'];
+                $transaction = Transaction::findOrFail($sale['transaction_id']);
+                $transaction->update(['payment_method' => TransactionTender::METHOD_BANK_TRANSFER, 'bank_account_id' => $accountId]);
+                $transaction->tenders()->create([
+                    'method' => TransactionTender::METHOD_BANK_TRANSFER,
+                    'amount' => 20000,
+                    'bank_account_id' => $accountId,
+                    'payment_status' => TransactionTender::STATUS_PENDING,
+                ]);
+
+                return $sale + ['owed' => 20000];
+            },
 
             // A new manager of the outlet of the shift --arg=shift_id=<id> (password 'password'), for a shift in an outlet
             // the seeded manager@e2e.test is not in.
