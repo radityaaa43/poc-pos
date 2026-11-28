@@ -10,6 +10,12 @@ const manager = roles.find((role) => role.key === 'manager');
 async function readThisMonth(page) {
     await page.goto('/dashboard/aging');
     await expect(page.getByRole('heading', { name: 'Tren piutang macet' })).toBeVisible();
+
+    return readTrendRow(page);
+}
+
+// Reads the trend without navigating, so a chosen outlet filter stays in place.
+async function readTrendRow(page) {
     const row = page.locator('section', { hasText: 'Tren piutang macet' }).locator('tbody tr').last();
     const cells = await row.locator('td').allInnerTexts();
 
@@ -46,12 +52,13 @@ test.describe('29-receivables', () => {
 
         const page = await asRole(roles.find((role) => role.key === 'super-admin'));
         await page.goto('/dashboard/aging');
-        const picker = page.getByLabel('Outlet');
+        const picker = page.locator('section', { hasText: 'Tren piutang macet' }).getByLabel('Outlet');
         await picker.selectOption({ label: 'Outlet E2E' });
-        await expect(page.getByRole('heading', { name: 'Tren piutang macet' })).toBeVisible();
-        const oneOutlet = await readThisMonth(page);
+        await page.waitForURL(/outlet_id=/);
+        const oneOutlet = await readTrendRow(page);
         await picker.selectOption({ label: 'Semua outlet' });
-        const allOutlets = await readThisMonth(page);
+        await page.waitForURL((url) => !url.search.includes('outlet_id='));
+        const allOutlets = await readTrendRow(page);
         expect(allOutlets.overdue - oneOutlet.overdue).toBe(40000);
 
         const opname = await asRole(roles.find((role) => role.key === 'stock-opname'));
