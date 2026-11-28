@@ -576,7 +576,8 @@ class ShiftCloseHoldTest extends TestCase
     {
         $account = BankAccount::create(['bank_name' => 'BCA', 'account_number' => '1234567890', 'account_name' => 'Toko', 'is_active' => true]);
         $bill = $this->guestPayLater($this->shift);
-        $bill->update(['grand_total' => 20000, 'payment_status' => 'pending']);
+        // Still unpaid: the till settles it, so nothing may hold it as waiting for a transfer (settle() refuses that).
+        $bill->update(['grand_total' => 20000]);
         $this->forceClose($this->shift, $this->cashier);
 
         // The till takes the booked bill in two parts after the close: Rp 5.000 cash now, Rp 15.000 by transfer.
