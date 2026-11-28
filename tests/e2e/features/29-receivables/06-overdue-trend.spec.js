@@ -39,4 +39,31 @@ test.describe('29-receivables', () => {
         expect(after.count, 'overdue bills').toBe(before.count + 2);
         expect(after.overdue, 'overdue amount').toBe(before.overdue + 90000);
     });
+
+    test('the outlet picker narrows the trend to that outlet (BR-2) and a role without access gets 403 (BR-3)', async ({ asRole, arrange }) => {
+        // A receivable only in the second outlet: it shows in "all outlets" and not in the E2E outlet.
+        arrange('reports.receivable', { outlet: 'other' });
+
+        const page = await asRole(roles.find((role) => role.key === 'super-admin'));
+        await page.goto('/dashboard/aging');
+        const picker = page.getByLabel('Outlet');
+        await picker.selectOption({ label: 'Outlet E2E' });
+        await expect(page.getByRole('heading', { name: 'Tren piutang macet' })).toBeVisible();
+        const oneOutlet = await readThisMonth(page);
+        await picker.selectOption({ label: 'Semua outlet' });
+        const allOutlets = await readThisMonth(page);
+        expect(allOutlets.overdue - oneOutlet.overdue).toBe(40000);
+
+        const opname = await asRole(roles.find((role) => role.key === 'stock-opname'));
+        const response = await opname.goto('/dashboard/aging');
+        expect(response.status()).toBe(403);
+    });
+
+    test('the trend speaks English too (BR-3)', async ({ asRole }) => {
+        const page = await asRole(manager);
+        await page.context().addInitScript(() => localStorage.setItem('i18nextLng', 'en'));
+        await page.goto('/dashboard/aging');
+        await expect(page.getByRole('heading', { name: 'Overdue receivables trend' })).toBeVisible();
+        await expect(page.getByText('Past months can change when older sales are corrected.')).toBeVisible();
+    });
 });
