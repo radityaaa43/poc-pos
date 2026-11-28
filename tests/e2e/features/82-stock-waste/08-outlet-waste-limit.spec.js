@@ -1,5 +1,5 @@
 import { test, expect } from '../../support/fixtures.js';
-import { roles } from '../../support/roles.js';
+import { roles, PASSWORD } from '../../support/roles.js';
 
 const superAdmin = roles.find((role) => role.key === 'super-admin');
 
@@ -25,6 +25,15 @@ test.describe('82-stock-waste', () => {
         });
         await limit.fill('150000');
         await page.getByRole('button', { name: 'Simpan Perubahan' }).click();
+        // Saving outlet settings is a step-up action: the first attempt asks for the password again.
+        if (/confirm-password/.test(page.url())) {
+            await page.getByPlaceholder('Masukkan password Anda').fill(PASSWORD);
+            await page.getByRole('button', { name: 'Lanjutkan' }).click();
+            await expect(page).toHaveURL(/settings\/outlets$/);
+            await row.getByRole('button').first().click();
+            await page.getByLabel('Batas persetujuan waste (Rp)').fill('150000');
+            await page.getByRole('button', { name: 'Simpan Perubahan' }).click();
+        }
         await expect(page.getByRole('button', { name: 'Simpan Perubahan' })).toHaveCount(0);
 
         expect(sent?.waste_approval_limit, 'the form payload carries the field').toBe('150000');
