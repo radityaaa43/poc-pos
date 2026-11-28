@@ -125,4 +125,16 @@ describe("Double PPN report page", () => {
             "Computed with today's product tax settings; 'Needs checking' rows have no exact amount.",
         );
     });
+
+    it("shows the server's filter error next to its field", () => {
+        render(
+            <DoublePpn
+                {...props({ errors: { end_date: "The end date must be a date after or equal to start date." } })}
+            />,
+        );
+
+        const end = screen.getByLabelText("Tanggal Akhir");
+        expect(end).toHaveAttribute("aria-invalid", "true");
+        expect(screen.getByText("The end date must be a date after or equal to start date.")).toBeInTheDocument();
+    });
 });
