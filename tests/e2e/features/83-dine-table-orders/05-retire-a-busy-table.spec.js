@@ -13,7 +13,8 @@ test.describe('83-dine-table-orders', () => {
         arrange('pos.open-shift', { cash: 100000 });
         await sendToTable(await asRole(role('cashier')), { product: product.title, table: table_name });
         const [order] = arrange('dine.table-orders', { name: table_name }).orders;
-        const refusal = new RegExp(`#${order.order_id}\\b`);
+        // The full wording from lang/id/messages.php dine_tables.in_use_order, not just the order number.
+        const refusal = new RegExp(`Meja ini masih punya pesanan #${order.order_id}\\. Selesaikan atau batalkan dulu\\.`);
 
         const manager = await asRole(role('manager'));
         await manager.goto('/dashboard/dine-tables');

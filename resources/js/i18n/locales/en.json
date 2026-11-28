@@ -44,6 +44,7 @@
             "inactive": "Inactive",
             "all": "All",
             "yes": "Yes",
+            "no": "No",
             "required": "Required",
             "optional": "Optional",
             "search": "Search...",
@@ -985,7 +986,17 @@
             "number": "Order",
             "station": "Station",
             "device": "Print device",
-            "items": "Items"
+            "items": "Items",
+            "onTimeTitle": "Tickets printed within 10 seconds",
+            "onTimeSummary": "{{onTime}} of {{tickets}} tickets",
+            "onTimeBelow": "Below the 95% target",
+            "onTimeNone": "No tickets were due in this period",
+            "onTimeNote": "Measured when the server learns of the print, up to 5 seconds after the paper.",
+            "onTimePerDay": "Tickets on time per day",
+            "onTimeDue": "Tickets due",
+            "onTimeWithin": "Within 10 seconds",
+            "onTimeNever": "Never printed",
+            "onTimeShare": "Share"
         }
     },
     "auditLogs": {
@@ -1241,6 +1252,26 @@
         }
     },
     "pos": {
+        "tableOrder": {
+            "button": "Table order",
+            "loading": "Loading tables...",
+            "loadFailed": "The table list could not be loaded.",
+            "retry": "Try again",
+            "empty": "No active tables.",
+            "offline": "Table orders need an internet connection.",
+            "capacity": "Seats: {{total}}",
+            "cartEmpty": "The cart is empty. Add items first.",
+            "total": "Bill total",
+            "order": "Order",
+            "newOrder": "New order",
+            "addTo": "Add to order #{{order}} (items: {{total}})",
+            "payment": "Payment",
+            "payAtCounter": "Pay at the counter",
+            "cancel": "Cancel",
+            "submit": "Send order",
+            "sending": "Sending...",
+            "failed": "The order was not sent. Your cart is kept."
+        },
         "retryPayment": {
             "failed": "Payment failed",
             "expired": "Expired",
@@ -1255,6 +1286,12 @@
             "pay": "Pay",
             "due": "Amount due",
             "splitRest": "The rest of this split payment is still owed."
+        },
+        "bill": {
+            "serviceCharge": "Service charge",
+            "taxPpn": "PPN",
+            "taxPb1": "PB1 {{rate}}%",
+            "taxIncluded": "Includes {{rate}}% PPN", "taxIncludedNoRate": "Includes PPN", "offlineOrderTypeLocked": "The order type can't be changed offline at this outlet"
         },
         "payLater": {
             "label": "Bayar Belakangan",
@@ -1287,35 +1324,12 @@
             "noLimit": "No limit",
             "overdue": "Overdue receivable exists",
             "loadError": "Could not load the credit limit",
-            "retry": "Try again"
-        },
-        "tableOrder": {
-            "button": "Table order",
-            "loading": "Loading tables...",
-            "loadFailed": "The table list could not be loaded.",
             "retry": "Try again",
-            "empty": "No active tables.",
-            "offline": "Table orders need an internet connection.",
-            "capacity": "Seats: {{total}}",
-            "cartEmpty": "The cart is empty. Add items first.",
-            "total": "Bill total",
-            "order": "Order",
-            "newOrder": "New order",
-            "addTo": "Add to order #{{order}} (items: {{total}})",
-            "payment": "Payment",
-            "payAtCounter": "Pay at the counter",
+            "payNow": "Pay now",
+            "requestException": "Request an exception",
             "cancel": "Cancel",
-            "submit": "Send order",
-            "sending": "Sending...",
-            "failed": "The order was not sent. Your cart is kept."
-        },
-        "bill": {
-            "serviceCharge": "Service charge",
-            "taxPpn": "PPN",
-            "taxPb1": "PB1 {{rate}}%",
-            "taxIncluded": "Includes {{rate}}% PPN",
-            "taxIncludedNoRate": "Includes PPN",
-            "offlineOrderTypeLocked": "The order type can't be changed offline at this outlet"
+            "awaiting": "Awaiting credit approval",
+            "denied": "Credit exception denied"
         },
         "orderName": {
             "label": "Order name",
@@ -1408,6 +1422,12 @@
         "cancel": "Cancel"
     },
     "dine": {
+        "tableStatus": {
+            "free": "Free",
+            "occupied": "Occupied",
+            "reserved": "Reserved",
+            "openBills": "Unpaid bills: {{total}}"
+        },
         "pay": {
             "button": "Pay now",
             "paid": "Paid",
@@ -1432,12 +1452,6 @@
         "menu": {
             "submitOnline": "Order",
             "submitOnlineHint": "You can pay online after your order is accepted"
-        },
-        "tableStatus": {
-            "free": "Free",
-            "occupied": "Occupied",
-            "reserved": "Reserved",
-            "openBills": "Unpaid bills: {{total}}"
         }
     },
     "modifiers": {
@@ -1484,6 +1498,16 @@
         "moveUp": "Move {{name}} up",
         "moveDown": "Move {{name}} down",
         "detach": "Detach {{name}}"
+    },
+    "creditApprovals": {
+        "title": "Awaiting credit approval",
+        "customer": "Customer",
+        "cashier": "Cashier",
+        "amount": "Amount",
+        "reasonLabel": "Reason",
+        "approve": "Approve",
+        "deny": "Deny",
+        "empty": "No credit requests."
     },
     "dineReservations": {
         "title": "Reservations",

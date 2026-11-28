@@ -30,7 +30,7 @@
             "downloadTemplate": "Download Template"
         },
         "labels": {
-            "no": "Tidak",
+            "no": "No",
             "action": "Aksi",
             "status": "Status",
             "date": "Tanggal",
@@ -44,6 +44,7 @@
             "inactive": "Tidak Aktif",
             "all": "Semua",
             "yes": "Ya",
+            "no": "Tidak",
             "required": "Wajib",
             "optional": "Opsional",
             "search": "Pencarian...",
@@ -985,7 +986,17 @@
             "number": "Pesanan",
             "station": "Stasiun",
             "device": "Perangkat cetak",
-            "items": "Item"
+            "items": "Item",
+            "onTimeTitle": "Tiket tercetak dalam 10 detik",
+            "onTimeSummary": "{{onTime}} dari {{tickets}} tiket",
+            "onTimeBelow": "Di bawah target 95%",
+            "onTimeNone": "Belum ada tiket yang jatuh tempo pada periode ini",
+            "onTimeNote": "Diukur saat server menerima kabar cetak, bisa hingga 5 detik setelah kertas keluar.",
+            "onTimePerDay": "Tiket tepat waktu per hari",
+            "onTimeDue": "Tiket jatuh tempo",
+            "onTimeWithin": "Dalam 10 detik",
+            "onTimeNever": "Tidak tercetak",
+            "onTimeShare": "Persentase"
         }
     },
     "auditLogs": {
@@ -1064,14 +1075,14 @@
             }
         },
         "pos": {
-            "search": {
-                "title": "Pencarian Produk",
-                "desc": "Cari produk berdasarkan nama atau scan barcode langsung ke sini. Tekan / untuk fokus cepat."
-            },
-            "products": {
-                "title": "Daftar Produk",
-                "desc": "Klik produk untuk menambahkannya ke keranjang. Filter kategori tersedia di bagian atas."
-            },
+ "search": {
+  "title": "Pencarian Produk",
+  "desc": "Cari produk berdasarkan nama atau scan barcode langsung ke sini. Tekan / untuk fokus cepat."
+ },
+ "products": {
+  "title": "Daftar Produk",
+  "desc": "Klik produk untuk menambahkannya ke keranjang. Filter kategori tersedia di bagian atas."
+ },
             "customer": {
                 "title": "Pilih Pelanggan",
                 "desc": "Opsional — pilih pelanggan untuk poin loyalitas, voucher, dan pencatatan piutang."
@@ -1094,10 +1105,10 @@
                 "title": "Aksi Produk",
                 "desc": "Cetak barcode massal, ekspor/impor produk, dan tambah produk baru."
             },
-            "search": {
-                "title": "Pencarian",
-                "desc": "Cari produk berdasarkan nama, SKU, atau barcode."
-            },
+ "search": {
+  "title": "Pencarian",
+  "desc": "Cari produk berdasarkan nama, SKU, atau barcode."
+ },
             "view": {
                 "title": "Mode Tampilan",
                 "desc": "Ganti antara tampilan grid dan tabel sesuai kenyamanan."
@@ -1116,18 +1127,18 @@
                 "title": "Buka Shift",
                 "desc": "Isi modal awal dan pilih gudang, lalu buka shift untuk mulai berjualan."
             },
-            "active": {
-                "title": "Ringkasan Shift Aktif",
-                "desc": "Modal awal, kas yang diharapkan, dan jumlah transaksi berjalan."
-            },
-            "filters": {
-                "title": "Filter Histori",
-                "desc": "Filter histori shift berdasarkan kasir, status, dan rentang tanggal."
-            },
-            "history": {
-                "title": "Histori Shift",
-                "desc": "Tinjau shift yang sudah ditutup, termasuk selisih kas saat penutupan."
-            }
+ "active": {
+  "title": "Ringkasan Shift Aktif",
+  "desc": "Modal awal, kas yang diharapkan, dan jumlah transaksi berjalan."
+ },
+ "filters": {
+  "title": "Filter Histori",
+  "desc": "Filter histori shift berdasarkan kasir, status, dan rentang tanggal."
+ },
+ "history": {
+  "title": "Histori Shift",
+  "desc": "Tinjau shift yang sudah ditutup, termasuk selisih kas saat penutupan."
+ }
         },
         "reports": {
             "header": {
@@ -1138,14 +1149,14 @@
                 "title": "Kartu Ringkasan",
                 "desc": "Metrik utama periode terpilih — pendapatan, profit, dan lainnya."
             },
-            "filters": {
-                "title": "Filter Laporan",
-                "desc": "Persempit data berdasarkan tanggal, invoice, kasir, atau pelanggan."
-            },
-            "table": {
-                "title": "Data Laporan",
-                "desc": "Rincian per transaksi. Navigasi halaman tersedia di bawah."
-            }
+ "filters": {
+  "title": "Filter Laporan",
+  "desc": "Persempit data berdasarkan tanggal, invoice, kasir, atau pelanggan."
+ },
+ "table": {
+  "title": "Data Laporan",
+  "desc": "Rincian per transaksi. Navigasi halaman tersedia di bawah."
+ }
         }
     },
     "setupChecklist": {
@@ -1241,6 +1252,26 @@
         }
     },
     "pos": {
+        "tableOrder": {
+            "button": "Pesanan meja",
+            "loading": "Memuat meja...",
+            "loadFailed": "Daftar meja gagal dimuat.",
+            "retry": "Coba lagi",
+            "empty": "Belum ada meja aktif.",
+            "offline": "Pesanan meja memerlukan koneksi internet.",
+            "capacity": "{{total}} orang",
+            "cartEmpty": "Keranjang kosong. Tambahkan item dulu.",
+            "total": "Total tagihan",
+            "order": "Pesanan",
+            "newOrder": "Pesanan baru",
+            "addTo": "Tambah ke pesanan #{{order}} ({{total}} item)",
+            "payment": "Pembayaran",
+            "payAtCounter": "Bayar di kasir",
+            "cancel": "Batal",
+            "submit": "Kirim pesanan",
+            "sending": "Mengirim...",
+            "failed": "Pesanan belum terkirim. Keranjang tetap ada."
+        },
         "retryPayment": {
             "failed": "Pembayaran gagal",
             "expired": "Kedaluwarsa",
@@ -1255,6 +1286,12 @@
             "pay": "Bayar",
             "due": "Sisa tagihan",
             "splitRest": "Sisa pembayaran belum diterima."
+        },
+        "bill": {
+            "serviceCharge": "Service charge",
+            "taxPpn": "PPN",
+            "taxPb1": "PB1 {{rate}}%",
+            "taxIncluded": "Termasuk PPN {{rate}}%", "taxIncludedNoRate": "Termasuk PPN", "offlineOrderTypeLocked": "Tipe pesanan tidak bisa diubah saat offline di outlet ini"
         },
         "payLater": {
             "label": "Bayar Belakangan",
@@ -1287,35 +1324,12 @@
             "noLimit": "Tanpa batas",
             "overdue": "Ada piutang lewat jatuh tempo",
             "loadError": "Gagal memuat batas piutang",
-            "retry": "Coba lagi"
-        },
-        "tableOrder": {
-            "button": "Pesanan meja",
-            "loading": "Memuat meja...",
-            "loadFailed": "Daftar meja gagal dimuat.",
             "retry": "Coba lagi",
-            "empty": "Belum ada meja aktif.",
-            "offline": "Pesanan meja memerlukan koneksi internet.",
-            "capacity": "{{total}} orang",
-            "cartEmpty": "Keranjang kosong. Tambahkan item dulu.",
-            "total": "Total tagihan",
-            "order": "Pesanan",
-            "newOrder": "Pesanan baru",
-            "addTo": "Tambah ke pesanan #{{order}} ({{total}} item)",
-            "payment": "Pembayaran",
-            "payAtCounter": "Bayar di kasir",
+            "payNow": "Bayar sekarang",
+            "requestException": "Minta pengecualian",
             "cancel": "Batal",
-            "submit": "Kirim pesanan",
-            "sending": "Mengirim...",
-            "failed": "Pesanan belum terkirim. Keranjang tetap ada."
-        },
-        "bill": {
-            "serviceCharge": "Service charge",
-            "taxPpn": "PPN",
-            "taxPb1": "PB1 {{rate}}%",
-            "taxIncluded": "Termasuk PPN {{rate}}%",
-            "taxIncludedNoRate": "Termasuk PPN",
-            "offlineOrderTypeLocked": "Tipe pesanan tidak bisa diubah saat offline di outlet ini"
+            "awaiting": "Menunggu persetujuan kredit",
+            "denied": "Pengecualian kredit ditolak"
         },
         "orderName": {
             "label": "Nama pesanan",
@@ -1408,6 +1422,12 @@
         "cancel": "Batal"
     },
     "dine": {
+        "tableStatus": {
+            "free": "Kosong",
+            "occupied": "Terisi",
+            "reserved": "Dipesan",
+            "openBills": "{{total}} tagihan Belum Lunas"
+        },
         "pay": {
             "button": "Bayar sekarang",
             "paid": "Lunas",
@@ -1432,12 +1452,6 @@
         "menu": {
             "submitOnline": "Pesan",
             "submitOnlineHint": "Bisa bayar online setelah pesanan diterima"
-        },
-        "tableStatus": {
-            "free": "Kosong",
-            "occupied": "Terisi",
-            "reserved": "Dipesan",
-            "openBills": "{{total}} tagihan Belum Lunas"
         }
     },
     "modifiers": {
@@ -1485,6 +1499,16 @@
         "moveDown": "Turunkan {{name}}",
         "detach": "Lepas {{name}}"
     },
+    "creditApprovals": {
+        "title": "Menunggu persetujuan kredit",
+        "customer": "Pelanggan",
+        "cashier": "Kasir",
+        "amount": "Jumlah",
+        "reasonLabel": "Alasan",
+        "approve": "Setujui",
+        "deny": "Tolak",
+        "empty": "Tidak ada pengajuan kredit."
+    },
     "dineReservations": {
         "title": "Reservasi",
         "add": "Tambah reservasi",
@@ -1520,7 +1544,7 @@
         "summary": {
             "title": "Ringkasan {{month}}",
             "made": "Reservasi dibuat",
-            "open": "Belum ditandai",
+                "open": "Belum ditandai",
             "noShowRate": "Tingkat tidak datang",
             "noShowRateNone": "Belum ada tamu datang atau tidak datang bulan ini"
         }

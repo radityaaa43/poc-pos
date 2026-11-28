@@ -10,6 +10,7 @@ use App\Services\AddOnOrderService;
 use App\Services\DineOrderOnlinePaymentService;
 use App\Services\PricingService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -24,7 +25,8 @@ class DineOrderController extends Controller
 
     public function store(Request $request, string $token)
     {
-        $table = DiningTable::where('token', $token)->where('is_active', true)->firstOrFail();
+        // Not filtered by is_active: the locked check below refuses a retired table with the message (422), not a 404.
+        $table = DiningTable::where('token', $token)->firstOrFail();
         $outlet = $table->area?->outlet;
 
         // Same global setting the menu page reads; the page only hides the button.
@@ -103,22 +105,33 @@ class DineOrderController extends Controller
             ];
         }
 
-        $order = DineOrder::create([
-            'dine_table_id' => $table->id,
-            'access_token' => (string) Str::uuid(),
-            'status' => DineOrder::STATUS_SUBMITTED,
-            'submitted_at' => now(),
-            'payment_option' => $validated['payment_option'],
-            'notes' => $validated['notes'] ?? null,
-            'subtotal' => $subtotal,
-            'item_count' => $items->sum('qty'),
-            'cashier_id' => null,
-            'add_on_to_dine_order_id' => $original?->id,
-        ]);
+        // The order row lock, like the POS path (#426 plan §5): a table retired between the lookup and this insert must
+        // refuse the submit with the same message instead of writing an order onto a switched-off table.
+        $order = DB::transaction(function () use ($table, $validated, $subtotal, $items, $original, $orderItems) {
+            $locked = DiningTable::whereKey($table->id)->lockForUpdate()->firstOrFail();
+            if (! $locked->is_active) {
+                throw ValidationException::withMessages(['order' => __('messages.pos_table_order.table_unavailable')]);
+            }
 
-        foreach ($orderItems as $item) {
-            $order->items()->create($item);
-        }
+            $order = DineOrder::create([
+                'dine_table_id' => $locked->id,
+                'access_token' => (string) Str::uuid(),
+                'status' => DineOrder::STATUS_SUBMITTED,
+                'submitted_at' => now(),
+                'payment_option' => $validated['payment_option'],
+                'notes' => $validated['notes'] ?? null,
+                'subtotal' => $subtotal,
+                'item_count' => $items->sum('qty'),
+                'cashier_id' => null,
+                'add_on_to_dine_order_id' => $original?->id,
+            ]);
+
+            foreach ($orderItems as $item) {
+                $order->items()->create($item);
+            }
+
+            return $order;
+        });
 
         return redirect()
             ->route('dine-order.status', $order->access_token)
