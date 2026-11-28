@@ -3,6 +3,7 @@ import { Head, router } from "@inertiajs/react";
 import { useTranslation } from "react-i18next";
 import { IconCheck, IconClock, IconX, IconRefresh } from "@tabler/icons-react";
 import GuestPayPanel, { mergePayment } from "@/Components/Dine/GuestPayPanel";
+import { includedTaxLabel } from "@/Utils/billTotals";
 
 const fmt = (v) => Number(v || 0).toLocaleString("id-ID", { style: "currency", currency: "IDR", minimumFractionDigits: 0 });
 
@@ -89,6 +90,10 @@ export default function DineOrderStatus({ order, table, storeName, payment: page
     // The same answer the panel reads ("counter": no online payment), so the banner never offers what the panel cannot do.
     if (payLater) desc = t(payment.state === "counter" ? "dine.pay.payLaterAcceptedCounter" : "dine.pay.payLaterAcceptedOnline");
 
+    // A tax-inclusive price already holds its PPN: that part is reported, never added again (#576).
+    const includedTax = Number(bill?.tax_included || 0);
+    const addedTax = Number(bill?.tax_total || 0) - includedTax;
+
     return (
         <>
             <Head title={`Status Pesanan — ${storeName}`} />
@@ -152,10 +157,10 @@ export default function DineOrderStatus({ order, table, storeName, payment: page
                                         <dd className="tabular-nums text-slate-700">{fmt(bill.service_charge)}</dd>
                                     </div>
                                 )}
-                                {bill.tax_total > 0 && (
+                                {addedTax > 0 && (
                                     <div className="flex justify-between">
                                         <dt className="text-slate-600">{t(bill.tax_kind === "pb1" ? "dine.bill.pb1" : "dine.bill.ppn")}</dt>
-                                        <dd className="tabular-nums text-slate-700">{fmt(bill.tax_total)}</dd>
+                                        <dd className="tabular-nums text-slate-700">{fmt(addedTax)}</dd>
                                     </div>
                                 )}
                                 <div className="flex justify-between items-center pt-2">
@@ -168,6 +173,11 @@ export default function DineOrderStatus({ order, table, storeName, payment: page
                                 <span className="font-semibold text-slate-700">Total</span>
                                 <span className="font-bold text-lg text-primary-600">{fmt(currentOrder.subtotal)}</span>
                             </div>
+                        )}
+                        {includedTax > 0 && (
+                            <p className="mt-2 text-xs text-slate-500">
+                                {includedTaxLabel(bill, t)}: {fmt(includedTax)}
+                            </p>
                         )}
                         {bill?.estimated && <p className="mt-2 text-xs text-slate-500">{t("dine.bill.estimateNote")}</p>}
 

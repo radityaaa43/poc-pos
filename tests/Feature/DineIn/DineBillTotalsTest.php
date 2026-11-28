@@ -55,19 +55,24 @@ class DineBillTotalsTest extends TestCase
         $this->plain->update(['tax_rate' => $rate]);
     }
 
-    /** A submitted order exactly like acceptedOrder() makes it, before any accept. */
-    private function submittedOrder(string $paymentOption = DineOrder::PAY_AT_COUNTER): DineOrder
+    /** A submitted order for the given [product, qty, price] lines (default: 2 x Rujak + 1 x Air, 25,000). */
+    private function submittedOrder(string $paymentOption = DineOrder::PAY_AT_COUNTER, ?array $lines = null): DineOrder
     {
+        $lines ??= [[$this->flagged, 2, 10000], [$this->plain, 1, 5000]];
+
         if (! CashierShift::open()->where('user_id', $this->cashier->id)->exists()) {
             app(CashierShiftService::class)->openShift($this->cashier, $this->cashier, 100000, null, $this->warehouse->id);
         }
 
         $order = DineOrder::create([
             'dine_table_id' => $this->table->id, 'cashier_id' => $this->cashier->id, 'status' => DineOrder::STATUS_SUBMITTED,
-            'submitted_at' => now(), 'payment_option' => $paymentOption, 'subtotal' => 25000, 'item_count' => 3,
+            'submitted_at' => now(), 'payment_option' => $paymentOption,
+            'subtotal' => array_sum(array_map(fn ($line) => $line[1] * $line[2], $lines)),
+            'item_count' => array_sum(array_map(fn ($line) => $line[1], $lines)),
         ]);
-        $order->items()->create(['product_id' => $this->flagged->id, 'qty' => 2, 'price' => 10000]);
-        $order->items()->create(['product_id' => $this->plain->id, 'qty' => 1, 'price' => 5000]);
+        foreach ($lines as [$product, $qty, $price]) {
+            $order->items()->create(['product_id' => $product->id, 'qty' => $qty, 'price' => $price]);
+        }
 
         return $order;
     }
@@ -80,6 +85,8 @@ class DineBillTotalsTest extends TestCase
             'tax_kind' => $sale->tax_kind,
             'tax_rate' => $sale->tax_rate === null ? null : (float) $sale->tax_rate,
             'tax_total' => (int) $sale->tax_total,
+            'tax_included' => (int) $sale->tax_included,
+            'tax_included_rate' => $sale->tax_included_rate === null ? null : (float) $sale->tax_included_rate,
             'tax_base' => (int) $sale->tax_base,
             'grand_total' => (int) $sale->grand_total,
         ];
@@ -107,13 +114,15 @@ class DineBillTotalsTest extends TestCase
             'tax_kind' => $pos['tax_kind'],
             'tax_rate' => (float) $pos['tax_rate'],
             'tax_total' => $pos['tax_total'],
+            'tax_included' => $pos['tax_included'],
+            'tax_included_rate' => $pos['tax_included_rate'] === null ? null : (float) $pos['tax_included_rate'],
             'tax_base' => $pos['tax_base'],
             'grand_total' => $pos['grand_total'],
         ], $this->stored($sale));
 
         $this->assertSame([
             'service_charge' => 0, 'service_charge_rate' => 0.0, 'tax_kind' => 'ppn', 'tax_rate' => 11.0,
-            'tax_total' => 2750, 'tax_base' => 25000, 'grand_total' => 27750,
+            'tax_total' => 2750, 'tax_included' => 0, 'tax_included_rate' => null, 'tax_base' => 25000, 'grand_total' => 27750,
         ], $this->stored($sale));
 
         // TC-1: the stored total adds up, so a drifting builder can never store an inconsistent bill.
@@ -128,7 +137,7 @@ class DineBillTotalsTest extends TestCase
         $this->assertSame([
             'service_charge' => 1250, 'service_charge_rate' => 5.0, 'tax_kind' => 'ppn', 'tax_rate' => 11.0,
             // 2,200 + 550 on the items, plus 11 % of the 1,250 service charge.
-            'tax_total' => 2888, 'tax_base' => 26250, 'grand_total' => 29138,
+            'tax_total' => 2888, 'tax_included' => 0, 'tax_included_rate' => null, 'tax_base' => 26250, 'grand_total' => 29138,
         ], $this->stored($this->bill($this->acceptedOrder())));
     }
 
@@ -140,7 +149,7 @@ class DineBillTotalsTest extends TestCase
         $this->assertSame([
             'service_charge' => 1250, 'service_charge_rate' => 5.0, 'tax_kind' => 'pb1', 'tax_rate' => 10.0,
             // 10 % of (25,000 + 1,250): the products' PPN is not charged at a PB1 outlet.
-            'tax_total' => 2625, 'tax_base' => 26250, 'grand_total' => 28875,
+            'tax_total' => 2625, 'tax_included' => 0, 'tax_included_rate' => null, 'tax_base' => 26250, 'grand_total' => 28875,
         ], $this->stored($this->bill($this->acceptedOrder())));
     }
 
@@ -148,8 +157,35 @@ class DineBillTotalsTest extends TestCase
     {
         $this->assertSame([
             'service_charge' => 0, 'service_charge_rate' => 0.0, 'tax_kind' => 'ppn', 'tax_rate' => null,
-            'tax_total' => 0, 'tax_base' => 0, 'grand_total' => 25000,
+            'tax_total' => 0, 'tax_included' => 0, 'tax_included_rate' => null, 'tax_base' => 0, 'grand_total' => 25000,
         ], $this->stored($this->bill($this->acceptedOrder())));
+    }
+
+    // REQ-010 BR-3 (TC-11): a tax-inclusive price already holds its PPN, on a dine bill as at the POS.
+    public function test_tax_inclusive_menu_is_not_charged_twice(): void
+    {
+        $this->outlet();
+        $this->withProductTax(11);
+        $this->flagged->update(['tax_type' => 'inclusive']);
+
+        $order = $this->submittedOrder(lines: [[$this->flagged, 1, 111000]]);
+
+        app(DineOrderService::class)->accept($order);
+
+        // 111,000 already includes 11 % PPN: the total stays 111,000 and the 11,000 is reported, not added.
+        $this->assertSame([
+            'service_charge' => 0, 'service_charge_rate' => 0.0, 'tax_kind' => 'ppn', 'tax_rate' => 11.0,
+            'tax_total' => 11000, 'tax_included' => 11000, 'tax_included_rate' => 11.0, 'tax_base' => 100000,
+            'grand_total' => 111000,
+        ], $this->stored($this->bill($order->fresh())));
+
+        $this->get(route('dine-order.status', $order->access_token))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('bill.tax_total', 11000)
+                ->where('bill.tax_included', 11000)
+                ->where('bill.tax_included_rate', 11)
+                ->where('bill.grand_total', 111000)
+                ->where('bill.estimated', false));
     }
 
     public function test_bill_accepted_before_a_settings_change_keeps_its_totals(): void
@@ -164,7 +200,7 @@ class DineBillTotalsTest extends TestCase
         // BR-2: nothing is recomputed, and the guest's page keeps reading the stored sale.
         $this->assertSame([
             'service_charge' => 1250, 'service_charge_rate' => 5.0, 'tax_kind' => 'ppn', 'tax_rate' => 11.0,
-            'tax_total' => 2888, 'tax_base' => 26250, 'grand_total' => 29138,
+            'tax_total' => 2888, 'tax_included' => 0, 'tax_included_rate' => null, 'tax_base' => 26250, 'grand_total' => 29138,
         ], $this->stored($this->bill($order)));
 
         $this->get(route('dine-order.status', $order->access_token))
@@ -219,7 +255,7 @@ class DineBillTotalsTest extends TestCase
 
         $this->assertSame([
             'subtotal' => 25000, 'service_charge' => 1250, 'tax_kind' => 'ppn', 'tax_total' => 2888,
-            'grand_total' => 29138, 'estimated' => true,
+            'tax_included' => 0, 'tax_included_rate' => null, 'grand_total' => 29138, 'estimated' => true,
         ], $service->billLines($order));
 
         // TC-4: the poll never computes an estimate.
@@ -229,7 +265,7 @@ class DineBillTotalsTest extends TestCase
 
         $this->assertSame([
             'subtotal' => 25000, 'service_charge' => 1250, 'tax_kind' => 'ppn', 'tax_total' => 2888,
-            'grand_total' => 29138, 'estimated' => false,
+            'tax_included' => 0, 'tax_included_rate' => null, 'grand_total' => 29138, 'estimated' => false,
         ], $service->billLines($order->fresh()));
     }
 
@@ -239,12 +275,12 @@ class DineBillTotalsTest extends TestCase
         // A bill accepted before REQ-010 released: the columns keep their pre-release values.
         Transaction::whereKey($order->transaction_id)->update([
             'service_charge' => 0, 'service_charge_rate' => 0, 'tax_kind' => null, 'tax_rate' => null,
-            'tax_total' => 0, 'tax_base' => 0, 'grand_total' => 25000,
+            'tax_total' => 0, 'tax_included' => 0, 'tax_included_rate' => null, 'tax_base' => 0, 'grand_total' => 25000,
         ]);
 
         $this->assertSame([
             'subtotal' => 25000, 'service_charge' => 0, 'tax_kind' => null, 'tax_total' => 0,
-            'grand_total' => 25000, 'estimated' => false,
+            'tax_included' => 0, 'tax_included_rate' => null, 'grand_total' => 25000, 'estimated' => false,
         ], app(DineOrderService::class)->billLines($order->fresh()));
     }
 }

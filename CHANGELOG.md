@@ -18,6 +18,7 @@ All notable application releases are listed here. Git tags using the same
 - `DineInSettingsSeeder` now sets `dine_in_pay_online_enabled = 0` to match the enforced behavior (only `pay_at_counter` is accepted).
 - `seed:demo` and `DemoSeeder` output now lists all three demo accounts with role and outlet scope.
 - **Returns refund service charge and tax**: a sales return now gives back the returned items' proportional share of the sale's service charge and tax (a default PPN outlet included), not the items alone. Cash rounding is never refunded; returns completed before this release keep their items-only figures. `total_return_amount` includes the share, so the refund, store credit and what an unpaid bill still owes follow it (`REQ-010 AC-10`).
+- **QR and dine-in bills are now taxed like POS sales** (REQ-010 decision 12): accepting a guest order runs the same `BillTotalService` as the checkout with `dine_in = true`, so the bill stores the outlet's service charge and PPN or PB1 and `grand_total` is the taxed total the guest pays online. The guest status page shows Subtotal, Service charge, PPN/PB1 and Total (an estimate with a note before staff accept, the stored figures after), the cashier's open bill says what the total already includes, and the menu cart warns that service charge and tax are added. An accepted bill is never recomputed, so bills accepted before this release keep their totals. `#451`
 
 ## [v3.0.3] - 2026-09-27
 

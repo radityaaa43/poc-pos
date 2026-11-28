@@ -94,4 +94,12 @@ describe("OpenBillPayModal", () => {
 
         expect(screen.queryByText(/Sudah termasuk/)).toBeNull();
     });
+
+    // BR-3 / TC-11 (#576): a tax-inclusive bill reports the PPN inside the price and adds nothing.
+    it("reports the PPN inside a tax-inclusive bill instead of adding it", () => {
+        render(<OpenBillPayModal bill={{ ...dineBill, service_charge: 0, tax_kind: "ppn", tax_total: 11000, tax_included: 11000, tax_included_rate: 11, amount: 111000 }} onClose={() => {}} />);
+
+        expect(screen.getByText(/Termasuk PPN 11%:\s*Rp\s*11\.000/)).toBeInTheDocument();
+        expect(screen.queryByText(/Sudah termasuk/)).toBeNull();
+    });
 });

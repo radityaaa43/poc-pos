@@ -213,7 +213,8 @@ describe("DineOrderStatus online payment", () => {
 // REQ-010 AC-05/AC-07: the guest sees the bill lines of the sale, or an estimate before staff accept it.
 describe("DineOrderStatus bill", () => {
     const bill = (overrides = {}) => ({
-        subtotal: 20000, service_charge: 0, tax_kind: "ppn", tax_total: 2750, grand_total: 22750, estimated: false, ...overrides,
+        subtotal: 20000, service_charge: 0, tax_kind: "ppn", tax_total: 2750, tax_included: 0, tax_included_rate: null,
+        grand_total: 22750, estimated: false, ...overrides,
     });
     const renderBill = (props) => render(<DineOrderStatus order={{ ...base, status: "accepted" }} table={table} storeName="Toko" {...props} />);
     const amount = (name) => screen.getByText(name, { exact: true }).closest("div").textContent;
@@ -282,5 +283,15 @@ describe("DineOrderStatus bill", () => {
         } finally {
             await i18n.changeLanguage("id");
         }
+    });
+
+    // BR-3 / TC-11 (#576): a tax-inclusive price already holds its PPN, so the page reports it and adds nothing.
+    it("reports the PPN inside a tax-inclusive price instead of adding it", () => {
+        renderBill({ bill: bill({ subtotal: 111000, tax_total: 11000, tax_included: 11000, tax_included_rate: 11, grand_total: 111000 }) });
+
+        expect(amount("Subtotal")).toMatch(/Rp\s*111\.000/);
+        expect(screen.queryByText("PPN")).toBeNull();
+        expect(screen.getByText(/Termasuk PPN 11%:\s*Rp\s*11\.000/)).toBeInTheDocument();
+        expect(amount("Total")).toMatch(/Rp\s*111\.000/);
     });
 });

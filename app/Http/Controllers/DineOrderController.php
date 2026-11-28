@@ -129,7 +129,7 @@ class DineOrderController extends Controller
 
     public function status(string $accessToken)
     {
-        $order = DineOrder::with(['table.area.outlet', 'items.product', 'transaction:id,payment_status,service_charge,tax_kind,tax_total,grand_total'])
+        $order = DineOrder::with(['table.area.outlet', 'items.product', 'transaction:id,payment_status,service_charge,tax_kind,tax_total,tax_included,tax_included_rate,grand_total'])
             ->where('access_token', $accessToken)
             ->firstOrFail();
 
@@ -158,7 +158,7 @@ class DineOrderController extends Controller
 
     public function statusCheck(string $accessToken)
     {
-        $order = DineOrder::with('transaction:id,payment_status,service_charge,tax_kind,tax_total,grand_total')
+        $order = DineOrder::with('transaction:id,payment_status,service_charge,tax_kind,tax_total,tax_included,tax_included_rate,grand_total')
             ->where('access_token', $accessToken)
             ->first(['id', 'transaction_id', 'status', 'payment_option', 'payment_status', 'subtotal', 'item_count', 'updated_at']);
 
