@@ -71,6 +71,7 @@ class Transaction extends Model
         'payment_url',
         'qr_string',
         'order_type',
+        'order_name',
         'note',
         'bank_account_id',
         'tax_rate',
@@ -123,11 +124,7 @@ class Transaction extends Model
         return $this->hasMany(TransactionDetail::class);
     }
 
-    /**
-     * customer
-     *
-     * @return void
-     */
+    /** @return BelongsTo<Customer, $this> */
     public function customer()
     {
         return $this->belongsTo(Customer::class);
@@ -250,6 +247,12 @@ class Transaction extends Model
             ->where('payment_method', 'split')
             ->where('payment_status', '!=', 'paid')
             ->whereHas('tenders', self::receivedTender());
+    }
+
+    /** Is this row one the partly paid split rule selects? The history page asks it for the Bayar action (#530). */
+    public function isPartlyPaidSplit(): bool
+    {
+        return static::partlyPaidSplit()->whereKey($this->getKey())->exists();
     }
 
     /** The one test of "money received": the close cancels a sale without it and is held by a split with it. */
