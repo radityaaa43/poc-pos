@@ -618,6 +618,21 @@
             "unpaidBooked": "Tagihan belum lunas dibukukan",
             "splitNote": "Split pembayaran yang belum lunas tetap bisa dibayar.",
             "discountNote": "Diskon yang masih menunggu persetujuan tetap berstatus menunggu."
+        },
+        "monthSummary": {
+            "title": "Ringkasan tutup paksa",
+            "outlet": "Outlet",
+            "month": "Bulan",
+            "apply": "Terapkan",
+            "closed": "Shift ditutup",
+            "forceClosed": "Ditutup paksa",
+            "overHold": "Ditutup paksa saat tertahan",
+            "empty": "Belum ada shift ditutup bulan ini",
+            "noHeld": "Tidak ada shift yang ditutup paksa saat tertahan",
+            "cashier": "Kasir",
+            "closedAt": "Ditutup",
+            "note": "Catatan",
+            "viewShift": "Lihat shift #{{id}}"
         }
     },
     "stock": {
@@ -959,7 +974,11 @@
             "station": "Stasiun",
             "allStations": "Semua stasiun",
             "stationDeleted": "(dihapus)",
-            "handoverAllStations": "Semua pesanan dari semua stasiun"
+            "handoverAllStations": "Semua pesanan dari semua stasiun",
+            "completenessTitle": "Kelengkapan data",
+            "completenessSummary": "{{complete}} dari {{items}} item dapur punya waktu lengkap sampai siap",
+            "completenessBelow": "Di bawah target 95%",
+            "completenessHint": "Item yang masih berjalan ikut dihitung; angkanya naik saat item selesai."
         },
         "kitchenUnprinted": {
             "title": "Tiket Dapur Tidak Tercetak",
