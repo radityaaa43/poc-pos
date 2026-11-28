@@ -9,8 +9,7 @@ test.describe('82-stock-waste', () => {
         const page = await asRole(superAdmin);
         await page.goto('/dashboard/settings/outlets');
         // The row of the outlet itself (the page's outlet filter above it also names E2E).
-        const row = page.getByRole('heading', { name: 'Outlet E2E', exact: true })
-            .locator('xpath=ancestor::div[contains(@class,"border-b")]');
+        const row = page.locator('div.border-b', { has: page.getByRole('heading', { name: 'Outlet E2E', exact: true }) });
         await row.getByRole('button').first().click();
 
         const limit = page.getByLabel('Batas persetujuan waste (Rp)');
