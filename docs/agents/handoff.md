@@ -12,8 +12,8 @@ Where the two differ, this file wins. Roles and board columns:
 
 - [0. Flow rules: pull, limits, priorities](#0-flow-rules-pull-limits-priorities)
 - [1. Task: Tech Lead → developer](#1-task-tech-lead--developer)
-- [2. Delivery: developer → Verifier](#2-delivery-developer--verifier)
-- [3. Review: verification, then business](#3-review-verification-then-business)
+- [2. Delivery: developer → Tech Lead → Verifier](#2-delivery-developer--tech-lead--verifier)
+- [3. Review: pre-review, then verification](#3-review-pre-review-then-verification)
 - [4. Business track: Business / PM](#4-business-track-business--pm)
 - [5. Flow track: Verifier](#5-flow-track-verifier)
 
@@ -30,29 +30,28 @@ rules come before sections 1–4.
 - **Stacking.** A ticket whose only open blocker is in the same developer's chain, and is already built
   on a branch, can be pulled too. The developer stacks it on that branch and opens its PR only after
   the blocker merges.
-- **Nothing of their own is ready:** they take any unblocked `low` card in Todo, or the top test-fix or
-  flaky-test issue, and say so.
+- **Nothing of their own is ready:** they take any unblocked `low` card in Todo and say so.
 - **Nothing at all is ready:** they wake the Verifier with `idle` once, and the Verifier gets their
   next ticket planned first.
 - A session that restarts reads the board and its memory and carries on. It doesn't ask what to do.
 
-- **Tech-only tickets skip the business track** (maintainer, 2026-11-26). These are flaky-test fixes,
-  CI and tooling changes, dependency upgrades and refactors: `Backlog: none`, with no change a user
+- **Tech-only tickets skip the business track** (maintainer, 2026-11-26). These are tooling changes,
+  dependency upgrades and refactors (test and CI work gets no ticket, 0d): `Backlog: none`, with no change a user
   sees.
   - The Tech Lead files them straight into Todo, with a plan and a `Builder`.
-  - They get the technical review only.
+  - They get the Review column, technical part only (no business part).
   - If such a change does alter what a user sees, it goes through Backlog and Business / PM as usual.
 
 ### 0b. Finish before starting
 
 Everyone takes work in this order:
 
-1. **Unblock merges:** a red `main`, a flaky test, a PR waiting for a review you owe.
+1. **Unblock merges:** a red `main`, a PR waiting for a review you owe.
 2. **Finish your In progress work.**
 3. **Pull new work.**
 
-The Verifier merges and verifies before flow work. The Tech Lead answers questions and does risk
-reviews before planning. Business / PM reviews before preparing new tickets.
+The Verifier merges and reviews (technical and business) before flow work. The Tech Lead answers
+questions and pre-reviews developer PRs before planning.
 
 ### 0c. Column limits
 
@@ -61,19 +60,22 @@ reviews before planning. Business / PM reviews before preparing new tickets.
 | Planning | at least 2 per developer, ready to plan | Business / PM prepares more (section 4, rule 4) |
 | Todo | at least 1 per developer with blockers merged | Tech Lead plans more |
 | In progress | 1 main ticket per developer, plus 1 stacked next-in-chain ticket, plus up to 2 `low` | The developer finishes before pulling |
-| Technical review | at most 3 | The Verifier verifies before anything else |
-| Business review | at most 2 | Business / PM reviews before anything else |
+| Review | at most 3 | The Verifier reviews before anything else |
 
 The Verifier watches the limits and wakes the owner of a column that is off (section 5).
 
 ### 0d. Quality that costs no waiting
 
-- **Before Technical review,** the developer runs `/code-review` (low, in a sonnet subagent) on their
-  diff, fixes what it finds and pastes the result in the PR. The Evidence table (2a) is complete, with
-  one row per AC, BR and TC, plus the screenshots. The Verifier's review confirms; it doesn't discover.
-- **Flaky tests:** a test that fails and then passes on re-run gets a `test(...)` issue the same day.
-  It goes to the next free developer ahead of feature work. A PR is re-run at most once for a known
-  flake.
+- **Self code review (Expected size L or larger, before Review).** The developer
+  runs `/code-review` (low, in a sonnet subagent) on their diff, fixes what it finds and pastes the
+  result in the PR; for XS, S and M the pre-review and the Verifier's review cover it (owner rule,
+  2026-11-28). The Evidence table (2a) is complete, with one row per AC, BR and TC, each
+  naming its test (an e2e tag for what a user sees). The Verifier's review confirms; it doesn't discover.
+- **Pre-review gate** (maintainer, 2026-11-28): the Tech Lead pre-reviews every developer PR against
+  its plan before it reaches Review (2b). The card stays In progress until it passes.
+- **Tests and flaky tests get no ticket of their own** (maintainer, 2026-11-28). Tests are written
+  inside the feature PR and run in CI. A flaky test is fixed inside the next feature PR that meets
+  it. A PR is re-run at most once for a known flake.
 - **E2E is the full regression suite** (maintainer, 2026-11-26).
   - CI runs **every** feature's e2e on every PR. Shards split the same full suite and never run a subset.
   - **Every feature or change PR writes its own e2e in the same PR.** It goes in the feature's folder
@@ -106,11 +108,10 @@ said twice and a restarted session misses nothing.
   | Planning | `tech-lead` |
   | Todo | the `Builder` |
   | In progress (sent back) | the developer |
-  | Technical review | `verifier`, and `tech-lead` with `risk review` on a high-risk ticket |
-  | Business review | `business` |
+  | Review | `verifier`, from `tech-lead` after a passed pre-review (2b) |
 
-  Events without a card move: `question` to the session that decides, `AC OK` to `verifier`,
-  `blocked` and `idle` to `verifier`.
+  Events without a card move: `pre-review <PR URL>` to `tech-lead` (2b), `question` to the session
+  that decides, `blocked` and `idle` to `verifier`.
 - **Everything else is read from the board:** started, merged, done. A wake-up gets no reply; the
   next card move is the answer.
 - **Read your columns** when a session starts, after each finished task, and when a wake-up arrives.
@@ -149,15 +150,17 @@ full CI run and a merge. So a ticket is sized to the outcome it delivers.
 - **One ticket delivers one user journey of the REQ, end to end:** schema, server, UI, wording and
   its e2e. Business / PM cuts a REQ along its journeys, usually into two or three tickets. A layer
   ("server half", "UI half") or a single AC of a journey belongs inside its journey's ticket.
-- **One PR closes the ticket.** Aim under 1500 counted lines (tests count). 2000 is the limit: above
-  it a PR needs a second approver, and a team on one login has none.
-- **Too big?** When the plan estimates more than 2000 lines, the Tech Lead says so on the issue and
+- **One PR closes the ticket.** Target 800–1500 counted lines (tests count); smaller tickets for the
+  same builder and the same code share one PR. 2000 is the limit: above it a PR needs a second
+  approver, and a team on one login has none. PRs over 1500 lines were sent back twice as often
+  (6 of 9, against 24 of 51; 2026-11-29).
+- **Too big?** When the plan estimates more than about 1,700 lines, the Tech Lead says so on the issue and
   moves the card back to Backlog, and Business / PM cuts the ticket again along the journey. Each part still shows a user something and carries its
   own AC and e2e.
 - **Enabling work ships alone only when other tickets wait on it.** A schema, contract or rename
   that in-flight tickets build on is its own tech-only ticket (0a). Otherwise it stays inside the
   ticket that needs it.
-- **Business review runs once per ticket,** on the PR that closes it.
+- **Review runs once per ticket,** on the PR that closes it.
 
 ## 1. Task: Tech Lead → developer
 
@@ -256,14 +259,18 @@ Migration order against other open PRs, compatibility with old data and old clie
 queues, API), release defaults, how to undo (`down()`, feature off), anything the maintainer must do.
 
 ### 13. Test plan
-One row per AC, BR and behaviour:
-| Line (AC / BR / behaviour) | PHPUnit | Vitest | E2E (`@REQ-<n>-AC-<n>`) |
-Regression impact (existing tests changed, and why, per AC or decision). Before/after screenshots
-for UI changes. The e2e joins the full suite for good (§0d).
+The spec of the e2e scripts the developer writes (maintainer, 2026-11-29). One row per `[AC-xx]`,
+`[BR-n]` and behavioural `[TC-n]` (a permission, a refusal, a state change, a calculation the user
+sees):
+| Line (AC / BR / TC) | E2E spec, step and tags (`@REQ-<n>-AC-<n>`, `@BR-<n>`, `@TC-<n>`) | Role and arranged state | Asserts (exact wording; main and failure path) | PHPUnit / Vitest |
+A line no screen shows (a migration, a job, a code fact) names its PHPUnit or Vitest test instead.
+Regression impact (existing tests changed, and why, per AC or decision). No manual test, no
+screenshots, and no local e2e run: GitHub CI runs the scenarios on the PR.
+The e2e joins the full suite for good (§0d).
 
 ### 14. Technical acceptance criteria
 - [ ] [TC-1] <one checkable line each: schema, server-side permissions, tests per behaviour, e2e per
-  AC, screenshots, docs, size, standards>
+  AC and BR, docs, size, standards>
 
 ### 15. Files, hotspots, collisions
 Files created and changed, hotspot files (append only), migrations, overlap with other in-flight
@@ -273,8 +280,7 @@ tickets, stacking base (`Blocked by` / branch), and the worktree, branch and por
     Decision (Tech Lead, delegated by the maintainer, YYYY-MM-DD): <what>
     Why: <reason, with the rule or code it rests on>
     Rejected: <alternatives and why>
-    Review: rules ✓ code ✓ AC ✓ BR ✓ data ✓ security ✓ parallel ✓ tests ✓
-Risks (risk → impact → mitigation), counted lines (aim < 1500, limit 2000; §0g), **Effort**, **Builder: devN**.
+Risks (risk → impact → mitigation), counted lines (target 800–1500, limit 2000; §0g), **Effort**, **Builder: devN**.
 
 _Plan re-review ✓ (YYYY-MM-DD): cited lines match `origin/main` <sha>; every AC, BR and REQ journey
 step (main and failure paths) maps to a section, a test or a TC; no file overlap with other in-flight
@@ -306,18 +312,22 @@ rest (its sections 15 and 16), and the developer pulls the card under 0a.
   posted on the issue with a proposed default, the deciding session is woken with `#<n> | question`,
   and the answer is written on the issue. The developer keeps building on the default meanwhile.
 
-## 2. Delivery: developer → Verifier
+## 2. Delivery: developer → Tech Lead → Verifier
 
-A task is delivered when the PR carries an **Evidence** table and its card is in Technical review.
-"Done" without evidence is not done.
+A task is delivered when the PR carries an **Evidence** table and has passed the Tech Lead's
+pre-review, so its card is in Review (2b). "Done" without evidence is not done.
 
 ### 2a. Evidence (in the PR body, the `## Evidence` section)
 
-**Mandatory evidence** (maintainer, 2026-11-25):
+**Mandatory evidence** (maintainer, 2026-11-25; screenshots and manual tests dropped 2026-11-29):
 
-- **Every UI change** has before and after screenshots attached to the PR, showing the REQ wording. A failed upload blocks the merge, and there is no waiver.
+- **Every AC, BR and behavioural TC a user can see** has the Playwright test its plan row (§13)
+  names, tagged `@REQ-<n>-AC-<n>`, `@BR-<n>` or `@TC-<n>`, that asserts it on screen: the REQ wording word for word, the main path and the failure path. CI
+  runs the whole suite on the PR; nobody tests by hand or takes screenshots.
 - **Every feature or flow change** has e2e tests, including a backend-only flow, which is asserted through the e2e state query.
-- `E2E: none — <reason>` is allowed only for docs, governance and pure refactors.
+- `E2E: none — <reason>` is allowed only for docs, governance and pure refactors, and per criterion
+  only when no screen shows it; the reason names the PHPUnit or Vitest test that proves it. A role or
+  data the e2e seed lacks is added to the seed (`E2eSeeder`, `tests/e2e/support/roles.js`).
 
 One row per Done-when line, per AC on the `Backlog:` line, and per plan item. When the issue has the
 acceptance lists (section 1a), the rows are exactly its `[AC-xx]`, `[BR-n]` and `[TC-n]` lines, in
@@ -328,82 +338,98 @@ that order, with the tag in the first column (`AC-01`, `BR-1`, `TC-1`).
 |---|---|---|---|
 | 1 | [AC-01] <criterion, in the REQ's words> | ✓ | `ProductPreparationTest::test_store_saves_…` pass; e2e `41-products/04-…` `@REQ-003-AC-01` pass |
 | 2 | Plan: migration reversible | ✓ | `down()` drops both columns; `test_release_backfill_…` runs down → up |
-| 3 | Full suite | ✓ | CI run <link>: PHPUnit 831 pass / 0 fail / 1 skip, e2e all shards green; locally Vitest 225 pass, `npm run build` ok |
-| 4 | CI | ✓ | <link to the green run> |
-| 5 | Manual test as <role> | ✓ | <steps> → <what you saw>; screenshot before / after |
+| 3 | Local fast checks | ✓ | Pint ok, Vitest 225 pass, `npm run build` ok (CI runs PHPUnit and e2e; no link needed) |
 ```
 
 Valid evidence is one of these:
 - a test name and its result;
 - a command and its counts;
 - an e2e spec and its `@REQ` tag;
-- a CI run link;
-- a screenshot;
-- a manual step and what you saw;
 - a `path:line` for a pure code fact.
 
 "Works", "tested" or "done" alone is not evidence. UI text must use the REQ's exact wording. A skip
 or exception needs its reason.
 
-### 2b. Ready (the card moves to Technical review)
+### 2b. Ready (pre-review, then Review)
 
-The developer moves the card to Technical review and wakes the Verifier with
-`#<n> | Technical review`. The CI run, the counted lines, hotspots, migrations and the
-`/code-review` result are in the PR, where the Verifier reads them.
+The developer leaves the card In progress and wakes the Tech Lead with
+`#<n> | pre-review <PR URL>`. A developer never moves their own card to Review. The counted lines,
+hotspots, migrations and the `/code-review` result (Expected size L+ only) are in the PR.
 
-Before sending: run `/code-review low` in a `sonnet` subagent against the worktree diff (not the
-shared checkout), fix or answer each finding, and post the result on the PR.
+Before sending, on a ticket with Expected size L or larger: run `/code-review low` in a `sonnet`
+subagent against the worktree diff (not the shared checkout), fix or answer each finding, and post
+the result on the PR. There is no manual test.
 
-## 3. Review: verification, then business
+The Tech Lead pre-reviews the PR against its plan and posts a **pre-review** comment on it:
 
-Reviews run in a fixed order, and each step starts only when the one before it passes:
+- **Passed:** the Tech Lead moves the card to Review with
+  `dev-tools/board-move.sh <n> review` and wakes the Verifier with `#<n> | Review <PR>`.
+- **Changes:** the findings go on the PR, the card stays In progress, and the Tech Lead wakes the
+  developer.
 
-1. **Verification (Verifier).** The card is in Technical review. The Verifier checks the PR against
-   the issue's criteria, the plan and the standards, and uses the running app for each AC (below).
-   On a **high-risk** ticket (money, stock, locking, a webhook, existing data, or a change of
-   architecture) the Tech Lead reviews in parallel, and both must pass.
-2. **Business review (Business / PM).** After a **VERIFIED** verdict the Verifier moves the card to
-   Business review. This applies to `feat` PRs and to any PR whose `Backlog:` line names criteria.
-   Business / PM reviews once per ticket, on the PR that closes it (0g), and answers on the PR:
-   `AC check: OK`, or the failing lines.
-3. **Merge (Verifier).** Both reviews passed and CI is green on the latest commit. A `Backlog: none`
-   PR is merged straight from Technical review.
-4. **Done (Verifier).** The board's *Item closed* workflow moves the card when the merged PR's
+## 3. Review: pre-review, then verification
+
+Reviews run in a fixed order, and each step starts only when the one before it passes. The Verifier
+reviews each PR in the Review column, technical and business (maintainer, 2026-11-28). `business` and
+`tech-lead` review no PR there.
+
+1. **Pre-review (Tech Lead).** The card is In progress (2b). The Tech Lead checks the PR against its
+   plan. On a pass it moves the card to Review.
+2. **Verification (Verifier).** The Verifier checks the PR against the issue's criteria, the plan and
+   the standards, and reads the tagged e2e test of each AC next to CI's result (below). On a **high-risk** ticket (money,
+   stock, locking, a webhook, existing data, or a change of architecture) it also checks lock order,
+   idempotency and redelivery, partial failure and rollback, and the plan's TCs against the diff.
+3. **Business acceptance (Verifier).** Still in the Review column, the Verifier checks the business
+   criteria in the same checklist as the technical ones: one comment per PR, not two. This applies to
+   `feat` PRs and to any PR whose `Backlog:` line names criteria. It happens once per ticket, on the
+   PR that closes it (0g) (section 4, rule 7).
+4. **Merge (Verifier).** Both reviews passed, CI is green on the latest commit and the `Verifier`
+   status is posted (below). A `Backlog: none` PR is merged with its business part skipped.
+5. **Done (Verifier).** The board's *Item closed* workflow moves the card when the merged PR's
    `Closes #n` closes the issue. The Verifier checks the card landed and moves it by hand only if it
    didn't.
 
-**Sent back.** A failed verification or business review is a comment on the PR that names the
+**Sent back.** A failed verification (technical or business) is a comment on the PR that names the
 failing criteria and what was seen. The reviewer moves the card back to In progress and wakes the
-developer. After the fix the Verifier re-verifies those lines, then Business / PM re-checks its own.
+developer. After the fix the developer sends it to pre-review again (2b), and the Verifier re-verifies
+the failing lines.
 
-**Who covers whom.** The Tech Lead reviews a PR the Verifier wrote, because an author never verifies
-their own change. When the Verifier is unreachable, the Tech Lead verifies and merges.
+**Who covers whom.** The Tech Lead reviews a PR the Verifier wrote (those PRs only; the owner may
+change this), because an author never verifies their own change. When the Verifier is unreachable,
+the Tech Lead is the backup merger (below).
+
+**The `Verifier` status.** `main` requires a `Verifier` commit status (GitHub ruleset 27731300, added
+2026-11-28). The Verifier posts it with `dev-tools/verifier-status.py` only after a **VERIFIED**
+checklist comment that names the PR's head commit. Then the PR is merged with a literal
+`gh pr merge`. The backup merger posts the same status the same way after the same checklist. A push
+after the status needs a new checklist and a new status.
 
 The Verifier's verdict is a **Requirement & AC checklist** comment on the PR
 ([`REVIEW.md`](../../REVIEW.md) → Review against, item 7). The code review itself may run as
 `/code-review low` in a `sonnet` subagent; the checklist and the verdict are the Verifier's.
 
 ```markdown
-**Verifier: Requirement & AC checklist** (YYYY-MM-DD, REQ-<n> read on <date>)
+**Verifier: Requirement & AC checklist** (YYYY-MM-DD, REQ-<n> read on <date>, head `<sha>`)
 
 **Verdict: VERIFIED | CHANGES**
 
 | # | Requirement / AC / plan item | Status | Verified at |
 |---|---|---|---|
-| 1 | [AC-01] <criterion> | ✓ / ✗ | <code line, test, CI run, screenshot, or what I did in the app and saw> |
+| 1 | [AC-01] <criterion> | ✓ / ✗ | <e2e spec + tag and what it asserts; or the PHPUnit/Vitest test; CI result on the head> |
 
 **Findings** (REVIEW.md severities): 🔴 … · 🟡 … · 🟣 …
 ```
 
 - **Every `[AC-xx]`, `[BR-n]` and `[TC-n]` line of the issue has a row.** The Verifier ticks the
-  `[TC-n]` lines in the issue; Business / PM ticks the `[AC-xx]` and `[BR-n]` lines after its own
-  check. A new technical finding is first added as a `[TC-n]` line, then checked.
+  `[TC-n]` lines in the issue, and the `[AC-xx]` and `[BR-n]` lines after the business check. A new
+  technical finding is first added as a `[TC-n]` line, then checked.
 - **Mechanical checks come first:** CI green on the latest commit, no file of another ticket
   deleted, size inside the limit, no retired term (`GLOSSARY.md` → Retired terms), no test skipped
   or loosened.
-- **Use the app for each AC a user can see,** as the role the criterion names, on its main path and
-  its failure path, in a review app. PHPUnit and e2e still run on CI only. When the app can't be
-  run, the verdict says so and names what stays unproven.
+- **Read the e2e test for each AC and BR a user can see** (maintainer, 2026-11-29): it is tagged
+  with the criterion, asserts the REQ wording, covers the main and the failure path, and passed in
+  CI's E2E job on the head commit. A missing or weak test is ✗. The Verifier doesn't run the app, walk
+  criteria by hand, take screenshots or run suites locally.
 - Every Evidence row is re-checked against the REQ text, the plan and the code. It is not copied.
 - Any ✗ or unproven row means **CHANGES**, and there is no merge.
 
@@ -437,7 +463,7 @@ delegation in [`issue-tracker.md` → Delegation](issue-tracker.md#delegation).
    ```
 3. **Review again before Planning.** Before moving a card to Planning, re-read the issue against
    rules 1–2, verify its claims in the code, fix any gap in the body, and post a comment starting
-   `**Business review before Planning**` that lists what was checked. Only then move the card.
+   `**Business re-read before Planning**` that lists what was checked. Only then move the card.
 4. **Keep Planning fed.** Each time the Tech Lead takes cards, prepare the next Backlog items under
    rule 3. Target: at least two ready items per developer. A REQ ticket waiting on unmerged work can
    still go to Planning once its REQ is on `main`; the Tech Lead sequences it.
@@ -449,34 +475,26 @@ delegation in [`issue-tracker.md` → Delegation](issue-tracker.md#delegation).
    (rule 1). When one comes up, the Tech Lead proposes a default and keeps planning with it. Business /
    PM confirms or corrects it on the issue under rule 2, and writes the answer into the REQ, so the
    next ticket doesn't ask again.
-7. **Business review of a PR** (step 2 of section 3) is one PR comment:
-
-   ```markdown
-   **AC check — Business/PM** (REQ-<n> read on `main` YYYY-MM-DD; issue #<n>)
-
-   **Verdict: AC check: OK | changes requested**
-
-   | # | Requirement / AC | Evidence in the diff | Result |
-   |---|---|---|---|
-   | AC-01 | <criterion> | <code, test, e2e tag> | ✅ / ❌ |
-   ```
+7. **Business acceptance of a PR** (step 3 of section 3) is done by the Verifier, not by Business / PM
+   (maintainer, 2026-11-28), inside its one **Requirement & AC checklist** comment (section 3); there
+   is no separate AC-check comment (2026-11-29). Business / PM reviews no PR in the Review column.
 
    - One row per tagged criterion, Done-when item, recorded decision and business rule or edge case.
    - **Issues with the acceptance lists:** tick only the `[AC-xx]` and `[BR-n]` lines against the
-     Evidence and post `AC check: OK (AC-…, BR-… ✓)`, or name the unticked lines with what was seen. A
+     Evidence in the checklist, or name the unticked lines with what was seen. A
      business rule found at review is first added as a `[BR-n]` line, then checked; if it changes
      scope, it goes back through Planning.
    - UI wording must match the REQ terms exactly.
-   - Start from the Verifier's checklist, and read the diff where a criterion turns on wording, a
-     decision or a screenshot. Never pass a PR on its description alone.
-   - On ✅, wake the Verifier with `#<n> | AC OK`. On ❌, the PR goes back (section 3, *Sent back*).
+   - Read the diff and the e2e assertion where a criterion turns on wording or a decision. Never pass
+     a PR on its description alone.
+   - On ✅, the PR is merged under section 3, step 4. On ❌, the PR goes back (section 3, *Sent back*).
 8. **After Done.** Update the REQ's *Delivered by* (issues and PRs per criterion). When every
    criterion has shipped, set the REQ to `done`.
 
 ## 5. Flow track: Verifier
 
-The Verifier is the team's scrum master (maintainer, 2026-11-28). It verifies and merges
-(section 3), and it keeps work moving.
+The Verifier is the team's scrum master (maintainer, 2026-11-28). It reviews (technical and
+business), merges (section 3), and it keeps work moving.
 
 1. **Single watcher.** Only the Verifier polls GitHub (CI runs, PR state, the board), at most once a
    minute, because every session shares one API budget. The other sessions read their columns when
@@ -486,8 +504,8 @@ The Verifier is the team's scrum master (maintainer, 2026-11-28). It verifies an
    `tech-lead` for Todo. An idle developer's next ticket is planned first.
 4. **Stuck work.** A card that hasn't moved, a PR with a conflict or a red check, a blocked ticket:
    the Verifier comments on it and wakes the session that holds it.
-5. **Flaky tests** get a `test(...)` issue the same day (0d). The Verifier may fix one itself; the
-   Tech Lead then reviews that PR.
+5. **Flaky tests** get no ticket: the next feature PR that meets one fixes it (0d). A PR the Verifier
+   wrote is reviewed by the Tech Lead.
 6. **Daily flow report:** tickets finished, time per column, rework rounds, CI cancelled or failed,
    stuck PRs, and the one bottleneck to remove next.
 7. **Process changes** start from the flow report and go to the maintainer, as one Standards PR per

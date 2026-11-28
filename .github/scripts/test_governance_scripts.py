@@ -5,6 +5,7 @@ import copy
 import os
 import sys
 import unittest
+from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
@@ -84,6 +85,15 @@ class PrBody(unittest.TestCase):
     def test_missing_everything(self):
         found = check_pr_body.problems("## Manual test\n<!-- hint -->\n", cfg=cfg())
         self.assertEqual(len(found), 4)
+
+    def test_repo_config_drops_manual_test(self):
+        # The maintainer dropped manual tests on 2026-11-29; the repo config overrides the default.
+        repo = gc.load(os.path.join(os.path.dirname(__file__), "..", ".."))
+        self.assertFalse(repo["pr"]["require_manual_test"])
+        body = GOOD_PR.split("## Manual test")[0] + "## Checklist" + GOOD_PR.split("## Checklist")[1]
+        self.assertNotIn("Manual test", body)
+        found = check_pr_body.problems(body, cfg=repo)
+        self.assertEqual([p for p in found if "Manual test" in p], [])
 
     def test_refs_does_not_close(self):
         self.assertTrue(check_pr_body.problems(GOOD_PR.replace("Closes", "Refs"), cfg=cfg()))
@@ -267,6 +277,25 @@ class Glossary(unittest.TestCase):
         out = check_glossary.problems(self.TABLES + "| outlet | The same row, edited on another branch |\n")
         self.assertEqual(len(out), 1)
         self.assertIn("line 11 repeats the term 'outlet' from line 3", out[0])
+
+
+class Ratchet(unittest.TestCase):
+    PAGE = "resources/js/Pages/Dashboard/Transactions/Index.jsx"
+
+    def lengths(self, path, old, new):
+        diff = mock.Mock(stdout=path + "\n")
+        with mock.patch.object(pr_size.subprocess, "run", return_value=diff), \
+                mock.patch.object(pr_size, "_lines_at", side_effect=lambda ref, _: new if ref is None else old):
+            return pr_size.length_problems("base", cfg(file_length__ratchet=[self.PAGE]))
+
+    def test_ratchet_file_may_not_grow(self):
+        self.assertIn("may only shrink", self.lengths(self.PAGE, 2062, 2063)[0])
+        self.assertEqual(self.lengths(self.PAGE, 2062, 2062), [])
+        self.assertEqual(self.lengths(self.PAGE, 2062, 2000), [])
+
+    def test_ratchet_does_not_change_other_files(self):
+        self.assertEqual(self.lengths("resources/js/Other.jsx", 500, 900), [])
+        self.assertIn("limit 1000", self.lengths("resources/js/Other.jsx", 900, 1001)[0])
 
 
 if __name__ == "__main__":

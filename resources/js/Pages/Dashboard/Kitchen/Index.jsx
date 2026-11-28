@@ -34,11 +34,41 @@ const readSaved = () => {
     }
 };
 
+// The sales in one card: the original and each add-on, each its own printed ticket (#314).
+function groupSales(order) {
+    const addOns = new Map();
+    for (const item of order.items) {
+        if (!item.add_on) continue;
+        if (!addOns.has(item.add_on.id)) {
+            addOns.set(item.add_on.id, {
+                id: item.add_on.id, number: order.number, type: item.add_on.type ?? order.type,
+                unpaid: item.add_on.unpaid, since: item.add_on.since, kind: "addon", items: [],
+            });
+        }
+        addOns.get(item.add_on.id).items.push(item);
+    }
+
+    return [
+        {
+            id: order.id, number: order.number, type: order.type,
+            unpaid: order.unpaid, since: order.since, kind: "order",
+            items: order.items.filter((item) => !item.add_on),
+        },
+        ...addOns.values(),
+        // Drop a sale with no live line: an empty original, or only-cancelled lines, would print blank (#314).
+    ].filter((sale) => sale.items.some((item) => item.status !== "cancelled"));
+}
+
 // The one print button of a card (REQ-004 K2): Coba lagi re-sends a ticket that never printed, Cetak ulang
 // prints a CETAK ULANG copy of one that did. `order` is the whole order, whatever the station filter shows.
-function PrintAction({ order, notPrinted, reprintable, printDevice }) {
+function PrintAction({ order, notPrinted, reprintable, printDevice, reprintTickets }) {
     const { t } = useTranslation();
     if (!notPrinted && !reprintable) return null;
+
+    // One card may hold several sales: match the running/failed job against any of them (#314).
+    const sales = groupSales(order);
+    const busy = sales.some((sale) => printDevice.reprinting?.includes(sale.id));
+    const failed = sales.some((sale) => printDevice.reprintFailed === sale.id);
 
     return (
         <div className="border-t border-slate-100 p-4 dark:border-slate-800">
@@ -49,14 +79,17 @@ function PrintAction({ order, notPrinted, reprintable, printDevice }) {
             ) : (
                 <button
                     type="button"
-                    disabled={printDevice.headFailed || printDevice.reprinting?.includes(order.id)}
-                    onClick={() => printDevice.reprint(order)}
+                    disabled={printDevice.headFailed || busy}
+                    onClick={() => {
+                        // Only the lines this device printed, one ticket per station in a split shop (#345).
+                        reprintTickets(order).forEach((ticket) => printDevice.reprint(ticket));
+                    }}
                     className={PRINT_BUTTON}
                 >
                     {t("kitchen.print.reprintButton")}
                 </button>
             )}
-            {printDevice.reprintFailed === order.id && (
+            {failed && (
                 <p role="status" className="mt-2 text-sm text-danger-700 dark:text-danger-400">
                     {t("kitchen.print.reprintFailed")}
                 </p>
@@ -164,19 +197,51 @@ export default function Index({ orders, outlet, stations = [] }) {
     // The print UI only exists on a display with a print device, and the warnings only while it auto-prints.
     const hasPrinter = Boolean(outlet && printDevice.device);
     const queuedEntry = (order) =>
-        printDevice.autoPrint ? printDevice.unprinted?.find((entry) => entry.key === `t${order.id}`) : undefined;
+        printDevice.autoPrint
+            // A split shop names its tickets `t<id>-s<station>`; match both forms, and never the sale id's prefix (#345).
+            ? printDevice.unprinted?.find((entry) =>
+                  groupSales(order).some((sale) => entry.key === `t${sale.id}` || entry.key.startsWith(`t${sale.id}-s`))
+              )
+            : undefined;
     const notPrinted = (order) => isNotPrinted(queuedEntry(order), now);
-    // Cetak ulang is only for an order whose ticket this device printed (REQ-004 decision 12).
+    // Cetak ulang is for an order of which this device printed at least one line (REQ-004 decision 12, #345).
     const printed = new Set(printDevice.printedIds);
     const reprintable = (order) => {
         const lines = order.items.filter((item) => item.status !== "cancelled");
         // A tab that is not the printing one can't reach the printer: the leader tab holds it.
         const hasTarget = Boolean(printDevice.printerKey || printDevice.autoPrint) && !printDevice.otherTab;
-        return hasTarget && !queuedEntry(order) && lines.length > 0 && lines.every((item) => printed.has(item.id));
+        return hasTarget && !queuedEntry(order) && lines.some((item) => printed.has(item.id));
     };
-    // `order` here is the whole order: a reprint is the same ticket, whatever the station filter shows.
+    // Cetak ulang prints only the lines this device printed (#345): one ticket per sale, and per station in a split shop.
+    const reprintTickets = (order) => {
+        const groups = new Map();
+        for (const sale of groupSales(order)) {
+            for (const item of sale.items) {
+                if (item.status === "cancelled" || !printed.has(item.id)) continue;
+                // An item of a deleted station (or with none) is Dapur's, as on the server.
+                const stationId = activeIds.has(item.station_id) ? item.station_id : defaultId;
+                const key = `${sale.id}:${stationId}`;
+                if (!groups.has(key)) {
+                    groups.set(key, {
+                        ...sale,
+                        items: [],
+                        ...(multi ? { station: stations.find((s) => s.id === stationId)?.name } : {}),
+                    });
+                }
+                groups.get(key).items.push(item);
+            }
+        }
+        return [...groups.values()];
+    };
+    // `order` here is the whole order: a reprint uses the lines this device printed, whatever the station filter shows.
     const printAction = (order) => (
-        <PrintAction order={order} notPrinted={notPrinted(order)} reprintable={reprintable(order)} printDevice={printDevice} />
+        <PrintAction
+            order={order}
+            notPrinted={notPrinted(order)}
+            reprintable={reprintable(order)}
+            printDevice={printDevice}
+            reprintTickets={reprintTickets}
+        />
     );
 
     const cardProps = { orders, now, multi, showAll, chosen, activeIds, canPrepare, canHandOver, stepButton, notPrinted, hasPrinter, printAction };
@@ -205,7 +270,7 @@ export default function Index({ orders, outlet, stations = [] }) {
                 )}
             </div>
 
-            {panelOpen && <PrintDevicePanel printDevice={printDevice} />}
+            {panelOpen && <PrintDevicePanel printDevice={printDevice} stations={stations} />}
 
             {connectionLost && (
                 <div

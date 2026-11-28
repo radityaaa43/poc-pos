@@ -12,7 +12,7 @@ skills (`/grill-with-docs`, `/to-spec`, `/to-tickets`, `/implement`, `/tdd`, `/d
 |---|---|
 | `ship-issue` | Take a `ready-for-agent` issue through `AGENTS.md` workflow steps 3–7 in order: claim, branch, `/tdd`, verify, docs, `/code-review`, `/pr`, CI |
 | `review-open-prs` | Review open PRs against their issue, `GLOSSARY.md`, tests, the PR body and CI; drafts a verdict and comment per PR |
-| `github-upload-image-to-pr` | Attach before/after screenshots or recordings to a PR or issue with `gh --attach` |
+| `github-upload-image-to-pr` | Attach screenshots or recordings to a PR or issue with `gh --attach`, on request only (no delivery step) |
 
 ## Adding a skill
 

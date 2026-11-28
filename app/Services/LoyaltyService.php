@@ -6,7 +6,6 @@ use App\Models\Customer;
 use App\Models\CustomerVoucher;
 use App\Models\LoyaltyPointHistory;
 use App\Models\Outlet;
-use App\Models\Product;
 use App\Models\Setting;
 use App\Models\Transaction;
 use Carbon\CarbonInterface;
@@ -203,45 +202,19 @@ class LoyaltyService
 
         $afterLoyalty = max(0, $afterVoucher - $pointsDiscount);
         $manualDiscountApplied = min($manualDiscountRequested, $afterLoyalty);
-        $baseGrandTotal = max(0, $afterLoyalty - $manualDiscountApplied + $shippingCost);
 
-        // Calculate tax
-        $taxService = app(TaxService::class);
-        $defaultTaxRate = $taxService->getDefaultRate($outlet);
-        $items = data_get($pricingPreview, 'items', []);
-        $productIds = collect($items)->pluck('product_id')->filter()->unique()->values();
-        $productTaxes = Product::whereIn('id', $productIds)->pluck('tax_rate', 'id');
-        $productTaxTypes = Product::whereIn('id', $productIds)->pluck('tax_type', 'id');
-
-        $effectiveRate = 0;
-        $taxTotal = 0;
-        $taxableItems = [];
-
-        foreach ($items as $item) {
-            $pid = $item['product_id'] ?? null;
-            $lineTotal = (int) ($item['line_total'] ?? 0);
-            if ($pid && $lineTotal > 0) {
-                $rate = (float) ($productTaxes[$pid] ?? $defaultTaxRate);
-                $type = $productTaxTypes[$pid] ?? 'exclusive';
-                $taxResult = $taxService->calculateLineItem($lineTotal, $type, $rate);
-                $taxTotal += $taxResult['tax_amount'];
-                if ($rate > 0) {
-                    $effectiveRate = $rate;
-                }
-                $taxableItems[] = ['product_id' => $pid, 'line_total' => $lineTotal, 'tax_amount' => $taxResult['tax_amount']];
-            }
-        }
-
-        // Also tax shipping if needed (simple: apply effective tax rate)
-        if ($shippingCost > 0 && $effectiveRate > 0) {
-            $shippingTax = (int) round($shippingCost * $effectiveRate / 100);
-            $taxTotal += $shippingTax;
-        }
-
-        $grandTotal = $baseGrandTotal + $taxTotal;
+        $billTotals = app(BillTotalService::class);
+        $bill = $billTotals->compute(
+            $outlet,
+            $billTotals->taxLines(data_get($pricingPreview, 'items', []), $outlet),
+            $afterLoyalty - $manualDiscountApplied,
+            $shippingCost,
+            // Only a dine-in sale carries the service charge; an API client without an order type is not one.
+            ($options['order_type'] ?? null) === 'in_store',
+        );
         $pointsEarnedPreview = $this->calculateEarnPoints(
             $customer,
-            max(0, $grandTotal - $shippingCost),
+            max(0, $bill['grand_total'] - $shippingCost),
             $settings
         );
 
@@ -258,9 +231,8 @@ class LoyaltyService
                 'loyalty_discount_total' => $pointsDiscount,
                 'manual_discount_total' => $manualDiscountApplied,
                 'shipping_cost' => $shippingCost,
-                'tax_total' => $taxTotal,
-                'tax_rate' => $effectiveRate ?: null,
-                'grand_total' => $grandTotal,
+                // service_charge, tax_kind, tax_total, tax_rate, tax_base, grand_total and bill_basis
+                ...$bill,
                 'available_loyalty_points' => $availablePoints,
                 'requested_redeem_points' => $requestedRedeemPoints,
                 'applied_redeem_points' => $appliedRedeemPoints,
@@ -486,6 +458,43 @@ class LoyaltyService
                     $this->syncTier($customer);
                 }
             });
+    }
+
+    /**
+     * A denied discount raises the bill back to its full total (#484): add the difference's points and total spent
+     * so loyalty follows the recomputed total (REQ-010 BR-7, #508). Redeemed points are untouched.
+     */
+    public function awardAfterDenial(Transaction $sale, int $oldGrandTotal, int $newGrandTotal): void
+    {
+        $difference = $newGrandTotal - $oldGrandTotal;
+
+        if ($difference <= 0 || ! $sale->customer_id) {
+            return;
+        }
+
+        $customer = Customer::whereKey($sale->customer_id)->lockForUpdate()->first();
+        if (! $customer) {
+            return;
+        }
+
+        $settings = $this->settings();
+        $shipping = (int) $sale->shipping_cost;
+        // Points on the full bill, earned on the total before and after: a difference that crosses the earn rate
+        // still earns its point (95.000 -> 100.000 wins 1, though the difference is below the rate).
+        $points = max(0,
+            $this->calculateEarnPoints($customer, max(0, $newGrandTotal - $shipping), $settings)
+            - $this->calculateEarnPoints($customer, max(0, $oldGrandTotal - $shipping), $settings));
+
+        $customer->forceFill([
+            'loyalty_points' => (int) $customer->loyalty_points + $points,
+            'loyalty_total_spent' => (int) $customer->loyalty_total_spent + $difference,
+        ])->save();
+
+        if ($points > 0) {
+            $this->recordHistory($customer->fresh(), $sale, LoyaltyPointHistory::TYPE_EARN, $points, $difference, 'Diskon ditolak pada transaksi '.$sale->invoice);
+        }
+
+        $this->syncTier($customer->fresh());
     }
 
     private function calculateEarnPoints(?Customer $customer, int $eligibleSpend, array $settings): int
