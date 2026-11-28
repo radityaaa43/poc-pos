@@ -205,8 +205,11 @@ class StockWasteService
             $row = $rows[$product->id];
             $before = (int) $row->stock;
             // The cost of that moment, from the locked warehouse row: a plain re-read inside the transaction would fix
-            // the MySQL snapshot and could price it stale (record() reads its estimate before the transaction).
-            $unitCost = (float) $row->avg_cost;
+            // the MySQL snapshot and could price it stale (record() reads its estimate before the transaction). A row
+            // without an average keeps the documented fallback: central warehouse, then buy price.
+            $unitCost = $row->avg_cost !== null
+                ? (float) $row->avg_cost
+                : $this->inventoryCostService->unitCost($product, $waste->warehouse_id);
             $value = (int) round($unitCost * $move['qty']);
 
             $row->decrement('stock', $move['qty']);
