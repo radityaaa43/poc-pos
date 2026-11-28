@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { router } from "@inertiajs/react";
+import { router, usePage } from "@inertiajs/react";
 import { useTranslation } from "react-i18next";
 import { IconAlertCircle, IconBuildingBank, IconCheck } from "@tabler/icons-react";
 
@@ -7,8 +7,9 @@ import { IconAlertCircle, IconBuildingBank, IconCheck } from "@tabler/icons-reac
 // the sale still owes. Its own component so the history page does not grow (#507).
 export default function ConfirmPaymentModal({ transaction, onClose }) {
     const { t } = useTranslation();
+    const errors = usePage().props.errors ?? {};
     const [isConfirming, setIsConfirming] = useState(false);
-    const [receivedAmount, setReceivedAmount] = useState(String(transaction.amount_due ?? transaction.grand_total ?? ""));
+    const [receivedAmount, setReceivedAmount] = useState(String(transaction.transfer_due ?? transaction.amount_due ?? transaction.grand_total ?? ""));
 
     const formatCurrency = (value = 0) =>
         new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", minimumFractionDigits: 0 }).format(value);
@@ -89,8 +90,15 @@ export default function ConfirmPaymentModal({ transaction, onClose }) {
                             inputMode="numeric"
                             value={receivedAmount}
                             onChange={(e) => setReceivedAmount(e.target.value)}
+                            aria-invalid={errors.received_amount ? "true" : undefined}
+                            aria-describedby={errors.received_amount ? "received_amount_error" : undefined}
                             className="w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-4 py-2 text-slate-900 dark:text-white"
                         />
+                        {errors.received_amount && (
+                            <p id="received_amount_error" role="alert" className="mt-1 text-sm text-danger-600 dark:text-danger-400">
+                                {t("transactions.receivedAmountShort", { amount: formatCurrency(transaction.transfer_due ?? transaction.amount_due ?? 0) })}
+                            </p>
+                        )}
                     </div>
 
                     {/* Confirmation Message */}

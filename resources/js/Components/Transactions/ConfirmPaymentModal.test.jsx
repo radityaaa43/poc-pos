@@ -4,7 +4,8 @@ import userEvent from "@testing-library/user-event";
 import i18n from "@/i18n";
 import ConfirmPaymentModal from "./ConfirmPaymentModal";
 
-vi.mock("@inertiajs/react", () => ({ router: { patch: vi.fn() } }));
+const { pageProps } = vi.hoisted(() => ({ pageProps: { errors: {} } }));
+vi.mock("@inertiajs/react", () => ({ router: { patch: vi.fn() }, usePage: () => ({ props: pageProps }) }));
 import { router } from "@inertiajs/react";
 
 const originalRoute = globalThis.route;
@@ -49,4 +50,23 @@ describe("ConfirmPaymentModal (#507)", () => {
             expect.any(Object)
         );
     });
-});
+
+    it("prefills the transfer's ask, not the sale total", () => {
+        render(<ConfirmPaymentModal transaction={{ ...transaction, transfer_due: 10000 }} onClose={vi.fn()} />);
+
+        expect(screen.getByLabelText("Jumlah diterima")).toHaveValue(10000);
+    });
+
+    it("shows the BR-6 wording under the field when the server refuses the amount", () => {
+        pageProps.errors = { received_amount: ["x"] };
+        try {
+            render(<ConfirmPaymentModal transaction={{ ...transaction, transfer_due: 10000 }} onClose={vi.fn()} />);
+
+            const alert = screen.getByRole("alert");
+            expect(alert).toHaveTextContent("Jumlah diterima kurang dari tagihan transfer (Rp 10.000).");
+            expect(screen.getByLabelText("Jumlah diterima")).toHaveAttribute("aria-invalid", "true");
+        } finally {
+            pageProps.errors = {};
+        }
+    });
+})

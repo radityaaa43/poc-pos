@@ -7,79 +7,67 @@ import { addToCart, finish, openPos } from '../../support/pos.js';
 const cashier = roles.find((role) => role.key === 'cashier');
 const manager = roles.find((role) => role.key === 'manager');
 
-// #507: a transfer is confirmed with Jumlah diterima (what the bank shows), and an unpaid sale a denied discount
-// left with a pending transfer can be confirmed from the same dialog.
+// Confirm a transfer from the receipt. The action is behind the password step-up: the first click lands on the
+// password page, which returns by GET and does not replay the request, so the test clicks again (as 01 does).
+async function confirmWith(boss, amount) {
+    await boss.getByRole('button', { name: 'Konfirmasi Bayar' }).click();
+    const received = boss.getByLabel('Jumlah diterima');
+    await expect(received).toBeVisible();
+    if (amount !== undefined) await received.fill(String(amount));
+    await boss.getByRole('button', { name: 'Konfirmasi Lunas' }).click();
+
+    const stepUp = boss.getByRole('heading', { name: 'Konfirmasi Password' });
+    if (await stepUp.isVisible().catch(() => false)) {
+        await boss.getByPlaceholder('Masukkan password Anda').fill('password');
+        await boss.getByRole('button', { name: 'Lanjutkan' }).click();
+        await boss.getByRole('button', { name: 'Konfirmasi Lunas' }).click();
+    }
+
+    return received;
+}
+
+async function transferSale(arrange, uniq, page) {
+    const product = arrange('product', { title: uniq('transfer'), stock: 10 });
+    const bank = arrange('pos.bank-account', { bank: uniq('BCA') });
+    arrange('pos.open-shift', { cash: 100000 });
+    await openPos(page);
+    await addToCart(page, product.title);
+    await page.getByRole('button', { name: 'Transfer Bank' }).click();
+    await page.getByRole('button', { name: new RegExp(bank.bank) }).click();
+
+    return finish(page);
+}
+
 test.describe('POS checkout: confirm a transfer with the amount received', () => {
     test.describe.configure({ timeout: 240_000 });
 
-    test('the dialog records the amount received, and a short receipt leaves the sale owing', { tag: ['@BR-4'] }, async ({ asRole, arrange, uniq, browser }) => {
-        const product = arrange('product', { title: uniq('transfer'), stock: 10 });
-        const bank = arrange('pos.bank-account', { bank: uniq('BCA') });
-        arrange('pos.open-shift', { cash: 100000 });
-        const page = await asRole(cashier);
-
-        await openPos(page);
-        await addToCart(page, product.title);
-        await page.getByRole('button', { name: 'Transfer Bank' }).click();
-        await page.getByRole('button', { name: new RegExp(bank.bank) }).click();
-        const invoice = await finish(page);
+    test('the dialog asks what the bank shows, prefilled with the transfer amount', { tag: ['@BR-4'] }, async ({ arrange, uniq, browser, asRole }) => {
+        const cashierPage = await asRole(cashier);
+        const invoice = await transferSale(arrange, uniq, cashierPage);
 
         const boss = await (await browser.newContext({ locale: 'id-ID', serviceWorkers: 'block' })).newPage();
         await login(boss, manager.email);
         await boss.goto(`/dashboard/transactions/${invoice}/print`);
-        await boss.getByRole('button', { name: 'Konfirmasi Bayar' }).click();
 
-        // The dialog asks what the bank shows, prefilled with what the sale still owes, in both languages.
-        const received = boss.getByLabel('Jumlah diterima');
-        await expect(received).toBeVisible();
+        const received = await confirmWith(boss);
         await expect(received).toHaveValue(/10000/);
+        await expect(boss.getByText('Lunas', { exact: true })).toBeVisible();
 
-        // Failure path: the server refuses a negative amount and nothing is recorded.
-        await received.fill('-5');
-        await boss.getByRole('button', { name: 'Konfirmasi Lunas' }).click();
-        await expect(boss.getByRole('button', { name: 'Konfirmasi Bayar' })).toBeVisible();
-        expect(artisan(['tinker', '--execute', `$t=App\Models\Transaction::where('invoice', '${invoice}')->firstOrFail(); echo $t->payment_status.'|'.($t->transfer_received_amount ?? 'null');`]).trim()).toBe('pending|null');
-
-        // Pay part of it: the sale stays owing the difference, it is not Lunas.
-        await received.fill('4000');
-        await boss.getByRole('button', { name: 'Konfirmasi Lunas' }).click();
-        const stepUp = boss.getByRole('heading', { name: 'Konfirmasi Password' });
-        await expect(stepUp.or(boss.getByText('Belum Lunas'))).toBeVisible();
-        if (await stepUp.isVisible()) {
-            await boss.getByPlaceholder('Masukkan password Anda').fill('password');
-            await boss.getByRole('button', { name: 'Lanjutkan' }).click();
-        }
-        // A short receipt is not a payment of the bill: it stays Belum Lunas, and the amount is recorded.
-        await expect(boss.getByText('Belum Lunas')).toBeVisible();
-        expect(artisan(['tinker', '--execute', `$t=App\Models\Transaction::where('invoice', '${invoice}')->firstOrFail(); echo $t->payment_status.'|'.$t->transfer_received_amount;`]).trim()).toBe('unpaid|4000');
+        expect(artisan(['tinker', '--execute', `$t=App\Models\Transaction::where('invoice', '${invoice}')->firstOrFail(); echo $t->payment_status.'|'.$t->transfer_received_amount;`]).trim()).toBe('paid|10000');
     });
 
-    test('a pending transfer on a denied-discount unpaid sale is confirmed with Jumlah diterima', { tag: ['@BR-5'] }, async ({ arrange, uniq, browser }) => {
-        const sale = arrange('posops.pending-discount', { cashier: 'manager@e2e.test', total: 20000, discount: 5000 });
-        // What the denied discount leaves: the sale unpaid with its transfer still waiting for the bank.
-        artisan(['tinker', '--execute', `
-            $t = App\\Models\\Transaction::where('invoice', '${sale.invoice}')->firstOrFail();
-            $t->update(['payment_method' => 'bank_transfer', 'payment_status' => 'unpaid', 'discount_approval_status' => 'denied']);
-            $t->tenders()->create(['method' => 'bank_transfer', 'amount' => 15000, 'payment_status' => 'pending',
-                'bank_account_id' => App\\Models\\BankAccount::query()->value('id')]);
-            echo $t->payment_status;
-        `]);
+    test('a receipt below the transfer ask is refused with BR-6 wording', { tag: ['@BR-6'] }, async ({ arrange, uniq, browser, asRole }) => {
+        const cashierPage = await asRole(cashier);
+        const invoice = await transferSale(arrange, uniq, cashierPage);
 
         const boss = await (await browser.newContext({ locale: 'id-ID', serviceWorkers: 'block' })).newPage();
         await login(boss, manager.email);
-        await boss.goto(`/dashboard/transactions/${sale.invoice}/print`);
+        await boss.goto(`/dashboard/transactions/${invoice}/print`);
 
-        // The button shows for an unpaid sale too: the tender is what is confirmed, not the sale's status.
-        await boss.getByRole('button', { name: 'Konfirmasi Bayar' }).click();
-        const received = boss.getByLabel('Jumlah diterima');
-        await expect(received).toHaveValue(/15000/);
-        await boss.getByRole('button', { name: 'Konfirmasi Lunas' }).click();
-        if (await boss.getByRole('heading', { name: 'Konfirmasi Password' }).isVisible()) {
-            await boss.getByPlaceholder('Masukkan password Anda').fill('password');
-            await boss.getByRole('button', { name: 'Lanjutkan' }).click();
-        }
+        await confirmWith(boss, 4000);
 
-        await expect(boss.getByText('Lunas', { exact: true })).toBeVisible();
-        expect(artisan(['tinker', '--execute', `$t=App\Models\Transaction::where('invoice', '${sale.invoice}')->firstOrFail(); echo $t->payment_status.'|'.$t->transfer_received_amount;`]).trim()).toBe('paid|15000');
+        // The wording business fixed, word for word, under the field; nothing is recorded.
+        await expect(boss.getByRole('alert')).toContainText('Jumlah diterima kurang dari tagihan transfer (Rp 10.000). Biarkan menunggu sampai kekurangannya masuk.');
+        expect(artisan(['tinker', '--execute', `$t=App\Models\Transaction::where('invoice', '${invoice}')->firstOrFail(); echo $t->payment_status.'|'.($t->transfer_received_amount ?? 'null').'|'.$t->tenders()->where('method','bank_transfer')->value('payment_status');`]).trim()).toBe('pending|null|pending');
     });
 });

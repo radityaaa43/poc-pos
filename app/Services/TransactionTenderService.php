@@ -11,8 +11,10 @@ use App\Models\PaymentSetting;
 use App\Models\Receivable;
 use App\Models\Transaction;
 use App\Models\TransactionTender;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 
 class TransactionTenderService
@@ -199,6 +201,23 @@ class TransactionTenderService
         return 'paid';
     }
 
+    /**
+     * The one short-receipt rule (#507): paid tenders below what the sale owes after its returns mean it is not paid.
+     * Used by a transfer confirm and by the gateway webhook, so neither can settle a sale on a partial amount.
+     *
+     * @param  Collection<int, TransactionTender>  $tenders
+     */
+    public function statusWithShortRule(Transaction $bill, Collection $tenders, string $status): string
+    {
+        if ($status !== 'paid' || $tenders->isEmpty()) {
+            return $status;
+        }
+
+        $paidTotal = (int) $tenders->where('payment_status', TransactionTender::STATUS_PAID)->sum('amount');
+
+        return $paidTotal < $bill->owedAfterReturns() ? 'unpaid' : $status;
+    }
+
     public function hasTransfer(Transaction $transaction): bool
     {
         return $transaction->payment_method === TransactionTender::METHOD_BANK_TRANSFER
@@ -248,9 +267,26 @@ class TransactionTenderService
     /** The same rule with the transfer facts already read: a list page prefetches them for its whole page (#507). */
     public function canConfirmTransferWith(Transaction $transaction, bool $hasTransfer, bool $hasPendingTransfer): bool
     {
-        return $hasTransfer
+        // A single-method transfer checkout writes no tender row; a denied discount leaves it unpaid. The confirm then
+        // books the tender itself (BR-5).
+        $deniedNoTender = $transaction->payment_status === 'unpaid'
+            && $transaction->payment_method === TransactionTender::METHOD_BANK_TRANSFER
+            && $transaction->discount_approval_status === 'denied';
+
+        return ($hasTransfer || $deniedNoTender)
             && (in_array($transaction->payment_status, ['pending', 'pending_approval'], true)
-                || ($transaction->payment_status === 'unpaid' && $hasPendingTransfer));
+                || ($transaction->payment_status === 'unpaid' && ($hasPendingTransfer || $deniedNoTender)));
+    }
+
+    /** What the confirm dialog asks: the pending transfer's amount, else what the sale still owes (#507). */
+    public function transferDue(Transaction $transaction): int
+    {
+        $pending = $transaction->tenders()
+            ->where('method', TransactionTender::METHOD_BANK_TRANSFER)
+            ->where('payment_status', TransactionTender::STATUS_PENDING)
+            ->value('amount');
+
+        return (int) ($pending ?? $transaction->amountDue());
     }
 
     public function hasPendingTransfer(Transaction $transaction): bool
@@ -268,14 +304,17 @@ class TransactionTenderService
      * (PaymentWebhookController::applyNotification): shift (shared), dine order (marking the bill paid may complete it),
      * receivable, sale.
      */
-    public function confirmTransfer(Transaction $transaction, int|string|null $receivedAmount = null): string
+    public function confirmTransfer(Transaction $transaction, mixed $receivedAmount = null): string
     {
-        // The dialog's Jumlah diterima (web and API): anything missing or blank keeps today's behaviour; a bad amount is
-        // refused here so both controllers share one rule.
-        if (! in_array($receivedAmount, [null, ''], true) && (! is_numeric($receivedAmount) || (int) $receivedAmount < 0)) {
-            throw ValidationException::withMessages(['received_amount' => 'Jumlah diterima tidak valid.']);
+        // The dialog's Jumlah diterima (web and API): one validation for both. Missing or blank keeps today's
+        // behaviour; 0 means nothing was received, so it is treated as missing rather than as an empty part.
+        if (in_array($receivedAmount, [null, ''], true)) {
+            $receivedAmount = null;
+        } else {
+            $receivedAmount = (int) Validator::make(['received_amount' => $receivedAmount], [
+                'received_amount' => ['required', 'integer', 'min:1'],
+            ])->validate()['received_amount'];
         }
-        $receivedAmount = $receivedAmount === null || $receivedAmount === '' ? null : (int) $receivedAmount;
 
         return DB::transaction(function () use ($transaction, $receivedAmount) {
             CashierShift::whereKey($transaction->cashier_shift_id)->sharedLock()->value('id');
@@ -288,6 +327,12 @@ class TransactionTenderService
             // too: that shift is not the one locked.
             if (! $this->canConfirmTransfer($bill) || $bill->cashier_shift_id !== $transaction->cashier_shift_id) {
                 throw ValidationException::withMessages(['payment' => 'Status transaksi tidak dapat dikonfirmasi saat ini.']);
+            }
+
+            // BR-6 (#507, business 2026-11-29): a receipt below what the transfer asked is refused and nothing is
+            // recorded. The dialog decides the wording; the amount is the transfer's ask.
+            if ($receivedAmount !== null && $receivedAmount < $this->transferDue($bill)) {
+                throw ValidationException::withMessages(['received_amount' => 'Jumlah diterima kurang dari tagihan transfer.']);
             }
 
             // What this confirmation collects, read before it does: what the sale was asked (a return recorded while it
@@ -306,31 +351,12 @@ class TransactionTenderService
                 ->where('payment_status', TransactionTender::STATUS_PENDING)
                 ->update($tenderUpdate);
 
-            // A no-tender transfer that recorded Jumlah diterima gets a paid tender of that amount, so the rest this sale
-            // still owes (collect-rest, #548) and the recap can see the money; without one it keeps today's behaviour.
-            if ($receivedAmount !== null && $transaction->tenders()->doesntExist()) {
-                $transaction->tenders()->create([
-                    'method' => TransactionTender::METHOD_BANK_TRANSFER,
-                    'amount' => $receivedAmount,
-                    'payment_status' => TransactionTender::STATUS_PAID,
-                    'paid_at' => now(),
-                ]);
-            }
-
             $tenders = $transaction->tenders()->get();
             $newStatus = $tenders->isEmpty() ? 'paid' : $this->aggregateStatus($tenders);
 
             // A short receipt leaves the sale owing the difference: it is not paid, and collect-rest takes the rest.
             // Only a confirm that recorded money (tenders exist) can be short; one without an amount keeps #444.
-            $paidTotal = (int) $tenders->where('payment_status', TransactionTender::STATUS_PAID)->sum('amount');
-            if ($newStatus === 'paid' && $tenders->isNotEmpty() && $paidTotal < $bill->owedAfterReturns()) {
-                $newStatus = 'unpaid';
-                // A no-tender transfer that paid part of the bill becomes a split: collect-rest and the recap's split
-                // path know it (decision, #507 pre-review).
-                if ($bill->payment_method === TransactionTender::METHOD_BANK_TRANSFER) {
-                    $bill->update(['payment_method' => 'split']);
-                }
-            }
+            $newStatus = $this->statusWithShortRule($bill, $tenders, $newStatus);
 
             // What the bank actually showed (#507): stored as given; null keeps #444's inference for older clients.
             $received = $receivedAmount;

@@ -279,9 +279,11 @@ class OverpaidAfterReturnTest extends TestCase
     }
 
     /** #507 TC-4: a denied discount leaves the sale unpaid with its transfer tender pending; it can still be confirmed. */
+    /** #507 BR-5: a denied discount leaves the sale unpaid with its transfer tender pending; it can still be confirmed. */
     public function test_confirm_takes_a_pending_transfer_on_an_unpaid_sale_at_the_received_amount(): void
     {
         $sale = $this->posSale('bank_transfer', 'unpaid');
+        $sale->update(['discount_approval_status' => 'denied']);
         $sale->tenders()->create(['method' => 'bank_transfer', 'amount' => 25000, 'payment_status' => 'pending', 'bank_account_id' => $this->bankAccount()->id]);
 
         $this->confirmOnTheWeb($sale, received: 25000);
@@ -292,72 +294,27 @@ class OverpaidAfterReturnTest extends TestCase
         $this->assertSame(25000, (int) $sale->tenders()->where('method', 'bank_transfer')->value('amount'));
     }
 
-    public function test_confirm_below_the_owed_amount_leaves_the_sale_owing(): void
+    /** #507 A3/BR-6: a receipt below what the transfer asked is refused, and nothing is recorded. */
+    public function test_a_receipt_below_the_transfer_ask_is_refused_and_records_nothing(): void
     {
         $sale = $this->posSale('bank_transfer', 'unpaid');
-        $sale->tenders()->create(['method' => 'bank_transfer', 'amount' => 25000, 'payment_status' => 'pending', 'bank_account_id' => $this->bankAccount()->id]);
-
-        $this->confirmOnTheWeb($sale, received: 20000, expectedStatus: 'unpaid');
-
-        $sale->refresh();
-        // A short receipt is not a payment of the bill: the rest stays open for collect-rest (#548).
-        $this->assertSame('unpaid', $sale->payment_status);
-        $this->assertSame(5000, $sale->unpaidAmount());
-        $this->assertSame(0, (int) $sale->overpaid_amount);
-        $this->assertSame(20000, (int) $sale->tenders()->where('method', 'bank_transfer')->value('amount'));
-    }
-
-    /** #507 BR-5 on the sale a denied discount makes: a split with a paid part and a pending transfer, confirmed short. */
-    public function test_a_short_confirm_on_a_partly_paid_split_then_collect_rest_takes_exactly_the_difference(): void
-    {
-        $sale = $this->posSale('split', 'unpaid');
-        $sale->tenders()->create(['method' => 'cash', 'amount' => 15000, 'cash_received' => 15000, 'payment_status' => 'paid']);
+        $sale->update(['discount_approval_status' => 'denied']);
         $sale->tenders()->create(['method' => 'bank_transfer', 'amount' => 10000, 'payment_status' => 'pending', 'bank_account_id' => $this->bankAccount()->id]);
 
-        $this->confirmOnTheWeb($sale, received: 8000, expectedStatus: 'unpaid');
+        $this->actingAs($this->cashier)->withSession(['auth.password_confirmed_at' => time()])
+            ->patch(route('transactions.confirm-payment', $sale), ['received_amount' => 4000])
+            ->assertSessionHasErrors('received_amount');
 
         $sale->refresh();
         $this->assertSame('unpaid', $sale->payment_status);
-        $this->assertSame(2000, $sale->unpaidAmount());
-
-        app(TransactionSettlementService::class)->collectRest($sale, $this->cashier, ['method' => 'cash', 'amount' => 2000, 'cash_received' => 2000]);
-        $this->assertSame('paid', $sale->fresh()->payment_status);
-        $this->assertSame(25000, (int) $sale->fresh()->tenders()->where('payment_status', 'paid')->sum('amount'));
+        $this->assertNull($sale->transfer_received_amount);
+        $this->assertSame('pending', $sale->tenders()->where('method', 'bank_transfer')->value('payment_status'));
     }
 
-    /** #507 decision: a no-tender short receipt becomes a split sale, so collect-rest takes the rest and the recap counts both. */
-    public function test_a_short_confirm_on_a_no_tender_transfer_becomes_a_split_and_collect_rest_takes_the_rest(): void
-    {
-        $sale = $this->posSale('bank_transfer', 'pending');
-        $sale->update(['grand_total' => 10000]);
-
-        $this->confirmOnTheWeb($sale, received: 4000, expectedStatus: 'unpaid');
-
-        $sale->refresh();
-        $this->assertSame('split', $sale->payment_method);
-        $this->assertSame(6000, $sale->unpaidAmount());
-        $this->assertSame(0, (int) $sale->overpaid_amount);
-
-        app(TransactionSettlementService::class)->collectRest($sale, $this->cashier, ['method' => 'cash', 'amount' => 6000, 'cash_received' => 6000]);
-
-        $this->assertSame('paid', $sale->fresh()->payment_status);
-        $this->assertSame(0, (int) $sale->fresh()->overpaid_amount);
-        $recap = app(CashierShiftService::class)->calculateSummary(CashierShift::findOrFail($sale->cashier_shift_id));
-        $this->assertSame([6000, 4000], [$recap['cash_sales_total'], $recap['non_cash_sales_total']]);
-    }
-
-    /** #507 TC-2/TC-6: the recap counts what the bank delivered, not what the sale asked. */
-    public function test_the_recap_counts_the_received_amount_of_a_short_confirm(): void
-    {
-        $sale = $this->posSale('bank_transfer', 'pending');
-        $this->confirmOnTheWeb($sale, received: 20000, expectedStatus: 'unpaid');
-
-        $this->assertSaleShiftNonCash($sale, 20000);
-    }
-
-    public function test_confirm_above_the_owed_amount_on_an_unpaid_sale_is_flagged(): void
+    public function test_confirm_above_the_transfer_ask_is_flagged(): void
     {
         $sale = $this->posSale('bank_transfer', 'unpaid');
+        $sale->update(['discount_approval_status' => 'denied']);
         $sale->tenders()->create(['method' => 'bank_transfer', 'amount' => 25000, 'payment_status' => 'pending', 'bank_account_id' => $this->bankAccount()->id]);
 
         $this->confirmOnTheWeb($sale, received: 30000);
@@ -365,6 +322,44 @@ class OverpaidAfterReturnTest extends TestCase
         $sale->refresh();
         $this->assertSame('paid', $sale->payment_status);
         $this->assertSame(5000, (int) $sale->overpaid_amount);
+    }
+
+    /** #509 BR-4: the denied split's pending transfer is confirmed in full, the sale stays owing, Bayar selisih takes the rest. */
+    public function test_a_denied_split_confirms_its_transfer_then_collect_rest_takes_the_rest(): void
+    {
+        $sale = $this->posSale('split', 'unpaid');
+        $sale->update(['grand_total' => 25000, 'discount' => 5000, 'discount_approval_status' => 'denied']);
+        $sale->tenders()->create(['method' => 'cash', 'amount' => 5000, 'cash_received' => 5000, 'payment_status' => 'paid']);
+        $sale->tenders()->create(['method' => 'bank_transfer', 'amount' => 10000, 'payment_status' => 'pending', 'bank_account_id' => $this->bankAccount()->id]);
+
+        // The transfer paid its full ask; the sale still owes the cash part that was never paid.
+        $this->confirmOnTheWeb($sale, received: 10000, expectedStatus: 'unpaid');
+        $this->assertSame(10000, $sale->fresh()->unpaidAmount());
+
+        // Collect-rest refuses a short amount, then takes exactly the rest.
+        $this->actingAs($this->cashier)->post(route('transactions.retry-payment', $sale), ['payment_method' => 'cash', 'cash_amount' => 500])
+            ->assertSessionHasErrors('cash_amount');
+
+        app(TransactionSettlementService::class)->collectRest($sale->fresh(), $this->cashier, ['method' => 'cash', 'amount' => 10000, 'cash_received' => 10000]);
+
+        $this->assertSame('paid', $sale->fresh()->payment_status);
+        $this->assertSame(0, (int) $sale->fresh()->overpaid_amount);
+        $recap = app(CashierShiftService::class)->calculateSummary(CashierShift::findOrFail($sale->cashier_shift_id));
+        // Each part once: the cash part with the collected rest, the transfer as non-cash.
+        $this->assertSame([15000, 10000], [$recap['cash_sales_total'], $recap['non_cash_sales_total']]);
+    }
+
+    /** #507 BR-5 for a single-method transfer: the checkout writes no tender, and the confirm still books the money. */
+    public function test_a_denied_single_method_transfer_with_no_tender_is_confirmed_at_its_ask(): void
+    {
+        $sale = $this->posSale('bank_transfer', 'unpaid');
+        $sale->update(['discount_approval_status' => 'denied']);
+
+        $this->confirmOnTheWeb($sale, received: 25000);
+
+        $sale->refresh();
+        $this->assertSame('paid', $sale->payment_status);
+        $this->assertSame(25000, (int) $sale->transfer_received_amount);
     }
 
     public function test_paying_what_is_owed_after_a_return_is_not_flagged(): void
