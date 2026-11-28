@@ -438,6 +438,26 @@ describe("buildKitchenTicketBytes", () => {
         expect(text).toContain("+ Large");
     });
 
+    // REQ-008 AC-18 / TC-4: TAMBAHAN, DIBATALKAN and CETAK ULANG tickets carry the options and the note too.
+    it.each([
+        ["58mm", { kind: "addon" }],
+        ["80mm", { kind: "addon" }],
+        ["58mm", { kind: "cancel" }],
+        ["80mm", { kind: "cancel" }],
+        ["58mm", { reprint: true }],
+        ["80mm", { reprint: true }],
+    ])("prints the chosen option then the note, and no price, on a %s TAMBAHAN, DIBATALKAN or CETAK ULANG ticket", (paper, overrides) => {
+        const all = { ...labels, addon: "TAMBAHAN", cancelled: "DIBATALKAN", reprint: "CETAK ULANG" };
+        const t = ticket({ ...overrides, items: [{ title: "Kopi", qty: 1, modifiers: ["Large"], note: "panas", price: 25000 }] });
+        const lines = kitchenLines(t, paper, all);
+        const i = lines.indexOf("1 x Kopi");
+
+        expect(i).toBeGreaterThan(-1);
+        expect(lines[i + 1].trim()).toBe("+ Large");
+        expect(lines[i + 2].trim()).toBe("panas");
+        expect(textOf(t, paper, all)).not.toMatch(/Rp|25000|25\.000|total/i);
+    });
+
     it("wraps a long option to the paper width, 32 on 58mm and 48 on 80mm", () => {
         const long = "Ekstra".repeat(12); // 72 characters
         const option = `+ ${long}`;

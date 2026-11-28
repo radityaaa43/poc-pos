@@ -255,6 +255,31 @@ describe("DineMenu modifiers (REQ-008 J3)", () => {
         ]);
     });
 
+    it("merges the same option set and note into one cart line with qty 2", async () => {
+        const { user, panel } = await openPanel();
+        await user.click(within(panel).getByRole("radio", { name: /Large/ }));
+        await user.type(within(panel).getByRole("textbox"), "tanpa gula");
+        await user.click(within(panel).getByRole("button", { name: "Tambah ke pesanan" }));
+
+        // The card's + opens the panel again; the same option set and note must add to the existing line.
+        const card = within(screen.getByRole("main")).getByText("Kopi").closest(".bg-white");
+        const buttons = within(card).getAllByRole("button");
+        await user.click(buttons[buttons.length - 1]);
+        const second = screen.getByRole("dialog", { name: "Kopi" });
+        await user.click(within(second).getByRole("radio", { name: /Large/ }));
+        await user.type(within(second).getByRole("textbox"), "tanpa gula");
+        await user.click(within(second).getByRole("button", { name: "Tambah ke pesanan" }));
+
+        await user.click(screen.getByRole("button", { name: /2 item/ }));
+        const cart = within(document.getElementById("cart-modal"));
+        expect(cart.getAllByText("−")).toHaveLength(1); // one line, not two
+
+        await user.click(screen.getByText("Pesan — Bayar di Kasir"));
+        expect(router.post.mock.calls[0][1].items).toEqual([
+            expect.objectContaining({ qty: 2, modifier_option_ids: [12], note: "tanpa gula" }),
+        ]);
+    });
+
     it("keeps the guest's cart when the server refuses an option", async () => {
         const refusal = "Opsi Large untuk Kopi tidak tersedia lagi.";
         router.post.mockImplementation((url, data, opts) => opts.onError({ modifiers: refusal }));
