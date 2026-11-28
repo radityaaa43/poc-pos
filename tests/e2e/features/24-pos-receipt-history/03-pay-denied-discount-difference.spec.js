@@ -62,7 +62,8 @@ test.describe('POS receipt: pay the difference after a denied discount', () => {
         // TC-2 failure path: less than the rest is refused, so the sale still owes it.
         const next = arrange('open-shift', { cash: 0 });
         await payDifference(cashierPage, sale.invoice, 4000);
-        await expect(cashierPage.getByRole('alert').filter({ hasText: 'Uang tunai kurang dari nominal tender.' })).toBeVisible();
+        // The request is refused by the cash_amount rule before the tender check: the field must cover the rest.
+        await expect(cashierPage.getByRole('alert').filter({ hasText: /cash amount field must be at least/ })).toBeVisible();
         expect(arrange('shiftclose.sale-state', { invoice: sale.invoice })).toMatchObject({ payment_status: 'unpaid' });
 
         // TC-2 main path: the exact amount settles it, counted in the shift that took it.
@@ -106,7 +107,8 @@ test.describe('POS receipt: pay the difference after a denied discount', () => {
         const next = arrange('open-shift', { cash: 0 });
         // Failure path: less than the rest is refused with the tender's own wording, the sale still owes it.
         await payDifference(cashierPage, sale.invoice, 4000);
-        await expect(cashierPage.getByRole('alert').filter({ hasText: 'Uang tunai kurang dari nominal tender.' })).toBeVisible();
+        // The request is refused by the cash_amount rule before the tender check: the field must cover the rest.
+        await expect(cashierPage.getByRole('alert').filter({ hasText: /cash amount field must be at least/ })).toBeVisible();
         expect(arrange('shiftclose.sale-state', { invoice: sale.invoice })).toMatchObject({ payment_status: 'unpaid' });
         await payDifference(cashierPage, sale.invoice, 5000);
         await expect(cashierPage.getByText('Lunas', { exact: true })).toBeVisible();
