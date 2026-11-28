@@ -189,13 +189,34 @@ class StockWasteApprovalTest extends TestCase
         $moves = $waste->moves()->count();
         $value = (int) $waste->total_value;
 
+        // The average moves after the waste was taken: the cancel must bring the stock back at the stored cost (250),
+        // not at today's.
+        $this->beans->warehouses()->updateExistingPivot($this->warehouse->id, ['avg_cost' => 400]);
+
         $this->actingAs($this->approver)->post(route('stock-waste.cancel', $waste), ['reason' => 'Salah catat'])->assertRedirect();
 
         $waste->refresh();
+        $pivot = $this->beans->warehouses()->where('warehouses.id', $this->warehouse->id)->first()->pivot;
         $this->assertSame(StockWaste::STATUS_CANCELLED, $waste->status);
         $this->assertSame($moves, $waste->moves()->count());
         $this->assertSame($value, (int) $waste->total_value);
-        $this->assertSame(250.0, (float) $this->beans->warehouses()->where('warehouses.id', $this->warehouse->id)->first()->pivot->avg_cost);
+        $this->assertSame(1000, (int) $pivot->stock);
+        // (990 x 400 + 10 x 250) / 1000: the ten units came back at the cost they left with.
+        $this->assertSame(398.5, (float) $pivot->avg_cost);
+    }
+
+    public function test_a_second_reject_or_cancel_is_refused_as_already_handled(): void
+    {
+        $rejected = $this->record(limit: 0);
+        $this->actingAs($this->approver)->post(route('stock-waste.reject', $rejected), ['reason' => 'Salah input'])->assertRedirect();
+        $this->actingAs($this->approver)->post(route('stock-waste.reject', $rejected), ['reason' => 'Salah input'])->assertSessionHasErrors('waste');
+        $this->assertSame(StockWaste::STATUS_REJECTED, $rejected->fresh()->status);
+
+        $cancelled = $this->record(limit: 1_000_000);
+        $this->actingAs($this->approver)->post(route('stock-waste.cancel', $cancelled), ['reason' => 'Salah catat'])->assertRedirect();
+        $this->actingAs($this->approver)->post(route('stock-waste.cancel', $cancelled), ['reason' => 'Salah catat'])->assertSessionHasErrors('waste');
+        $this->assertSame(StockWaste::STATUS_CANCELLED, $cancelled->fresh()->status);
+        $this->assertSame(1000, (int) $this->beans->warehouses()->where('warehouses.id', $this->warehouse->id)->first()->pivot->stock);
     }
 
     public function test_cancel_needs_a_reason_and_the_approve_permission(): void

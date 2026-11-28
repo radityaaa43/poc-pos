@@ -300,16 +300,17 @@ class StockWasteService
             $productIds = $moves->pluck('product_id')->unique()->sort()->values()->all();
 
             // Same lock order as record(): the waste row (above), the pivot rows by product id, then products.
+            $rows = [];
             foreach ($productIds as $productId) {
-                ProductWarehouse::where(['product_id' => $productId, 'warehouse_id' => $locked->warehouse_id])->lockForUpdate()->first();
+                $rows[$productId] = ProductWarehouse::where(['product_id' => $productId, 'warehouse_id' => $locked->warehouse_id])
+                    ->lockForUpdate()->first();
             }
             $products = Product::whereKey($productIds)->orderBy('id')->lockForUpdate()->get()->keyBy('id');
 
             foreach ($moves as $move) {
                 $product = $products[$move->product_id];
-                $stockBefore = (int) (ProductWarehouse::where([
-                    'product_id' => $move->product_id, 'warehouse_id' => $locked->warehouse_id,
-                ])->value('stock') ?? 0);
+                // From the row locked above, not a second unlocked read of the stock.
+                $stockBefore = (int) ($rows[$move->product_id]?->stock ?? 0);
 
                 $this->inventoryCostService->receive($product, $locked->warehouse_id, (int) $move->qty, (float) $move->unit_cost);
                 $product->increment('stock', (int) $move->qty);

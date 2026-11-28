@@ -69,7 +69,7 @@ class OutletBillSettingsTest extends TestCase
         $editor = $this->userWith(['outlets-update'], $outlet);
         $this->confirmedApiUser($editor);
 
-        $this->putJson('/api/v1/outlets/'.$outlet->id, $this->payload($outlet, ['waste_approval_limit' => 42000]))->assertOk();
+        $this->putJson(route('api.settings.outlets.update', $outlet), $this->payload($outlet, ['waste_approval_limit' => 42000]))->assertOk();
 
         $this->assertSame(42000, app(StockWasteService::class)->approvalLimit($outlet->fresh()));
     }
@@ -145,6 +145,8 @@ class OutletBillSettingsTest extends TestCase
             'PB1 rate above 100' => ['pb1_rate', 100.01],
             'unknown rounding unit' => ['cash_rounding_unit', 250],
             'rounding to 1000' => ['cash_rounding_unit', 1000],
+            'negative waste limit' => ['waste_approval_limit', -1],
+            'waste limit with decimals' => ['waste_approval_limit', 1000.5],
         ];
     }
 

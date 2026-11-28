@@ -38,7 +38,7 @@ describe("StockWaste Index actions", () => {
 
         await userEvent.click(screen.getByRole("button", { name: "waste.actions.approve" }));
 
-        expect(router.post).toHaveBeenCalledWith("/route/stock-waste.approve/7", {}, { preserveScroll: true });
+        expect(router.post).toHaveBeenCalledWith("/route/stock-waste.approve/7", {}, expect.objectContaining({ preserveScroll: true }));
         vi.unstubAllGlobals();
     });
 

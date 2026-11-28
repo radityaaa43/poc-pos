@@ -24,14 +24,16 @@ test.describe('82-stock-waste', () => {
         await (await openRow(noteA)).getByRole('button', { name: 'Setujui' }).click();
         await expect(wasteRow(page, noteA).getByText('Tercatat', { exact: true })).toBeVisible();
 
-        // Reject another with a reason.
+        // Reject another with a reason; an empty reason cannot be saved (AC-08 failure path).
         await (await openRow(noteB)).getByRole('button', { name: 'Tolak' }).click();
+        await expect(page.getByRole('button', { name: 'Simpan' })).toBeDisabled();
         await page.getByLabel('Alasan').fill('Salah input');
         await page.getByRole('button', { name: 'Simpan' }).click();
         await expect(wasteRow(page, noteB).getByText('Ditolak', { exact: true })).toBeVisible();
 
-        // Cancel the recorded one with a reason.
+        // Cancel the recorded one with a reason; an empty reason cannot be saved (AC-09 failure path).
         await (await openRow(noteC)).getByRole('button', { name: 'Batalkan waste' }).click();
+        await expect(page.getByRole('button', { name: 'Simpan' })).toBeDisabled();
         await page.getByLabel('Alasan').fill('Salah catat');
         await page.getByRole('button', { name: 'Simpan' }).click();
         await expect(wasteRow(page, noteC).getByText('Dibatalkan', { exact: true })).toBeVisible();
