@@ -126,7 +126,7 @@ class DineBillTotalsTest extends TestCase
         ], $this->stored($sale));
 
         // TC-1: the stored total adds up, so a drifting builder can never store an inconsistent bill.
-        $this->assertSame(25000 + $sale->service_charge + $sale->tax_total, (int) $sale->grand_total);
+        $this->assertSame(25000 + $sale->service_charge + ($sale->tax_total - $sale->tax_included), (int) $sale->grand_total);
     }
 
     public function test_service_charge_and_ppn_on_service(): void
