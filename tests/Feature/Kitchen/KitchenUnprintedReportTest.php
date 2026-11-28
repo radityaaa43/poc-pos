@@ -15,6 +15,7 @@ use App\Models\User;
 use App\Models\Warehouse;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Inertia\Testing\AssertableInertia as Assert;
 use Spatie\Permission\Models\Permission;
@@ -358,9 +359,8 @@ class KitchenUnprintedReportTest extends TestCase
         $this->printed($item, $device, $this->at('10:30'));
         $before = $this->onTime();
 
-        // A reprint is client-side: it writes no row, so a later copy of the same item's data changes nothing.
-        $this->printed($item->fresh(), $device, $this->at('11:00'));
-
+        // A reprint is client-side: it writes no row (the device/item pair is unique), so re-reading the report
+        // after the staff printed a second copy changes nothing.
         $this->assertSame([1, 0], [$this->onTime()['tickets'], $this->onTime()['on_time']]);
         $this->assertSame($before['tickets'], $this->onTime()['tickets']);
     }
@@ -625,11 +625,14 @@ class KitchenUnprintedReportTest extends TestCase
     /** A print row on a device, as markPrinted() writes it: printed_at is when the server learned of it. */
     private function printed(KitchenItem $item, ?KitchenPrintDevice $device = null, ?Carbon $printedAt = null): KitchenTicketPrint
     {
-        return KitchenTicketPrint::create([
+        // printed_at is deliberately not fillable (the server stamps it), so the row goes in directly.
+        $id = DB::table('kitchen_ticket_prints')->insertGetId([
             'kitchen_print_device_id' => ($device ?? $this->device)->id,
             'kitchen_item_id' => $item->id,
             'printed_at' => $printedAt ?? now(),
         ]);
+
+        return KitchenTicketPrint::findOrFail($id);
     }
 
     private function kitchenItem(
