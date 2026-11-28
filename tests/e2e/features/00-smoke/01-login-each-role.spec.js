@@ -12,6 +12,8 @@ const sees = {
     cashier: (page) => expect(page.getByText('E2E Cashier', { exact: true })).toBeVisible(),
     'stock-opname': (page) => expect(page.getByRole('link', { name: 'Stock Opname' })).toBeVisible(),
     'dine-orders': (page) => expect(page.getByRole('link', { name: 'Pesanan Dine-In' })).toBeVisible(),
+    // Records waste but holds no approval permission: only the waste module is in its sidebar.
+    'waste-recorder': (page) => expect(page.getByRole('link', { name: 'Waste', exact: true })).toBeVisible(),
 };
 
 const loginForm = (page) => [page.getByPlaceholder('nama@email.com'), page.getByRole('button', { name: 'Masuk' })];
