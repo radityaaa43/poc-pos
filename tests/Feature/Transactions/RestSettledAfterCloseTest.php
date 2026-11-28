@@ -117,6 +117,7 @@ class RestSettledAfterCloseTest extends TestCase
 
         $this->closeShift($this->shiftB, $this->other);
         $aBefore = app(CashierShiftService::class)->calculateSummary($this->shiftA);
+        $bSnapshot = $this->snapshot(CashierShift::findOrFail($this->shiftB->id));
 
         $this->confirm($sale, $path);
 
@@ -125,6 +126,8 @@ class RestSettledAfterCloseTest extends TestCase
         $this->assertNotNull($sale->paid_after_close_at);
         $this->assertSame($this->shiftB->id, $this->markShift());
         $this->assertEquals($aBefore, app(CashierShiftService::class)->calculateSummary($this->shiftA));
+        // B closed before the money arrived: its stored recap keeps what it closed with.
+        $this->assertEquals($bSnapshot, $this->snapshot(CashierShift::findOrFail($this->shiftB->id)));
 
         // A second confirm is refused and adds no second mark.
         $this->confirm($sale, $path, refused: true);
@@ -184,6 +187,8 @@ class RestSettledAfterCloseTest extends TestCase
         $markedAt = (string) $sale->paid_after_close_at;
         $paidAt = (string) $this->restTender($sale)->paid_at;
 
+        // A different second: a same-second rewrite of paid_at would slip past an unchanged-clock comparison.
+        $this->travel(2)->minutes();
         $this->notify($sale)->assertOk();
 
         $sale->refresh();
