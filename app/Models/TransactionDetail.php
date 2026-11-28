@@ -56,13 +56,13 @@ class TransactionDetail extends Model
     /** The tax type this line was charged with: frozen at sale time, else (a line from before the snapshot) the product's now. */
     public function chargedTaxType(): string
     {
-        return $this->tax_type ?? $this->product?->tax_type ?? 'exclusive';
+        return $this->tax_type ?? optional($this->product)->tax_type ?? 'exclusive';
     }
 
     /** The rate this line was charged with, on the same terms as chargedTaxType(). */
     public function chargedTaxRate(): float
     {
-        return (float) ($this->tax_rate ?? $this->product?->tax_rate ?? 0);
+        return (float) ($this->tax_rate ?? optional($this->product)->tax_rate ?? 0);
     }
 
     /**
