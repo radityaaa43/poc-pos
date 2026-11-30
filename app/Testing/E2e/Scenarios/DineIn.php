@@ -30,7 +30,6 @@ use Database\Seeders\E2eSeeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
-use Illuminate\Support\Str;
 
 /**
  * Arrange scenarios for the dine-in group (areas, tables, guest menu, orders queue).
