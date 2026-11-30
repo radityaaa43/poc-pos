@@ -106,7 +106,7 @@ New issues land in Backlog. Dependencies stay as `Blocked by #<n>` and sub-issue
 Blocked column.
 
 **Business Definition of Ready.** *What good looks like* holds the requester's answers with no `?`
-left; exactly one `module:*` label; every Done-when item is tagged with its criterion (or
+left; exactly one `module:*` label; every item under `## Business acceptance criteria` is tagged with its criterion (or
 `Backlog: none — <reason>`); the REQ item is on `main` with Status `ready`.
 
 **Technical plan.** A comment on the issue before coding, sized to the ticket: what changes in the
