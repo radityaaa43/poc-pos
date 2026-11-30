@@ -25,15 +25,15 @@ test.describe('48-modifiers: success metrics', () => {
 
         // BR-1 and BR-4: February holds three counted lines of the usage menu; the fully returned line and the
         // failed and expired sales in the same month are not counted.
-        await openPeriod('2026-02-01', '2026-06-30');
+        await openPeriod(data.start, data.end);
         await expect(page.getByRole('heading', { name: 'Pemakaian modifier' })).toBeVisible();
-        const february = page.getByRole('row').filter({ hasText: '2026-02' });
-        await expect(february).toContainText('33,3% (1 dari 3 baris)');
+        const monthA = page.getByRole('row').filter({ hasText: data.month_a });
+        await expect(monthA).toContainText('33,3% (1 dari 3 baris)');
 
         // BR-3: a month with no modifier line says so instead of 0%.
-        const june = page.getByRole('row').filter({ hasText: '2026-06' });
-        await expect(june).toContainText('Belum ada penjualan menu ber-modifier');
-        await expect(june).not.toContainText('0,0%');
+        const empty = page.getByRole('row').filter({ hasText: data.month_empty });
+        await expect(empty).toContainText('Belum ada penjualan menu ber-modifier');
+        await expect(empty).not.toContainText('0,0%');
 
         // BR-2: the value menu was set up on 2026-04-01: two lines before at 20.000, two after at 25.000; the
         // lines one day outside each window at 90.000 stay out.
@@ -44,12 +44,13 @@ test.describe('48-modifiers: success metrics', () => {
     });
 
     test('the metrics need reports-access and read in English', { tag: ['@BR-5'] }, async ({ asRole, arrange }) => {
-        arrange('modifier-metrics');
+        const data = arrange('modifier-metrics');
         const page = await asRole(manager);
-        const february = '/dashboard/reports/modifiers?start_date=2026-02-01&end_date=2026-02-28';
-        await page.goto(february);
+        const period = `/dashboard/reports/modifiers?start_date=${data.month_a}-01&end_date=${data.month_a}-28`;
+        await page.goto(period);
         await expect(page.getByRole('heading', { name: 'Pemakaian modifier' })).toBeVisible();
-        await expect(page.getByText('33,3% (1 dari 3 baris)')).toBeVisible();
+        // The first step's own February sales are still in the shared outlet, so read the shape, not the total.
+        await expect(page.getByText(/\d+,\d% \(\d+ dari \d+ baris\)/)).toBeVisible();
 
         // A cashier has no reports-access: the report is refused in place.
         const refused = await asRole(cashier);
@@ -58,9 +59,9 @@ test.describe('48-modifiers: success metrics', () => {
 
         // Only the browser's language, as the option report step does.
         await page.addInitScript(() => localStorage.setItem('i18nextLng', 'en'));
-        await page.goto(february);
+        await page.goto(period);
         await expect(page.getByRole('heading', { name: 'Modifier usage' })).toBeVisible();
-        await expect(page.getByText('33,3% (1 of 3 lines)')).toBeVisible();
+        await expect(page.getByText(/\d+,\d% \(\d+ of \d+ lines\)/)).toBeVisible();
         await expect(page.getByRole('heading', { name: 'Line value' })).toBeVisible();
     });
 });

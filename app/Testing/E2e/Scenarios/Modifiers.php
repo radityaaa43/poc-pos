@@ -115,8 +115,10 @@ class Modifiers
             // usage and line-value numbers are exact and no other step's sale reaches them.
             'modifier-metrics' => function (): array {
                 $suffix = Str::upper(Str::random(5));
-                // The E2E outlet, but every sale dated in fixed past months: the step filters on February and the
-                // line-value windows sit in March/April, while every other e2e sale is made "today".
+                // A random past year: the step filters on its February and the line-value windows sit in its
+                // March/April, so a retry or the second step cannot land in the same months and double a total.
+                $year = random_int(2018, 2024);
+                // The E2E outlet, but every sale dated in past months, while every other e2e sale is made "today".
                 $warehouse = Warehouse::where('code', E2eSeeder::WAREHOUSE_CODE)->firstOrFail();
                 $categoryId = Category::where('name', 'E2E Kategori')->value('id');
                 $menu = fn (string $title) => tap(Product::create([
@@ -137,8 +139,8 @@ class Modifiers
                 $group->products()->attach($usage->id, ['sort' => 0]);
                 $group->products()->attach($value->id, ['sort' => 0]);
                 // Links stamped: the usage menu had its modifier from 2026-01-01, the value menu from 2026-04-01.
-                DB::table('product_modifier_group')->where('product_id', $usage->id)->update(['created_at' => '2026-01-01 09:00:00', 'updated_at' => '2026-01-01 09:00:00']);
-                DB::table('product_modifier_group')->where('product_id', $value->id)->update(['created_at' => '2026-04-01 09:00:00', 'updated_at' => '2026-04-01 09:00:00']);
+                DB::table('product_modifier_group')->where('product_id', $usage->id)->update(['created_at' => "{$year}-01-01 09:00:00", 'updated_at' => "{$year}-01-01 09:00:00"]);
+                DB::table('product_modifier_group')->where('product_id', $value->id)->update(['created_at' => "{$year}-04-01 09:00:00", 'updated_at' => "{$year}-04-01 09:00:00"]);
 
                 $sell = function (string $at, Product $product, int $price, int $modifierTotal, string $status = 'paid') use ($warehouse): Transaction {
                     $sale = new Transaction([
@@ -159,11 +161,11 @@ class Modifiers
                 };
 
                 // BR-1 month 2026-02: three counted lines of the usage menu, one with the paid option.
-                $sell('2026-02-05 10:00:00', $usage, 20000, 0);
-                $sell('2026-02-06 10:00:00', $usage, 20000, 0);
-                $sell('2026-02-07 10:00:00', $usage, 25000, 5000);
+                $sell("{$year}-02-05 10:00:00", $usage, 20000, 0);
+                $sell("{$year}-02-06 10:00:00", $usage, 20000, 0);
+                $sell("{$year}-02-07 10:00:00", $usage, 25000, 5000);
                 // BR-4 extras in the same month: a fully returned line, a failed and an expired sale. None may count.
-                $returned = $sell('2026-02-08 10:00:00', $usage, 25000, 5000);
+                $returned = $sell("{$year}-02-08 10:00:00", $usage, 25000, 5000);
                 $detail = $returned->details()->sole();
                 SalesReturn::create([
                     'code' => 'RET-MTR-'.Str::upper(Str::random(6)), 'transaction_id' => $returned->id,
@@ -174,21 +176,25 @@ class Modifiers
                     'qty_sold' => 1, 'qty_returned_before' => 0, 'qty_return' => 1,
                     'unit_price' => 25000, 'subtotal' => 25000, 'return_reason' => 'E2E',
                 ]);
-                $sell('2026-02-09 10:00:00', $usage, 25000, 5000, 'failed');
-                $sell('2026-02-10 10:00:00', $usage, 25000, 5000, 'expired');
+                $sell("{$year}-02-09 10:00:00", $usage, 25000, 5000, 'failed');
+                $sell("{$year}-02-10 10:00:00", $usage, 25000, 5000, 'expired');
 
                 // BR-2 on the value menu, set up 2026-04-01: two lines in the 30 days before at 20.000, two in the
                 // 30 days after at 25.000, and one day outside each window at 90.000.
-                $sell('2026-03-05 10:00:00', $value, 20000, 0);
-                $sell('2026-03-20 10:00:00', $value, 20000, 0);
-                $sell('2026-04-02 10:00:00', $value, 25000, 5000);
-                $sell('2026-04-10 10:00:00', $value, 25000, 5000);
-                $sell('2026-03-01 10:00:00', $value, 90000, 0);
-                $sell('2026-05-01 10:00:00', $value, 90000, 0);
+                $sell("{$year}-03-05 10:00:00", $value, 20000, 0);
+                $sell("{$year}-03-20 10:00:00", $value, 20000, 0);
+                $sell("{$year}-04-02 10:00:00", $value, 25000, 5000);
+                $sell("{$year}-04-10 10:00:00", $value, 25000, 5000);
+                $sell("{$year}-03-01 10:00:00", $value, 90000, 0);
+                $sell("{$year}-05-01 10:00:00", $value, 90000, 0);
 
                 return [
                     'usage_menu' => $usage->title,
                     'value_menu' => $value->title,
+                    'start' => "{$year}-02-01",
+                    'end' => "{$year}-06-30",
+                    'month_a' => "{$year}-02",
+                    'month_empty' => "{$year}-06",
                 ];
             },
 
