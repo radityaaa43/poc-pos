@@ -286,11 +286,12 @@ class DineOrderService
             return null;
         }
 
-        $bill = $this->computeBill($order);
-        if ($bill === null) {
-            // No outlet to read the bill settings from: show no estimate rather than a wrong one.
+        // No outlet to read the bill settings from on the estimate path: show no estimate rather than a wrong one.
+        if ($order->table?->area?->outlet === null) {
             return null;
         }
+
+        $bill = $this->computeBill($order);
 
         return [
             'subtotal' => (int) $order->subtotal,
@@ -306,12 +307,9 @@ class DineOrderService
     }
 
     /** The order's item total through the POS builder: dine-in, no discount, no shipping, nothing written. */
-    private function computeBill(DineOrder $order, ?Outlet $outlet = null): ?array
+    private function computeBill(DineOrder $order, ?Outlet $outlet = null): array
     {
         $outlet ??= $order->table?->area?->outlet;
-        if ($outlet === null) {
-            return null;
-        }
 
         $lines = [];
         foreach ($order->items as $item) {

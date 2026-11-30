@@ -234,6 +234,17 @@ class DineBillTotalsTest extends TestCase
         $this->assertSame(1250, (int) $this->bill($this->acceptedOrder())->service_charge);
     }
 
+    public function test_accept_without_any_outlet_bills_from_the_defaults(): void
+    {
+        // Neither the table nor the cashier's shift warehouse has an outlet: accept bills from the defaults, not a 500.
+        $this->table->update(['dine_area_id' => null]);
+        $this->warehouse->update(['outlet_id' => null]);
+
+        $bill = $this->bill($this->acceptedOrder());
+
+        $this->assertSame((int) $bill->grand_total, (int) $bill->subtotal + (int) $bill->service_charge + (int) $bill->tax_total);
+    }
+
     public function test_pay_later_bill_is_taxed_like_pay_at_counter(): void
     {
         $this->outlet(['service_charge_rate' => 5]);
