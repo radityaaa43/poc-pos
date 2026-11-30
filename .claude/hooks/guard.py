@@ -158,7 +158,7 @@ def merge_target(segment: str):
 
 def merge_decision(pr: str, repo: str | None, view=gh_json):
     try:
-        from pr_size import WARN_LINES, counted_lines
+        from pr_size import FAIL_LINES as WARN_LINES, counted_lines  # owner, 2026-11-29: merge PRs over 2000; CI's 3000 fail stays
     except ImportError:
         return None
     args = ["pr", "view", *([pr] if pr else []), *(["--repo", repo] if repo else []),
