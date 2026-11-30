@@ -30,10 +30,11 @@ test.describe('28-discount-approval', () => {
         await card.getByRole('button', { name: 'Tolak' }).click();
         await expect(page.getByText(invoice)).toHaveCount(0);
 
-        // The discount is gone: the sale is back to its full Rp 20.000 and still unpaid.
+        // The discount is gone: the sale is back to its full Rp 20.000, the money already taken is kept, and the rest
+        // is collected with Bayar selisih (#509 BR-1).
         await page.goto(`/dashboard/transactions/history?invoice=${invoice}`);
         const row = page.getByRole('row').filter({ hasText: invoice });
-        await expect(row).toContainText('unpaid');
+        await expect(row).toContainText('Belum Lunas');
         await expect(row).toContainText(/Rp\s*20\.000/);
     });
 });

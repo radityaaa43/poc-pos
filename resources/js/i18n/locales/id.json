@@ -1312,7 +1312,8 @@
             "bankAccount": "Rekening tujuan",
             "pay": "Bayar",
             "due": "Sisa tagihan",
-            "splitRest": "Sisa pembayaran belum diterima."
+            "splitRest": "Sisa pembayaran belum diterima.",
+            "difference": "Bayar selisih"
         },
         "bill": {
             "serviceCharge": "Service charge",
@@ -1333,6 +1334,7 @@
             "title": "Belum Lunas",
             "pay": "Bayar",
             "payRest": "Bayar sisa",
+            "payDifference": "Bayar selisih",
             "ageMinutes": "{{count}} mnt",
             "ageHours": "{{count}} j",
             "awaitingOnline": "Menunggu pembayaran online",

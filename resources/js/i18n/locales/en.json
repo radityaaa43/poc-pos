@@ -1312,7 +1312,8 @@
             "bankAccount": "Destination account",
             "pay": "Pay",
             "due": "Amount due",
-            "splitRest": "The rest of this split payment is still owed."
+            "splitRest": "The rest of this split payment is still owed.",
+            "difference": "Pay the difference"
         },
         "bill": {
             "serviceCharge": "Service charge",
@@ -1333,6 +1334,7 @@
             "title": "Unpaid",
             "pay": "Pay",
             "payRest": "Pay the rest",
+            "payDifference": "Pay the difference",
             "ageMinutes": "{{count}} min",
             "ageHours": "{{count}} h",
             "awaitingOnline": "Waiting for online payment",
