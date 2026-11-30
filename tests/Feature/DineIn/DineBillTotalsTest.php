@@ -243,6 +243,8 @@ class DineBillTotalsTest extends TestCase
         $order = $this->acceptedOrder(); // must not 500: computeBill keeps returning an array from the defaults
 
         $this->assertNotNull($order->transaction_id);
+        $bill = $this->bill($order);
+        $this->assertSame((int) $bill->subtotal + (int) $bill->service_charge + ((int) $bill->tax_total - (int) $bill->tax_included), (int) $bill->grand_total);
     }
 
     public function test_pay_later_bill_is_taxed_like_pay_at_counter(): void
