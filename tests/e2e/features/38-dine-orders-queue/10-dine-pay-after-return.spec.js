@@ -44,7 +44,7 @@ test.describe('38-dine-orders-queue', () => {
         await page.goto(`/dashboard/transactions/history?invoice=${invoice}`);
         await page.getByRole('row').filter({ hasText: invoice }).getByRole('button', { name: 'Bayar' }).click();
         const dialog = page.getByRole('dialog');
-        await expect(dialog.getByText('Total tagihan').locator('xpath=following-sibling::span')).toHaveText(/Rp\s*10\.000/);
+        await expect(dialog.getByText('Total tagihan', { exact: true }).locator('xpath=following-sibling::span')).toHaveText(/Rp\s*10\.000/);
         await dialog.getByLabel('Uang diterima').fill('20000');
         await expect(dialog).toContainText(/Kembalian: Rp\s*10\.000/);
         await dialog.getByRole('button', { name: 'Bayar', exact: true }).click();

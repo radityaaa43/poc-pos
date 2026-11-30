@@ -524,7 +524,7 @@ class PosApiController extends Controller
      * POST /api/v1/pos/checkout
      * Complete a transaction. Supports cash, pay_later, and payment gateways.
      */
-    public function checkout(Request $request, PaymentGatewayManager $paymentGatewayManager): JsonResponse
+    public function checkout(Request $request, PaymentGatewayManager $paymentGatewayManager, string $pointsShortfall = 'cap'): JsonResponse
     {
         $validated = $request->validate([
             'customer_id' => ['nullable', 'integer', 'exists:customers,id'],
@@ -616,6 +616,8 @@ class PosApiController extends Controller
             syncFingerprint: $validated['sync_fingerprint'] ?? null,
             // Internal only: set by syncOne() so offline flush never consumes live carts.
             onlyCartIds: array_map('intval', (array) $request->input('only_cart_ids', [])) ?: null,
+            // Set by the caller: the token API caps a short redemption; an offline sync caps it and audits (#612 A1).
+            pointsShortfall: $pointsShortfall,
         );
 
         try {
@@ -893,7 +895,8 @@ class PosApiController extends Controller
             $checkoutRequest->setUserResolver(fn () => $user);
 
             try {
-                $response = $this->checkout($checkoutRequest, app(PaymentGatewayManager::class));
+                // Offline sync caps a short redemption and writes one audit row instead of refusing (#612 A1, BR-5).
+                $response = $this->checkout($checkoutRequest, app(PaymentGatewayManager::class), 'cap_audit');
             } catch (UniqueConstraintViolationException $e) {
                 // Lost a race: another worker committed the same client_uuid
                 // between our pre-check and this checkout. Nothing was

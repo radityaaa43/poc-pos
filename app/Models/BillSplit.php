@@ -69,11 +69,19 @@ class BillSplit extends Model
     }
 
     /** The open split that contains this bill, or null. A bill is in at most one open split (A2: found through the bill, so a moved bill is still seen). */
-    public static function openFor(int $transactionId): ?self
+    public static function openFor(int $transactionId, bool $locking = false): ?self
     {
-        return static::query()
-            ->where('status', self::STATUS_OPEN)
-            ->whereHas('billSplitTransactions', fn (Builder $split) => $split->where('transaction_id', $transactionId))
-            ->first();
+        if (! $locking) {
+            return static::query()
+                ->where('status', self::STATUS_OPEN)
+                ->whereHas('billSplitTransactions', fn (Builder $split) => $split->where('transaction_id', $transactionId))
+                ->first();
+        }
+
+        // A locking read on the pivot too: a FOR UPDATE does not lock (or freshly read) the rows of an EXISTS subquery,
+        // so the pivot would still come from the REPEATABLE READ view fixed before the caller's sale lock.
+        $splitIds = BillSplitTransaction::where('transaction_id', $transactionId)->sharedLock()->pluck('bill_split_id');
+
+        return static::query()->whereIn('id', $splitIds)->where('status', self::STATUS_OPEN)->lockForUpdate()->first();
     }
 }

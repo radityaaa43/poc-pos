@@ -51,6 +51,17 @@ Aturan:
 Tagihan belum lunas (*Belum Lunas*) bukan piutang: tidak ada `Receivable`, tidak ada tenggat. Kasir bebas memilih
 metode pembayaran saat membayar; `payment_method` transaksi bernilai netral `open_bill` sampai saat itu.
 
+## Service charge dan pajak
+
+Sejak REQ-010 (keputusan 12), tagihan QR dan dine-in dikenai service charge dan PPN/PB1 outlet seperti penjualan POS
+dari item yang sama. `DineOrderService::accept` memanggil `BillTotalService` (dine-in, tanpa diskon, tanpa pengiriman)
+dan menyimpan `service_charge`, `service_charge_rate`, `tax_kind`, `tax_rate`, `tax_total`, `tax_included`, `tax_base`
+dan `grand_total` pada transaksinya. Sebelum staf menerima, halaman status tamu menampilkan **perkiraan** dengan
+catatan bahwa total akhir ditetapkan saat diterima; sesudahnya angka tersimpan, dan tagihan yang sudah diterima tidak
+pernah dihitung ulang — tagihan yang diterima sebelum rilis ini tetap tanpa pajak (`tax_kind` null). PPN yang sudah
+termasuk dalam harga produk tidak ditambahkan lagi: baris "Termasuk PPN 11%" hanya melaporkannya. Pembayaran online
+tamu menagih `grand_total` bertax itu, dikurangi retur.
+
 ## Add-on orders
 
 While an accepted order is not completed, or the server would still link to it (an add-on of it is open), its status page offers **Tambah pesanan** (#251). The link opens the table menu with that order's access token (`?add_on_to=`), and the submit stores the order it was made from (`dine_orders.add_on_to_dine_order_id`). The server refuses (422) a token that is unknown, of another table or of an order staff have not accepted, and a cancelled one: "Pesanan asal sudah dibatalkan — buat pesanan baru" (order cancelled or rejected, or every line returned; a `failed` or `expired` payment is not a cancellation, the bill can still be paid). A new order without that link is never merged, even at the same table. At accept the original is checked again under a lock: cancelled means the accept is refused and nothing is written (staff reject the add-on); finished (the original and every non-cancelled add-on paid, nothing left in the kitchen) means a plain new order; otherwise the new sale gets `transactions.parent_transaction_id` = the root sale; the kitchen display shows it inside the original's card under **Tambahan** (the tickets stay one per sale). Payment, stock and shift are those of any accepted order.
@@ -450,6 +461,30 @@ Xendit is ready (Settings → Payment). Paying never happens at submit (`pay_onl
 - `payment` on the status page props and on the `/check` response: `{state, amount, attempt, payment_url, qr, pay_later}`, or `null` while there is nothing to show.
   `state` is `can_pay`, `pending`, `failed`, `expired`, `gateway_error`, `counter` (pay at the counter) or `paid`. `qr` (an SVG data URI) is
   only on the page, never on the poll. It holds no invoice, bill id, customer, outlet or gateway reference.
+
+### Split bill (REQ-009, #427)
+
+Satu meja bisa punya beberapa tagihan Belum Lunas (QR, POS, dan tambahan). Halaman **Tagihan meja**
+(`/dashboard/dine/tables/{table}/bill`, permission `dine-orders-process`) mendaftar semua tagihannya dengan
+jumlah terutang dan total, serta menawarkan **Bayar penuh** per tagihan dan **Bagi rata** untuk seluruh meja.
+
+- **Bagi rata** membagi total menjadi N bagian (2–20) dalam rupiah; sisanya ke bagian terakhir sehingga jumlah
+  bagian = total. Angka pratinjau dihitung server (`GET .../bill/preview`, tanpa menulis); split dibuat oleh
+  `POST /dashboard/dine/tables/{table}/splits` (`BillSplitService`) dan butuh shift aktif di outlet meja.
+- **Bagian** (`bill_split_parts`) berstatus `unpaid`, `paid`, atau `cancelled`. Tiap bagian dibayar dengan
+  **satu** metode; di v1 hanya tunai (transfer dan pembayaran online menyusul di #429) dan tidak bisa dijadikan piutang.
+  Pembayaran masuk ke `bill_payments` lalu dialokasikan berurutan (waterfall) ke tagihan berdasarkan id;
+  sebuah tagihan menjadi `paid` dengan `payment_method = bill_split` saat terutangnya 0. Pembayar pertama
+  menang: pembayaran kedua atas bagian yang sama ditolak ("Bagian ini sudah dibayar").
+- **Struk bagian** menampilkan meja, "Bagian k dari N", porsi, tunai/kembalian, kasir, waktu, dan total
+  (`ThermalPrintService::generatePartReceiptText`); split rata mencetak "Porsi", bukan item.
+- **Batalkan split** membatalkan bagian yang belum dibayar saja. Bagian yang sudah dibayar beserta alokasinya
+  tetap; bila ada bagian terbayar, tagihan tetap terutang sisanya dan dilunasi lewat **Bayar penuh** (yang
+  menagih `Transaction::owedTotal()`, bukan total penjualan). Split tanpa bagian terbayar menjadi `cancelled`.
+- **Penjagaan:** split ditolak saat ada pembayaran online tamu yang masih `pending` atau tagihan sudah ada di
+  split terbuka. Selama split terbuka, pembayaran penuh tagihan dan pembayaran online tamu ditolak, dan retur
+  penjualan ditolak sampai bagian yang belum dibayar dibatalkan (BR-3). Rekap shift menghitung setiap
+  pembayaran sekali di shift yang menerimanya; lihat `cashier-shifts.md`.
 
 ## Catatan Teknis
 

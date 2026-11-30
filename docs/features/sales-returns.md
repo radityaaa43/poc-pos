@@ -13,7 +13,7 @@ Mengoreksi transaksi penjualan yang sudah terjadi melalui retur parsial atau pen
 - complete retur
 - refund tunai
 - store credit
-- restock ke inventory
+- restock ke inventory, termasuk bahan opsi modifier sesuai resep saat dijual (`docs/features/modifiers.md` → Retur)
 - koreksi receivable untuk transaksi `pay_later`
 - retur mengembalikan service charge dan pajak secara proporsional (pembulatan tunai tidak dikembalikan)
 - retur mengembalikan harga item yang benar-benar dibayar (setelah diskon) dan memindahkan poin loyalty
@@ -57,19 +57,20 @@ Di API, kemampuan token sama dengan izin web: baca `sales-returns-access`, form/
 - Service charge dan pajak dibagi proporsional terhadap nilai kotor item yang diretur, dengan pembulatan kumulatif bilangan bulat: bagian dari seluruh retur satu penjualan berjumlah tepat sebesar yang pernah ditagih dan retur terakhir menanggung sisa pembulatan.
 - Poin redeem yang dipakai pada penjualan kembali sebagai poin (bukan uang); poin yang diperoleh pada penjualan ditarik kembali, keduanya proporsional terhadap nilai retur. Saldo poin tidak pernah turun di bawah 0: poin yang sudah tidak dipegang pelanggan dicatat sebagai kekurangan di audit retur (`points_shortfall`).
 - Pajak yang dikembalikan tidak termasuk PPN atas ongkos kirim (ongkir bukan baris item). PB1 tidak mengenakan pajak pada ongkir.
+- Untuk baris dengan harga termasuk PPN, `tax_included_refunded` mencatat PPN yang sudah ada di dalam harga yang diretur, proporsional terhadap unit yang kembali dan memakai tarif snapshot baris (#582), terpisah dari `tax_refunded`. Nilai ini tidak menambah `total_return_amount`: pembeli membayar harga inklusif, jadi refund tetap sebesar harga itu. Baris eksklusif, PB1, dan penjualan sebelum #576 bernilai 0; retur yang selesai sebelum #611 bernilai NULL dan tidak pernah ditulis ulang.
 - Penjualan sebelum rilis (`tax_kind` null) dibaca sebagai PPN tanpa service charge, jadi hanya pajaknya yang dikembalikan (BR-2). Retur yang sudah selesai sebelum rilis tidak pernah dihitung ulang dan tetap bernilai item saja.
 - Pembulatan tunai (`cash_rounding`) tidak pernah dikembalikan.
 
 ## Profit Retur
 
-Satu retur completed menulis satu baris `profits` negatif: `−(pendapatan bersih item − HPP unit yang restock)`. Pendapatan bersih item adalah dasar refund #545 (`itemValue − discount_deducted`); `transaction_details.discount_total` hanya informasi dan tidak dipakai.
+Satu retur completed menulis satu baris `profits` negatif: `−(pendapatan bersih item − HPP unit yang restock)`. Pendapatan bersih item adalah dasar refund #545 (`itemValue − discount_deducted`) dikurangi PPN yang sudah termasuk di harga (`tax_included_refunded`, #611); `transaction_details.discount_total` hanya informasi dan tidak dipakai.
 
 - HPP hanya dibalik untuk baris dengan `restock_to_inventory`. Baris yang tidak kembali ke stok (mis. menu matang, REQ-003) tetap menanggung HPP-nya, jadi retur penuh baris itu menurunkan profit sebesar HPP-nya — kerugian bahan yang nyata.
 - HPP per baris dibagi berjalan dengan `TransactionDetail::costOfUnits`: seluruh unit yang sudah direstok retur completed sebelumnya plus unit retur ini, dikurangi bagian sebelumnya. Semua retur satu baris berjumlah tepat sebesar HPP baris (tidak ada rupiah yang hilang karena pembulatan tiap retur).
 - Baris lama dengan `cost_total` null memakai `product.buy_price` saat retur; baris baru dengan `cost_total = 0` tidak memakai fallback itu.
 - Retur yang selesai sebelum rilis tidak dihitung ulang dan barisnya tetap seperti tercatat (#545 BR-6).
-- Sisi penjualan sudah mencatat profit neto atas diskon manual, voucher dan poin yang ditukar (#570, tergabung di #573), dan atas PPN yang sudah termasuk di harga; retur memakai dasar refund yang sama.
-- Batas yang diketahui sampai #611: dasar retur masih memuat PPN yang sudah termasuk di harga, jadi retur penuh atas penjualan ber-PPN inklusif menyisakan minus PPN itu, bukan 0. #611 mengembalikannya.
+- Sisi penjualan mencatat profit neto atas diskon manual, voucher dan poin yang ditukar (#570, tergabung di #573), dan atas PPN yang sudah termasuk di harga; retur memakai dasar refund yang sama (#611).
+- Retur penuh penjualan ber-PPN inklusif menyisakan profit 0, sama seperti penjualan eksklusif: PPN di dalam harga ikut kembali lewat `tax_included_refunded`. Retur yang selesai sebelum #611 tetap menyisakan minus PPN itu dan tidak dihitung ulang.
 
 ## Integrasi Data
 

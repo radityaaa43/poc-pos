@@ -72,13 +72,10 @@ class BillSplitService
                 $split->billSplitTransactions()->create(['transaction_id' => $bill->id]);
             }
 
-            $base = intdiv($total, $parts);
-            $remainder = $total - ($base * $parts);
-
-            for ($position = 1; $position <= $parts; $position++) {
+            foreach ($this->equalPartAmounts($total, $parts) as $position => $amount) {
                 $split->parts()->create([
-                    'position' => $position,
-                    'amount' => $base + ($position === $parts ? $remainder : 0),
+                    'position' => $position + 1,
+                    'amount' => $amount,
                     'status' => BillSplitPart::STATUS_UNPAID,
                 ]);
             }
@@ -407,13 +404,26 @@ class BillSplitService
         return $parts;
     }
 
+    /**
+     * N equal part amounts in rupiah, the remainder on the last (AC-08). Keys are 0-based; the caller adds the position.
+     *
+     * @return array<int, int>
+     */
+    public function equalPartAmounts(int $total, int $parts): array
+    {
+        $base = intdiv($total, $parts);
+        $remainder = $total - ($base * $parts);
+
+        return array_map(fn (int $index) => $base + ($index === $parts - 1 ? $remainder : 0), range(0, $parts - 1));
+    }
+
     /** Cancel a split's unpaid parts (AC-11); paid parts and their payments stay. */
     public function cancel(BillSplit $split, User $by): void
     {
         DB::transaction(function () use ($split, $by) {
             // A2's one lock order, the same as payPart: cashier shift -> the split's bills by id -> the split and its parts.
             $this->cashierShiftService->requireActiveShiftForUser($by->id, lockForUpdate: true);
-            Transaction::whereIn('id', $split->billSplitTransactions()->pluck('transaction_id'))
+            Transaction::whereIn('id', $split->billSplitTransactions()->sharedLock()->pluck('transaction_id'))
                 ->orderBy('id')
                 ->lockForUpdate()
                 ->get();
@@ -453,10 +463,12 @@ class BillSplitService
     {
         // Lock order: shift, then sales by id. This entry point locks no order rows, which still respects the order.
         $shift = $this->cashierShiftService->requireActiveShiftForUser($by->id, lockForUpdate: true);
-        $outletId = $shift->warehouse?->outlet_id;
+        // Locking reads for both outlets: a plain lazy load here would fix the REPEATABLE READ read view before the
+        // bills lock, so owedTotal() below would miss an allocation or part payment committed while this waits.
+        $outletId = $shift->warehouse()->sharedLock()->value('outlet_id');
 
         // The table is the cashier's to bill only when it belongs to the shift's outlet; a table with no area falls back to it.
-        $tableOutletId = $table->area?->outlet_id;
+        $tableOutletId = $table->area()->sharedLock()->value('outlet_id');
         if ($tableOutletId !== null && (int) $tableOutletId !== (int) $outletId) {
             throw ValidationException::withMessages(['table' => 'Meja ini bukan milik outlet shift kasir.']);
         }

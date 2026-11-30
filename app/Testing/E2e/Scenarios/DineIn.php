@@ -4,6 +4,8 @@ namespace App\Testing\E2e\Scenarios;
 
 use App\Http\Controllers\TourController;
 use App\Models\AuditLog;
+use App\Models\BillSplit;
+use App\Models\BillSplitPart;
 use App\Models\CashierShift;
 use App\Models\Category;
 use App\Models\DineArea;
@@ -21,6 +23,7 @@ use App\Models\Setting;
 use App\Models\Transaction;
 use App\Models\User;
 use App\Models\Warehouse;
+use App\Services\BillSplitService;
 use App\Services\CashierShiftService;
 use App\Services\DineOrderService;
 use Database\Seeders\E2eSeeder;
@@ -82,6 +85,9 @@ class DineIn
             // A submitted guest order: --arg=token=<table token> --arg=product_id=<id> --arg=qty=<n> --arg=notes=<text>
             // and --arg=option=pay_later (default pay_at_counter), which skips the outlet setting the menu button needs.
             // --arg=modifier_option_ids=1,2 and --arg=note=<text> put a chosen option and note on the line (REQ-008 T4).
+            // --arg=accept=1 accepts it through the real service (an unpaid bill of the table, on --arg=cashier=<email>'s
+            // open shift), --arg=source=pos|qr says who ordered, --arg=add_on_to=<order id> links it to the original, and
+            // --arg=pending=1 then leaves the bill waiting on a guest online charge (one attempt, no tender rows, AC-12).
             'dine.order' => function (array $options): array {
                 $table = DiningTable::where('token', $options['token'])->firstOrFail();
                 $product = Product::findOrFail($options['product_id']);
@@ -91,7 +97,7 @@ class DineIn
                     : null;
                 $unitPrice = (int) $product->sell_price + (int) ModifierOption::whereIn('id', $optionIds ?: [])->sum('price_delta');
 
-                $order = DineOrder::create([
+                $attributes = [
                     'dine_table_id' => $table->id,
                     'status' => DineOrder::STATUS_SUBMITTED,
                     'submitted_at' => now(),
@@ -100,13 +106,38 @@ class DineIn
                     'notes' => $options['notes'] ?? null,
                     'subtotal' => $unitPrice * $qty,
                     'item_count' => $qty,
-                ]);
+                ];
+                if (isset($options['source'])) {
+                    $attributes['source'] = $options['source'];
+                }
+                $accepted = ($options['accept'] ?? '0') === '1';
+                if ($accepted) {
+                    $attributes['cashier_id'] = User::where('email', $options['cashier'] ?? 'cashier@e2e.test')->firstOrFail()->id;
+                }
+                if (isset($options['add_on_to'])) {
+                    $attributes['add_on_to_dine_order_id'] = (int) $options['add_on_to'];
+                }
+
+                $order = DineOrder::create($attributes);
                 $order->items()->create([
                     'product_id' => $product->id, 'qty' => $qty, 'price' => $unitPrice,
                     'note' => $options['note'] ?? null, 'modifier_option_ids' => $optionIds ?: null,
                 ]);
 
-                return ['order_id' => $order->id, 'access_token' => $order->access_token, 'subtotal' => $order->subtotal];
+                $bill = null;
+                if ($accepted) {
+                    app(DineOrderService::class)->accept($order);
+                    $bill = Transaction::find($order->fresh()->transaction_id);
+                    if ($bill && ($options['pending'] ?? '0') === '1') {
+                        // The guest's online charge is in flight: pending after one attempt, and no tender rows.
+                        $bill->update(['payment_attempt' => 1, 'payment_method' => 'qris', 'payment_status' => 'pending']);
+                    }
+                }
+
+                return [
+                    'order_id' => $order->id, 'access_token' => $order->access_token, 'subtotal' => $order->subtotal,
+                    'bill_id' => $bill?->id, 'invoice' => $bill?->invoice,
+                ];
             },
 
             // A guest bill to pay online, in its own outlet (so its payment settings never touch other groups' steps):
@@ -414,6 +445,31 @@ class DineIn
                         'parent_transaction_id' => data_get($order, 'transaction.parent_transaction_id'),
                     ])->all(),
             ],
+
+            // Opens an equal split of the table's unpaid bills through the real service, so a step can look at the
+            // guest side while a split is open: --arg=name=<table> --arg=parts=<n> --arg=cashier=<email> (needs an
+            // open shift, `pos.open-shift`). Returns the split id and its part count.
+            'dine.split-open' => function (array $options): array {
+                $table = DiningTable::where('name', $options['name'])->firstOrFail();
+                $cashier = User::where('email', $options['cashier'] ?? 'cashier@e2e.test')->firstOrFail();
+                $split = app(BillSplitService::class)->create($table, (int) ($options['parts'] ?? 2), $cashier);
+
+                return ['split_id' => $split->id, 'parts' => $split->parts()->count()];
+            },
+
+            // The split rows of the table --arg=name=<table>: a step proves a refused split wrote nothing, and a
+            // cancelled one kept its paid parts (#427).
+            'dine.split-state' => function (array $options): array {
+                $table = DiningTable::where('name', $options['name'])->firstOrFail();
+                $splitIds = BillSplit::where('dine_table_id', $table->id)->pluck('id');
+
+                return [
+                    'splits' => $splitIds->count(),
+                    'open_splits' => BillSplit::whereIn('id', $splitIds)->where('status', BillSplit::STATUS_OPEN)->count(),
+                    'parts' => BillSplitPart::whereIn('bill_split_id', $splitIds)->count(),
+                    'paid_parts' => BillSplitPart::whereIn('bill_split_id', $splitIds)->where('status', BillSplitPart::STATUS_PAID)->count(),
+                ];
+            },
         ];
     }
 }

@@ -8,7 +8,6 @@ use App\Models\BillSplit;
 use App\Models\BillSplitPart;
 use App\Models\BillSplitPartItem;
 use App\Models\BillSplitTransaction;
-use App\Models\CashierShift;
 use App\Models\Transaction;
 use App\Models\TransactionTender;
 use App\Models\User;
@@ -27,20 +26,24 @@ class BillPaymentService
     public function __construct(
         private readonly TransactionTenderService $tenderService,
         private readonly AuditLogService $auditLogService,
+        private readonly CashierShiftService $cashierShiftService,
     ) {}
 
     /**
      * @param  array<int, array<string, mixed>>  $tenderInput  exactly one tender (decision 20)
      *
-     * @throws ValidationException when the part is not unpaid, the method is not cash, or the amount does not match
+     * @throws ValidationException when the part is not unpaid, the shift is not open, the method is not cash, or the amount does not match
      */
-    public function payPart(BillSplitPart $part, array $tenderInput, CashierShift $shift, User $cashier): BillPayment
+    public function payPart(BillSplitPart $part, array $tenderInput, User $cashier): BillPayment
     {
-        return DB::transaction(function () use ($part, $tenderInput, $shift, $cashier) {
+        return DB::transaction(function () use ($part, $tenderInput, $cashier) {
             // A2's one lock order: shift -> the split's bills by id -> the split and its parts (as cancel does).
-            $shift = CashierShift::whereKey($shift->id)->lockForUpdate()->firstOrFail();
+            // Read the shift as an ACTIVE shift under the lock, so a close cannot race this payment into a closed recap.
+            $shift = $this->cashierShiftService->requireActiveShiftForUser($cashier->id, lockForUpdate: true);
 
-            $billIds = BillSplitTransaction::where('bill_split_id', $part->bill_split_id)->pluck('transaction_id')->all();
+            // A locking read, not a plain pluck: a plain read here would fix the REPEATABLE READ read view before the
+            // bills lock, so allocate()'s owedTotal() would miss a payment committed while this waited on that lock.
+            $billIds = BillSplitTransaction::where('bill_split_id', $part->bill_split_id)->sharedLock()->pluck('transaction_id')->all();
             $bills = Transaction::whereIn('id', $billIds)->orderBy('id')->lockForUpdate()->get();
 
             $split = BillSplit::whereKey($part->bill_split_id)->lockForUpdate()->firstOrFail();

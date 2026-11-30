@@ -31,7 +31,7 @@ test.describe('83-dine-table-orders', () => {
 
         await expect(page.getByText(`Pesanan terkirim ke ${table_name}`)).toBeVisible();
         await expect(page.getByText('Keranjang kosong', { exact: true })).toBeVisible();
-        await page.getByRole('button', { name: /Belum Lunas/ }).click();
+        await page.getByTestId('open-bills').getByRole('button', { name: /Belum Lunas/ }).click();
         await expect(page.getByTestId('open-bills').getByRole('listitem').filter({ hasText: table_name })).toContainText(rupiah(10000));
 
         const [order] = arrange('dine.table-orders', { name: table_name }).orders;

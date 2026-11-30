@@ -3,6 +3,7 @@ import DashboardLayout from "@/Layouts/DashboardLayout";
 import { Head, router, useForm } from "@inertiajs/react";
 import Button from "@/Components/Dashboard/Button";
 import {
+    IconCash,
     IconCirclePlus,
     IconDatabaseOff,
     IconPencilCog,
@@ -88,6 +89,8 @@ export default function Index({ tables, areas, filters }) {
     const canUpdate = can("dine-tables-update");
     const canDelete = can("dine-tables-delete");
     const canAccess = can("dine-tables-access");
+    // The table bill (#427): a cashier with the dine pay permission opens it from the chosen table.
+    const canPayBills = can("dine-orders-process");
 
     const [selectedTable, setSelectedTable] = useState(null);
     const [modalOpen, setModalOpen] = useState(false);
@@ -386,6 +389,15 @@ export default function Index({ tables, areas, filters }) {
                             <div className="flex gap-2">
                                 {canAccess && (
                                     <Button type={"button"} icon={<IconQrcode size={16} />} label="QR Meja" onClick={() => downloadQr(selectedTable)} className="min-h-11 border bg-slate-100 border-slate-200 text-slate-700 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-300" />
+                                )}
+                                {canPayBills && selectedTable.open_bills > 0 && (
+                                    <Button
+                                        type={"link"}
+                                        href={route("dine.table-bill.show", selectedTable.id)}
+                                        icon={<IconCash size={16} />}
+                                        label="Bayar"
+                                        className="min-h-11 border bg-primary-100 border-primary-200 text-primary-700 dark:bg-primary-900/50 dark:border-primary-800 dark:text-primary-300"
+                                    />
                                 )}
                                 {canUpdate && (
                                     <Button type={"button"} icon={<IconPencilCog size={16} />} label="Edit" onClick={() => openEdit(selectedTable)} className="min-h-11 border bg-warning-100 border-warning-200 text-warning-700 dark:bg-warning-900/50 dark:border-warning-800 dark:text-warning-300" />

@@ -61,6 +61,12 @@ Example, dine-in with a 5 % service charge: 2 x Rp 10,000 of a product with 11 %
 
 A sale stores `service_charge`, the `service_charge_rate` it was computed with (0 when not dine-in), `tax_kind`, `tax_rate` (the PB1 rate, or the effective PPN rate), `tax_total`, `tax_included`, `tax_base` (what the tax was computed on) and `grand_total`. A **tax-inclusive** product's price already carries its PPN: that part is counted in `tax_total` and reported apart in `tax_included`, and it is never added to `grand_total` (#576); an exclusive price, the shipping and the service charge still get their PPN on top. Older sales keep `0` / `null` (`tax_included` 0), read as PPN, and are never recomputed — a sale already charged twice keeps its figures. Every receipt, the invoice, the public page and the sales export take the service charge out of the subtotal and name the tax from `tax_kind`; the PPN a price already includes gets its own line ("Termasuk PPN 11%"), while PPN charged on top keeps the `+` line, and the subtotal equals the items. Loyalty points keep their base (total minus shipping), so the service charge counts like the tax.
 
+A **QR or dine-in bill** reaches the same service through `DineOrderService::accept` (REQ-010 decision 12), with `dine_in = true`, no discount and no shipping, and stores the same columns on the sale it creates. Its guest status page and the cashier's open-bill dialog show the same lines; the status page shows an estimate before staff accept and the stored figures after, and an accepted bill is never recomputed.
+
+### A sale line keeps the tax it was charged with (#582)
+
+Every line stores `tax_type` and `tax_rate` as they were at sale time (checkout, API, offline sync and dine accept all write them; nothing updates them). Returns and the double-PPN detection read those columns through `TransactionDetail::chargedTaxType()` / `chargedTaxRate()`, so editing a product after a sale can no longer change what that sale refunds. A line written before this change has `NULL` there and falls back to the product's current setting — the documented limit, which only covers sales made between #576's fix and this change, since a backed-out edit cannot be reconstructed exactly and nothing is backfilled.
+
 Denying a manual discount recomputes `service_charge`, `tax_total`, `tax_base` and `grand_total` on the restored base from the sale's own `tax_kind`, `tax_rate` and `service_charge_rate` (stored at checkout, 0 when not dine-in), never the current settings; PPN on lines and shipping stays. The receivable of a pay-later sale moves by the same amount, and a sale from before the bill rules only gets the discount back.
 
 ## Database
@@ -74,6 +80,9 @@ Denying a manual discount recomputes `service_charge`, `tax_total`, `tax_base` a
 - `tax_total` — total PPN dalam rupiah (yang ditambahkan di atas harga plus yang sudah termasuk di dalamnya)
 - `tax_included` — bagian PPN yang sudah termasuk dalam harga produk *inclusive*; tidak pernah ditambahkan lagi ke `grand_total`
 - `customer_npwp` — NPWP customer (opsional)
+
+### Transaction details
+- `tax_type`, `tax_rate` — the product's tax settings frozen at sale time (nullable on rows from before #582)
 
 ### Settings
 - `store_npwp` — NPWP toko

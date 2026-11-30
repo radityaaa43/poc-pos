@@ -9,7 +9,6 @@ use App\Models\SalesReturn;
 use App\Models\Transaction;
 use App\Services\BillPaymentService;
 use App\Services\BillSplitService;
-use App\Services\CashierShiftService;
 use App\Services\DineOrderService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
@@ -189,11 +188,9 @@ class LatePaymentRecheckTest extends TestCase
 
         // Pay one part, then cancel: the bill owes 12,500 but its remaining total is still 25,000.
         $split = app(BillSplitService::class)->create($this->table, 2, $this->cashier);
-        $shift = app(CashierShiftService::class)->requireActiveShiftForUser($this->cashier->id);
         app(BillPaymentService::class)->payPart(
             $split->parts()->orderBy('position')->firstOrFail(),
             [['method' => 'cash', 'amount' => 12500, 'cash_received' => 12500]],
-            $shift,
             $this->cashier,
         );
         app(BillSplitService::class)->cancel($split->fresh(), $this->cashier);

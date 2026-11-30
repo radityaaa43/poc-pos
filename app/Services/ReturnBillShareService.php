@@ -7,21 +7,25 @@ use App\Models\SalesReturnItem;
 use App\Models\Transaction;
 use App\Models\TransactionDetail;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Log;
 
 /**
  * What a return gives back of a sale's items, service charge and tax, in proportion to the item value returned
  * (REQ-010 AC-10). Items refund net of the bill-level discounts (#545). PPN charged on top is shared only by the
- * exclusive lines and the service charge, so an inclusive price never refunds its PPN twice (#576). Cumulative
- * integer rounding: the shares of all returns of a sale add up to what it charged, and the last return takes the
- * remainder. Cash rounding is never part of it, and no return refunds more than the sale took.
+ * exclusive lines and the service charge, so an inclusive price never refunds its PPN twice (#576); the PPN inside
+ * such a price is recorded apart as given back (`includedTax`, #611). Cumulative integer rounding: the shares of all
+ * returns of a sale add up to what it charged, and the last return takes the remainder. Cash rounding is never part
+ * of it, and no return refunds more than the sale took.
  */
 class ReturnBillShareService
 {
+    public function __construct(private readonly TaxService $taxService) {}
+
     /**
-     * The sale's figures a return shares out, plus the item value its completed returns already gave back (excluding
+     * The sale's figures a return shares out, plus what its completed returns already gave back (excluding
      * $exceptReturnId).
      *
-     * @return array{base:int, net_base:int, exclusive_base:int, service_charge:int, service_tax:int, refundable_line_tax:int, refundable_tax:int, points_redeemed:int, points_earned:int, returned_value:int, returned_exclusive_value:int}
+     * @return array{base:int, net_base:int, exclusive_base:int, service_charge:int, service_tax:int, refundable_line_tax:int, refundable_tax:int, points_redeemed:int, points_earned:int, returned_value:int, returned_exclusive_value:int, returned_included_tax:int}
      */
     public function billShare(Transaction $sale, ?int $exceptReturnId = null, bool $lock = false): array
     {
@@ -63,7 +67,61 @@ class ReturnBillShareService
                     + (int) $return->discount_deducted
             ))),
             'returned_exclusive_value' => $this->returnedExclusiveValue($sale, $completed, $base),
+            // The PPN already given back from inclusive prices, kept apart from the refund amount (#611).
+            'returned_included_tax' => (int) $completed->sum(fn (SalesReturn $return) => (int) $return->tax_included_refunded),
         ];
+    }
+
+    /**
+     * The PPN inside the tax-inclusive prices this return gives back, in proportion to the units returned (#611).
+     * Per line, the running share `ppn(before + now) - ppn(before)`, so all returns of a line add up to the PPN the
+     * sale recorded on it. Exclusive lines, PB1 and pre-#576 sales give 0. Gross of bill-level discounts: the sale
+     * charged its PPN before them (REQ-010). Clamped to the sale's included PPN not yet given back. Call inside the
+     * completion's transaction, after the qty map was read under its lock.
+     *
+     * @param  Collection<int, int|string>  $qtyBefore  returned units per sale line by the other completed returns
+     */
+    public function includedTax(Transaction $sale, SalesReturn $return, Collection $qtyBefore, ?int $exceptReturnId = null, bool $lock = false): int
+    {
+        if ((int) $sale->tax_included === 0) {
+            return 0;
+        }
+
+        $computed = 0;
+
+        // Grouped by sale line: a draft may hold the same line twice, and it counts once, like the requested qty.
+        $returnItems = $return->items()->with('transactionDetail')->get()->groupBy('transaction_detail_id');
+
+        foreach ($returnItems as $detailId => $items) {
+            $detail = $items->first()->transactionDetail;
+
+            if (! $detail || $this->isExclusiveLine($sale, $detail)) {
+                continue;
+            }
+
+            $before = (int) ($qtyBefore[$detailId] ?? 0);
+            $now = (int) $items->sum('qty_return');
+            $rate = $detail->chargedTaxRate();
+            $ppn = fn (int $units): int => (int) $this->taxService
+                ->calculateLineItem($detail->returnAmount(0, $units), 'inclusive', $rate)['tax_amount'];
+
+            $computed += $ppn($before + $now) - $ppn($before);
+        }
+
+        $already = $this->billShare($sale, $exceptReturnId, $lock)['returned_included_tax'];
+        $kept = max(0, min($computed, (int) $sale->tax_included - $already));
+
+        if ($kept < $computed) {
+            // A legacy line whose product rate was edited after the sale can compute more than the sale recorded.
+            Log::warning('sales_return.included_ppn_clamped', [
+                'sales_return_id' => $return->id,
+                'sale_id' => $sale->id,
+                'computed' => $computed,
+                'kept' => $kept,
+            ]);
+        }
+
+        return $kept;
     }
 
     /**
@@ -136,7 +194,7 @@ class ReturnBillShareService
     /** Whether a line's price carried PPN on top: every line does on a sale without included PPN (#576). */
     public function isExclusiveLine(Transaction $sale, TransactionDetail $detail): bool
     {
-        return (int) $sale->tax_included === 0 || $detail->product?->tax_type !== 'inclusive';
+        return (int) $sale->tax_included === 0 || $detail->chargedTaxType() !== 'inclusive';
     }
 
     /** The sale's value on exclusive lines: the base the added PPN was charged on. */
@@ -147,7 +205,7 @@ class ReturnBillShareService
         }
 
         return (int) $sale->details()->with('product:id,tax_type')->get()
-            ->filter(fn (TransactionDetail $detail) => $detail->product?->tax_type !== 'inclusive')
+            ->filter(fn (TransactionDetail $detail) => $detail->chargedTaxType() !== 'inclusive')
             ->sum('price');
     }
 
@@ -171,7 +229,7 @@ class ReturnBillShareService
         return (int) SalesReturnItem::whereIn('sales_return_id', $ids)
             ->with('transactionDetail.product:id,tax_type')
             ->get()
-            ->filter(fn (SalesReturnItem $item) => $item->transactionDetail?->product?->tax_type !== 'inclusive')
+            ->filter(fn (SalesReturnItem $item) => $item->transactionDetail?->chargedTaxType() !== 'inclusive')
             ->sum('subtotal');
     }
 
@@ -210,7 +268,7 @@ class ReturnBillShareService
         }
 
         return $query
-            ->get(['id', 'total_return_amount', 'service_refunded', 'tax_refunded', 'discount_deducted'])
+            ->get(['id', 'total_return_amount', 'service_refunded', 'tax_refunded', 'tax_included_refunded', 'discount_deducted'])
             ->reject(fn (SalesReturn $return) => $exceptReturnId !== null && (int) $return->id === $exceptReturnId)
             ->values();
     }
