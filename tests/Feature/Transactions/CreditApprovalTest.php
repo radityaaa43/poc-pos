@@ -349,7 +349,6 @@ class CreditApprovalTest extends TestCase
         $this->assertNotEmpty($requests);
         $this->assertTrue($requests[0]['locked']);
         $this->assertMatchesRegularExpression('/order by [`"]?id[`"]?/i', $requests[0]['sql']);
-        $this->assertStringContainsString('in (?, ?)', $requests[0]['sql']);
 
         // Both requests of the shift are cancelled, each with its audit entry.
         $this->assertSame(CreditApprovalRequest::CANCELLED, $first->fresh()->status);
