@@ -389,6 +389,13 @@ export default function Menu() {
                     icon: <IconReceiptTax size={20} strokeWidth={1.5} />,
                     permissions: hasAnyPermission(["reports-access"]),
                 },
+                {
+                    title: t("sidebar.items.taxReport"),
+                    href: route("reports.tax.index"),
+                    active: url.startsWith("/dashboard/reports/tax"),
+                    icon: <IconReceiptTax size={20} strokeWidth={1.5} />,
+                    permissions: hasAnyPermission(["reports-access"]),
+                },
             ],
         },
         {

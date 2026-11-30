@@ -1,5 +1,6 @@
 import { test, expect } from '../../support/fixtures.js';
 import { login } from '../../support/login.js';
+import { submitWithStepUp } from '../../support/step-up.js';
 import { roles } from '../../support/roles.js';
 import { addToCart, chooseCustomer, finish, openPos, rupiah, total } from '../../support/pos.js';
 
@@ -50,19 +51,15 @@ test.describe('POS checkout: bank transfer', () => {
         await expect(boss).toHaveURL(/\/dashboard/);
         await boss.goto(`/dashboard/transactions/${invoice}/print`);
         await expect(boss.getByText('Menunggu', { exact: true })).toBeVisible();
-        await boss.getByRole('button', { name: 'Konfirmasi Bayar' }).click();
-        await boss.getByRole('button', { name: 'Konfirmasi Lunas' }).click();
         // Confirming is an admin action: the fresh session has no recent password, so the app may ask for it (step-up).
-        const stepUp = boss.getByRole('heading', { name: 'Konfirmasi Password' });
-        await expect(stepUp.or(boss.getByText('Lunas', { exact: true }))).toBeVisible();
-        if (await stepUp.isVisible()) {
-            await boss.getByPlaceholder('Masukkan password Anda').fill('password');
-            await boss.getByRole('button', { name: 'Lanjutkan' }).click();
-            await expect(stepUp).toHaveCount(0);
-            await boss.goto(`/dashboard/transactions/${invoice}/print`);
-            await boss.getByRole('button', { name: 'Konfirmasi Bayar' }).click();
-            await boss.getByRole('button', { name: 'Konfirmasi Lunas' }).click();
-        }
+        await submitWithStepUp(boss, {
+            open: async () => {
+                await boss.goto(`/dashboard/transactions/${invoice}/print`);
+                await boss.getByRole('button', { name: 'Konfirmasi Bayar' }).click();
+            },
+            submit: () => boss.getByRole('button', { name: 'Konfirmasi Lunas' }).click(),
+            settled: () => boss.getByText('Lunas', { exact: true }),
+        });
         await expect(boss.getByText('Lunas', { exact: true })).toBeVisible();
         await expect(boss.getByRole('button', { name: 'Konfirmasi Bayar' })).toHaveCount(0);
     });
