@@ -14,7 +14,9 @@ use App\Models\SupplierReturn;
 use App\Models\User;
 use App\Models\Warehouse;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\Sanctum;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class V1InventoryApiTest extends TestCase
@@ -227,6 +229,43 @@ class V1InventoryApiTest extends TestCase
 
         $this->postJson('/api/v1/stock-opnames/'.$opname->id.'/finalize')
             ->assertForbidden();
+    }
+
+    /** @return array<string, array{0: string, 1: string, 2: string, 3: string}> */
+    public static function inventoryWriteRoutes(): array
+    {
+        return [
+            'goods receiving' => ['post', '/api/v1/goods-receivings', 'goods-receivings-access', 'goods-receivings-create'],
+            'purchase order' => ['post', '/api/v1/purchase-orders', 'purchase-orders-access', 'purchase-orders-create'],
+            'stock opname open' => ['post', '/api/v1/stock-opnames', 'stock-opnames-access', 'stock-opnames-create'],
+            'stock opname update' => ['patch', '/api/v1/stock-opnames/{opname}', 'stock-opnames-access', 'stock-opnames-create'],
+            'stock opname item add' => ['post', '/api/v1/stock-opnames/{opname}/items', 'stock-opnames-access', 'stock-opnames-create'],
+            'stock opname item update' => ['patch', '/api/v1/stock-opnames/{opname}/items/{item}', 'stock-opnames-access', 'stock-opnames-create'],
+            'stock transfer' => ['post', '/api/v1/stock-transfers', 'stock-transfers-access', 'stock-transfers-create'],
+            'supplier return' => ['post', '/api/v1/supplier-returns', 'supplier-returns-access', 'supplier-returns-create'],
+        ];
+    }
+
+    // TC-1 (#627): each write needs the web route's narrow permission, not only the group's *-access.
+    #[DataProvider('inventoryWriteRoutes')]
+    public function test_inventory_writes_need_the_web_ability(string $method, string $path, string $access, string $ability): void
+    {
+        $opname = StockOpname::create([
+            'code' => 'OPN-'.uniqid(),
+            'warehouse_id' => $this->warehouseA->id,
+            'status' => 'draft',
+            'created_by' => $this->user->id,
+        ]);
+        $item = $opname->items()->create(['product_id' => $this->product->id, 'system_stock' => 50]);
+        $path = str_replace(['{opname}', '{item}'], [$opname->id, $item->id], $path);
+        $before = DB::table('stock_opnames')->count();
+
+        Sanctum::actingAs($this->user, [$access]);
+        $this->json($method, $path, [])->assertForbidden();
+        $this->assertSame($before, DB::table('stock_opnames')->count(), 'a refused write leaves the table unchanged');
+
+        Sanctum::actingAs($this->user, [$access, $ability]);
+        $this->assertNotSame(403, $this->json($method, $path, [])->status(), 'the ability opens the route');
     }
 
     // --- Stock Mutations ---
