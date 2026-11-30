@@ -280,6 +280,7 @@
             "salesReturns": "Retur Penjualan",
             "receivables": "Piutang",
             "agingReminders": "Aging & Pengingat",
+            "creditExceptions": "Pengecualian kredit",
             "discountApproval": "Approval Diskon",
             "stockOpname": "Stock Opname",
             "stockMutations": "Mutasi Stok",
@@ -1439,6 +1440,10 @@
             "label": "Bayar Belakangan",
             "hint": "Izinkan kasir outlet ini menjual sekarang dan menagih pembayaran nanti."
         },
+        "wasteLimit": {
+            "label": "Batas persetujuan waste (Rp)",
+            "hint": "Waste di atas nilai ini menunggu persetujuan"
+        },
         "bill": {
             "title": "Tagihan",
             "appliesToNew": "Berlaku untuk tagihan berikutnya; tagihan yang sudah dibuat tidak berubah.",
@@ -1596,6 +1601,25 @@
         "deny": "Tolak",
         "empty": "Tidak ada pengajuan kredit."
     },
+    "creditExceptions": {
+        "title": "Pengecualian kredit",
+        "outlet": "Outlet",
+        "month": "Bulan",
+        "apply": "Terapkan",
+        "count": "{{total}} pengecualian disetujui",
+        "date": "Tanggal",
+        "customer": "Pelanggan",
+        "amount": "Jumlah penjualan",
+        "remainingLimit": "Sisa batas saat itu",
+        "limitStatus": "Status batas",
+        "overBy": "Melebihi {{value}}",
+        "overdue": "Lewat jatuh tempo",
+        "approver": "Penyetuju",
+        "cashier": "Kasir",
+        "reason": "Alasan",
+        "empty": "Tidak ada pengecualian kredit bulan ini",
+        "caption": "Pengecualian kredit yang disetujui"
+    },
     "dineReservations": {
         "title": "Reservasi",
         "add": "Tambah reservasi",
@@ -1667,6 +1691,21 @@
         "unitCost": "HPP satuan",
         "value": "Nilai",
         "notTaken": "Stok belum dipotong.",
+        "awaitingOther": "Menunggu persetujuan orang lain",
+        "actions": {
+            "approve": "Setujui",
+            "reject": "Tolak",
+            "cancel": "Batalkan waste",
+            "confirmApprove": "Potong stok untuk waste ini sekarang?",
+            "approveFailed": "Waste tidak bisa disetujui.",
+            "rejectFailed": "Gagal menyimpan."
+        },
+        "reasonModal": {
+            "reject": "Tolak waste",
+            "cancel": "Batalkan waste",
+            "reason": "Alasan",
+            "confirm": "Simpan"
+        },
         "takenAt": "Stok dipotong {{date}}",
         "statuses": {
             "pending": "Menunggu persetujuan",

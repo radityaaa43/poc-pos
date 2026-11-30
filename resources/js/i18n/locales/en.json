@@ -280,6 +280,7 @@
             "salesReturns": "Sales Returns",
             "receivables": "Receivables",
             "agingReminders": "Aging & Reminders",
+            "creditExceptions": "Credit exceptions",
             "discountApproval": "Discount Approval",
             "stockOpname": "Stock Opname",
             "stockMutations": "Stock Mutations",
@@ -1439,6 +1440,10 @@
             "label": "Bayar Belakangan",
             "hint": "Let the POS of this outlet sell now and collect payment later."
         },
+        "wasteLimit": {
+            "label": "Waste approval limit (Rp)",
+            "hint": "Waste above this value waits for approval"
+        },
         "bill": {
             "title": "Bill",
             "appliesToNew": "Applies to new bills only; bills already made do not change.",
@@ -1596,6 +1601,25 @@
         "deny": "Deny",
         "empty": "No credit requests."
     },
+    "creditExceptions": {
+        "title": "Credit exceptions",
+        "outlet": "Outlet",
+        "month": "Month",
+        "apply": "Apply",
+        "count": "{{total}} approved exceptions",
+        "date": "Date",
+        "customer": "Customer",
+        "amount": "Sale amount",
+        "remainingLimit": "Remaining limit then",
+        "limitStatus": "Limit status",
+        "overBy": "Over by {{value}}",
+        "overdue": "Overdue",
+        "approver": "Approver",
+        "cashier": "Cashier",
+        "reason": "Reason",
+        "empty": "No credit exceptions this month",
+        "caption": "Approved credit exceptions"
+    },
     "dineReservations": {
         "title": "Reservations",
         "add": "Add reservation",
@@ -1667,6 +1691,21 @@
         "unitCost": "Unit cost",
         "value": "Value",
         "notTaken": "The stock has not been taken.",
+        "awaitingOther": "Waiting for another approver",
+        "actions": {
+            "approve": "Approve",
+            "reject": "Reject",
+            "cancel": "Cancel waste",
+            "confirmApprove": "Take the stock for this waste now?",
+            "approveFailed": "Could not approve the waste.",
+            "rejectFailed": "Could not save."
+        },
+        "reasonModal": {
+            "reject": "Reject waste",
+            "cancel": "Cancel waste",
+            "reason": "Reason",
+            "confirm": "Save"
+        },
         "takenAt": "Stock taken {{date}}",
         "statuses": {
             "pending": "Pending approval",
