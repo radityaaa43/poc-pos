@@ -281,7 +281,7 @@ class BillPayTogetherTest extends TestCase
         $seen = [];
         DB::listen(function ($query) use (&$seen) {
             // Any select that touches one of the three tables counts, whatever the column list looks like.
-            if (DB::transactionLevel() > 1 && preg_match('/from ["`]?(cashier_shifts|dine_orders|transactions)["`]?/i', $query->sql, $match)) {
+            if (DB::transactionLevel() > 1 && preg_match('/from ["`]?(cashier_shifts|dine_orders|transactions)["`]?/i', $query->sql, $match)) {
                 if (end($seen) !== $match[1]) {
                     $seen[] = $match[1];
                 }
