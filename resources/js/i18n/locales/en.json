@@ -1532,6 +1532,24 @@
             "occupied": "Occupied",
             "reserved": "Reserved",
             "openBills": "Unpaid bills: {{total}}"
+        },
+        "tableBill": {
+            "title": "Table bill",
+            "table": "Table {{name}}",
+            "bills": "Unpaid bills",
+            "order": "Order",
+            "source": "Source",
+            "sourcePos": "POS",
+            "sourceQr": "QR",
+            "owed": "Amount owed",
+            "total": "Total",
+            "empty": "No unpaid bills",
+            "split": "Split",
+            "parts": "Parts",
+            "part": "Part {{number}}",
+            "partUnpaid": "Unpaid",
+            "partPaid": "Paid",
+            "partCancelled": "Cancelled"
         }
     },
     "modifiers": {

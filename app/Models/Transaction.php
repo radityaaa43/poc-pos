@@ -299,6 +299,20 @@ class Transaction extends Model
             - (int) $this->salesReturns()->where('status', 'completed')->sum('total_return_amount'));
     }
 
+    /** What is still owed after returns and the split parts already paid (paid allocations only). */
+    public function owedTotal(): int
+    {
+        return max(0, $this->remainingTotal() - (int) $this->billPaymentAllocations()
+            ->whereHas('payment', fn ($query) => $query->where('status', BillPayment::STATUS_PAID))
+            ->sum('amount'));
+    }
+
+    /** @return HasMany<BillPaymentAllocation, $this> */
+    public function billPaymentAllocations(): HasMany
+    {
+        return $this->hasMany(BillPaymentAllocation::class);
+    }
+
     /**
      * What a sale owes after the returns that handed nothing back, those completed before it was paid: a payment beyond
      * it is an overpayment (#444). The shift recap takes off the same returns.

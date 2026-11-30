@@ -4,6 +4,7 @@ use App\Http\Controllers\Apps\DineAreaController;
 use App\Http\Controllers\Apps\DineOrderController;
 use App\Http\Controllers\Apps\DineReservationController;
 use App\Http\Controllers\Apps\DineTableController;
+use App\Http\Controllers\Apps\TableBillController;
 use Illuminate\Support\Facades\Route;
 
 // Required by routes/web.php inside its /dashboard group, so the prefix and `auth` apply.
@@ -28,6 +29,11 @@ Route::post('/dine-orders/{dineOrder}/ready', [DineOrderController::class, 'read
 Route::post('/dine-orders/{dineOrder}/serve', [DineOrderController::class, 'serve'])->middleware('permission:dine-orders-handover')->name('dine-orders.serve');
 Route::post('/dine-orders/{dineOrder}/pay', [DineOrderController::class, 'pay'])->middleware(['permission:dine-orders-process', 'active_shift'])->name('dine-orders.pay');
 Route::post('/dine-orders/{dineOrder}/reject', [DineOrderController::class, 'reject'])->middleware('permission:dine-orders-process')->name('dine-orders.reject');
+
+// dine-in table bill split (#427); split and cancel use the existing dine pay permission
+Route::get('/dine/tables/{table}/bill', [TableBillController::class, 'show'])->middleware('permission:dine-orders-process')->name('dine.table-bill.show');
+Route::post('/dine/tables/{table}/splits', [TableBillController::class, 'split'])->middleware(['permission:dine-orders-process', 'active_shift'])->name('dine.table-bill.split');
+Route::delete('/dine/splits/{split}', [TableBillController::class, 'cancel'])->middleware(['permission:dine-orders-process', 'active_shift'])->name('dine.table-bill.cancel');
 
 // dine-in reservations
 Route::get('/dine-reservations', [DineReservationController::class, 'index'])->middleware('permission:dine-reservations-manage')->name('dine-reservations.index');

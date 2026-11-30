@@ -1532,6 +1532,24 @@
             "occupied": "Terisi",
             "reserved": "Dipesan",
             "openBills": "{{total}} tagihan Belum Lunas"
+        },
+        "tableBill": {
+            "title": "Tagihan meja",
+            "table": "Meja {{name}}",
+            "bills": "Tagihan belum lunas",
+            "order": "Pesanan",
+            "source": "Sumber",
+            "sourcePos": "POS",
+            "sourceQr": "QR",
+            "owed": "Jumlah terutang",
+            "total": "Total",
+            "empty": "Tidak ada tagihan belum lunas",
+            "split": "Split",
+            "parts": "Bagian",
+            "part": "Bagian {{number}}",
+            "partUnpaid": "Belum lunas",
+            "partPaid": "Lunas",
+            "partCancelled": "Dibatalkan"
         }
     },
     "modifiers": {

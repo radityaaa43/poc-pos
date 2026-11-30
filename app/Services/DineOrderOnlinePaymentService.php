@@ -61,7 +61,7 @@ class DineOrderOnlinePaymentService
     public function state(DineOrder $order, bool $withQr = true): ?array
     {
         $bill = $order->transaction_id ? Transaction::find($order->transaction_id) : null;
-        $remaining = $bill?->remainingTotal() ?? 0;
+        $remaining = $bill?->owedTotal() ?? 0;
 
         $state = match ($this->payable($order, $bill, $remaining)) {
             self::NOT_PAYABLE => null,
@@ -104,7 +104,7 @@ class DineOrderOnlinePaymentService
                 ? Transaction::with('warehouse.outlet')->whereKey($order->transaction_id)->lockForUpdate()->first()
                 : null;
             $order->refresh();
-            $amount = $bill?->remainingTotal() ?? 0;
+            $amount = $bill?->owedTotal() ?? 0;
 
             $this->refuseUnlessPayable($this->payable($order, $bill, $amount));
 

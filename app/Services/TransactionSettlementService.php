@@ -80,7 +80,7 @@ class TransactionSettlementService
                 throw ValidationException::withMessages(['bill' => 'Tagihan ini tidak bisa dilunasi di sini.']);
             }
 
-            if (! Transaction::whereKey($transaction->id)->notFullyReturned()->exists() || $transaction->remainingTotal() < 1) {
+            if (! Transaction::whereKey($transaction->id)->notFullyReturned()->exists() || $transaction->owedTotal() < 1) {
                 throw ValidationException::withMessages(['bill' => 'Penjualan ini sudah diretur penuh, tidak ada yang perlu dibayar.']);
             }
 
@@ -90,7 +90,7 @@ class TransactionSettlementService
                 ]);
             }
 
-            $owed = $transaction->remainingTotal();
+            $owed = $transaction->owedTotal();
 
             return $this->claim($transaction, $cashier, $shift, $outlet, $tenderInput, $owed);
         });
