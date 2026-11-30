@@ -995,7 +995,21 @@
             "option": "Option",
             "qty": "Sold",
             "revenue": "Option revenue (before discounts)",
-            "empty": "No options sold in this period."
+            "empty": "No options sold in this period.",
+            "metrics": {
+                "usageTitle": "Modifier usage",
+                "usage": "Usage",
+                "usageValue": "{{p}}% ({{n}} of {{total}} lines)",
+                "valueTitle": "Line value",
+                "month": "Month",
+                "empty": "No modifier menu sales yet",
+                "menu": "Menu",
+                "before": "30 days before",
+                "after": "30 days after",
+                "change": "Change",
+                "total": "Total",
+                "footnote": "Compared from when modifiers were set up on this menu"
+            }
         },
         "kitchenUnprinted": {
             "title": "Unprinted Kitchen Tickets",
