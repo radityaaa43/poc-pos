@@ -441,6 +441,12 @@ return [
         'qty_below_one' => 'Jumlah bahan minimal 1.',
         'raw_material' => 'Bahan baku tidak bisa diberi modifier.',
         'ingredient_in_use' => 'Produk ini bahan opsi ":option" di grup modifier ":group". Lepas dulu dari opsi itu.',
+        'option_unavailable' => 'Opsi :option untuk :menu tidak tersedia lagi.',
+        'option_sold_out' => 'Opsi :option untuk :menu habis.',
+        'group_min' => 'Grup :group untuk :menu belum lengkap (pilih minimal :min).',
+        'group_max' => 'Grup :group untuk :menu maksimal :max pilihan.',
+        'group_unavailable' => ':menu tidak bisa dipesan di outlet ini: opsi grup :group di sini kurang dari minimum.',
+        'note_line' => 'Catatan: :note',
     ],
     'outlet_bill' => [
         'service_charge_rate' => 'Service charge harus 0 sampai 100, paling banyak 2 angka desimal.',
@@ -459,6 +465,51 @@ return [
         'table_has_booking' => 'Meja ini punya reservasi :name :time — tandai atau batalkan dulu',
         'clash_at_outlet' => 'Meja ini sudah direservasi outlet :outlet pada :time. Beri jarak minimal 2 jam.',
         'table_has_booking_at_outlet' => 'Meja ini punya reservasi outlet :outlet pada :time — tandai atau batalkan dulu',
+    ],
+
+    'waste' => [
+        'reason_required' => 'Pilih alasan.',
+        'item_required' => 'Pilih bahan baku atau menu.',
+        'qty_invalid' => 'Jumlah harus angka bulat dari 1 sampai 1.000.000.',
+        'recorded' => 'Waste tercatat dan stok sudah dipotong.',
+        'pending' => 'Waste menunggu persetujuan. Stok belum berubah.',
+        'item_not_allowed' => 'Hanya bahan baku dan menu resep yang bisa dicatat sebagai waste. ":item" bukan keduanya.',
+        'no_recipe' => 'Menu ":item" belum punya resep.',
+        'nothing_to_take' => 'Jumlah ":item" terlalu kecil: tidak ada bahan yang terpotong.',
+        'insufficient' => 'Stok :item tidak mencukupi. Tersedia: :left.',
+        'product_in_use' => 'Produk ini tidak bisa dihapus karena sudah punya catatan waste.',
+        'movement' => 'Waste stok #:id.',
+        'audit_recorded' => 'Waste #:id tercatat.',
+        'audit_pending' => 'Waste #:id menunggu persetujuan.',
+        'rejected' => 'Waste ditolak.',
+        'cancelled' => 'Waste dibatalkan dan stok dikembalikan.',
+        'own_record' => 'Anda tidak bisa menyetujui catatan waste sendiri; approver lain harus menyetujuinya.',
+        'already_handled' => 'Sudah diproses oleh :name; tidak ada yang berubah.',
+        'approver' => 'approver lain',
+        'audit_approved' => 'Waste #:id disetujui dan stok dipotong.',
+        'audit_rejected' => 'Waste #:id ditolak.',
+        'audit_cancelled' => 'Waste #:id dibatalkan dan stok dikembalikan.',
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Customer credit: refusals and the manager exception
+    |--------------------------------------------------------------------------
+    */
+    'credit' => [
+        'credit_limit_exceeded' => 'Melebihi batas piutang — sisa :remaining',
+        'credit_overdue' => 'Lunasi piutang yang lewat jatuh tempo dulu',
+        'awaiting' => 'Menunggu persetujuan kredit',
+        'reason_required' => 'Alasan wajib diisi, minimal 3 karakter.',
+        'approved' => 'Disetujui',
+        'denied' => 'Ditolak',
+        'already_approved' => 'Sudah disetujui',
+        'already_denied' => 'Sudah ditolak',
+        'shift_closed' => 'Shift kasir sudah ditutup.',
+        'credit_revoked' => 'Pelanggan tidak lagi boleh piutang.',
+        'pay_later_off' => 'Bayar Belakangan sudah dinonaktifkan di outlet ini',
+        'cart_gone' => 'Keranjang sudah tidak ada.',
+        'total_changed' => 'Total berubah sejak diajukan. Tolak, lalu minta kasir mengajukan ulang.',
     ],
 
     /*

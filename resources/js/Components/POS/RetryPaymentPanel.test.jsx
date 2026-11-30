@@ -44,6 +44,25 @@ describe("RetryPaymentPanel", () => {
         expect(screen.getByRole("button", { name: "Bayar dengan cara lain" })).toBeEnabled();
     });
 
+    it("names the rest of a split sale and offers only another way", () => {
+        renderPanel({ transaction: { ...failed, payment_method: "split", retry_amount: 15000 } });
+
+        expect(screen.getByText("Sisa pembayaran belum diterima.")).toBeInTheDocument();
+        expect(screen.getByText(/Sisa tagihan: Rp\s*15\.000/)).toBeInTheDocument();
+        // Splitting the rest again is not offered: the cashier picks one method for what is left.
+        expect(screen.queryByRole("button", { name: "Coba lagi" })).not.toBeInTheDocument();
+    });
+
+    // #509 BR-1: after a denied discount the sale asks for the difference, not for the rest of a split.
+    it("asks for Bayar selisih after a denied discount", () => {
+        renderPanel({
+            transaction: { ...failed, payment_method: "split", payment_status: "unpaid", discount_approval_status: "denied", retry_amount: 5277 },
+        });
+
+        expect(screen.getByText("Bayar selisih")).toBeInTheDocument();
+        expect(screen.getByText(/Sisa tagihan: Rp\s*5\.277/)).toBeInTheDocument();
+    });
+
     it("says what the sale still owes and computes the change from it", async () => {
         const user = userEvent.setup();
         renderPanel({ transaction: { ...failed, retry_amount: 30000 } });

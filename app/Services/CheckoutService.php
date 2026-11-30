@@ -3,12 +3,15 @@
 namespace App\Services;
 
 use App\Models\Cart;
+use App\Models\DiscountApprovalLog;
+use App\Models\ModifierOption;
 use App\Models\Product;
 use App\Models\ProductBatch;
 use App\Models\ProductWarehouse;
 use App\Models\Receivable;
 use App\Models\Transaction;
 use App\Models\TransactionTender;
+use App\Services\Modifiers\ModifierSelection;
 use App\Support\Checkout\CheckoutContext;
 use App\Support\Checkout\CheckoutResult;
 use Illuminate\Database\Eloquent\Builder;
@@ -28,23 +31,33 @@ class CheckoutService
         private readonly StockMutationService $stockMutationService,
         private readonly InventoryCostService $inventoryCostService,
         private readonly KitchenIntakeService $kitchenIntake,
+        private readonly ComponentStockService $componentStock,
+        private readonly CustomerCreditService $customerCredit,
         private readonly AddOnOrderService $addOnOrderService,
+        private readonly ProfitLedgerService $profitLedger,
     ) {}
 
     public function execute(CheckoutContext $ctx): CheckoutResult
     {
-        // Looked up outside the transaction: its first plain read fixes MySQL's snapshot, and that must follow the locks.
-        $original = $ctx->addOnTo ? Transaction::where('invoice', $ctx->addOnTo)->first() : null;
-
-        return DB::transaction(function () use ($ctx, $original) {
+        // attempts: a backstop for the deadlocks still left (a store-credit return of the same customer takes stock before
+        // the customer; #494 gives every checkout and approval one order, but not that return). The closure only writes
+        // to the database, so the victim runs again.
+        return DB::transaction(function () use ($ctx) {
             $activeShift = $this->cashierShiftService->requireActiveShiftForUser(
                 $ctx->userId,
                 lockForUpdate: true,
             );
 
-            // Under a lock on the original, which is only read (BR-5), so a cancellation that committed meanwhile is seen.
-            $parentId = $ctx->addOnTo ? $this->addOnOrderService->resolveForPos($original, $activeShift) : null;
+            // The customer row is locked before the first plain read, so a loyalty write or a credit read sees it current,
+            // and every checkout and credit approval for the same customer takes the same order (shift, customer, stock).
+            if ($ctx->customer) {
+                $this->customerCredit->lock($ctx->customer->id);
+            }
 
+            // The add-on parent is locked, after the customer lock (#494: no plain read before it), so a cancellation of
+            // that sale cannot land between this check and the new sale.
+            $original = $ctx->addOnTo ? Transaction::where('invoice', $ctx->addOnTo)->lockForUpdate()->first() : null;
+            $parentId = $ctx->addOnTo ? $this->addOnOrderService->resolveForPos($original, $activeShift) : null;
             $carts = Cart::with('product')
                 ->where('cashier_id', $ctx->userId)
                 ->active()
@@ -55,6 +68,8 @@ class CheckoutService
                 abort(422, 'Keranjang kosong.');
             }
 
+            $selections = ModifierSelection::forCheckout($carts, $ctx->outlet, $activeShift->warehouse_id);
+
             $pricingPreview = $this->pricingService->previewCart($carts, $ctx->customer, null, $ctx->outlet);
             $checkoutPreview = $this->loyaltyService->previewCheckout(
                 $pricingPreview,
@@ -64,6 +79,7 @@ class CheckoutService
                     'shipping_cost' => $ctx->shippingCost,
                     'redeem_points' => $ctx->requestedRedeemPoints,
                     'voucher' => $ctx->voucher,
+                    'order_type' => $ctx->orderType,
                 ],
                 null,
                 $ctx->outlet,
@@ -72,8 +88,8 @@ class CheckoutService
             $grandTotal = (int) data_get($checkoutPreview, 'summary.grand_total', 0);
             $appliedManualDiscount = (int) data_get($checkoutPreview, 'summary.manual_discount_total', 0);
             $loyaltyDiscount = (int) data_get($checkoutPreview, 'summary.loyalty_discount_total', 0);
-            $voucherDiscount = (int) data_get($checkoutPreview, 'summary.voucher_discount_total', 0);
             $subtotalAfterPromo = (int) data_get($pricingPreview, 'summary.subtotal_after_promo', 0);
+            $voucherDiscount = (int) data_get($checkoutPreview, 'summary.voucher_discount_total', 0);
 
             if ($ctx->isCashPayment && $ctx->cashAmount < $grandTotal) {
                 throw ValidationException::withMessages([
@@ -119,9 +135,16 @@ class CheckoutService
                 'is_pay_later' => $ctx->isPayLater,
                 'bank_account_id' => $tenderBankAccountId,
                 'order_type' => $ctx->orderType,
+                'order_name' => $ctx->orderName,
                 'note' => $ctx->note,
                 'tax_rate' => data_get($checkoutPreview, 'summary.tax_rate'),
                 'tax_total' => data_get($checkoutPreview, 'summary.tax_total', 0),
+                'tax_included' => data_get($checkoutPreview, 'summary.tax_included', 0),
+                'tax_included_rate' => data_get($checkoutPreview, 'summary.tax_included_rate'),
+                'service_charge' => data_get($checkoutPreview, 'summary.service_charge'),
+                'service_charge_rate' => data_get($checkoutPreview, 'summary.service_charge_rate'),
+                'tax_kind' => data_get($checkoutPreview, 'summary.tax_kind'),
+                'tax_base' => data_get($checkoutPreview, 'summary.tax_base'),
                 'customer_npwp' => $ctx->customerNpwp,
                 'price_list_id' => $this->priceListService->getApplicablePriceList($ctx->customer, $ctx->outlet)?->id,
                 'client_uuid' => $ctx->clientUuid,
@@ -136,7 +159,7 @@ class CheckoutService
                 $this->addOnOrderService->record($transaction);
             }
 
-            $this->processCartItems($transaction, $carts, $pricingPreview, $ctx->outlet, $subtotalAfterPromo, $appliedManualDiscount, $activeShift->warehouse_id, $ctx->userId);
+            $this->processCartItems($transaction, $carts, $selections, $pricingPreview, $ctx->outlet, $subtotalAfterPromo, $appliedManualDiscount, $activeShift->warehouse_id, $ctx->userId);
 
             // The sale is created already paid, before its lines exist, so the Transaction `updated` hook never sees it.
             // Money first: a kitchen-intake failure is reported, never allowed to undo a payment.
@@ -154,6 +177,12 @@ class CheckoutService
 
             // Only a customer with "Boleh piutang" owes a receivable; a guest or other customer leaves an unpaid sale without one.
             if ($ctx->isPayLater && $ctx->customer?->may_buy_on_credit) {
+                // The customer is locked since the start, so two cashiers cannot both fit under one limit (REQ-007 BR-3).
+                // A refusal rolls the whole sale back. An approved exception waives the rules for this one sale.
+                if (! $ctx->creditApproved) {
+                    $this->customerCredit->guard($ctx->customer->id, $grandTotal);
+                }
+
                 Receivable::create([
                     'customer_id' => $ctx->customer->id,
                     'transaction_id' => $transaction->id,
@@ -178,12 +207,29 @@ class CheckoutService
                 paymentStatus: $paymentStatus,
                 tenderBankAccountId: $tenderBankAccountId,
             );
-        }, 3); // retried on a deadlock: an add-on holds sales of a shift that another cashier may be closing
+        }, attempts: 3); // retried on a deadlock: an add-on holds sales of a shift that another cashier may be closing
+    }
+
+    /** A sale whose manual discount is over the threshold waits for a discount approver before it counts as owed or paid. */
+    public function requestDiscountApproval(CheckoutResult $result, int $cashierId): void
+    {
+        $result->transaction->update([
+            'discount_approval_status' => 'pending',
+            'payment_status' => 'pending_approval',
+        ]);
+
+        DiscountApprovalLog::create([
+            'transaction_id' => $result->transaction->id,
+            'cashier_id' => $cashierId,
+            'requested_discount' => $result->appliedManualDiscount,
+            'status' => 'pending',
+        ]);
     }
 
     private function processCartItems(
         Transaction $transaction,
         $carts,
+        array $selections,
         array $pricingPreview,
         $outlet,
         int $subtotalAfterPromo,
@@ -192,6 +238,13 @@ class CheckoutService
         int $userId,
     ): void {
         $pricingItems = collect($pricingPreview['items']);
+        // withTrashed: an option deleted since the check above still has the recipe this sale was priced with.
+        $recipes = ModifierOption::withTrashed()->with('components')
+            ->findMany(collect($selections)->pluck('options.*.id')->flatten()->all())->keyBy('id');
+        $this->componentStock->lock($carts->pluck('product')
+            ->flatMap(fn (Product $product) => $product->is_composite ? $product->components->modelKeys() : [$product->id])
+            ->merge($recipes->flatMap->components->pluck('id')), $warehouseId);
+        $profitLines = [];
 
         foreach ($carts as $cart) {
             $pricingItem = $pricingItems->firstWhere('cart_id', $cart->id);
@@ -208,8 +261,14 @@ class CheckoutService
                 ]);
             }
 
+            $selection = $selections[$cart->id] ?? null;
+            $options = $selection['options'] ?? [];
+
             // Frozen HPP: read the warehouse average before the stock decrement below (REQ-002 §6.6).
             $costTotal = $this->inventoryCostService->lineCost($product, $warehouseId, $cart->qty, (float) ($cart->conversion_factor ?? 1));
+            $costTotal += $this->inventoryCostService->recipeCost(
+                collect($options)->flatMap(fn (array $option) => $recipes[$option['id']]->components), $warehouseId, $cart->qty
+            );
 
             $detail = $transaction->details()->create([
                 'transaction_id' => $transaction->id,
@@ -228,53 +287,25 @@ class CheckoutService
                 'pricing_rule_kind' => data_get($pricingItem, 'pricing_rule.kind'),
                 'pricing_group_key' => data_get($pricingItem, 'pricing_group_key'),
                 'pricing_group_label' => data_get($pricingItem, 'pricing_group_label'),
+                'note' => $cart->note,
+                'modifier_total' => $selection['unit_total'] ?? 0,
             ]);
+            $detail->modifiers()->createMany(ModifierSelection::snapshot($options, $recipes));
 
-            $lineShare = $subtotalAfterPromo > 0 ? $lineTotal / $subtotalAfterPromo : 0;
-            $allocatedManualDiscount = (int) round($appliedManualDiscount * $lineShare);
-            $netSellPrice = max(0, $lineTotal - $allocatedManualDiscount);
-            $profits = $netSellPrice - $costTotal;
+            foreach ($options as $option) {
+                $refusal = __('messages.modifiers.option_sold_out', ['menu' => $product->title, 'option' => $option['name']]);
+                $this->componentStock->deduct($transaction, $recipes[$option['id']]->components, 1, (int) $cart->qty, $warehouseId, "opsi {$option['name']} {$product->title}", $userId, $refusal);
+            }
 
-            $transaction->profits()->create([
-                'transaction_id' => $transaction->id,
-                'total' => $profits,
-            ]);
+            $profitLines[] = [
+                'price' => $lineTotal,
+                'cost_total' => $costTotal,
+                'included_ppn' => $this->profitLedger->includedPpn($product, $lineTotal, $outlet, $transaction->tax_kind),
+            ];
 
             if ($product->is_composite) {
                 $product->load('components');
-                foreach ($product->components as $component) {
-                    $componentQty = (int) round((float) $component->pivot->qty * $cart->qty);
-                    $pw = $warehouseId
-                        ? ProductWarehouse::where([
-                            'product_id' => $component->id,
-                            'warehouse_id' => $warehouseId,
-                        ])->lockForUpdate()->first()
-                        : null;
-                    $available = $pw ? (int) $pw->stock : (int) $component->stock;
-                    if ($available < $componentQty) {
-                        throw ValidationException::withMessages([
-                            'stock' => "Stok komponen {$component->title} tidak mencukupi. Tersedia: {$available}.",
-                        ]);
-                    }
-                    $stockBefore = $available;
-                    if ($pw) {
-                        $pw->decrement('stock', $componentQty);
-                    }
-                    $component->decrement('stock', $componentQty);
-
-                    $this->stockMutationService->recordMutation(
-                        product: $component,
-                        warehouseId: $warehouseId,
-                        referenceType: 'transaction',
-                        referenceId: $transaction->id,
-                        mutationType: 'out',
-                        qty: $componentQty,
-                        stockBefore: $stockBefore,
-                        stockAfter: $stockBefore - $componentQty,
-                        notes: "Penjualan {$transaction->invoice} (komponen komposit {$product->title})",
-                        userId: $userId,
-                    );
-                }
+                $this->componentStock->deduct($transaction, $product->components->whereInstanceOf(Product::class), 1, (int) $cart->qty, $warehouseId, "komponen komposit {$product->title}", $userId);
             } else {
                 $baseQty = (int) round($cart->qty * (float) ($cart->conversion_factor ?? 1));
 
@@ -284,7 +315,8 @@ class CheckoutService
                         'warehouse_id' => $warehouseId,
                     ])->lockForUpdate()->first()
                     : null;
-                $available = $pw ? (int) $pw->stock : (int) $product->stock;
+                // Read fresh: this line's options may have taken from the menu since $product was loaded.
+                $available = (int) ($pw ? $pw->stock : Product::lockForUpdate()->findOrFail($product->id)->stock);
                 if ($available < $baseQty) {
                     throw ValidationException::withMessages([
                         'stock' => "Stok {$product->title} tidak mencukupi. Tersedia: {$available}.",
@@ -348,5 +380,8 @@ class CheckoutService
                 }
             }
         }
+
+        // One builder for checkout and a denied discount (BR-6); cumulative shares keep the rows exact to the rupiah.
+        $this->profitLedger->writeRows($transaction, $profitLines);
     }
 }

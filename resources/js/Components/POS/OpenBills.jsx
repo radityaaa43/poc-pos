@@ -123,7 +123,7 @@ export default function OpenBills({ openBills: initialBills = NO_BILLS, bankAcco
                             >
                                 <div className="min-w-0 flex-1">
                                     <p className="truncate text-sm font-medium text-slate-800 dark:text-slate-200">
-                                        {bill.label ?? "Meja"} · {bill.invoice}
+                                        {[bill.order_name, bill.label].filter(Boolean).join(" · ") || "Meja"} · {bill.invoice}
                                     </p>
                                     <p className="text-xs text-slate-500 dark:text-slate-400">
                                         {formatPrice(bill.amount ?? bill.grand_total)}
@@ -146,7 +146,17 @@ export default function OpenBills({ openBills: initialBills = NO_BILLS, bankAcco
                                         </p>
                                     )}
                                 </div>
-                                {bill.pending && !bill.awaiting_online ? (
+                                {bill.kind === "split" ? (
+                                    // a split sale with money in: the rest is collected on its receipt
+                                    <Link
+                                        href={route("transactions.print", bill.invoice)}
+                                        className="inline-flex h-9 items-center rounded-lg bg-sky-500 px-3 text-xs font-semibold text-white hover:bg-sky-600"
+                                    >
+                                        {bill.denied
+                                            ? t("pos.unpaidBills.payDifference")
+                                            : t("pos.unpaidBills.payRest")}
+                                    </Link>
+                                ) : bill.pending && !bill.awaiting_online ? (
                                     // a gateway payment is already waiting: show its QR instead of charging again
                                     <Link
                                         href={route("transactions.print", bill.invoice)}

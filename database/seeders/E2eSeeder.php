@@ -42,6 +42,7 @@ class E2eSeeder extends Seeder
         'cashier@e2e.test' => ['E2E Cashier', 'cashier'],
         'opname@e2e.test' => ['E2E Opname', 'stock-opnames-access'],
         'dineorders@e2e.test' => ['E2E Dine Orders', 'dine-orders-access'],
+        'waste@e2e.test' => ['E2E Waste Recorder', 'stock-waste-create'],
     ];
 
     public function run(): void

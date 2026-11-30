@@ -54,6 +54,7 @@ const writeUnconfirmedCancellations = (ids) => localStorage.setItem(UNCONFIRMED_
 const labelsFor = (type) => ({
     type: i18n.t(`kitchen.types.${type}`, { defaultValue: type }),
     unpaid: i18n.t("kitchen.print.unpaid"),
+    addon: i18n.t("kitchen.print.addon"),
 });
 
 const buildBytes = (ticket, extraLabels) =>
@@ -81,14 +82,22 @@ async function print(ticket, extraLabels) {
     }
 }
 
+// A split shop reprints one ticket per station, so one sale can have two jobs in flight: drop only one (#345).
+const dropOne = (ids, id) => {
+    const at = ids.indexOf(id);
+    return at === -1 ? ids : ids.filter((_, index) => index !== at);
+};
+
 const reprintTicket = (order, key) => ({
     key,
     number: order.number,
     type: order.type,
+    ...(order.kind ? { kind: order.kind } : {}),
     unpaid: order.unpaid,
     since: order.since,
+    ...(order.station ? { station: order.station } : {}),
     reprint: true,
-    items: order.items.filter((item) => item.status !== "cancelled").map(({ title, qty, note }) => ({ title, qty, note })),
+    items: order.items.filter((item) => item.status !== "cancelled").map(({ title, qty, note, modifiers }) => ({ title, qty, note, modifiers })),
 });
 
 // Tells the server which items were printed, then forgets them locally. Throws when the POST fails,
@@ -229,7 +238,7 @@ export function useKitchenPrintDevice(outlet) {
             setReprintFailed(job.orderId);
             throw error;
         } finally {
-            setReprinting((ids) => ids.filter((id) => id !== job.orderId));
+            setReprinting((ids) => dropOne(ids, job.orderId));
         }
     }, []);
 
@@ -293,7 +302,7 @@ export function useKitchenPrintDevice(outlet) {
         const dropReprints = () => {
             for (const job of queue.jobs) {
                 if (job.manual && queue.remove(job.key)) {
-                    setReprinting((ids) => ids.filter((id) => id !== job.orderId));
+                    setReprinting((ids) => dropOne(ids, job.orderId));
                     setReprintFailed(job.orderId);
                 }
             }

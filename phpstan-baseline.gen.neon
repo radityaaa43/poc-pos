@@ -31,12 +31,6 @@ parameters:
 			path: app/Exports/TransactionsExport.php
 
 		-
-			message: '#^Relation ''customer'' is not found in App\\Models\\Transaction model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
-			path: app/Exports/TransactionsExport.php
-
-		-
 			message: '#^Relation ''tenders'' is not found in App\\Models\\Transaction model\.$#'
 			identifier: larastan.relationExistence
 			count: 1
@@ -136,12 +130,6 @@ parameters:
 			message: '#^Relation ''category'' is not found in App\\Models\\Product model\.$#'
 			identifier: larastan.relationExistence
 			count: 2
-			path: app/Http/Controllers/Api/PosApiController.php
-
-		-
-			message: '#^Relation ''customer'' is not found in App\\Models\\Transaction model\.$#'
-			identifier: larastan.relationExistence
-			count: 4
 			path: app/Http/Controllers/Api/PosApiController.php
 
 		-
@@ -290,12 +278,6 @@ parameters:
 
 		-
 			message: '#^Relation ''cashierShift'' is not found in App\\Models\\Transaction model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
-			path: app/Http/Controllers/Api/V1/DiscountApprovalController.php
-
-		-
-			message: '#^Relation ''customer'' is not found in App\\Models\\Transaction model\.$#'
 			identifier: larastan.relationExistence
 			count: 1
 			path: app/Http/Controllers/Api/V1/DiscountApprovalController.php
@@ -679,12 +661,6 @@ parameters:
 			path: app/Http/Controllers/Api/V1/TransactionController.php
 
 		-
-			message: '#^Relation ''customer'' is not found in App\\Models\\Transaction model\.$#'
-			identifier: larastan.relationExistence
-			count: 2
-			path: app/Http/Controllers/Api/V1/TransactionController.php
-
-		-
 			message: '#^Relation ''product'' is not found in App\\Models\\Cart model\.$#'
 			identifier: larastan.relationExistence
 			count: 1
@@ -1010,12 +986,6 @@ parameters:
 
 		-
 			message: '#^Relation ''cashierShift'' is not found in App\\Models\\Transaction model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
-			path: app/Http/Controllers/Apps/DiscountApprovalController.php
-
-		-
-			message: '#^Relation ''customer'' is not found in App\\Models\\Transaction model\.$#'
 			identifier: larastan.relationExistence
 			count: 1
 			path: app/Http/Controllers/Apps/DiscountApprovalController.php
@@ -1477,12 +1447,6 @@ parameters:
 			path: app/Http/Controllers/Apps/SalesReturnController.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\Transaction\:\:\$customer\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Apps/SalesReturnController.php
-
-		-
 			message: '#^Access to an undefined property App\\Models\\Transaction\:\:\$receivable\.$#'
 			identifier: property.notFound
 			count: 2
@@ -1504,12 +1468,6 @@ parameters:
 			message: '#^Relation ''customer'' is not found in App\\Models\\SalesReturn model\.$#'
 			identifier: larastan.relationExistence
 			count: 2
-			path: app/Http/Controllers/Apps/SalesReturnController.php
-
-		-
-			message: '#^Relation ''customer'' is not found in App\\Models\\Transaction model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
 			path: app/Http/Controllers/Apps/SalesReturnController.php
 
 		-
@@ -1689,25 +1647,13 @@ parameters:
 		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$pivot\.$#'
 			identifier: property.notFound
-			count: 5
-			path: app/Http/Controllers/Apps/TransactionController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$title\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Apps/TransactionController.php
-
-		-
-			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:warehouses\(\)\.$#'
-			identifier: method.notFound
-			count: 1
+			count: 4
 			path: app/Http/Controllers/Apps/TransactionController.php
 
 		-
 			message: '#^Method App\\Http\\Controllers\\Apps\\TransactionController\:\:addToCart\(\) with return type void returns Illuminate\\Http\\RedirectResponse but should not return anything\.$#'
 			identifier: return.void
-			count: 6
+			count: 1
 			path: app/Http/Controllers/Apps/TransactionController.php
 
 		-
@@ -1807,15 +1753,9 @@ parameters:
 			path: app/Http/Controllers/Apps/TransactionController.php
 
 		-
-			message: '#^Relation ''customer'' is not found in App\\Models\\Transaction model\.$#'
-			identifier: larastan.relationExistence
-			count: 2
-			path: app/Http/Controllers/Apps/TransactionController.php
-
-		-
 			message: '#^Relation ''product'' is not found in App\\Models\\Cart model\.$#'
 			identifier: larastan.relationExistence
-			count: 7
+			count: 6
 			path: app/Http/Controllers/Apps/TransactionController.php
 
 		-
@@ -1873,12 +1813,6 @@ parameters:
 			path: app/Http/Controllers/DashboardController.php
 
 		-
-			message: '#^Relation ''customer'' is not found in App\\Models\\Transaction model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
-			path: app/Http/Controllers/DashboardController.php
-
-		-
 			message: '#^Relation ''user'' is not found in App\\Models\\CashierShift model\.$#'
 			identifier: larastan.relationExistence
 			count: 1
@@ -1921,18 +1855,6 @@ parameters:
 			path: app/Http/Controllers/DineMenuController.php
 
 		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$pivot\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Http/Controllers/DineOrderController.php
-
-		-
-			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:warehouses\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: app/Http/Controllers/DineOrderController.php
-
-		-
 			message: '#^Access to an undefined property App\\Models\\Payable\:\:\$purchaseOrder\.$#'
 			identifier: property.notFound
 			count: 1
@@ -1954,12 +1876,6 @@ parameters:
 			message: '#^Relation ''customer'' is not found in App\\Models\\Receivable model\.$#'
 			identifier: larastan.relationExistence
 			count: 1
-			path: app/Http/Controllers/DocumentController.php
-
-		-
-			message: '#^Relation ''customer'' is not found in App\\Models\\Transaction model\.$#'
-			identifier: larastan.relationExistence
-			count: 5
 			path: app/Http/Controllers/DocumentController.php
 
 		-
@@ -2030,12 +1946,6 @@ parameters:
 
 		-
 			message: '#^Relation ''cashier'' is not found in App\\Models\\Transaction model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
-			path: app/Http/Controllers/PublicPortalController.php
-
-		-
-			message: '#^Relation ''customer'' is not found in App\\Models\\Transaction model\.$#'
 			identifier: larastan.relationExistence
 			count: 1
 			path: app/Http/Controllers/PublicPortalController.php
@@ -2281,12 +2191,6 @@ parameters:
 			path: app/Http/Controllers/Reports/ProfitReportController.php
 
 		-
-			message: '#^Relation ''customer'' is not found in App\\Models\\Transaction model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
-			path: app/Http/Controllers/Reports/ProfitReportController.php
-
-		-
 			message: '#^Using nullsafe property access "\?\-\>total_profit" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
 			identifier: nullsafe.neverNull
 			count: 1
@@ -2294,12 +2198,6 @@ parameters:
 
 		-
 			message: '#^Relation ''cashier'' is not found in App\\Models\\Transaction model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
-			path: app/Http/Controllers/Reports/SalesReportController.php
-
-		-
-			message: '#^Relation ''customer'' is not found in App\\Models\\Transaction model\.$#'
 			identifier: larastan.relationExistence
 			count: 1
 			path: app/Http/Controllers/Reports/SalesReportController.php
@@ -3033,7 +2931,7 @@ parameters:
 		-
 			message: '#^Access to an undefined property App\\Models\\Product\:\:\$pivot\.$#'
 			identifier: property.notFound
-			count: 2
+			count: 3
 			path: app/Models/Product.php
 
 		-
@@ -3057,7 +2955,7 @@ parameters:
 		-
 			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) expects callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: int, Closure\(App\\Models\\Product\)\: int given\.$#'
 			identifier: argument.type
-			count: 1
+			count: 2
 			path: app/Models/Product.php
 
 		-
@@ -3091,34 +2989,10 @@ parameters:
 			path: app/Models/Transaction.php
 
 		-
-			message: '#^Method App\\Models\\Transaction\:\:customer\(\) with return type void returns Illuminate\\Database\\Eloquent\\Relations\\BelongsTo\<App\\Models\\Customer, \$this\(App\\Models\\Transaction\)\> but should not return anything\.$#'
-			identifier: return.void
-			count: 1
-			path: app/Models/Transaction.php
-
-		-
 			message: '#^PHPDoc type array of property App\\Models\\TransactionDetail\:\:\$fillable is not covariant with PHPDoc type list\<string\> of overridden property Illuminate\\Database\\Eloquent\\Model\:\:\$fillable\.$#'
 			identifier: property.phpDocType
 			count: 1
 			path: app/Models/TransactionDetail.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>buy_price" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Models/TransactionDetail.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$invoice\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Models/TransactionTender.php
-
-		-
-			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:tenders\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: app/Models/TransactionTender.php
 
 		-
 			message: '#^PHPDoc type array\<int, string\> of property App\\Models\\User\:\:\$fillable is not covariant with PHPDoc type list\<string\> of overridden property Illuminate\\Database\\Eloquent\\Model\:\:\$fillable\.$#'
@@ -3185,36 +3059,6 @@ parameters:
 			identifier: larastan.relationExistence
 			count: 1
 			path: app/Services/CashierShiftService.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/CheckoutService.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$pivot\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/CheckoutService.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$stock\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/CheckoutService.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$title\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/CheckoutService.php
-
-		-
-			message: '#^Parameter \$product of method App\\Services\\StockMutationService\:\:recordMutation\(\) expects App\\Models\\Product, Illuminate\\Database\\Eloquent\\Model given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Services/CheckoutService.php
 
 		-
 			message: '#^Property App\\Services\\CheckoutService\:\:\$batchService is never read, only written\.$#'
@@ -3373,18 +3217,6 @@ parameters:
 			path: app/Services/GoodsReceivingService.php
 
 		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/InventoryCostService.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$pivot\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/InventoryCostService.php
-
-		-
 			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<\(int\|string\),Illuminate\\Database\\Eloquent\\Model\>\:\:mapWithKeys\(\) expects callable\(Illuminate\\Database\\Eloquent\\Model, int\|string\)\: array\<int\<0, max\>, float\>, Closure\(App\\Models\\Product\)\: non\-empty\-array\<int\<0, max\>, float\> given\.$#'
 			identifier: argument.type
 			count: 1
@@ -3437,18 +3269,6 @@ parameters:
 			identifier: larastan.relationExistence
 			count: 1
 			path: app/Services/PayableAgingService.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\Transaction\:\:\$customer\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/Payments/MidtransGateway.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\Transaction\:\:\$customer\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/Payments/XenditGateway.php
 
 		-
 			message: '#^Access to an undefined property App\\Models\\Cart\:\:\$product\.$#'
@@ -3799,12 +3619,6 @@ parameters:
 			path: database/seeders/FeatureDemoSeeder.php
 
 		-
-			message: '#^Relation ''customer'' is not found in App\\Models\\Transaction model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
-			path: database/seeders/OperationalCoreSeeder.php
-
-		-
 			message: '#^Using nullsafe method call on non\-nullable type Illuminate\\Console\\Command\. Use \-\> instead\.$#'
 			identifier: nullsafe.neverNull
 			count: 4
@@ -3815,9 +3629,3 @@ parameters:
 			identifier: nullsafe.neverNull
 			count: 2
 			path: database/seeders/RawMaterialDemoSeeder.php
-
-		-
-			message: '#^Relation ''customer'' is not found in App\\Models\\Transaction model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
-			path: database/seeders/SampleDataSeeder.php

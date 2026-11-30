@@ -20,6 +20,11 @@ class SalesReturn extends Model
         'return_type',
         'refund_amount',
         'credited_amount',
+        'service_refunded',
+        'tax_refunded',
+        'discount_deducted',
+        'points_restored',
+        'points_reversed',
         'total_return_amount',
         'notes',
         'completed_at',
@@ -32,6 +37,11 @@ class SalesReturn extends Model
         'cashier_shift_id' => 'integer',
         'refund_amount' => 'integer',
         'credited_amount' => 'integer',
+        'service_refunded' => 'integer',
+        'tax_refunded' => 'integer',
+        'discount_deducted' => 'integer',
+        'points_restored' => 'integer',
+        'points_reversed' => 'integer',
         'total_return_amount' => 'integer',
         'completed_at' => 'datetime',
     ];
@@ -69,6 +79,12 @@ class SalesReturn extends Model
     public function customerCredits()
     {
         return $this->hasMany(CustomerCredit::class);
+    }
+
+    /** Completed without handing anything back: the sale was not paid yet, so it owes that much less. */
+    public function scopeNothingRefunded($query)
+    {
+        return $query->where('status', 'completed')->where('refund_amount', 0)->where('credited_amount', 0);
     }
 
     public function isDraft(): bool

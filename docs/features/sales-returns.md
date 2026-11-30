@@ -15,6 +15,9 @@ Mengoreksi transaksi penjualan yang sudah terjadi melalui retur parsial atau pen
 - store credit
 - restock ke inventory
 - koreksi receivable untuk transaksi `pay_later`
+- retur mengembalikan service charge dan pajak secara proporsional (pembulatan tunai tidak dikembalikan)
+- retur mengembalikan harga item yang benar-benar dibayar (setelah diskon) dan memindahkan poin loyalty
+- retur membalik profit sebesar pendapatan bersih item dikurangi HPP unit yang kembali ke stok
 - histori retur penjualan
 
 ## Halaman dan Route
@@ -45,6 +48,28 @@ Di API, kemampuan token sama dengan izin web: baca `sales-returns-access`, form/
 5. user menyimpan draft
 6. user menyelesaikan retur
 7. sistem memperbarui stok, profit, dan receivable bila relevan
+
+## Nilai Retur
+
+`total_return_amount` = nilai item yang diretur − `discount_deducted` + `service_refunded` + `tax_refunded`. Refund tunai, saldo toko, penurunan piutang, sisa tagihan (`remainingTotal()`), daftar open bill, dan rekap shift semuanya membaca nilai ini.
+
+- Nilai item yang diretur adalah harga baris (yang sudah bersih dari promo baris/grup) dikurangi bagian diskon bill-level penjualan: `discount`, `loyalty_discount_total`, dan `customer_voucher_discount`, dibagi proporsional terhadap nilai kotor yang diretur. `transaction_details.discount_total` hanya informasi dan tidak dikurangi lagi. Bagian tiap retur dibulatkan kumulatif: seluruh retur satu penjualan berjumlah tepat sebesar uang yang dibayar pembeli untuk item (`Σprice − diskon bill-level`) dan retur terakhir menanggung sisa pembulatan. Diskon yang dipotong dicatat di `discount_deducted`.
+- Service charge dan pajak dibagi proporsional terhadap nilai kotor item yang diretur, dengan pembulatan kumulatif bilangan bulat: bagian dari seluruh retur satu penjualan berjumlah tepat sebesar yang pernah ditagih dan retur terakhir menanggung sisa pembulatan.
+- Poin redeem yang dipakai pada penjualan kembali sebagai poin (bukan uang); poin yang diperoleh pada penjualan ditarik kembali, keduanya proporsional terhadap nilai retur. Saldo poin tidak pernah turun di bawah 0: poin yang sudah tidak dipegang pelanggan dicatat sebagai kekurangan di audit retur (`points_shortfall`).
+- Pajak yang dikembalikan tidak termasuk PPN atas ongkos kirim (ongkir bukan baris item). PB1 tidak mengenakan pajak pada ongkir.
+- Penjualan sebelum rilis (`tax_kind` null) dibaca sebagai PPN tanpa service charge, jadi hanya pajaknya yang dikembalikan (BR-2). Retur yang sudah selesai sebelum rilis tidak pernah dihitung ulang dan tetap bernilai item saja.
+- Pembulatan tunai (`cash_rounding`) tidak pernah dikembalikan.
+
+## Profit Retur
+
+Satu retur completed menulis satu baris `profits` negatif: `−(pendapatan bersih item − HPP unit yang restock)`. Pendapatan bersih item adalah dasar refund #545 (`itemValue − discount_deducted`); `transaction_details.discount_total` hanya informasi dan tidak dipakai.
+
+- HPP hanya dibalik untuk baris dengan `restock_to_inventory`. Baris yang tidak kembali ke stok (mis. menu matang, REQ-003) tetap menanggung HPP-nya, jadi retur penuh baris itu menurunkan profit sebesar HPP-nya — kerugian bahan yang nyata.
+- HPP per baris dibagi berjalan dengan `TransactionDetail::costOfUnits`: seluruh unit yang sudah direstok retur completed sebelumnya plus unit retur ini, dikurangi bagian sebelumnya. Semua retur satu baris berjumlah tepat sebesar HPP baris (tidak ada rupiah yang hilang karena pembulatan tiap retur).
+- Baris lama dengan `cost_total` null memakai `product.buy_price` saat retur; baris baru dengan `cost_total = 0` tidak memakai fallback itu.
+- Retur yang selesai sebelum rilis tidak dihitung ulang dan barisnya tetap seperti tercatat (#545 BR-6).
+- Sisi penjualan sudah mencatat profit neto atas diskon manual, voucher dan poin yang ditukar (#570, tergabung di #573), dan atas PPN yang sudah termasuk di harga; retur memakai dasar refund yang sama.
+- Batas yang diketahui sampai #611: dasar retur masih memuat PPN yang sudah termasuk di harga, jadi retur penuh atas penjualan ber-PPN inklusif menyisakan minus PPN itu, bukan 0. #611 mengembalikannya.
 
 ## Integrasi Data
 
@@ -82,7 +107,7 @@ Completing a return (`sales-returns-complete`, web and API, in the return's own 
 - retur completed bisa menambah stok kembali
 - retur pada transaksi piutang bisa mengurangi total receivable
 - overpayment dari piutang dapat berubah menjadi refund atau customer credit
-- completing a return locks the sale (and its receivable) before working out the refund, so it is serialised with a payment of that sale: a payment committed first is refunded, a return completed first lowers what the payment asks. Two returns of one sale are serialised the same way: the second one checks the remaining quantity with locking reads of the completed returns, so a line is never returned (or restocked) beyond what was sold. Lock order: shift, return, kitchen items, dine order, receivable, sale, the sale's completed returns, stock
+- completing a return locks the sale (and its receivable) before working out the refund, so it is serialised with a payment of that sale: a payment committed first is refunded, a return completed first lowers what the payment asks. Two returns of one sale are serialised the same way: the second one checks the remaining quantity with locking reads of the completed returns, so a line is never returned (or restocked) beyond what was sold. Lock order: shift, return, customer, kitchen items, dine order, receivable, sale, the sale's completed returns, stock
 
 ## Batasan Saat Ini
 
@@ -93,5 +118,6 @@ Completing a return (`sales-returns-complete`, web and API, in the return's own 
 ## File Sentral
 
 - `app/Http/Controllers/Apps/SalesReturnController.php`
+- `app/Services/SalesReturnProfitService.php`
 - `app/Services/SalesReturnRestockService.php`
 - `resources/js/Pages/Dashboard/SalesReturns`

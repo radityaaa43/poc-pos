@@ -441,6 +441,12 @@ return [
         'qty_below_one' => 'The ingredient quantity must be at least 1.',
         'raw_material' => 'A raw material cannot take modifiers.',
         'ingredient_in_use' => 'This product is an ingredient of option ":option" in modifier group ":group". Remove it from that option first.',
+        'option_unavailable' => 'Option :option for :menu is no longer available.',
+        'option_sold_out' => 'Option :option for :menu is sold out.',
+        'group_min' => 'Group :group for :menu is incomplete (pick at least :min).',
+        'group_max' => 'Group :group for :menu takes at most :max.',
+        'group_unavailable' => ':menu cannot be ordered at this outlet: group :group has too few options here.',
+        'note_line' => 'Note: :note',
     ],
     'outlet_bill' => [
         'service_charge_rate' => 'Service charge must be 0 to 100, with at most 2 decimals.',
@@ -459,6 +465,51 @@ return [
         'table_has_booking' => 'This table has a reservation for :name :time — mark or cancel it first',
         'clash_at_outlet' => 'This table is already reserved by outlet :outlet on :time. Leave at least 2 hours between bookings.',
         'table_has_booking_at_outlet' => 'This table has a reservation of outlet :outlet on :time — mark or cancel it first',
+    ],
+
+    'waste' => [
+        'reason_required' => 'Choose a reason.',
+        'item_required' => 'Choose a raw material or menu.',
+        'qty_invalid' => 'The quantity must be a whole number from 1 to 1,000,000.',
+        'recorded' => 'Waste recorded and the stock was taken.',
+        'pending' => 'The waste is pending approval. The stock is unchanged.',
+        'item_not_allowed' => 'Only raw materials and recipe menus can be recorded as waste. ":item" is neither.',
+        'no_recipe' => 'The menu ":item" has no recipe yet.',
+        'nothing_to_take' => 'The quantity of ":item" is too small: no ingredient would be taken.',
+        'insufficient' => 'Not enough stock of :item. Available: :left.',
+        'product_in_use' => 'This product cannot be deleted because it has waste records.',
+        'movement' => 'Stock waste #:id.',
+        'audit_recorded' => 'Waste #:id recorded.',
+        'audit_pending' => 'Waste #:id is pending approval.',
+        'rejected' => 'Waste rejected.',
+        'cancelled' => 'Waste cancelled and the stock restored.',
+        'own_record' => 'You cannot approve your own waste record; another approver must.',
+        'already_handled' => 'Already handled by :name; nothing was changed.',
+        'approver' => 'another approver',
+        'audit_approved' => 'Waste #:id approved and the stock taken.',
+        'audit_rejected' => 'Waste #:id rejected.',
+        'audit_cancelled' => 'Waste #:id cancelled and the stock restored.',
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Customer credit: refusals and the manager exception
+    |--------------------------------------------------------------------------
+    */
+    'credit' => [
+        'credit_limit_exceeded' => 'Over the credit limit — :remaining left',
+        'credit_overdue' => 'Settle the overdue receivable first',
+        'awaiting' => 'Awaiting credit approval',
+        'reason_required' => 'A reason of at least 3 characters is required.',
+        'approved' => 'Approved',
+        'denied' => 'Denied',
+        'already_approved' => 'Already approved',
+        'already_denied' => 'Already denied',
+        'shift_closed' => "The cashier's shift is already closed.",
+        'credit_revoked' => 'The customer may no longer buy on credit.',
+        'pay_later_off' => 'Pay later has been switched off for this outlet',
+        'cart_gone' => 'The cart is no longer there.',
+        'total_changed' => 'The total changed since it was requested. Deny it and ask the cashier to request again.',
     ],
 
     /*
