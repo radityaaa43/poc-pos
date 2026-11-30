@@ -210,13 +210,14 @@ class PosOperations
             },
 
             // A split sale a denied discount left unpaid: --arg=total (default 25.000) with --arg=discount (default
-            // 5.000) denied, a paid cash part and a pending bank-transfer part with its own bank account (#507 e2e).
+            // 5.000) denied, so the sale still owes the full total while the two parts hold total minus the discount.
             'posops.denied-split' => function (array $options): array {
                 $cashier = self::user($options['cashier'] ?? 'cashier@e2e.test');
                 $discount = (int) ($options['discount'] ?? 5000);
-                $grandTotal = (int) ($options['total'] ?? 25000) - $discount;
-                $cashPart = (int) round($grandTotal / 2);
-                $transferPart = $grandTotal - $cashPart;
+                $grandTotal = (int) ($options['total'] ?? 25000);
+                $taken = $grandTotal - $discount;
+                $cashPart = (int) round($taken / 2);
+                $transferPart = $taken - $cashPart;
                 $bank = BankAccount::create([
                     'bank_name' => 'BCA', 'account_number' => '9'.random_int(100000000, 999999999),
                     'account_name' => 'PT Uji E2E', 'is_active' => true, 'sort_order' => 0,
@@ -226,7 +227,7 @@ class PosOperations
                     'cashier_shift_id' => isset($options['shift_id']) ? (int) $options['shift_id'] : null,
                     'warehouse_id' => self::warehouse()->id,
                     'invoice' => 'TRX-E2E'.Str::upper(Str::random(8)),
-                    'cash' => 0, 'change' => 0, 'discount' => $discount, 'shipping_cost' => 0,
+                    'cash' => 0, 'change' => 0, 'discount' => 0, 'shipping_cost' => 0,
                     'grand_total' => $grandTotal, 'payment_method' => 'split', 'payment_status' => 'unpaid',
                     'discount_approval_status' => 'denied',
                 ]);

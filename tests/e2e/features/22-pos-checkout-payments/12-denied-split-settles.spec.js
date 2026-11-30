@@ -12,6 +12,8 @@ test.describe('POS checkout: a denied split settles', () => {
 
     test('#509 BR-4: the denied split confirms its transfer, then collects the rest', { tag: ['@BR-5'] }, async ({ arrange, browser }) => {
         const sale = arrange('posops.denied-split', { total: 25000, discount: 5000 });
+        // Collecting the rest takes money in the collector's shift, like every cash payment.
+        arrange('open-shift', { cashier: manager.email, cash: 100000 });
 
         const boss = await (await browser.newContext({ locale: 'id-ID', serviceWorkers: 'block' })).newPage();
         await login(boss, manager.email);
@@ -39,7 +41,7 @@ test.describe('POS checkout: a denied split settles', () => {
         await boss.getByRole('button', { name: 'Bayar', exact: true }).click();
         await expect(boss.getByText('Lunas', { exact: true })).toBeVisible();
 
-        // Money in once: cash 5.000 + rest 5.000, the transfer 10.000.
+        // Money in once: cash 10.000 + rest 5.000 + the confirmed transfer 10.000 = the 25.000 the deny restored.
         expect(arrange('shiftclose.sale-state', { invoice: sale.invoice }).payment_status).toBe('paid');
     });
 });
