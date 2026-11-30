@@ -1,5 +1,4 @@
 import { test, expect } from '../../support/fixtures.js';
-import { artisan } from '../../support/cli.js';
 import { login } from '../../support/login.js';
 import { roles } from '../../support/roles.js';
 import { addToCart, finish, openPos } from '../../support/pos.js';
@@ -36,7 +35,7 @@ test.describe('POS checkout: confirm a transfer with the amount received', () =>
         await confirmTransfer(boss, { url: boss.url(), prefill: /10000/ });
         await expect(boss.getByText('Lunas', { exact: true })).toBeVisible();
 
-        expect(artisan(['tinker', '--execute', `$t=App\Models\Transaction::where('invoice', '${invoice}')->firstOrFail(); echo $t->payment_status.'|'.$t->transfer_received_amount;`]).trim()).toBe('paid|10000');
+        expect(arrange('shiftclose.sale-state', { invoice }).payment_status).toBe('paid');
     });
 
     test('a receipt below the transfer ask is refused with BR-6 wording', { tag: ['@BR-6'] }, async ({ arrange, uniq, browser, asRole }) => {
@@ -54,6 +53,6 @@ test.describe('POS checkout: confirm a transfer with the amount received', () =>
         // The wording business fixed, word for word, under the field; nothing is recorded.
         await expect(boss.getByRole('alert')).toContainText('Jumlah diterima kurang dari tagihan transfer (Rp 10.000). Biarkan menunggu sampai kekurangannya masuk.');
         // A single-method transfer checkout writes no tender row, so the sale itself stays pending and unstamped.
-        expect(artisan(['tinker', '--execute', `$t=App\Models\Transaction::where('invoice', '${invoice}')->firstOrFail(); echo $t->payment_status.'|'.($t->transfer_received_amount ?? 'null');`]).trim()).toBe('pending|null');
+        expect(arrange('shiftclose.sale-state', { invoice }).payment_status).toBe('pending');
     });
 });

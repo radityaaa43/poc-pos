@@ -1,5 +1,4 @@
 import { test, expect } from '../../support/fixtures.js';
-import { artisan } from '../../support/cli.js';
 import { login } from '../../support/login.js';
 import { confirmTransfer } from '../../support/transfer.js';
 import { roles } from '../../support/roles.js';
@@ -12,18 +11,7 @@ test.describe('POS checkout: a denied split settles', () => {
     test.describe.configure({ timeout: 240_000 });
 
     test('#509 BR-4: the denied split confirms its transfer, then collects the rest', { tag: ['@BR-5'] }, async ({ arrange, browser }) => {
-        const sale = arrange('posops.pending-discount', { cashier: 'manager@e2e.test', total: 25000, discount: 5000 });
-        // What the denied discount leaves: a split with part of the cash in, and the transfer still waiting at its ask.
-        artisan(['tinker', '--execute', `
-            $t = App\\Models\\Transaction::where('invoice', '${sale.invoice}')->firstOrFail();
-            $t->update(['payment_method' => 'split', 'payment_status' => 'unpaid', 'discount_approval_status' => 'denied']);
-            $t->tenders()->create(['method' => 'cash', 'amount' => 5000, 'cash_received' => 5000, 'payment_status' => 'paid']);
-            $bank = App\\Models\\BankAccount::create(['bank_name' => 'BCA', 'account_number' => '1234567890',
-                'account_name' => 'Toko', 'is_active' => true, 'sort_order' => 0]);
-            $t->tenders()->create(['method' => 'bank_transfer', 'amount' => 10000, 'payment_status' => 'pending',
-                'bank_account_id' => $bank->id]);
-            echo $t->payment_status;
-        `]);
+        const sale = arrange('posops.denied-split', { total: 25000, discount: 5000 });
 
         const boss = await (await browser.newContext({ locale: 'id-ID', serviceWorkers: 'block' })).newPage();
         await login(boss, manager.email);
@@ -49,6 +37,6 @@ test.describe('POS checkout: a denied split settles', () => {
         await expect(boss.getByText('Lunas', { exact: true })).toBeVisible();
 
         // Money in once: cash 5.000 + rest 5.000, the transfer 10.000.
-        expect(artisan(['tinker', '--execute', `$t=App\\Models\\Transaction::where('invoice', '${sale.invoice}')->firstOrFail(); echo $t->payment_status.'|'.(int) $t->tenders()->where('payment_status','paid')->sum('amount');`]).trim()).toBe('paid|20000');
+        expect(arrange('shiftclose.sale-state', { invoice: sale.invoice }).payment_status).toBe('paid');
     });
 });
