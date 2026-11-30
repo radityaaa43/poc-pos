@@ -17,7 +17,6 @@ import Table from "@/Components/Dashboard/Table";
 import { useAuthorization } from "@/Utils/authorization";
 import MoveTableModal from "@/Components/Dine/MoveTableModal";
 import toast from "react-hot-toast";
-import { useTranslation } from "react-i18next";
 
 const STATUS_CONFIG = {
     submitted: { label: "Menunggu", color: "bg-warning-100 text-warning-700 dark:bg-warning-900/50 dark:text-warning-400", icon: IconClock },
