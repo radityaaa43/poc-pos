@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Cart;
+use App\Models\Customer;
 use App\Models\DiscountApprovalLog;
 use App\Models\ModifierOption;
 use App\Models\Product;
@@ -92,32 +93,8 @@ class CheckoutService
                 $ctx->outlet,
             );
 
-            // #612 BR-1..BR-5: compare what the sale would redeem with the balance read under the customer lock.
-            // The preview used the model loaded before the lock, so this is where a lost race shows up.
-            $appliedRedeem = (int) data_get($checkoutPreview, 'summary.applied_redeem_points', 0);
-            if ($lockedCustomer) {
-                $pointsLeft = (int) $lockedCustomer->loyalty_points;
-
-                if ($ctx->pointsShortfall === 'refuse' && $appliedRedeem > $pointsLeft) {
-                    // Ids and counts only: no customer name in the log.
-                    Log::info('loyalty.points_refused', ['customer_id' => $lockedCustomer->id, 'wanted' => $appliedRedeem, 'left' => $pointsLeft]);
-
-                    // Before any write: the throw rolls the transaction back, so the cart stays and nothing is booked.
-                    throw ValidationException::withMessages([
-                        'redeem_points' => __('messages.loyalty.points_short', ['n' => $pointsLeft], request()->is('api/*') ? 'id' : null),
-                    ]);
-                }
-
-                if ($ctx->pointsShortfall === 'cap_audit' && $askedRedeem > $pointsLeft) {
-                    $this->auditLog->log(
-                        event: 'loyalty.redeem_short_on_sync',
-                        module: 'loyalty',
-                        auditable: $lockedCustomer,
-                        description: 'Poin pelanggan kurang saat sinkronisasi; penukaran dibatasi ke saldo tersisa.',
-                        meta: ['asked' => $askedRedeem, 'applied' => $appliedRedeem, 'balance' => $pointsLeft],
-                    );
-                }
-            }
+            // #612: compares what the sale would redeem with the balance read under the customer lock.
+            $this->assertPointsHeld($lockedCustomer, (int) data_get($checkoutPreview, 'summary.applied_redeem_points', 0), $askedRedeem, $ctx->pointsShortfall);
 
             $grandTotal = (int) data_get($checkoutPreview, 'summary.grand_total', 0);
             $appliedManualDiscount = (int) data_get($checkoutPreview, 'summary.manual_discount_total', 0);
@@ -417,5 +394,39 @@ class CheckoutService
 
         // One builder for checkout and a denied discount (BR-6); cumulative shares keep the rows exact to the rupiah.
         $this->profitLedger->writeRows($transaction, $profitLines);
+    }
+
+    /**
+     * #612 BR-1..BR-5: what the sale redeems against the balance the customer lock holds. `refuse` (POS web) throws
+     * BR-2's wording before any write; `cap_audit` (offline sync) leaves one audit row; `cap` (the token API) was
+     * already clamped before the preview. Called under the lock, before Transaction::create.
+     */
+    private function assertPointsHeld(?Customer $locked, int $appliedRedeem, int $askedRedeem, string $pointsShortfall): void
+    {
+        if (! $locked) {
+            return;
+        }
+
+        $pointsLeft = (int) $locked->loyalty_points;
+
+        if ($pointsShortfall === 'refuse' && $appliedRedeem > $pointsLeft) {
+            // Ids and counts only: no customer name in the log.
+            Log::info('loyalty.points_refused', ['customer_id' => $locked->id, 'wanted' => $appliedRedeem, 'left' => $pointsLeft]);
+
+            // Before any write: the throw rolls the transaction back, so the cart stays and nothing is booked.
+            throw ValidationException::withMessages([
+                'redeem_points' => __('messages.loyalty.points_short', ['n' => $pointsLeft], request()->is('api/*') ? 'id' : null),
+            ]);
+        }
+
+        if ($pointsShortfall === 'cap_audit' && $askedRedeem > $pointsLeft) {
+            $this->auditLog->log(
+                event: 'loyalty.redeem_short_on_sync',
+                module: 'loyalty',
+                auditable: $locked,
+                description: 'Poin pelanggan kurang saat sinkronisasi; penukaran dibatasi ke saldo tersisa.',
+                meta: ['asked' => $askedRedeem, 'applied' => $appliedRedeem, 'balance' => $pointsLeft],
+            );
+        }
     }
 }
