@@ -12,6 +12,8 @@ test.describe('82-stock-waste', () => {
         const noteB = uniq('tolak');
         const noteC = uniq('batal');
         arrange('waste.seed', { product_id: bean_id, qty: 10, note_a: noteA, note_b: noteB, note_c: noteC });
+        // The pending rows took nothing; the recorded one took its 10 already.
+        expect(arrange('waste.stock', { ids: bean_id }), 'only the recorded row has moved stock').toEqual([[990, 990]]);
 
         await page.goto('/dashboard/stock-waste');
         const openRow = async (note) => {
@@ -23,6 +25,9 @@ test.describe('82-stock-waste', () => {
         // Approve a pending row; the confirm() dialog is accepted, the list shows Tercatat.
         await (await openRow(noteA)).getByRole('button', { name: 'Setujui' }).click();
         await expect(wasteRow(page, noteA).getByText('Tercatat', { exact: true })).toBeVisible();
+        // Approving takes the stock now, and a recorded row offers no edit or delete control.
+        expect(arrange('waste.stock', { ids: bean_id }), 'the approval takes 10').toEqual([[980, 980]]);
+        await expect(wasteRow(page, noteA).getByRole('button', { name: /Ubah|Hapus|Edit|Delete/ })).toHaveCount(0);
 
         // Reject another with a reason; an empty reason cannot be saved (AC-08 failure path).
         await (await openRow(noteB)).getByRole('button', { name: 'Tolak' }).click();
@@ -37,5 +42,7 @@ test.describe('82-stock-waste', () => {
         await page.getByLabel('Alasan').fill('Salah catat');
         await page.getByRole('button', { name: 'Simpan' }).click();
         await expect(wasteRow(page, noteC).getByText('Dibatalkan', { exact: true })).toBeVisible();
+        // Cancelling gives the 10 back that its record had taken.
+        expect(arrange('waste.stock', { ids: bean_id }), 'the cancel restores the stock').toEqual([[990, 990]]);
     });
 });

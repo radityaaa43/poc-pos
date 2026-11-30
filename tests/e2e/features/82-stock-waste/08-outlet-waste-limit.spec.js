@@ -39,6 +39,10 @@ test.describe('82-stock-waste', () => {
         expect(sent?.waste_approval_limit, 'the form payload carries the field').toBe('150000');
         // Persistence is read back from the app, not by re-opening the form: the list re-renders after save.
         expect(arrange('waste.limit-value', {}).limit).toBe(150000);
+        // The change is audited with both values (AC-12).
+        const audit = arrange('waste.limit-audit', {});
+        expect(audit.event, 'the limit change is audited').toBe('outlet.waste_limit_updated');
+        expect([audit.before, audit.after]).toEqual([100000, 150000]);
 
         // Leave the shared outlet at the default for the steps that follow.
         arrange('waste.limit', { value: 100000 });

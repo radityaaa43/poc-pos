@@ -109,9 +109,6 @@ class OutletController extends Controller
         return back()->with('success', 'Outlet berhasil diperbarui.');
     }
 
-    /**
-     * Shared with the API twin. Absent field = unchanged; audited only when the value flips.
-     */
     /** Shared with the API twin. Absent or empty field = unchanged; audited only when the value changes (REQ-011 AC-12). */
     protected function updateWasteLimit(Outlet $outlet, array $data): void
     {

@@ -6,6 +6,7 @@ use App\Models\Category;
 use App\Models\Outlet;
 use App\Models\Product;
 use App\Models\Setting;
+use App\Models\StockMutation;
 use App\Models\StockWaste;
 use App\Models\User;
 use App\Models\Warehouse;
@@ -67,6 +68,22 @@ class StockWasteApprovalTest extends TestCase
         $product->warehouses()->attach($this->warehouse->id, ['stock' => $stock, 'avg_cost' => $avg]);
 
         return $product;
+    }
+
+    /** @param  array<int, array{0: Product, 1: float}>  $recipe */
+    private function menu(string $title, array $recipe): Product
+    {
+        $code = Str::upper(Str::random(8));
+        $menu = Product::create([
+            'title' => $title, 'sku' => $code, 'barcode' => $code, 'buy_price' => 100, 'sell_price' => 0, 'stock' => 0,
+            'image' => 'x.jpg', 'description' => 'x', 'tax_rate' => 0, 'is_composite' => true,
+            'category_id' => Category::firstOrCreate(['name' => 'Bahan'], ['description' => 'x'])->id,
+        ]);
+        foreach ($recipe as [$component, $qty]) {
+            $menu->components()->attach($component->id, ['qty' => $qty]);
+        }
+
+        return $menu;
     }
 
     /** 10 x Rp 250 = Rp 2,500. */
@@ -146,6 +163,70 @@ class StockWasteApprovalTest extends TestCase
         $this->assertSame(StockWaste::STATUS_CANCELLED, $waste->status);
         $this->assertSame(1000, $this->pivotStock());
         $this->assertSame(1000, $this->beans->fresh()->stock);
+    }
+
+    public function test_cancel_refuses_a_pending_record(): void
+    {
+        $waste = $this->record(limit: 0);
+
+        $this->actingAs($this->approver)->post(route('stock-waste.cancel', $waste), ['reason' => 'Salah catat'])->assertSessionHasErrors('waste');
+
+        $this->assertSame(StockWaste::STATUS_PENDING, $waste->fresh()->status);
+        $this->assertSame(1000, $this->pivotStock());
+        $this->assertDatabaseCount('stock_mutations', 0);
+    }
+
+    public function test_cancel_refuses_a_rejected_record(): void
+    {
+        $waste = $this->record(limit: 0);
+        $this->actingAs($this->approver)->post(route('stock-waste.reject', $waste), ['reason' => 'Salah input'])->assertRedirect();
+
+        $this->actingAs($this->approver)->post(route('stock-waste.cancel', $waste), ['reason' => 'Salah catat'])->assertSessionHasErrors('waste');
+
+        $this->assertSame(StockWaste::STATUS_REJECTED, $waste->fresh()->status);
+        $this->assertSame(1000, $this->pivotStock());
+        $this->assertDatabaseCount('stock_mutations', 0);
+    }
+
+    public function test_cancel_logs_the_running_stock_when_two_moves_share_a_product(): void
+    {
+        Setting::setForOutlet('waste_approval_limit', '1000000', $this->outlet);
+        $waste = app(StockWasteService::class)->record([
+            'warehouse_id' => $this->warehouse->id,
+            'reason' => 'damaged',
+            'client_key' => (string) Str::uuid(),
+            'lines' => [['product_id' => $this->beans->id, 'qty' => 3], ['product_id' => $this->beans->id, 'qty' => 4]],
+        ], $this->staff);
+        $this->assertSame(StockWaste::STATUS_RECORDED, $waste->status);
+        $this->assertSame(993, $this->pivotStock());
+
+        $this->actingAs($this->approver)->post(route('stock-waste.cancel', $waste), ['reason' => 'Salah catat'])->assertRedirect();
+
+        $this->assertSame(1000, $this->pivotStock());
+        // Each movement starts where the previous one of the same product ended, not at the original stock.
+        $movements = StockMutation::orderBy('id')->get()->map(fn (StockMutation $m) => [(int) $m->stock_before, (int) $m->stock_after])->all();
+        $this->assertSame([[993, 996], [996, 1000]], $movements);
+    }
+
+    public function test_approval_uses_the_recipe_at_approval_time(): void
+    {
+        $latte = $this->menu('Latte', [[$this->beans, 18]]);
+        Setting::setForOutlet('waste_approval_limit', '0', $this->outlet);
+        $waste = app(StockWasteService::class)->record([
+            'warehouse_id' => $this->warehouse->id,
+            'reason' => 'damaged',
+            'client_key' => (string) Str::uuid(),
+            'lines' => [['product_id' => $latte->id, 'qty' => 1]],
+        ], $this->staff);
+        $this->assertSame(StockWaste::STATUS_PENDING, $waste->status);
+
+        // The recipe grows between the record and the approval: approval takes the recipe of that moment.
+        $latte->components()->updateExistingPivot($this->beans->id, ['qty' => 30]);
+        $this->actingAs($this->approver)->post(route('stock-waste.approve', $waste))->assertRedirect();
+
+        $this->assertSame(970, $this->pivotStock());
+        $this->assertSame(30, (int) $waste->fresh()->moves()->sole()->qty);
+        $this->assertSame(7500, (int) $waste->fresh()->total_value);
     }
 
     public function test_approve_is_refused_when_stock_is_no_longer_enough(): void

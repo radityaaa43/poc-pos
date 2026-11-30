@@ -310,14 +310,18 @@ class StockWasteService
             }
             $products = Product::whereKey($productIds)->orderBy('id')->lockForUpdate()->get()->keyBy('id');
 
+            // Two moves of one product (two menus share an ingredient) must log where the previous one ended:
+            // receive() and increment() update products, not the warehouse rows read above.
+            $running = [];
             foreach ($moves as $move) {
                 $product = $products[$move->product_id];
-                // From the row locked above, not a second unlocked read of the stock.
-                $stockBefore = (int) ($rows[$move->product_id]->stock ?? 0);
+                $stockBefore = $running[$move->product_id] ??= (int) ($rows[$move->product_id]->stock ?? 0);
+                $stockAfter = $stockBefore + (int) $move->qty;
 
                 $this->inventoryCostService->receive($product, $locked->warehouse_id, (int) $move->qty, (float) $move->unit_cost);
                 $product->increment('stock', (int) $move->qty);
-                $this->stockMutationService->recordWasteMovement($product, $locked, 'in', (int) $move->qty, $stockBefore, $stockBefore + (int) $move->qty, userId: $user->id);
+                $this->stockMutationService->recordWasteMovement($product, $locked, 'in', (int) $move->qty, $stockBefore, $stockAfter, userId: $user->id);
+                $running[$move->product_id] = $stockAfter;
             }
 
             $locked->update([

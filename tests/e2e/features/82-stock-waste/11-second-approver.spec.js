@@ -24,5 +24,7 @@ test.describe('82-stock-waste', () => {
 
         await wasteRow(second, note).getByRole('button', { name: 'Setujui' }).click();
         await expect(second.getByText(/Sudah diproses oleh .*; tidak ada yang berubah\./)).toBeVisible();
+        // Only the first approval moved stock: 10 taken once, nothing on the second attempt.
+        expect(arrange('waste.stock', { ids: bean_id }), 'the second approval moves no stock').toEqual([[980, 980]]);
     });
 });

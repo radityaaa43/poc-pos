@@ -2,6 +2,7 @@
 
 namespace App\Testing\E2e\Scenarios;
 
+use App\Models\AuditLog;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\ProductWarehouse;
@@ -48,6 +49,16 @@ class Waste
                 $warehouse = Warehouse::where('code', E2eSeeder::WAREHOUSE_CODE)->firstOrFail();
 
                 return ['limit' => app(StockWasteService::class)->approvalLimit($warehouse->outlet)];
+            },
+            // The last outlet waste-limit audit row (AC-12): its before/after limit, or a null event when none exists.
+            'waste.limit-audit' => function (): array {
+                $log = AuditLog::where('event', 'outlet.waste_limit_updated')->latest('id')->first();
+
+                return [
+                    'event' => $log?->event,
+                    'before' => $log?->before['waste_approval_limit'] ?? null,
+                    'after' => $log?->after['waste_approval_limit'] ?? null,
+                ];
             },
             // Seeds two pending rows and one recorded row (creator = a separate user) for the approval-journey step.
             // --arg=product_id=<id>&qty=10&note_a=..&note_b=..&note_c=..
