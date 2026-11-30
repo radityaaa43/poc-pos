@@ -26,6 +26,7 @@ use App\Models\Warehouse;
 use App\Services\BillSplitService;
 use App\Services\CashierShiftService;
 use App\Services\DineOrderService;
+use App\Services\KitchenItemService;
 use Database\Seeders\E2eSeeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -258,8 +259,31 @@ class DineIn
                 return ['stock' => $stock];
             },
 
-            // Reads back what a step cannot see on one page: --arg=order_id=<id> or --arg=access_token=<uuid>,
-            // and optionally --arg=product_id=<id> for its stock.
+            // A served order whose bill is still unpaid: the queue drops it, the POS Belum Lunas keeps it (#626).
+            // Accepted like the queue's Terima, then its kitchen items go the way the kitchen display moves them
+            // (Mulai Buat -> Siap -> Serahkan), leaving the sale unpaid: --arg=access_token=<uuid> --arg=cashier=<email>.
+            'dine.served-unpaid' => function (array $options): array {
+                $order = DineOrder::where('access_token', $options['access_token'])->firstOrFail();
+                $cashier = User::where('email', $options['cashier'] ?? 'cashier@e2e.test')->firstOrFail();
+                $order->update(['cashier_id' => $cashier->id]); // accept() takes this user's open shift
+
+                app(DineOrderService::class)->accept($order);
+
+                $transaction = Transaction::findOrFail($order->fresh()->transaction_id);
+                $kitchen = app(KitchenItemService::class);
+                foreach (KitchenItem::where('transaction_id', $transaction->id)->get() as $item) {
+                    $kitchen->start($item, $cashier); // Mulai Buat
+                    $kitchen->ready($item, $cashier); // Siap
+                }
+                $kitchen->handOverAll($transaction, $cashier); // Serahkan
+
+                return [
+                    'order_id' => $order->id,
+                    'status' => $order->fresh()->status,
+                    'payment_status' => $transaction->payment_status,
+                    'invoice' => $transaction->invoice,
+                ];
+            },
             'dine.order-state' => function (array $options): array {
                 $order = isset($options['access_token'])
                     ? DineOrder::where('access_token', $options['access_token'])->firstOrFail()
