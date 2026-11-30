@@ -43,9 +43,12 @@ class DineTableRetireGuardTest extends TestCase
 
     public function test_a_reserved_table_names_the_reservation(): void
     {
-        $this->reserve($this->table);
+        $booking = $this->reserve($this->table)[$this->table->id];
 
-        $this->assertRefused(__('messages.dine_tables.in_use_reservation', ['reservation' => 5, 'time' => '19:00'], 'id'));
+        $this->assertRefused(__('messages.dine_reservations.table_has_booking', [
+            'name' => 'Budi',
+            'time' => $booking->reserved_at->format('d/m/Y H:i'),
+        ], 'id'));
     }
 
     public function test_a_free_table_can_be_retired_and_a_busy_one_renamed(): void

@@ -319,6 +319,7 @@
             "stockWaste": "Waste",
             "qrPaymentReport": "QR Online Payment",
             "doublePpnReport": "Double PPN Report",
+            "splitBillReport": "Split Bill Report",
             "taxReport": "Tax Report"
         },
         "menu": {
@@ -496,6 +497,7 @@
         "holdTransactions": "Held Transactions",
         "addToCart": "Add to Cart",
         "checkout": "Checkout",
+        "receivedAmount": "Amount received",
         "hold": "Hold",
         "resume": "Resume",
         "clearHold": "Clear Hold",
@@ -1096,6 +1098,19 @@
             "empty": "No paid sales in this month",
             "inclusiveReturnsWarning": "This period has returns of tax-inclusive items: their PPN is not yet deducted in this report.",
             "note": "Only paid sales, dated by the sale in Asia/Jakarta (WIB); a return reduces the month it is completed in."
+        },
+        "splitBill": {
+            "title": "Split Bill Report",
+            "outlet": "Outlet",
+            "month": "Month",
+            "apply": "Apply",
+            "summary": "{{month}} summary",
+            "paidBills": "Paid table bills",
+            "splitBills": "Paid with a split",
+            "splitEqual": "Equal split",
+            "splitItem": "Per item",
+            "splitPercent": "Split percentage",
+            "empty": "No paid table bills this month"
         }
     },
     "auditLogs": {
@@ -1412,7 +1427,8 @@
             "ageHours": "{{count}} h",
             "awaitingOnline": "Waiting for online payment",
             "takeoverNotice": "The guest is paying online. Ask whether they have already paid. If you take payment now, the guest's online payment won't count and must be refunded by hand.",
-            "billGone": "This bill is no longer in the Unpaid list (it was paid or cancelled). Close this window and check Transaction History."
+            "billGone": "This bill is no longer in the Unpaid list (it was paid or cancelled). Close this window and check Transaction History.",
+            "tableBill": "Table bill"
         },
         "offlineKitchen": {
             "notice": "The kitchen has not received this order. Tell the kitchen directly.",
@@ -1555,10 +1571,16 @@
         "cancel": "Cancel"
     },
     "dine": {
+        "reservationWarning": {
+            "own": "This table is reserved for {{name}} at {{time}}. Make sure it is free before the reservation arrives.",
+            "outlet": "This table is reserved by outlet {{outlet}} at {{time}}. Make sure it is free before the reservation arrives."
+        },
         "tableStatus": {
             "free": "Free",
             "occupied": "Occupied",
             "reserved": "Reserved",
+            "reservedFor": "for {{name}} at {{time}}",
+            "reservedByOutlet": "outlet {{outlet}} at {{time}}",
             "openBills": "Unpaid bills: {{total}}"
         },
         "pay": {

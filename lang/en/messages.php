@@ -113,6 +113,8 @@ return [
         'already_paid' => 'Transaction already paid.',
         'share_success' => 'Transaction shared successfully.',
         'print_success' => 'Receipt ready to print.',
+        // BR-6 (#507): a transfer receipt below what it asked is refused with this, in both languages.
+        'received_below_ask' => 'The amount received is less than the transfer asked (Rp :amount). Leave it pending until the rest arrives.',
     ],
 
     /*
