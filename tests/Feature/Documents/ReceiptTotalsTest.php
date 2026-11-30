@@ -25,7 +25,7 @@ class ReceiptTotalsTest extends TestCase
     {
         $category = Category::create(['name' => 'Kategori', 'image' => '', 'description' => '']);
         $product = Product::create([
-            'title' => 'Nasi', 'barcode' => 'RT-1', 'sku' => 'RT-1', 'image' => '', 'description' => '',
+            'title' => 'Nasi', 'barcode' => 'RT-'.uniqid(), 'sku' => 'RT-'.uniqid(), 'image' => '', 'description' => '',
             'buy_price' => 5000, 'sell_price' => 10000, 'stock' => 5, 'category_id' => $category->id,
         ]);
         $sale = Transaction::create($bill + [
@@ -126,6 +126,7 @@ class ReceiptTotalsTest extends TestCase
     /** REQ-010: the thermal receipt prints the cash due and its rounding; a sale without rounding prints neither. */
     public function test_receipt_text_shows_the_cash_rounding_lines(): void
     {
+        $this->app->setLocale('id');
         $sale = $this->sale(['grand_total' => 47250, 'cash' => 47500, 'change' => 0, 'cash_rounding' => 250]);
         $text = $this->documents($sale)['thermal'];
 
@@ -140,6 +141,7 @@ class ReceiptTotalsTest extends TestCase
     /** REQ-010 AC-12: the shift report shows one signed rounding row when the snapshot holds a rounding. */
     public function test_shift_report_shows_cash_rounding(): void
     {
+        $this->app->setLocale('id');
         $service = app(ThermalPrintService::class);
         $shift = $this->shift(250);
 

@@ -88,8 +88,8 @@ class ThermalPrintService
 
         if ((int) $transaction->cash_rounding !== 0) {
             $sign = $transaction->cash_rounding > 0 ? '+' : '-';
-            $lines[] = $this->leftRight('Total tunai', number_format((int) $transaction->cash - (int) $transaction->change, 0, ',', '.'), $maxWidth);
-            $lines[] = $this->leftRight('Pembulatan', $sign.number_format(abs((int) $transaction->cash_rounding), 0, ',', '.'), $maxWidth);
+            $lines[] = $this->leftRight(__('pdf/labels.receipt.cash_due'), number_format((int) $transaction->cash - (int) $transaction->change, 0, ',', '.'), $maxWidth);
+            $lines[] = $this->leftRight(__('pdf/labels.receipt.cash_rounding'), $sign.number_format(abs((int) $transaction->cash_rounding), 0, ',', '.'), $maxWidth);
         }
 
         if ($tenders->isNotEmpty()) {
@@ -209,7 +209,7 @@ class ThermalPrintService
 
         if ((int) $shift->cash_rounding_total !== 0) {
             $sign = $shift->cash_rounding_total > 0 ? '+' : '-';
-            $lines[] = $this->leftRight('Pembulatan Tunai', $sign.number_format(abs((int) $shift->cash_rounding_total), 0, ',', '.'), $maxWidth);
+            $lines[] = $this->leftRight(__('pdf/labels.receipt.shift_cash_rounding'), $sign.number_format(abs((int) $shift->cash_rounding_total), 0, ',', '.'), $maxWidth);
         }
 
         if ($shift->relationLoaded('cashMovements')) {

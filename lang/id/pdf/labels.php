@@ -98,6 +98,7 @@ return [
         'amount_tendered' => 'Bayar',
         'change_col' => 'Kembali',
         'cash_due' => 'Total tunai',
+        'shift_cash_rounding' => 'Pembulatan Tunai',
         'cash_rounding' => 'Pembulatan',
         'points_earned' => 'Poin Didapat',
         'points_redeemed' => 'Poin Ditukar',

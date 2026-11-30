@@ -206,7 +206,14 @@ export default function Print({ transaction, retryable, bankAccounts, paymentGat
             cash_received: isNonCash ? null : Number(transaction.cash || 0),
             change: Number(transaction.change || 0),
             cash_rounding: Number(transaction.cash_rounding || 0),
-            cash_due: Number(transaction.grand_total || 0) + Number(transaction.cash_rounding || 0),
+            // REQ-010: the cash due is the cash handed over — a cash sale's total plus its rounding, or, on a
+            // split, the cash tenders plus their rounding (never the whole sale).
+            cash_due:
+                transaction.payment_method === "cash"
+                    ? Number(transaction.grand_total || 0) + Number(transaction.cash_rounding || 0)
+                    : (transaction.tenders ?? [])
+                          .filter((tender) => tender.method === "cash")
+                          .reduce((total, tender) => total + Number(tender.amount || 0) + Number(tender.rounding || 0), 0) || null,
             cash_rounding_label: t("pos.cashRounding.rounding"),
             cash_due_label: t("pos.cashRounding.cashDue"),
             note: transaction.note,
@@ -292,10 +299,6 @@ export default function Print({ transaction, retryable, bankAccounts, paymentGat
         })();
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [transaction?.id, printerSettings?.autoPrint, receiptData]);
-
-    const handlePrint = () => {
-        window.print();
-    };
 
     const SimpleBarcode = ({ value }) => {
         const bars = useMemo(() => {

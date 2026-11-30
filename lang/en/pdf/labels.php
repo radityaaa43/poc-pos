@@ -98,6 +98,7 @@ return [
         'amount_tendered' => 'Tendered',
         'change_col' => 'Change',
         'cash_due' => 'Cash total',
+        'shift_cash_rounding' => 'Cash rounding',
         'cash_rounding' => 'Rounding',
         'points_earned' => 'Points Earned',
         'points_redeemed' => 'Points Redeemed',

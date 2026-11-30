@@ -78,9 +78,13 @@ class CashRoundingCheckoutTest extends TestCase
 
     private function addLine(int $price = 47250): void
     {
+        // The cart prices the line from the product (addToCart takes no price), so the sale's total is set here.
+        if ((int) $this->product->sell_price !== $price) {
+            $this->product->update(['sell_price' => $price]);
+        }
+
         $this->post(route('transactions.addToCart'), [
             'product_id' => $this->product->id,
-            'sell_price' => $price,
             'qty' => 1,
         ]);
     }

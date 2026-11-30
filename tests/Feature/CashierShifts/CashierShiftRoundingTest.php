@@ -86,6 +86,22 @@ class CashierShiftRoundingTest extends TestCase
         $this->assertSame(147500, $summary['expected_cash']);
     }
 
+    // §8: rounding follows the same cash filter as cash_sales_total — a sale whose discount still waits for approval
+    // counts (its money was taken at the till, #542 BR-5), so its rounding does too.
+    public function test_rounding_follows_the_cash_sales_filter(): void
+    {
+        $approved = $this->cashSale(47250, 47500, 250);
+        $waiting = $this->cashSale(10020, 10000, -20);
+        $waiting->update(['payment_status' => 'pending_approval']);
+
+        $summary = app(CashierShiftService::class)->calculateSummary($this->shift);
+
+        $this->assertSame(47250 + 10020, $summary['cash_sales_total']);
+        $this->assertSame(250 - 20, $summary['cash_rounding_total']);
+        $this->assertSame(100000 + 47250 + 10020 + 250 - 20, $summary['expected_cash']);
+        $this->assertSame($approved->cashier_shift_id, $waiting->cashier_shift_id);
+    }
+
     public function test_split_cash_tender_rounding_counts(): void
     {
         $sale = Transaction::create([

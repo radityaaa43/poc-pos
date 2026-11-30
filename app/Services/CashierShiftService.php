@@ -264,6 +264,8 @@ class CashierShiftService
             ->where('status', BillPayment::STATUS_PAID);
         $cashSalesTotal += (int) (clone $ledgerPayments)->where('method', TransactionTender::METHOD_CASH)->sum('amount');
         $nonCashSalesTotal += (int) (clone $ledgerPayments)->where('method', '!=', TransactionTender::METHOD_CASH)->sum('amount');
+        // REQ-010 (#427 T4b): a cash part taken through the ledger rounds at the till too; it is in the drawer.
+        $cashRoundingTotal += (int) (clone $ledgerPayments)->where('method', TransactionTender::METHOD_CASH)->sum('rounding');
 
         $cashRefundTotal = (int) (clone $salesReturns)
             ->where('return_type', 'refund_cash')

@@ -238,6 +238,9 @@ class DiscountApprovalController extends Controller
                 'amount' => $received,
                 // The cash taken is in the drawer; the split's cash column sums the tenders (#530).
                 'cash_received' => $sale->payment_method === 'cash' ? $received : null,
+                // REQ-010: the till's rounding is in the drawer with this money; without it the recap's ledger term
+                // (and a later collect-rest) would drop it.
+                'rounding' => (int) $sale->cash_rounding,
                 'cashier_shift_id' => $sale->cashier_shift_id,
                 'payment_status' => TransactionTender::STATUS_PAID,
                 // No paid_at: checkout's own cash tenders carry none, and lateAmount() would count this money as

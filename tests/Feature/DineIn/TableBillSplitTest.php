@@ -12,6 +12,7 @@ use App\Models\DineOrder;
 use App\Models\DiningTable;
 use App\Models\Outlet;
 use App\Models\SalesReturn;
+use App\Models\Setting;
 use App\Models\Transaction;
 use App\Models\User;
 use App\Services\BillPaymentService;
@@ -435,6 +436,31 @@ class TableBillSplitTest extends TestCase
         app(TransactionSettlementService::class)->settle($bill->fresh(), $this->cashier, $this->cash(15000));
 
         $this->assertSame('paid', $bill->fresh()->payment_status);
+    }
+
+    // REQ-010 (#427 T4b, #452 finding 3): a cash part at a 100-unit outlet rounds at the till, and the recap counts
+    // that rounding once, from the ledger payment.
+    public function test_a_cash_part_rounds_and_is_counted_once_in_the_recap(): void
+    {
+        $outlet = Outlet::create(['code' => 'RND', 'name' => 'Outlet Bulat', 'is_active' => true]);
+        $this->warehouse->update(['outlet_id' => $outlet->id]);
+        Setting::setForOutlet('cash_rounding_unit', '100', $outlet);
+
+        $this->acceptedBill(25130);
+        $split = $this->createSplit(2);
+        $part = $this->partAt($split, 1); // 12.565
+
+        // The tender carries the part's amount; the cashier handed over the rounded 12.600.
+        $this->payPart($split, $part, [['method' => 'cash', 'amount' => 12565, 'cash_received' => 12600]])->assertSessionHasNoErrors();
+
+        $payment = BillPayment::latest('id')->firstOrFail();
+        $this->assertSame([12565, 35], [(int) $payment->amount, (int) $payment->rounding]);
+
+        $shift = CashierShift::open()->where('user_id', $this->cashier->id)->firstOrFail();
+        $summary = app(CashierShiftService::class)->calculateSummary($shift);
+        $this->assertSame(35, $summary['cash_rounding_total']);
+        $this->assertSame(12565 + 35, $summary['cash_sales_total'] + $summary['cash_rounding_total']);
+        $this->assertSame(100000 + 12565 + 35, $summary['expected_cash']);
     }
 
     public function test_paying_a_part_allocates_and_prints(): void

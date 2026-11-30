@@ -295,6 +295,47 @@ class DiscountDenialTest extends TestCase
         $this->assertSame(0, $summary['non_cash_sales_total']);
     }
 
+    // REQ-010 (#452 finding 1): a rounded cash sale denied afterwards keeps its rounding in the drawer, and a later
+    // collect-rest does not drop it (the sale's cash_rounding is rebuilt from every tender's rounding).
+    public function test_a_denied_rounded_cash_sale_keeps_its_rounding_in_the_recap(): void
+    {
+        Setting::setForOutlet('cash_rounding_unit', '100', $this->outlet);
+        $sale = $this->sell(self::PPN_WITH_SERVICE);
+        $this->assertSame(-33, (int) $sale->cash_rounding); // 18.033 -> the 18.000 the cashier took
+
+        $this->deny($sale);
+
+        $sale->refresh();
+        $tender = $sale->tenders()->sole();
+        $this->assertSame([18000, -33], [(int) $tender->amount, (int) $tender->rounding]);
+
+        $summary = app(CashierShiftService::class)->calculateSummary($sale->cashierShift);
+        $this->assertSame(-33, $summary['cash_rounding_total']);
+        $this->assertSame(17967, $summary['expected_cash']);
+    }
+
+    public function test_collecting_the_rest_of_a_denied_rounded_sale_keeps_the_rounding(): void
+    {
+        Setting::setForOutlet('cash_rounding_unit', '100', $this->outlet);
+        $sale = $this->sell(self::PPN_WITH_SERVICE);
+        $this->deny($sale);
+
+        $sale->refresh();
+        $this->assertSame(5310, (int) $sale->unpaidAmount());
+        $this->actingAs($this->manager);
+        $settled = app(TransactionSettlementService::class)->collectRest($sale, $this->manager, [
+            'payment_method' => 'cash', 'cash_amount' => 5310,
+        ]);
+
+        $this->assertSame('paid', $settled->refresh()->payment_status);
+        $this->assertSame(-43, (int) $settled->cash_rounding); // both cash tenders' rounding, summed
+        $this->assertSame((int) $settled->tenders()->sum('rounding'), (int) $settled->cash_rounding);
+
+        $summary = app(CashierShiftService::class)->calculateSummary($settled->cashierShift);
+        $this->assertSame(-43, $summary['cash_rounding_total']);
+        $this->assertSame(23267, $summary['expected_cash']); // 18.000 + 5.310 taken, less 43 rounded off
+    }
+
     /** @return array<string, array{string}> */
     public static function nonCashMethods(): array
     {
