@@ -65,6 +65,10 @@ class TableBillController extends Controller
                 ])->values(),
             ] : null,
             'total' => (int) $bills->sum('owed'),
+            // #428: the lines the per-item assignment panel lists, each with its bill's source.
+            'lines' => collect($this->service->owedLines($table))->map(fn (array $line) => $line + [
+                'source' => $bills->firstWhere('id', $line['transaction_id'])['source'] ?? null,
+            ])->values(),
         ]);
     }
 
@@ -95,7 +99,7 @@ class TableBillController extends Controller
     }
 
     /** The per-item math for the assignment panel (#428): no locks and no writes; unassigned units are reported. */
-    public function preview(Request $request, DiningTable $table)
+    public function previewItems(Request $request, DiningTable $table)
     {
         $this->ensureTableAccess($request, $table);
 

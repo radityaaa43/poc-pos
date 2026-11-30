@@ -549,6 +549,37 @@ class BillSplitService
      * @param  Collection<int, BillSplitPart>  $paidParts
      * @return array<int, array{transaction_id: int, owed: int, items: array<int, array{transaction_detail_id: int, name: string, qty: int, value: int}>}>
      */
+    /**
+     * The owed lines the assignment panel lists (#428): what is left of each sale line after returns and units a paid
+     * part already took, with no locks and no refusals (the page may still show them beside a refusal).
+     *
+     * @return array<int, array{transaction_id: int, transaction_detail_id: int, name: string, qty: int}>
+     */
+    public function owedLines(DiningTable $table): array
+    {
+        $bills = $this->openBillsFor(collect([$table->id]))
+            ->orderBy('transactions.id')
+            ->get()
+            ->filter(fn (Transaction $bill) => $bill->owedTotal() > 0)
+            ->values();
+
+        $lines = [];
+        foreach ($this->linesFor($bills, $this->paidItemParts($bills)) as $sale) {
+            foreach ($sale['items'] as $item) {
+                if ($item['qty'] > 0) {
+                    $lines[] = [
+                        'transaction_id' => $sale['transaction_id'],
+                        'transaction_detail_id' => $item['transaction_detail_id'],
+                        'name' => $item['name'],
+                        'qty' => $item['qty'],
+                    ];
+                }
+            }
+        }
+
+        return $lines;
+    }
+
     private function linesFor(Collection $bills, Collection $paidParts): array
     {
         $details = TransactionDetail::query()

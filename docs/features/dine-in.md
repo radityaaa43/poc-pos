@@ -486,6 +486,16 @@ jumlah terutang dan total, serta menawarkan **Bayar penuh** per tagihan dan **Ba
   penjualan ditolak sampai bagian yang belum dibayar dibatalkan (BR-3). Rekap shift menghitung setiap
   pembayaran sekali di shift yang menerimanya; lihat `cashier-shifts.md`.
 
+**Split per item** (#428, AC-07) membagi unit yang masih terutang per item, bukan total. Panel **Split per item**
+di halaman tagihan meja mendaftar setiap baris penjualan beserta sumbernya (QR/POS/tambahan); kasir menetapkan
+unit ke bagian aktif (2–20 bagian) sampai tidak ada unit tersisa dan tiap bagian berisi minimal satu item, lalu
+menekan **Buat split**. Angka tiap bagian hanya datang dari server (`POST .../splits/preview-items`, tanpa
+menulis): nilai per unit dibulatkan ke bawah dengan sisa di bagian terakhir yang memegang baris itu, ditambah
+bagian proporsional dari diskon tagihan dengan sisa di baris terakhir penjualan, sehingga jumlah bagian = total
+terutang meja. `amount` dan `adjustment` tiap bagian dibekukan saat split dibuat, dan struk bagian item
+mencantumkan itemnya, bukan "Porsi". Aturan sisa sama dengan Bagi rata: satu split terbuka per meja, retur dan
+pembayaran online tamu ditolak selama split terbuka, dan bagian yang sudah dibayar tetap saat split dibatalkan.
+
 ## Catatan Teknis
 
 - QR generator: `simplesoftwareio/simple-qrcode`

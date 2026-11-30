@@ -156,7 +156,14 @@ class ThermalPrintService
         $lines[] = $this->left('Kasir: '.$payment->cashier->name, $maxWidth);
         $lines[] = $this->line($maxWidth);
         // An equal split has portions, not items; an item split (#428) prints its items instead.
-        $lines[] = $this->leftRight('Porsi', number_format((int) $payment->amount, 0, ',', '.'), $maxWidth);
+        $items = $part->partItems()->with('transactionDetail.product')->get();
+        if ($items->isNotEmpty()) {
+            foreach ($items as $item) {
+                $lines[] = $this->left($item->qty.'x '.($item->transactionDetail?->product?->title ?? '-'), $maxWidth);
+            }
+        } else {
+            $lines[] = $this->leftRight('Porsi', number_format((int) $payment->amount, 0, ',', '.'), $maxWidth);
+        }
         $lines[] = $this->leftRight($methodLabel, number_format((int) $payment->amount, 0, ',', '.'), $maxWidth);
         if (($payment->change ?? 0) > 0) {
             $lines[] = $this->leftRight('Kembali', number_format((int) $payment->change, 0, ',', '.'), $maxWidth);
