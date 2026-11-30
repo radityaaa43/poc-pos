@@ -269,6 +269,30 @@ class V1DashboardApiTest extends TestCase
         ]);
     }
 
+    // TC-1 (#627): opening is the web route's cashier-shifts-open, not only the group's access.
+    public function test_cashier_shift_open_needs_the_open_ability(): void
+    {
+        Sanctum::actingAs($this->cashier, ['cashier-shifts-access']);
+        $this->postJson('/api/v1/cashier-shifts', ['opening_cash' => 100000])->assertForbidden();
+        $this->assertSame(0, CashierShift::count());
+
+        Sanctum::actingAs($this->cashier, ['cashier-shifts-access', 'cashier-shifts-open']);
+        $this->postJson('/api/v1/cashier-shifts', ['opening_cash' => 100000])->assertCreated();
+    }
+
+    // TC-1 (#627): closing is cashier-shifts-close, checked before the step-up (403, not 423).
+    public function test_cashier_shift_close_needs_the_close_ability(): void
+    {
+        $shift = $this->openShift();
+
+        Sanctum::actingAs($this->cashier, ['cashier-shifts-access']);
+        $this->postJson('/api/v1/cashier-shifts/'.$shift->id.'/close', ['actual_cash' => 150000])->assertForbidden();
+        $this->assertSame('open', $shift->fresh()->status);
+
+        Sanctum::actingAs($this->cashier, ['cashier-shifts-access', 'cashier-shifts-close']);
+        $this->postJson('/api/v1/cashier-shifts/'.$shift->id.'/close', ['actual_cash' => 150000])->assertStatus(423);
+    }
+
     public function test_cashier_shifts_show_returns_detail(): void
     {
         $shift = $this->openShift();
