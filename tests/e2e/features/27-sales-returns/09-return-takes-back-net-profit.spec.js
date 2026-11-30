@@ -21,7 +21,7 @@ test.describe('27-sales-returns: profit', () => {
         arrange('reports.no-open-shift');
     });
 
-    test('a return takes back the net profit, not the gross margin', async ({ asRole, arrange, uniq }) => {
+    test('a return takes back the net profit, not the gross margin', { tag: ['@BR-1', '@BR-2'] }, async ({ asRole, arrange, uniq }) => {
         arrange('open-shift', { cashier: 'superadmin@e2e.test', cash: 0 });
         // 2 x 10.000 with a 2.000 manual discount: the sale recorded 20.000 - 2.000 - 10.000 cost = 8.000.
         const sale = arrange('posops.sale', {
