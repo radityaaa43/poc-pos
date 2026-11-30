@@ -180,8 +180,10 @@ Route::prefix('v1')->group(function () {
             Route::get('/transactions/{invoice}', [V1TransactionController::class, 'show'])->name('api.transactions.show');
             Route::get('/transactions/{invoice}/status', [V1TransactionController::class, 'status'])->name('api.transactions.status');
             Route::get('/transactions/{invoice}/qr', [V1TransactionController::class, 'qrImage'])->name('api.transactions.qr');
+            // The web twin also needs transactions-confirm-payment (routes/web/transaction-actions.php): the
+            // ability is checked before the step-up, so a token without it gets 403, not a password prompt.
             Route::post('/transactions/{transaction}/confirm-payment', [V1TransactionController::class, 'confirmPayment'])
-                ->middleware('api_step_up')->name('api.transactions.confirm-payment');
+                ->middleware(['abilities:transactions-confirm-payment', 'api_step_up'])->name('api.transactions.confirm-payment');
         });
 
         Route::middleware('abilities:cashier-shifts-access')->group(function () {
