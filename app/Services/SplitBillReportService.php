@@ -25,20 +25,29 @@ class SplitBillReportService
 
         // BR-2: the bill's last paid moment. A cash or EDC tender has no paid_at by design, so updated_at is the
         // moment it was taken; a bill paid through #427's ledger has no tender and reads its paid allocations.
-        $paidMoment = 'coalesce('
-            .'(select max(coalesce(t.paid_at, t.updated_at)) from transaction_tenders t'
-            ." where t.transaction_id = transactions.id and t.payment_status = 'paid'),"
-            .'(select max(coalesce(p.paid_at, p.updated_at)) from bill_payment_allocations a'
-            .' join bill_payments p on p.id = a.bill_payment_id'
-            ." where a.transaction_id = transactions.id and p.status = 'paid'))";
+        // Two grouped derived tables instead of correlated scalar subqueries: portable and one pass each.
+        $tenderMoment = DB::table('transaction_tenders')
+            ->where('payment_status', 'paid')
+            ->groupBy('transaction_id')
+            ->selectRaw('transaction_id, max(coalesce(paid_at, updated_at)) as moment');
+        $ledgerMoment = DB::table('bill_payment_allocations as allocation')
+            ->join('bill_payments as payment', 'payment.id', '=', 'allocation.bill_payment_id')
+            ->where('payment.status', 'paid')
+            ->groupBy('allocation.transaction_id')
+            ->selectRaw('allocation.transaction_id, max(coalesce(payment.paid_at, payment.updated_at)) as moment');
+        $moment = 'case when tender.moment is null then ledger.moment when ledger.moment is null then tender.moment '
+            .'when tender.moment >= ledger.moment then tender.moment else ledger.moment end';
 
         $bills = Transaction::query()
-            ->whereIn('warehouse_id', $warehouseIds)
-            ->whereHas('dineOrder')
-            ->where('payment_status', 'paid')
+            ->leftJoinSub($tenderMoment, 'tender', 'tender.transaction_id', '=', 'transactions.id')
+            ->leftJoinSub($ledgerMoment, 'ledger', 'ledger.transaction_id', '=', 'transactions.id')
+            ->whereIn('transactions.warehouse_id', $warehouseIds)
+            ->whereExists(fn ($dine) => $dine->select(DB::raw(1))->from('dine_orders')
+                ->whereColumn('dine_orders.transaction_id', 'transactions.id'))
+            ->where('transactions.payment_status', 'paid')
             // Bounds the scan: a bill is created before the month it is paid in.
-            ->where('created_at', '<', $end)
-            ->whereRaw("{$paidMoment} >= ? and {$paidMoment} < ?", [$start->toDateTimeString(), $end->toDateTimeString()]);
+            ->where('transactions.created_at', '<', $end)
+            ->whereRaw("{$moment} >= ? and {$moment} < ?", [$start->toDateTimeString(), $end->toDateTimeString()]);
 
         $paid = (int) (clone $bills)->count();
 
@@ -49,7 +58,7 @@ class SplitBillReportService
             ->join('bill_splits as split', 'split.id', '=', 'link.bill_split_id')
             ->join('bill_split_parts as part', 'part.bill_split_id', '=', 'split.id')
             ->where('part.status', 'paid')
-            ->whereIn('t.id', (clone $bills)->select('id'))
+            ->whereIn('t.id', (clone $bills)->select('transactions.id'))
             ->groupBy('split.type')
             ->selectRaw('split.type, count(distinct t.id) as bills')
             ->get()
