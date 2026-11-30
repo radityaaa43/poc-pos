@@ -90,6 +90,7 @@ two words compete for one concept, pick one here and use it everywhere. `/grill-
 | Waste start month | The month of an outlet's first Tercatat or Dibatalkan waste record (`MIN(recorded_at)` over its warehouses); months before it are "before", from it on "after". Pending and rejected records never start it | Release date of waste tracking | `stock_wastes.recorded_at` |
 | Tingkat tidak datang (no-show rate) | The share of a month's reservations that end Tidak datang, per outlet: Tidak datang / (Datang + Tidak datang), one decimal. Batal and still-open reservations are counted but not divided by; "—" when the base is 0. The month is the booking day (`reserved_at`) | Datang / Tidak datang: the two statuses it is made of | `DineReservationService::monthSummary`, `docs/features/dine-in.md` |
 | Pending discount approval / Menunggu approval diskon | A sale whose manual discount is above the cashier's limit and waits for a holder of `discounts-approve`; `payment_status` is `pending_approval` and it holds its shift's close (#542) | Pending payment: a waiting gateway attempt, not a discount | `transactions.discount_approval_status = pending`, `DiscountApprovalLog` |
+| Double PPN | A sale charged PPN on top of a tax-inclusive price, recorded before #576; the double PPN report lists it with its overcharge and never recomputes or refunds it | PPN: the tax itself, which is also charged on top of an exclusive price | `DoublePpnReportService`, `Dashboard/Reports/DoublePpn` |
 
 ## Retired terms
 

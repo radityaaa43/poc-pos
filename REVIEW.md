@@ -2,7 +2,7 @@
 
 How PRs are reviewed, by bots, `/code-review`, other agents and humans alike. The Tech Lead does the
 only review of a developer PR (maintainer, 2026-11-30); its verdict comment starts
-``**Verifier: Requirement & AC checklist** (tech-lead, <date>, head `<sha>`)`` and says
+``**Tech Lead review: Requirement & AC checklist** (tech-lead, <date>, head `<sha>`)`` and says
 `**Verdict: VERIFIED**` or `**Verdict: CHANGES**`. The point is the same
 first-pass review on every PR, so the human reviewer can spend their time on judgment calls.
 

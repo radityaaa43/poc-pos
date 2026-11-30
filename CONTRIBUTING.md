@@ -116,15 +116,15 @@ PR stays the exception: PRs over 1500 lines were sent back twice as often (2026-
 The repository is public on GitHub Free and `main` is protected by the ruleset
 "governance: default branch": changes only through a pull request, no force-push, no deletion, and
 these checks must pass: **PR checklist**, **Standards approval**, **PR size**, **File length**,
-**Backend**, **Frontend**, **E2E** and **Verifier**. No approving review is required, so the maintainer can merge their own PR once the
+**Backend**, **Frontend**, **E2E** and **Tech Lead review**. No approving review is required, so the maintainer can merge their own PR once the
 checks are green.
 
-**Verifier** is a commit status, not a workflow (ruleset 27731300). A scheduled script
-(`dev-tools/verifier-status.py --auto-approve`, run every 5 minutes by the quota job) posts it only when a
+**Tech Lead review** is a commit status, not a workflow (ruleset 27731300). A scheduled script
+(`dev-tools/review-status.py --auto-approve`, run every 5 minutes by the quota job) posts it only when a
 `VERIFIED` checklist comment names the PR's head commit and CI is green on that head; the Tech Lead (for a
 Tech Lead PR, the developer who reviews it) writes that comment
 ([`docs/agents/handoff.md` → 3](docs/agents/handoff.md#3-review-tech-lead-review-then-auto-merge)).
-The `verifier` and `verifier2` sessions are retired (maintainer, 2026-11-30); the check keeps its name.
+The `verifier` and `verifier2` sessions are retired (maintainer, 2026-11-30), and the check, once named "Verifier", is now "Tech Lead review".
 A push after the status needs the Tech Lead's re-check and a new status.
 
 *Migration order*, *Glossary terms* and *Script and hook tests* are not required checks because they
