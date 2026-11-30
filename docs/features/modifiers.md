@@ -1,8 +1,7 @@
 # Modifier (REQ-008)
 
 Pilihan per menu (Size, Level gula, Topping) tanpa satu produk per variasi: **pengaturan** (J1), penjualan
-online di POS (J2), retur dan laporan (J5); QR menu dan dapur menyusul. Menu tanpa grup terjual seperti sebelumnya.
-
+online di POS (J2), QR menu meja (J3), dapur (J4) dan retur serta laporan opsi (J5). Menu tanpa grup terjual seperti sebelumnya.
 - **Settings → Modifier** (`/dashboard/settings/modifiers`, `modifiers-manage`): tambah, ubah, hapus grup.
 - **Grup**: wajib atau opsional. Ditolak: minimum > maksimum, maksimum di luar 1–50, grup wajib dengan minimum 0,
   minimum > jumlah opsi.
@@ -60,6 +59,29 @@ grup kurang dari minimumnya (pemanggil memblokir menu). Stok tidak diperiksa. `c
 - Retur `completed` mengurangi qty dan omzet pada periode penjualannya, bukan periode returnya.
 - Dikelompokkan per opsi dan nama grup serta opsi saat terjual: opsi terhapus tetap tampil, opsi yang diganti nama
   tampil dua baris (nama lama dan baru).
+
+## QR menu meja (tamu, J3)
+
+- Menu bergrup di QR memakai katalog, panel dan resolver yang sama dengan POS; opsi yang dimatikan di outlet itu tidak
+  tampil (BR-1) dan opsi yang bahannya kurang berlabel **Habis**.
+- Tamu memilih opsi dan menulis catatan per item; keranjang menampilkan opsi dan catatan, baris yang sama digabung dan
+  baris berbeda dipisah (keputusan 12).
+- Server menyelesaikan pilihan saat kirim (`ModifierSelection::resolve`, gudang outlet) dan **lagi saat kasir menerima**
+  (`DineOrderService::accept`) dari data terbaru; harga tamu diabaikan. Opsi yang hilang atau dimatikan di antara kirim
+  dan terima menolak penerimaan dengan pesan yang menyebut menu dan opsi (AC-16, BR-3); pesanan tetap `submitted` (kasir
+  menolak atau bicara ke tamu), dan pilihan tamu yang lain tetap di keranjang halaman.
+- Pilihan disimpan sementara di `dine_order_items.modifier_option_ids`; saat terima, detail penjualan mendapat `note`,
+  `modifier_total`, harga satuan berisi opsi dan satu baris salinan per opsi, dan bahan resep opsi diambil dari gudang
+  shift dalam transaksi yang sama (BR-2, `ComponentStockService`, urut `product_id`).
+
+## Dapur (layar dan ticket, J4)
+
+- Layar dapur menampilkan nama opsi (termasuk yang gratis) dan catatan di bawah nama menu, untuk semua stasiun dan
+  stasiun itemnya.
+- Ticket biasa, TAMBAHAN, DIBATALKAN dan CETAK ULANG mencetak `+ <opsi>` lalu catatan per item, tanpa harga, dibungkus
+  32 karakter (58 mm) atau 48 (80 mm).
+- Catatan dibaca dari baris penjualan (`transaction_details.note`), bukan dicocokkan per produk dan satuan, supaya dua
+  baris menu yang sama dengan opsi berbeda tidak tertukar catatannya.
 
 ## Deploy
 

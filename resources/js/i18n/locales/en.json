@@ -316,7 +316,8 @@
             "wasteReport": "Waste Report",
             "dineReservations": "Reservations",
             "stockWaste": "Waste",
-            "qrPaymentReport": "QR Online Payment"
+            "qrPaymentReport": "QR Online Payment",
+            "doublePpnReport": "Double PPN Report"
         },
         "menu": {
             "overview": "Overview",
@@ -1027,6 +1028,33 @@
             "median": "Until it reached the kitchen",
             "fromBills": "{{count}} bills",
             "empty": "No paid QR bills this month"
+        },
+        "doublePpn": {
+            "title": "Double PPN Report",
+            "outlet": "Outlet",
+            "startDate": "Start date",
+            "endDate": "End date",
+            "apply": "Apply",
+            "explanation": "PPN was charged on top of a price that already included it; recorded sales are not changed and refunds are outside this page.",
+            "limit": "Computed with today's product tax settings; 'Needs checking' rows have no exact amount.",
+            "affectedSales": "Affected sales",
+            "totalOvercharge": "Total overcharge",
+            "needsChecking": "Needs checking",
+            "summary": "Per outlet and month",
+            "outletColumn": "Outlet",
+            "month": "Month",
+            "salesCount": "Sales",
+            "salesTable": "Affected sales",
+            "date": "Date",
+            "invoice": "Invoice",
+            "customer": "Customer",
+            "charged": "Charged",
+            "shouldHaveBeen": "Should have been",
+            "overcharge": "Overcharge",
+            "status": "Status",
+            "returned": "Returned",
+            "needsCheckingBadge": "Needs checking",
+            "empty": "No sale was charged PPN twice in this period"
         }
     },
     "auditLogs": {
@@ -1295,7 +1323,8 @@
             "bankAccount": "Destination account",
             "pay": "Pay",
             "due": "Amount due",
-            "splitRest": "The rest of this split payment is still owed."
+            "splitRest": "The rest of this split payment is still owed.",
+            "difference": "Pay the difference"
         },
         "bill": {
             "serviceCharge": "Service charge",
@@ -1318,6 +1347,7 @@
             "title": "Unpaid",
             "pay": "Pay",
             "payRest": "Pay the rest",
+            "payDifference": "Pay the difference",
             "ageMinutes": "{{count}} min",
             "ageHours": "{{count}} h",
             "awaitingOnline": "Waiting for online payment",
@@ -1419,6 +1449,18 @@
             "button": "Order — Pay later",
             "helper": "Your order goes straight to the kitchen. Pay at the counter before you leave.",
             "helperOnline": "Your order goes straight to the kitchen. Pay at the counter, or online from the order page, before you leave."
+        },
+        "modifiers": {
+            "required": "Required",
+            "optional": "Optional",
+            "range": "Pick {{min}}–{{max}}",
+            "soldOut": "Sold out",
+            "note": "Note",
+            "noteCount": "{{count}}/100",
+            "portionPrice": "Portion price",
+            "add": "Add to order",
+            "cancel": "Cancel",
+            "incomplete": "Complete your choices: {{group}}"
         }
     },
     "kitchenStations": {
