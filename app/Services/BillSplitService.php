@@ -567,8 +567,16 @@ class BillSplitService
             ->filter(fn (Transaction $bill) => $bill->owedTotal() > 0)
             ->values();
 
+        // The page must render after any payment, so a bill whose paid part was an equal share (which paidItemParts
+        // refuses, because its units are unknown) simply lists no lines: an item re-split is refused there anyway.
+        try {
+            $paidParts = $this->paidItemParts($bills);
+        } catch (ValidationException) {
+            return [];
+        }
+
         $lines = [];
-        foreach ($this->linesFor($bills, $this->paidItemParts($bills)) as $sale) {
+        foreach ($this->linesFor($bills, $paidParts) as $sale) {
             foreach ($sale['items'] as $item) {
                 if ($item['qty'] > 0) {
                     $lines[] = [
