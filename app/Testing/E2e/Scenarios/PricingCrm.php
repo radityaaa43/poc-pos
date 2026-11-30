@@ -10,11 +10,13 @@ use App\Models\CustomerCampaign;
 use App\Models\CustomerCampaignLog;
 use App\Models\CustomerSegment;
 use App\Models\CustomerVoucher;
+use App\Models\LoyaltyPointHistory;
 use App\Models\Outlet;
 use App\Models\PriceList;
 use App\Models\PricingRule;
 use App\Models\PricingRuleBuyGetItem;
 use App\Models\Product;
+use App\Models\Transaction;
 use App\Models\User;
 use App\Models\Warehouse;
 use App\Services\CashierShiftService;
@@ -226,6 +228,33 @@ class PricingCrm
                 DB::table('indonesia_villages')->updateOrInsert(['code' => '1101012001'], ['district_code' => '110101', 'name' => 'KEUDE BAKONGAN', 'created_at' => $now, 'updated_at' => $now]);
 
                 return ['province' => 'ACEH', 'regency' => 'KAB. ACEH SELATAN', 'district' => 'BAKONGAN', 'village' => 'KEUDE BAKONGAN', 'village_code' => '1101012001'];
+            },
+
+            // #612 BR-5: another sale spends --arg=points from --arg=customer_id, exactly as a checkout does (balance
+            // down and one redeem history row), so a preview made before it is stale when this till submits.
+            'crm.points-spend' => function (array $options): array {
+                $id = (int) $options['customer_id'];
+                $points = (int) $options['points'];
+                $customer = Customer::whereKey($id)->firstOrFail();
+                $customer->decrement('loyalty_points', min($points, (int) $customer->loyalty_points));
+                LoyaltyPointHistory::create([
+                    'customer_id' => $id, 'type' => LoyaltyPointHistory::TYPE_REDEEM,
+                    'points_delta' => -$points, 'balance_after' => (int) $customer->fresh()->loyalty_points,
+                    'amount_delta' => $points * 100, 'notes' => 'Penukaran poin pada penjualan lain (e2e)',
+                ]);
+
+                return ['customer_id' => $id, 'points' => $points];
+            },
+
+            // #612: what the server holds for a customer after a step: balance, sales and redemption history rows.
+            'crm.points-state' => function (array $options): array {
+                $id = (int) $options['customer_id'];
+
+                return [
+                    'points' => (int) Customer::whereKey($id)->value('loyalty_points'),
+                    'sales' => Transaction::where('customer_id', $id)->count(),
+                    'redeems' => LoyaltyPointHistory::where('customer_id', $id)->where('type', LoyaltyPointHistory::TYPE_REDEEM)->count(),
+                ];
             },
         ];
     }

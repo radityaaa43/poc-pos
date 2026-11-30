@@ -161,6 +161,21 @@ class DoublePpnReportTest extends TestCase
         $this->assertSame([], $props['summary']);
     }
 
+    // TC-9 (#582): the report reads the frozen line, so a product edited after the sale can no longer move its verdict.
+    public function test_a_stamped_line_keeps_its_verdict_after_the_product_is_edited(): void
+    {
+        $product = $this->product('Kopi', 'inclusive');
+        $this->sale([['product' => $product, 'price' => 166500]], stamp: true);
+        // Exclusive today; the line was charged inclusive, so the stored 16,500 still reconciles.
+        $product->update(['tax_type' => 'exclusive', 'tax_rate' => 0]);
+
+        $row = $this->page()['sales']['data'][0];
+
+        $this->assertFalse($row['needs_checking']);
+        $this->assertSame(16500, $row['overcharge']);
+        $this->assertSame(166500, $row['should_have_been']);
+    }
+
     public function test_a_product_flipped_later_does_not_flag_a_fixed_sale(): void
     {
         // The first fixed sale sets the cutoff; a later exclusive sale stays out even after its product turns inclusive.
@@ -367,6 +382,7 @@ class DoublePpnReportTest extends TestCase
         ?Customer $customer = null,
         bool $fixed = false,
         float $rate = 0.0,
+        bool $stamp = false,
     ): Transaction {
         $subtotal = array_sum(array_column($lines, 'price'));
         $taxTotal = 0;
@@ -420,7 +436,10 @@ class DoublePpnReportTest extends TestCase
                 'unit_price' => $line['price'],
                 'price' => $line['price'],
                 'discount_total' => 0,
-            ]);
+            ] + ($stamp ? [
+                'tax_type' => $line['product']->tax_type,
+                'tax_rate' => $line['product']->tax_rate,
+            ] : []));
         }
 
         return $sale->fresh();

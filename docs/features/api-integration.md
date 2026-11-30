@@ -38,3 +38,7 @@ serta ubah dan hapus barisnya, menjawab `422` dengan `errors.hold` sampai pengaj
 
 Pada instalasi aktif, dokumentasi Scramble tersedia di `/docs/api` dan OpenAPI JSON di `/docs/api.json`.
 Akses dokumentasi produksi dapat dilindungi dengan `SCRAMBLE_DOCS_TOKEN`.
+
+## Poin pelanggan di checkout API
+
+`POST /api/v1/pos/checkout` membatasi (`cap`) poin yang ditukar ke saldo pelanggan saat itu, tanpa menolak transaksi dan tanpa error `redeem_points` (#612). Batas itu dibaca di bawah lock pelanggan yang sama dengan checkout; saldo tidak pernah turun di bawah 0.

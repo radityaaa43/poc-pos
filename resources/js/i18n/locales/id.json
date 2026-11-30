@@ -30,7 +30,7 @@
             "downloadTemplate": "Download Template"
         },
         "labels": {
-            "no": "No",
+            "no": "Tidak",
             "action": "Aksi",
             "status": "Status",
             "date": "Tanggal",
@@ -44,7 +44,6 @@
             "inactive": "Tidak Aktif",
             "all": "Semua",
             "yes": "Ya",
-            "no": "Tidak",
             "required": "Wajib",
             "optional": "Opsional",
             "search": "Pencarian...",
@@ -271,6 +270,7 @@
             "salesReturns": "Retur Penjualan",
             "receivables": "Piutang",
             "agingReminders": "Aging & Pengingat",
+            "creditExceptions": "Pengecualian kredit",
             "discountApproval": "Approval Diskon",
             "stockOpname": "Stock Opname",
             "stockMutations": "Mutasi Stok",
@@ -293,9 +293,7 @@
             "profitReport": "Laporan Keuntungan",
             "advancedInsights": "Advanced Insights",
             "kitchenSpeedReport": "Laporan Kecepatan Dapur",
-            "kitchenUnprinted": "Tiket Dapur Tidak Tercetak",
-            "wasteReport": "Laporan Waste",
-            "qrPaymentReport": "Pembayaran Online QR",
+            "modifierSalesReport": "Penjualan per Opsi",
             "cashierShifts": "Shift Kasir",
             "auditLogs": "Audit Log",
             "permissions": "Hak Akses",
@@ -315,8 +313,11 @@
             "kitchenStations": "Stasiun dapur",
             "whatsApp": "WhatsApp",
             "modifiers": "Modifier",
+            "kitchenUnprinted": "Tiket Dapur Tidak Tercetak",
+            "wasteReport": "Laporan Waste",
             "dineReservations": "Reservasi",
             "stockWaste": "Waste",
+            "qrPaymentReport": "Pembayaran Online QR",
             "doublePpnReport": "Laporan PPN Ganda"
         },
         "menu": {
@@ -913,19 +914,6 @@
         }
     },
     "reports": {
-        "qrPayment": {
-            "title": "Pembayaran Online QR",
-            "outlet": "Outlet",
-            "month": "Bulan",
-            "apply": "Terapkan",
-            "cardTitle": "Pembayaran online QR meja",
-            "paid": "Tagihan QR lunas",
-            "paidOnline": "Dibayar online",
-            "onlineShare": "Porsi online",
-            "median": "Sampai masuk dapur",
-            "fromBills": "{{count}} tagihan",
-            "empty": "Belum ada tagihan QR lunas bulan ini"
-        },
         "title": "Laporan",
         "sales": {
             "title": "Laporan Penjualan",
@@ -988,6 +976,17 @@
             "completenessBelow": "Di bawah target 95%",
             "completenessHint": "Item yang masih berjalan ikut dihitung; angkanya naik saat item selesai."
         },
+        "modifiers": {
+            "title": "Penjualan per Opsi",
+            "startDate": "Tanggal mulai",
+            "endDate": "Tanggal akhir",
+            "apply": "Terapkan",
+            "group": "Grup",
+            "option": "Opsi",
+            "qty": "Terjual",
+            "revenue": "Omzet opsi (sebelum diskon)",
+            "empty": "Belum ada opsi terjual pada periode ini."
+        },
         "kitchenUnprinted": {
             "title": "Tiket Dapur Tidak Tercetak",
             "note": "Tiket muncul bila tidak ada perangkat cetak outlet yang mencatatnya tercetak setelah 30 detik.",
@@ -1017,6 +1016,19 @@
             "onTimeWithin": "Dalam 10 detik",
             "onTimeNever": "Tidak tercetak",
             "onTimeShare": "Persentase"
+        },
+        "qrPayment": {
+            "title": "Pembayaran Online QR",
+            "outlet": "Outlet",
+            "month": "Bulan",
+            "apply": "Terapkan",
+            "cardTitle": "Pembayaran online QR meja",
+            "paid": "Tagihan QR lunas",
+            "paidOnline": "Dibayar online",
+            "onlineShare": "Porsi online",
+            "median": "Sampai masuk dapur",
+            "fromBills": "{{count}} tagihan",
+            "empty": "Belum ada tagihan QR lunas bulan ini"
         },
         "doublePpn": {
             "title": "Laporan PPN Ganda",
@@ -1122,14 +1134,14 @@
             }
         },
         "pos": {
- "search": {
-  "title": "Pencarian Produk",
-  "desc": "Cari produk berdasarkan nama atau scan barcode langsung ke sini. Tekan / untuk fokus cepat."
- },
- "products": {
-  "title": "Daftar Produk",
-  "desc": "Klik produk untuk menambahkannya ke keranjang. Filter kategori tersedia di bagian atas."
- },
+            "search": {
+                "title": "Pencarian Produk",
+                "desc": "Cari produk berdasarkan nama atau scan barcode langsung ke sini. Tekan / untuk fokus cepat."
+            },
+            "products": {
+                "title": "Daftar Produk",
+                "desc": "Klik produk untuk menambahkannya ke keranjang. Filter kategori tersedia di bagian atas."
+            },
             "customer": {
                 "title": "Pilih Pelanggan",
                 "desc": "Opsional — pilih pelanggan untuk poin loyalitas, voucher, dan pencatatan piutang."
@@ -1152,10 +1164,10 @@
                 "title": "Aksi Produk",
                 "desc": "Cetak barcode massal, ekspor/impor produk, dan tambah produk baru."
             },
- "search": {
-  "title": "Pencarian",
-  "desc": "Cari produk berdasarkan nama, SKU, atau barcode."
- },
+            "search": {
+                "title": "Pencarian",
+                "desc": "Cari produk berdasarkan nama, SKU, atau barcode."
+            },
             "view": {
                 "title": "Mode Tampilan",
                 "desc": "Ganti antara tampilan grid dan tabel sesuai kenyamanan."
@@ -1174,18 +1186,18 @@
                 "title": "Buka Shift",
                 "desc": "Isi modal awal dan pilih gudang, lalu buka shift untuk mulai berjualan."
             },
- "active": {
-  "title": "Ringkasan Shift Aktif",
-  "desc": "Modal awal, kas yang diharapkan, dan jumlah transaksi berjalan."
- },
- "filters": {
-  "title": "Filter Histori",
-  "desc": "Filter histori shift berdasarkan kasir, status, dan rentang tanggal."
- },
- "history": {
-  "title": "Histori Shift",
-  "desc": "Tinjau shift yang sudah ditutup, termasuk selisih kas saat penutupan."
- }
+            "active": {
+                "title": "Ringkasan Shift Aktif",
+                "desc": "Modal awal, kas yang diharapkan, dan jumlah transaksi berjalan."
+            },
+            "filters": {
+                "title": "Filter Histori",
+                "desc": "Filter histori shift berdasarkan kasir, status, dan rentang tanggal."
+            },
+            "history": {
+                "title": "Histori Shift",
+                "desc": "Tinjau shift yang sudah ditutup, termasuk selisih kas saat penutupan."
+            }
         },
         "reports": {
             "header": {
@@ -1196,14 +1208,14 @@
                 "title": "Kartu Ringkasan",
                 "desc": "Metrik utama periode terpilih — pendapatan, profit, dan lainnya."
             },
- "filters": {
-  "title": "Filter Laporan",
-  "desc": "Persempit data berdasarkan tanggal, invoice, kasir, atau pelanggan."
- },
- "table": {
-  "title": "Data Laporan",
-  "desc": "Rincian per transaksi. Navigasi halaman tersedia di bawah."
- }
+            "filters": {
+                "title": "Filter Laporan",
+                "desc": "Persempit data berdasarkan tanggal, invoice, kasir, atau pelanggan."
+            },
+            "table": {
+                "title": "Data Laporan",
+                "desc": "Rincian per transaksi. Navigasi halaman tersedia di bawah."
+            }
         }
     },
     "setupChecklist": {
@@ -1339,7 +1351,8 @@
             "serviceCharge": "Service charge",
             "taxPpn": "PPN",
             "taxPb1": "PB1 {{rate}}%",
-            "taxIncluded": "Termasuk PPN {{rate}}%", "taxIncludedNoRate": "Termasuk PPN"
+            "taxIncluded": "Termasuk PPN {{rate}}%",
+            "taxIncludedNoRate": "Termasuk PPN"
         },
         "payLater": {
             "label": "Bayar Belakangan",
@@ -1378,7 +1391,8 @@
             "requestException": "Minta pengecualian",
             "cancel": "Batal",
             "awaiting": "Menunggu persetujuan kredit",
-            "denied": "Pengecualian kredit ditolak"
+            "denied": "Pengecualian kredit ditolak",
+            "cancelled": "Shift ditutup"
         },
         "orderName": {
             "label": "Nama pesanan",
@@ -1426,6 +1440,10 @@
         "payLater": {
             "label": "Bayar Belakangan",
             "hint": "Izinkan kasir outlet ini menjual sekarang dan menagih pembayaran nanti."
+        },
+        "wasteLimit": {
+            "label": "Batas persetujuan waste (Rp)",
+            "hint": "Waste di atas nilai ini menunggu persetujuan"
         },
         "bill": {
             "title": "Tagihan",
@@ -1619,7 +1637,7 @@
         "summary": {
             "title": "Ringkasan {{month}}",
             "made": "Reservasi dibuat",
-                "open": "Belum ditandai",
+            "open": "Belum ditandai",
             "noShowRate": "Tingkat tidak datang",
             "noShowRateNone": "Belum ada tamu datang atau tidak datang bulan ini"
         }
@@ -1658,6 +1676,21 @@
         "unitCost": "HPP satuan",
         "value": "Nilai",
         "notTaken": "Stok belum dipotong.",
+        "awaitingOther": "Menunggu persetujuan orang lain",
+        "actions": {
+            "approve": "Setujui",
+            "reject": "Tolak",
+            "cancel": "Batalkan waste",
+            "confirmApprove": "Potong stok untuk waste ini sekarang?",
+            "approveFailed": "Waste tidak bisa disetujui.",
+            "rejectFailed": "Gagal menyimpan."
+        },
+        "reasonModal": {
+            "reject": "Tolak waste",
+            "cancel": "Batalkan waste",
+            "reason": "Alasan",
+            "confirm": "Simpan"
+        },
         "takenAt": "Stok dipotong {{date}}",
         "statuses": {
             "pending": "Menunggu persetujuan",
@@ -1724,5 +1757,37 @@
         "startedIn": "Pencatatan waste dimulai pada {{month}}",
         "estimated": "Estimasi",
         "estimatedNote": "Baris estimasi memakai HPP rata-rata hari ini karena opname tidak punya biaya tersimpan."
+    },
+    "overdueTrend": {
+        "title": "Tren piutang macet",
+        "outlet": "Outlet",
+        "allOutlets": "Semua outlet",
+        "month": "Bulan",
+        "bills": "Tagihan",
+        "overdue": "Piutang macet",
+        "restated": "Angka bulan lalu bisa berubah bila penjualan lama dikoreksi.",
+        "empty": "Belum ada piutang macet."
+    },
+    "creditExceptions": {
+        "title": "Pengecualian kredit",
+        "outlet": "Outlet",
+        "month": "Bulan",
+        "apply": "Terapkan",
+        "count": "{{total}} pengecualian disetujui",
+        "date": "Tanggal",
+        "customer": "Pelanggan",
+        "amount": "Jumlah penjualan",
+        "remainingLimit": "Sisa batas saat itu",
+        "limitStatus": "Status batas",
+        "overBy": "Melebihi {{value}}",
+        "overdue": "Lewat jatuh tempo",
+        "approver": "Penyetuju",
+        "cashier": "Kasir",
+        "reason": "Alasan",
+        "empty": "Tidak ada pengecualian kredit bulan ini",
+        "caption": "Pengecualian kredit yang disetujui"
+    },
+    "cart": {
+        "shiftClosed": "Shift ditutup"
     }
 }

@@ -1,5 +1,6 @@
 import React from "react";
 import DashboardLayout from "@/Layouts/DashboardLayout";
+import OverdueTrend from "@/Components/Dashboard/OverdueTrend";
 import { Head, Link, usePage } from "@inertiajs/react";
 import {
     IconAlertTriangle,
@@ -53,7 +54,7 @@ const agingBucketColor = (bucket) => {
 };
 
 export default function AgingIndex() {
-    const { payableAgingSummary, receivableAgingSummary, payableNotifications, receivableNotifications } = usePage().props;
+    const { payableAgingSummary, receivableAgingSummary, payableNotifications, receivableNotifications, overdueTrend = [], overdueTrendOutlets = [], overdueTrendOutletId = null } = usePage().props;
 
     const payableTotalOutstanding = payableAgingSummary?.reduce((s, b) => s + (b.remaining || 0), 0) || 0;
     const receivableTotalOutstanding = receivableAgingSummary?.reduce((s, b) => s + (b.remaining || 0), 0) || 0;
@@ -243,6 +244,7 @@ export default function AgingIndex() {
                         </div>
                     </div>
                 </div>
+                <OverdueTrend rows={overdueTrend} outlets={overdueTrendOutlets} outletId={overdueTrendOutletId} />
             </div>
         </>
     );

@@ -482,6 +482,14 @@ return [
         'movement' => 'Waste stok #:id.',
         'audit_recorded' => 'Waste #:id tercatat.',
         'audit_pending' => 'Waste #:id menunggu persetujuan.',
+        'rejected' => 'Waste ditolak.',
+        'cancelled' => 'Waste dibatalkan dan stok dikembalikan.',
+        'own_record' => 'Anda tidak bisa menyetujui catatan waste sendiri; approver lain harus menyetujuinya.',
+        'already_handled' => 'Sudah diproses oleh :name; tidak ada yang berubah.',
+        'approver' => 'approver lain',
+        'audit_approved' => 'Waste #:id disetujui dan stok dipotong.',
+        'audit_rejected' => 'Waste #:id ditolak.',
+        'audit_cancelled' => 'Waste #:id dibatalkan dan stok dikembalikan.',
     ],
 
     /*
@@ -503,6 +511,10 @@ return [
         'pay_later_off' => 'Bayar Belakangan sudah dinonaktifkan di outlet ini',
         'cart_gone' => 'Keranjang sudah tidak ada.',
         'total_changed' => 'Total berubah sejak diajukan. Tolak, lalu minta kasir mengajukan ulang.',
+    ],
+
+    'loyalty' => [
+        'points_short' => 'Poin pelanggan tidak cukup lagi (tersisa :n). Ulangi tanpa penukaran poin atau dengan poin lebih sedikit.',
     ],
 
     /*

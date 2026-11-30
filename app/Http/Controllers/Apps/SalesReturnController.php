@@ -8,7 +8,6 @@ use App\Http\Requests\UpdateSalesReturnRequest;
 use App\Models\Customer;
 use App\Models\CustomerCredit;
 use App\Models\KitchenItem;
-use App\Models\Profit;
 use App\Models\Receivable;
 use App\Models\SalesReturn;
 use App\Models\SalesReturnItem;
@@ -21,6 +20,7 @@ use App\Services\KitchenItemService;
 use App\Services\LoyaltyService;
 use App\Services\OutletAccessService;
 use App\Services\ReturnBillShareService;
+use App\Services\SalesReturnProfitService;
 use App\Services\SalesReturnRestockService;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
@@ -301,17 +301,8 @@ class SalesReturnController extends Controller
                 : ['restored' => 0, 'reversed' => 0];
             $pointsShortfall = max(0, (int) $share['points_reversed'] - $loyalty['reversed']);
 
-            foreach ($salesReturn->items as $item) {
-                $detail = $item->transactionDetail;
-
-                // Reverse margin proportionally: (unit sell - unit cost) x returned qty.
-                $margin = $detail->returnMargin((int) $item->qty_return);
-
-                Profit::create([
-                    'transaction_id' => $salesReturn->transaction_id,
-                    'total' => -$margin,
-                ]);
-            }
+            // One ledger row: the items' net refund less the cost of what went back to stock.
+            app(SalesReturnProfitService::class)->reverse($salesReturn, $itemValue - $share['discount_deducted']);
 
             app(SalesReturnRestockService::class)->restock($salesReturn, $salesReturn->transaction->warehouse_id, $request->user()?->id);
 
@@ -416,7 +407,8 @@ class SalesReturnController extends Controller
                 'cashier:id,name',
                 'customer:id,name',
                 'receivable',
-                'details.product:id,title,barcode,sku,buy_price,tax_type',
+                'details.product:id,title,barcode,sku,buy_price,tax_type,tax_rate',
+                'details.modifiers',
                 'details.salesReturnItems.salesReturn:id,status',
             ])
             ->when(! $request->user()->isSuperAdmin(), fn (Builder $query) => $query->where('cashier_id', $request->user()->id))
@@ -439,7 +431,8 @@ class SalesReturnController extends Controller
                 'transaction.cashier:id,name',
                 'transaction.customer:id,name',
                 'transaction.receivable',
-                'transaction.details.product:id,title,barcode,sku,buy_price,tax_type',
+                'transaction.details.product:id,title,barcode,sku,buy_price,tax_type,tax_rate',
+                'transaction.details.modifiers',
                 'transaction.details.salesReturnItems.salesReturn:id,status',
                 'items.product:id,title,barcode,sku,buy_price',
                 'items.transactionDetail:id,transaction_id,product_id,qty,price',
@@ -517,6 +510,9 @@ class SalesReturnController extends Controller
                     ] : null,
                     'qty' => $qtySold,
                     'price' => (int) $detail->price,
+                    // Tells apart two lines of one menu; the model hides the recipe.
+                    'modifiers' => $detail->modifiers,
+                    'note' => $detail->note,
                     'returned_completed_qty' => $completedReturnedQty,
                     'remaining_returnable_qty' => max(0, $qtySold - $completedReturnedQty),
                     'kitchen_status' => $kitchenStatus,
@@ -535,6 +531,9 @@ class SalesReturnController extends Controller
 
     protected function transformSalesReturn(SalesReturn $salesReturn): array
     {
+        // The sale's copy of each line: option names, prices and note as sold.
+        $lines = TransactionDetail::with('modifiers')->where('transaction_id', $salesReturn->transaction_id)->get()->keyBy('id');
+
         return [
             'id' => $salesReturn->id,
             'code' => $salesReturn->code,
@@ -563,7 +562,7 @@ class SalesReturnController extends Controller
                 'id' => $salesReturn->transaction?->id,
                 'invoice' => $salesReturn->transaction?->invoice,
             ],
-            'items' => $salesReturn->items->map(function (SalesReturnItem $item) {
+            'items' => $salesReturn->items->map(function (SalesReturnItem $item) use ($lines) {
                 return [
                     'id' => $item->id,
                     'transaction_detail_id' => $item->transaction_detail_id,
@@ -573,6 +572,8 @@ class SalesReturnController extends Controller
                         'barcode' => $item->product->barcode,
                         'sku' => $item->product->sku,
                     ] : null,
+                    'modifiers' => $lines->get($item->transaction_detail_id)->modifiers ?? [],
+                    'note' => $lines->get($item->transaction_detail_id)?->note,
                     'qty_sold' => (int) $item->qty_sold,
                     'qty_returned_before' => (int) $item->qty_returned_before,
                     'qty_return' => (int) $item->qty_return,

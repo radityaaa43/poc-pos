@@ -650,7 +650,7 @@ export default function Index({
                 client_uuid: crypto.randomUUID(),
                 customer_id: selectedCustomer?.id ?? null,
                 discount,
-                redeem_points: Number(redeemPointsInput || 0),
+                redeem_points: Number(pricingPreview?.summary?.applied_redeem_points ?? redeemPointsInput ?? 0),
                 customer_voucher_id: selectedVoucherId || null,
                 shipping_cost: shipping,
                 grand_total: payable,
@@ -682,7 +682,7 @@ export default function Index({
         creditException.submit(withAddOn({
                 customer_id: selectedCustomer?.id ?? null,
                 discount,
-                redeem_points: Number(redeemPointsInput || 0),
+                redeem_points: Number(pricingPreview?.summary?.applied_redeem_points ?? redeemPointsInput ?? 0),
                 customer_voucher_id: selectedVoucherId || null,
                 shipping_cost: shipping,
                 grand_total: payable,
@@ -726,7 +726,7 @@ export default function Index({
                 onError: (errors) => {
                     setIsSubmitting(false);
                     // The credit refusal opens its dialog; the modifiers and every other gate answer with their own message.
-                    if (!errors?.credit) toast.error(errors?.modifiers || errors?.add_on_to || errors?.credit || errors?.pay_later || errors?.note || errors?.order_name || "Gagal menyimpan transaksi");
+                    if (!errors?.credit) toast.error(errors?.modifiers || errors?.add_on_to || errors?.redeem_points || errors?.credit || errors?.pay_later || errors?.note || errors?.order_name || "Gagal menyimpan transaksi");
                 },
             }
         );

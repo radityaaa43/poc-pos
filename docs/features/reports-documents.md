@@ -72,6 +72,9 @@ Read-only report **Laporan Kecepatan Dapur** (`reports.kitchen-speed.index`, men
 - A card above the table shows the data's completeness for the same filters: the kitchen items counted, how many have both a start and a ready time (cancelled and *tidak diambil* items are left out; an item still accepted or being prepared counts as incomplete), and the share of those with both, rounded to one decimal. Below the 95% target it carries the badge **Di bawah target 95%**; the target is `KitchenSpeedReportService::COMPLETENESS_TARGET`, not a setting.
 - Medians are computed in PHP (`KitchenSpeedReportService`); minutes show with one decimal ("4,5 mnt"). An empty period says so instead of showing zeros.
 
+## Sales per Option
+
+Read-only report **Penjualan per Opsi** (`reports.modifiers.index`, menu Reports, permission `reports-access`): quantity sold and option revenue per modifier option. Rules: `docs/features/modifiers.md` → *Laporan penjualan per opsi*.
 ## Unprinted Kitchen Tickets Report
 
 Read-only report **Tiket Dapur Tidak Tercetak** (`reports.kitchen-unprinted.index`, menu Reports, permission `reports-access`), per outlet and date range; the default is the current month in the app timezone.
@@ -91,6 +94,12 @@ One `profits` row per sale line, written at checkout by `ProfitLedgerService`: t
 
 This is forward only: sales recorded before this rule keep their stored profit, so a voucher or points sale from before it still shows the overstatement it recorded. The report has no before/after marker.
 
+## Profit Report: how a return counts
+
+A return reduces `profit_total` through the same `profits` ledger: one row per completed return, equal to the
+item's net revenue (the #545 refund base) minus the cost of the units that went back to stock. A line with no
+restock keeps its cost, so the profit shows the ingredient loss; returns completed before this rule keep their
+stored rows.
 
 **Laporan Waste** (`reports.waste.index`, menu Reports, permission `profits-access`) menampilkan satu outlet dan satu periode (default bulan berjalan di zona waktu aplikasi): total biaya waste, jumlah dan nilai per item (menu tampil sebagai menu, nilainya dari harga pokok bahan resep) dan jumlah catatan serta nilai per alasan. Pembatalan mengurangi nilainya; sebuah item yang bersih nol pada periode itu tidak ditampilkan.
 
