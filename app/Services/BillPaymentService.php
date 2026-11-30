@@ -78,34 +78,47 @@ class BillPaymentService
                 'paid_at' => now(),
             ]);
 
-            $this->allocate($payment, $bills);
-
-            $part->update(['status' => BillSplitPart::STATUS_PAID, 'bill_payment_id' => $payment->id]);
-
-            $completed = $split->parts()->where('status', '!=', BillSplitPart::STATUS_PAID)->doesntExist();
-            if ($completed) {
-                $split->update(['status' => BillSplit::STATUS_COMPLETED]);
-            }
-
-            $this->auditLogService->log(
-                event: 'bill_split.part_paid',
-                module: 'transactions',
-                auditable: $part,
-                description: "Bagian {$part->position} dari split {$split->id} dibayar.",
-                meta: [
-                    'split_id' => $split->id,
-                    'part_id' => $part->id,
-                    'position' => $part->position,
-                    'amount' => $payment->amount,
-                    'method' => $payment->method,
-                    'bill_ids' => $bills->modelKeys(),
-                    'completed' => $completed,
-                ],
-                actor: $cashier,
-            );
+            $this->markPaid($payment, $part, $split, $bills, $cashier);
 
             return $payment;
         });
+    }
+
+    /**
+     * Book a paid row: allocate it to the bills, mark the part paid, complete the split, audit. Runs inside the
+     * caller's locked transaction (the cash path, and #429's gateway webhook). The caller passes the models it already
+     * locked; a cash payment row has no bill_split_part_id (#427 links via the part), so the part is explicit.
+     *
+     * @param  EloquentCollection<int, Transaction>  $bills
+     */
+    public function markPaid(BillPayment $payment, BillSplitPart $part, BillSplit $split, EloquentCollection $bills, ?User $actor, ?string $reference = null): void
+    {
+        $this->allocate($payment, $bills);
+
+        $part->update(['status' => BillSplitPart::STATUS_PAID, 'bill_payment_id' => $payment->id]);
+
+        $completed = $split->parts()->where('status', '!=', BillSplitPart::STATUS_PAID)->doesntExist();
+        if ($completed) {
+            $split->update(['status' => BillSplit::STATUS_COMPLETED]);
+        }
+
+        $this->auditLogService->log(
+            event: 'bill_split.part_paid',
+            module: 'transactions',
+            auditable: $part,
+            description: "Bagian {$part->position} dari split {$split->id} dibayar.",
+            meta: [
+                'split_id' => $split->id,
+                'part_id' => $part->id,
+                'position' => $part->position,
+                'amount' => $payment->amount,
+                'method' => $payment->method,
+                'bill_ids' => $bills->modelKeys(),
+                'completed' => $completed,
+                ...($reference !== null ? ['reference' => $reference] : []),
+            ],
+            actor: $actor,
+        );
     }
 
     /**
