@@ -10,11 +10,13 @@ const manager = roles.find((role) => role.key === 'manager');
 // Confirm a transfer from the receipt. The action is behind the password step-up: that page answers by GET (a
 // redirect to the referer), so the dialog is gone afterwards — confirm the password, reopen the receipt and submit
 // again, as 01-bank-transfer.spec.js does.
-async function confirmWith(boss, amount) {
+async function confirmWith(boss, amount, expectedPrefill) {
     const submit = async () => {
         await boss.getByRole('button', { name: 'Konfirmasi Bayar' }).click();
         const received = boss.getByLabel('Jumlah diterima');
         await expect(received).toBeVisible();
+        // The prefill is read before the click: the dialog closes once the confirm lands.
+        if (expectedPrefill) await expect(received).toHaveValue(expectedPrefill);
         if (amount !== undefined) await received.fill(String(amount));
         await boss.getByRole('button', { name: 'Konfirmasi Lunas' }).click();
 
@@ -60,8 +62,7 @@ test.describe('POS checkout: confirm a transfer with the amount received', () =>
         await login(boss, manager.email);
         await boss.goto(`/dashboard/transactions/${invoice}/print`);
 
-        const received = await confirmWith(boss);
-        await expect(received).toHaveValue(/10000/);
+        await confirmWith(boss, undefined, /10000/);
         await expect(boss.getByText('Lunas', { exact: true })).toBeVisible();
 
         expect(artisan(['tinker', '--execute', `$t=App\Models\Transaction::where('invoice', '${invoice}')->firstOrFail(); echo $t->payment_status.'|'.$t->transfer_received_amount;`]).trim()).toBe('paid|10000');

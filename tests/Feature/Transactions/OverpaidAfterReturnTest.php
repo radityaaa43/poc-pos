@@ -313,7 +313,14 @@ class OverpaidAfterReturnTest extends TestCase
 
         $this->actingAs($this->cashier)->withSession(['auth.password_confirmed_at' => time()])
             ->patch(route('transactions.confirm-payment', $sale), ['received_amount' => 4000])
-            ->assertSessionHasErrors('received_amount');
+            ->assertSessionHasErrors(['received_amount' => 'Jumlah diterima kurang dari tagihan transfer (Rp 10.000). Biarkan menunggu sampai kekurangannya masuk.']);
+
+        // The API runs outside the web locale middleware, so it answers in the app's own language: English.
+        Sanctum::actingAs($this->cashier, ['*']);
+        cache()->put('api_step_up:user:'.$this->cashier->id, time());
+        $this->postJson('/api/v1/transactions/'.$sale->id.'/confirm-payment', ['received_amount' => 4000])
+            ->assertStatus(422)
+            ->assertJsonPath('errors.received_amount.0', 'The amount received is less than the transfer asked (Rp 10.000). Leave it pending until the rest arrives.');
 
         $sale->refresh();
         $this->assertSame('unpaid', $sale->payment_status);
@@ -356,6 +363,21 @@ class OverpaidAfterReturnTest extends TestCase
         ];
     }
 
+    /** #507 BR-5: History must offer the confirm for a denied single-method transfer, with the ask it shows. */
+    public function test_history_offers_the_confirm_for_a_denied_single_method_transfer(): void
+    {
+        $sale = $this->posSale('bank_transfer', 'unpaid');
+        $sale->update(['discount_approval_status' => 'denied']);
+        $this->cashier->givePermissionTo('transactions-access');
+
+        $this->actingAs($this->cashier)->get(route('transactions.history'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('transactions.data.0.id', $sale->id)
+                ->where('transactions.data.0.can_confirm_transfer', true)
+                ->where('transactions.data.0.transfer_due', 25000));
+    }
+
     public function test_confirm_above_the_transfer_ask_is_flagged(): void
     {
         $sale = $this->posSale('bank_transfer', 'unpaid');
@@ -394,7 +416,7 @@ class OverpaidAfterReturnTest extends TestCase
         $this->assertSame([15000, 10000], [$recap['cash_sales_total'], $recap['non_cash_sales_total']]);
     }
 
-    /** #507 BR-5 for a single-method transfer: the checkout writes no tender, and the confirm still books the money. */
+    /** #507 BR-5 for a single-method transfer: the checkout writes no tender, and the confirm records the money on the sale. */
     public function test_a_denied_single_method_transfer_with_no_tender_is_confirmed_at_its_ask(): void
     {
         $sale = $this->posSale('bank_transfer', 'unpaid');

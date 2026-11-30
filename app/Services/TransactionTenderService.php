@@ -252,7 +252,7 @@ class TransactionTenderService
             ->groupBy('transaction_id');
 
         $confirmable = [];
-        foreach (Transaction::whereIn('id', $ids)->get(['id', 'payment_status', 'payment_method']) as $sale) {
+        foreach (Transaction::whereIn('id', $ids)->get(['id', 'payment_status', 'payment_method', 'discount_approval_status']) as $sale) {
             $mine = $tenders->get($sale->id, collect());
             $confirmable[$sale->id] = $this->canConfirmTransferWith(
                 $sale,
@@ -268,7 +268,7 @@ class TransactionTenderService
     public function canConfirmTransferWith(Transaction $transaction, bool $hasTransfer, bool $hasPendingTransfer): bool
     {
         // A single-method transfer checkout writes no tender row; a denied discount leaves it unpaid. The confirm then
-        // books the tender itself (BR-5).
+        // records the received amount on the sale itself, with no tender to update (BR-5).
         $deniedNoTender = $transaction->payment_status === 'unpaid'
             && $transaction->payment_method === TransactionTender::METHOD_BANK_TRANSFER
             && $transaction->discount_approval_status === 'denied';
@@ -307,7 +307,7 @@ class TransactionTenderService
     public function confirmTransfer(Transaction $transaction, mixed $receivedAmount = null): string
     {
         // The dialog's Jumlah diterima (web and API): one validation for both. Missing or blank keeps today's
-        // behaviour; 0 means nothing was received, so it is treated as missing rather than as an empty part.
+        // behaviour; 0 is refused by min:1, like any other amount that is not a whole rupiah of at least 1.
         if (in_array($receivedAmount, [null, ''], true)) {
             $receivedAmount = null;
         } else {
@@ -333,11 +333,12 @@ class TransactionTenderService
             }
 
             // BR-6 (#507, business 2026-11-29): a receipt below what the transfer asked is refused and nothing is
-            // recorded. One wording for the web and the API: the amount, and that the sale waits for the rest.
+            // recorded. One wording for the web and the API, in both languages.
             $asked = $this->transferDue($bill);
             if ($receivedAmount !== null && $receivedAmount < $asked) {
-                throw ValidationException::withMessages(['received_amount' => 'Jumlah diterima kurang dari tagihan transfer (Rp '
-                    .number_format($asked, 0, ',', '.').'). Biarkan menunggu sampai kekurangannya masuk.']);
+                throw ValidationException::withMessages(['received_amount' => __('messages.transactions.received_below_ask', [
+                    'amount' => number_format($asked, 0, ',', '.'),
+                ])]);
             }
 
             // A pending transfer that carries a shift not locked above means the set changed before the lock: refuse, as a
