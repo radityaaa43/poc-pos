@@ -208,6 +208,8 @@ class ModifierMetricsReportTest extends ModifierSaleTestCase
         };
 
         $one = $count();
+        // A filter that matched nothing would pass 0 == 0: the report must run its statements.
+        $this->assertGreaterThan(0, $one);
         for ($i = 1; $i <= 4; $i++) {
             $menu = $this->product("Menu {$i}", 20000, 50);
             $menu->modifierGroups()->attach($this->menu->modifierGroups()->firstOrFail()->id, ['sort' => $i]);
