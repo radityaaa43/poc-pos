@@ -4,7 +4,7 @@ import { roles } from '../../support/roles.js';
 const manager = roles.find((role) => role.key === 'manager');
 const cashier = roles.find((role) => role.key === 'cashier');
 
-test.describe('93-split-bill-report', () => {
+test.describe('95-split-bill-report', () => {
     // BR-1/BR-3: the split share of the paid table bills, in id and en; the cashier is refused.
     test('shows paid and split table bills with the split share, in both languages', { tag: ['@BR-1', '@BR-3'] }, async ({ asRole, arrange }) => {
         const data = arrange('split-bill-metrics');
