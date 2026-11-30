@@ -152,6 +152,29 @@ class BillPayTogetherTest extends TestCase
         $this->assertSame(0, BillPayment::count());
     }
 
+    public function test_pay_together_is_refused_while_a_ledger_payment_waits(): void
+    {
+        [$first, $second] = $this->twoTables();
+        $bill = $this->bill($second);
+
+        $pending = BillPayment::create([
+            'outlet_id' => null,
+            'cashier_shift_id' => $bill->cashier_shift_id,
+            'cashier_id' => $this->cashier->id,
+            'amount' => 10000,
+            'method' => 'bank_transfer',
+            'status' => BillPayment::STATUS_PENDING,
+        ]);
+        $pending->allocations()->create(['transaction_id' => $bill->id, 'amount' => 10000]);
+
+        $this->payTogether($this->table, [$second->table], 35000, $this->cash(35000))
+            ->assertSessionHasErrors('bill');
+
+        // Nothing new written: only the pending ledger payment remains.
+        $this->assertSame([$pending->id], BillPayment::pluck('id')->all());
+        $this->assertSame(0, BillPaymentAllocation::where('bill_payment_id', '!=', $pending->id)->count());
+    }
+
     public function test_pay_together_is_refused_for_a_bill_in_an_open_split(): void
     {
         [$first, $second] = $this->twoTables();
