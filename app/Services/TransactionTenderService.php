@@ -218,6 +218,16 @@ class TransactionTenderService
         return $paidTotal < $bill->owedAfterReturns() ? 'unpaid' : $status;
     }
 
+    /** The account a transfer confirm must show: the sale's, else the pending transfer tender's (a split keeps it there). */
+    public function bankAccountIdFor(Transaction $transaction): ?int
+    {
+        return $transaction->bank_account_id
+            ?: $transaction->tenders()
+                ->where('method', TransactionTender::METHOD_BANK_TRANSFER)
+                ->where('payment_status', TransactionTender::STATUS_PENDING)
+                ->value('bank_account_id');
+    }
+
     public function hasTransfer(Transaction $transaction): bool
     {
         return $transaction->payment_method === TransactionTender::METHOD_BANK_TRANSFER

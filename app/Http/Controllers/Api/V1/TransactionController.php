@@ -195,7 +195,7 @@ class TransactionController extends AppsTransactionController
             return $this->error('Hanya transaksi transfer bank yang dapat dikonfirmasi pembayarannya.', 422);
         }
 
-        if (! $transaction->bank_account_id) {
+        if (! $tenderService->bankAccountIdFor($transaction)) {
             return $this->error('Transaksi transfer bank belum memiliki rekening tujuan.', 422);
         }
 

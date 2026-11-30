@@ -848,7 +848,7 @@ class TransactionController extends Controller
                 ->with('error', 'Hanya transaksi transfer bank yang dapat dikonfirmasi pembayarannya.');
         }
 
-        if (! $transaction->bank_account_id) {
+        if (! $tenderService->bankAccountIdFor($transaction)) {
             return redirect()
                 ->back()
                 ->with('error', 'Transaksi transfer bank belum memiliki rekening tujuan.');

@@ -311,6 +311,8 @@ class OverpaidAfterReturnTest extends TestCase
         $sale->update(['discount_approval_status' => 'denied']);
         $sale->tenders()->create(['method' => 'bank_transfer', 'amount' => 10000, 'payment_status' => 'pending', 'bank_account_id' => $this->bankAccount()->id]);
 
+        // The page answers in the cashier's locale; the language files carry both wordings.
+        $this->cashier->update(['locale' => 'id']);
         $this->actingAs($this->cashier)->withSession(['auth.password_confirmed_at' => time()])
             ->patch(route('transactions.confirm-payment', $sale), ['received_amount' => 4000])
             ->assertSessionHasErrors(['received_amount' => 'Jumlah diterima kurang dari tagihan transfer (Rp 10.000). Biarkan menunggu sampai kekurangannya masuk.']);
@@ -405,10 +407,11 @@ class OverpaidAfterReturnTest extends TestCase
         $this->assertSame(10000, $sale->fresh()->unpaidAmount());
 
         // Collect-rest refuses a short amount, then takes exactly the rest.
+        $this->cashier->givePermissionTo('transactions-access');
         $this->actingAs($this->cashier)->post(route('transactions.retry-payment', $sale), ['payment_method' => 'cash', 'cash_amount' => 500])
             ->assertSessionHasErrors('cash_amount');
 
-        app(TransactionSettlementService::class)->collectRest($sale->fresh(), $this->cashier, ['method' => 'cash', 'amount' => 10000, 'cash_received' => 10000]);
+        app(TransactionSettlementService::class)->collectRest($sale->fresh(), $this->cashier, ['payment_method' => 'cash', 'cash_amount' => 10000]);
 
         $this->assertSame('paid', $sale->fresh()->payment_status);
         $this->assertSame(0, (int) $sale->fresh()->overpaid_amount);
