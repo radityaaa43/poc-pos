@@ -303,9 +303,7 @@
             "profitReport": "Laporan Keuntungan",
             "advancedInsights": "Advanced Insights",
             "kitchenSpeedReport": "Laporan Kecepatan Dapur",
-            "kitchenUnprinted": "Tiket Dapur Tidak Tercetak",
-            "wasteReport": "Laporan Waste",
-            "qrPaymentReport": "Pembayaran Online QR",
+            "modifierSalesReport": "Penjualan per Opsi",
             "cashierShifts": "Shift Kasir",
             "auditLogs": "Audit Log",
             "permissions": "Hak Akses",
@@ -325,8 +323,11 @@
             "kitchenStations": "Stasiun dapur",
             "whatsApp": "WhatsApp",
             "modifiers": "Modifier",
+            "kitchenUnprinted": "Tiket Dapur Tidak Tercetak",
+            "wasteReport": "Laporan Waste",
             "dineReservations": "Reservasi",
             "stockWaste": "Waste",
+            "qrPaymentReport": "Pembayaran Online QR",
             "doublePpnReport": "Laporan PPN Ganda"
         },
         "menu": {
@@ -923,19 +924,6 @@
         }
     },
     "reports": {
-        "qrPayment": {
-            "title": "Pembayaran Online QR",
-            "outlet": "Outlet",
-            "month": "Bulan",
-            "apply": "Terapkan",
-            "cardTitle": "Pembayaran online QR meja",
-            "paid": "Tagihan QR lunas",
-            "paidOnline": "Dibayar online",
-            "onlineShare": "Porsi online",
-            "median": "Sampai masuk dapur",
-            "fromBills": "{{count}} tagihan",
-            "empty": "Belum ada tagihan QR lunas bulan ini"
-        },
         "title": "Laporan",
         "sales": {
             "title": "Laporan Penjualan",
@@ -998,6 +986,17 @@
             "completenessBelow": "Di bawah target 95%",
             "completenessHint": "Item yang masih berjalan ikut dihitung; angkanya naik saat item selesai."
         },
+        "modifiers": {
+            "title": "Penjualan per Opsi",
+            "startDate": "Tanggal mulai",
+            "endDate": "Tanggal akhir",
+            "apply": "Terapkan",
+            "group": "Grup",
+            "option": "Opsi",
+            "qty": "Terjual",
+            "revenue": "Omzet opsi (sebelum diskon)",
+            "empty": "Belum ada opsi terjual pada periode ini."
+        },
         "kitchenUnprinted": {
             "title": "Tiket Dapur Tidak Tercetak",
             "note": "Tiket muncul bila tidak ada perangkat cetak outlet yang mencatatnya tercetak setelah 30 detik.",
@@ -1027,6 +1026,19 @@
             "onTimeWithin": "Dalam 10 detik",
             "onTimeNever": "Tidak tercetak",
             "onTimeShare": "Persentase"
+        },
+        "qrPayment": {
+            "title": "Pembayaran Online QR",
+            "outlet": "Outlet",
+            "month": "Bulan",
+            "apply": "Terapkan",
+            "cardTitle": "Pembayaran online QR meja",
+            "paid": "Tagihan QR lunas",
+            "paidOnline": "Dibayar online",
+            "onlineShare": "Porsi online",
+            "median": "Sampai masuk dapur",
+            "fromBills": "{{count}} tagihan",
+            "empty": "Belum ada tagihan QR lunas bulan ini"
         },
         "doublePpn": {
             "title": "Laporan PPN Ganda",
@@ -1503,16 +1515,6 @@
         "deleted": "Stasiun dihapus",
         "failed": "Stasiun tidak bisa disimpan"
     },
-    "addOn": {
-        "add": "Tambah pesanan",
-        "label": "Tambahan",
-        "banner": "Pesanan tambahan untuk {{invoice}}",
-        "receipt": "Tambahan untuk {{invoice}}",
-        "completed": "Pesanan sebelumnya sudah selesai. Dibuat sebagai pesanan baru.",
-        "cancelled": "Pesanan asal sudah dibatalkan — buat pesanan baru",
-        "offline": "Pesanan tambahan tidak tersedia saat offline",
-        "cancel": "Batal"
-    },
     "dine": {
         "tableStatus": {
             "free": "Kosong",
@@ -1591,15 +1593,15 @@
         "moveDown": "Turunkan {{name}}",
         "detach": "Lepas {{name}}"
     },
-    "creditApprovals": {
-        "title": "Menunggu persetujuan kredit",
-        "customer": "Pelanggan",
-        "cashier": "Kasir",
-        "amount": "Jumlah",
-        "reasonLabel": "Alasan",
-        "approve": "Setujui",
-        "deny": "Tolak",
-        "empty": "Tidak ada pengajuan kredit."
+    "addOn": {
+        "add": "Tambah pesanan",
+        "label": "Tambahan",
+        "banner": "Pesanan tambahan untuk {{invoice}}",
+        "receipt": "Tambahan untuk {{invoice}}",
+        "completed": "Pesanan sebelumnya sudah selesai. Dibuat sebagai pesanan baru.",
+        "cancelled": "Pesanan asal sudah dibatalkan — buat pesanan baru",
+        "offline": "Pesanan tambahan tidak tersedia saat offline",
+        "cancel": "Batal"
     },
     "creditExceptions": {
         "title": "Pengecualian kredit",
@@ -1778,5 +1780,15 @@
         "startedIn": "Pencatatan waste dimulai pada {{month}}",
         "estimated": "Estimasi",
         "estimatedNote": "Baris estimasi memakai HPP rata-rata hari ini karena opname tidak punya biaya tersimpan."
+    },
+    "creditApprovals": {
+        "title": "Menunggu persetujuan kredit",
+        "customer": "Pelanggan",
+        "cashier": "Kasir",
+        "amount": "Jumlah",
+        "reasonLabel": "Alasan",
+        "approve": "Setujui",
+        "deny": "Tolak",
+        "empty": "Tidak ada pengajuan kredit."
     }
 }
