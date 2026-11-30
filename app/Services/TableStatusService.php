@@ -3,7 +3,9 @@
 namespace App\Services;
 
 use App\Models\DineOrder;
+use App\Models\DineReservation;
 use App\Models\DiningTable;
+use App\Models\Outlet;
 use App\Models\Transaction;
 use Carbon\CarbonInterface;
 use Closure;
@@ -21,7 +23,7 @@ class TableStatusService
      * `open_bills` is the dine half of Transaction::scopeOpenBills, so it matches the POS "Belum Lunas" list.
      *
      * @param  Collection<int, DiningTable>  $tables
-     * @return Collection<int, array{status: string, open_bills: int, active_orders: int, order_id: ?int, reservation: ?array{id: int, time: string}}> keyed by table id
+     * @return Collection<int, array{status: string, open_bills: int, active_orders: int, order_id: ?int, reservation: ?(array{id: int, time: string, name: string}|array{id: int, time: string, outlet: string})}> keyed by table id
      */
     public function forTables(Collection $tables, ?CarbonInterface $now = null): Collection
     {
@@ -79,18 +81,17 @@ class TableStatusService
         });
     }
 
-    /** Refuses a Terisi or Dipesan table, naming the order or the reservation. Call it under the table's row lock. */
+    /** Refuses a Terisi table, naming the order. A Dipesan table is refused by the reservation guard inside the write (it names the guest, #431). Call it under the table's row lock. */
     public function assertCanRetire(DiningTable $table): void
     {
         $state = $this->forTables(collect([$table]))[$table->id];
 
-        if ($state['status'] === 'free') {
-            return;
+        // #443 wired reservations into the status; a Dipesan table is refused by DineReservationService in the write
+        // callback (both retire callers pass it), so only a running order is refused here — that keeps the guest-naming
+        // message #431's test asserts instead of this generic one.
+        if ($state['status'] === 'occupied') {
+            throw ValidationException::withMessages(['table' => __('messages.dine_tables.in_use_order', ['order' => $state['order_id']])]);
         }
-
-        throw ValidationException::withMessages(['table' => $state['status'] === 'occupied'
-            ? __('messages.dine_tables.in_use_order', ['order' => $state['order_id']])
-            : __('messages.dine_tables.in_use_reservation', ['reservation' => $state['reservation']['id'], 'time' => $state['reservation']['time']])]);
     }
 
     /**
@@ -98,10 +99,31 @@ class TableStatusService
      * 30 minutes of `$now`, with its start as `H:i`.
      *
      * @param  Collection<int, int>  $tableIds
-     * @return Collection<int, array{id: int, time: string}>
+     * @return Collection<int, array{id: int, time: string, name: string}|array{id: int, time: string, outlet: string}>
      */
     protected function reservations(Collection $tableIds, CarbonInterface $now): Collection
     {
-        return collect(); // shortcut: no table is reserved until #443 reads #431's reservations here
+        $booked = DineReservation::bookedSoonByTable($tableIds, $now);
+        if ($booked->isEmpty()) {
+            return collect();
+        }
+
+        // The table's own outlet decides own-vs-other (TC-4): another outlet's booking is named by outlet, never its guest.
+        $ownOutlets = DiningTable::query()
+            ->whereIn('dine_tables.id', $booked->keys())
+            ->join('dine_areas', 'dine_areas.id', '=', 'dine_tables.dine_area_id')
+            ->pluck('dine_areas.outlet_id', 'dine_tables.id');
+        $outletNames = Outlet::whereIn('id', $booked->pluck('outlet_id')->filter()->unique())->pluck('name', 'id');
+
+        return $booked->map(function (DineReservation $reservation) use ($ownOutlets, $outletNames): array {
+            $row = ['id' => $reservation->id, 'time' => $reservation->reserved_at->format('H:i')];
+            if ((int) $reservation->outlet_id === (int) $ownOutlets->get($reservation->dine_table_id)) {
+                $row['name'] = $reservation->guest_name;
+            } else {
+                $row['outlet'] = (string) $outletNames->get($reservation->outlet_id);
+            }
+
+            return $row;
+        });
     }
 }

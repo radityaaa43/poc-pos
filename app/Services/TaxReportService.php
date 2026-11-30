@@ -57,15 +57,16 @@ class TaxReportService
             // bases include the service. The discount is added back only for the stored-ppn row (its base is
             // pre-discount), else a fully returned discounted sale leaves net_base = the discount.
             ->selectRaw("SUM(sales_returns.total_return_amount - COALESCE(sales_returns.tax_refunded, 0)
+                - COALESCE(sales_returns.tax_included_refunded, 0)
                 - CASE WHEN transactions.tax_base IS NULL THEN COALESCE(sales_returns.service_refunded, 0) ELSE 0 END
                 + CASE WHEN transactions.tax_base IS NOT NULL AND COALESCE(transactions.tax_kind, 'ppn') = 'ppn'
                     THEN COALESCE(sales_returns.discount_deducted, 0) ELSE 0 END) as returned_base")
             ->selectRaw('SUM(COALESCE(sales_returns.service_refunded, 0)) as returned_service')
-            ->selectRaw('SUM(COALESCE(sales_returns.tax_refunded, 0)) as returned_tax')
+            ->selectRaw('SUM(COALESCE(sales_returns.tax_refunded, 0) + COALESCE(sales_returns.tax_included_refunded, 0)) as returned_tax')
             ->groupByRaw("COALESCE(transactions.tax_kind, 'ppn'), CASE WHEN transactions.tax_base IS NULL THEN 1 ELSE 0 END")
             ->get();
 
-        // BR-3: inclusive-PPN returns are not netted yet; count them so the page can warn (no rows loaded).
+        // BR-3: only returns recorded before #611 lack tax_included_refunded, so only they warn; #613 nets the rest.
         $inclusiveReturns = SalesReturn::query()
             ->join('transactions', 'transactions.id', '=', 'sales_returns.transaction_id')
             ->whereIn('transactions.warehouse_id', $warehouseIds)
@@ -74,6 +75,7 @@ class TaxReportService
             ->where('sales_returns.completed_at', '>=', $from)
             ->where('sales_returns.completed_at', '<', $to)
             ->where('transactions.tax_included', '>', 0)
+            ->whereNull('sales_returns.tax_included_refunded')
             ->count();
 
         $rows = ['ppn' => $this->blank(), 'preRelease' => $this->blank(), 'pb1' => $this->blank()];

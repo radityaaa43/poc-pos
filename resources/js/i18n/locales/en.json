@@ -496,6 +496,7 @@
         "holdTransactions": "Held Transactions",
         "addToCart": "Add to Cart",
         "checkout": "Checkout",
+        "receivedAmount": "Amount received",
         "hold": "Hold",
         "resume": "Resume",
         "clearHold": "Clear Hold",
@@ -987,7 +988,21 @@
             "option": "Option",
             "qty": "Sold",
             "revenue": "Option revenue (before discounts)",
-            "empty": "No options sold in this period."
+            "empty": "No options sold in this period.",
+            "metrics": {
+                "usageTitle": "Modifier usage",
+                "usage": "Usage",
+                "usageValue": "{{p}}% ({{n}} of {{total}} lines)",
+                "valueTitle": "Line value",
+                "month": "Month",
+                "empty": "No modifier menu sales yet",
+                "menu": "Menu",
+                "before": "30 days before",
+                "after": "30 days after",
+                "change": "Change",
+                "total": "Total",
+                "footnote": "Compared from when modifiers were set up on this menu"
+            }
         },
         "kitchenUnprinted": {
             "title": "Unprinted Kitchen Tickets",
@@ -1399,7 +1414,8 @@
             "ageHours": "{{count}} h",
             "awaitingOnline": "Waiting for online payment",
             "takeoverNotice": "The guest is paying online. Ask whether they have already paid. If you take payment now, the guest's online payment won't count and must be refunded by hand.",
-            "billGone": "This bill is no longer in the Unpaid list (it was paid or cancelled). Close this window and check Transaction History."
+            "billGone": "This bill is no longer in the Unpaid list (it was paid or cancelled). Close this window and check Transaction History.",
+            "tableBill": "Table bill"
         },
         "offlineKitchen": {
             "notice": "The kitchen has not received this order. Tell the kitchen directly.",
@@ -1546,10 +1562,16 @@
         "cancel": "Cancel"
     },
     "dine": {
+        "reservationWarning": {
+            "own": "This table is reserved for {{name}} at {{time}}. Make sure it is free before the reservation arrives.",
+            "outlet": "This table is reserved by outlet {{outlet}} at {{time}}. Make sure it is free before the reservation arrives."
+        },
         "tableStatus": {
             "free": "Free",
             "occupied": "Occupied",
             "reserved": "Reserved",
+            "reservedFor": "for {{name}} at {{time}}",
+            "reservedByOutlet": "outlet {{outlet}} at {{time}}",
             "openBills": "Unpaid bills: {{total}}"
         },
         "pay": {

@@ -496,6 +496,7 @@
         "holdTransactions": "Transaksi Ditahan",
         "addToCart": "Tambah ke Keranjang",
         "checkout": "Bayar",
+        "receivedAmount": "Jumlah diterima",
         "hold": "Tahan",
         "resume": "Lanjutkan",
         "clearHold": "Hapus Hold",
@@ -987,7 +988,21 @@
             "option": "Opsi",
             "qty": "Terjual",
             "revenue": "Omzet opsi (sebelum diskon)",
-            "empty": "Belum ada opsi terjual pada periode ini."
+            "empty": "Belum ada opsi terjual pada periode ini.",
+            "metrics": {
+                "usageTitle": "Pemakaian modifier",
+                "usage": "Pemakaian",
+                "usageValue": "{{p}}% ({{n}} dari {{total}} baris)",
+                "valueTitle": "Nilai baris",
+                "month": "Bulan",
+                "empty": "Belum ada penjualan menu ber-modifier",
+                "menu": "Menu",
+                "before": "30 hari sebelum",
+                "after": "30 hari sesudah",
+                "change": "Perubahan",
+                "total": "Total",
+                "footnote": "Dibandingkan sejak modifier dipasang pada menu ini"
+            }
         },
         "kitchenUnprinted": {
             "title": "Tiket Dapur Tidak Tercetak",
@@ -1399,7 +1414,8 @@
             "ageHours": "{{count}} j",
             "awaitingOnline": "Menunggu pembayaran online",
             "takeoverNotice": "Tamu sedang membayar online. Tanyakan dulu apakah tamu sudah membayar. Kalau Anda menerima pembayaran sekarang, pembayaran online tamu tidak berlaku dan uangnya harus dikembalikan manual.",
-            "billGone": "Tagihan ini sudah tidak ada di daftar Belum Lunas (sudah dibayar atau dibatalkan). Tutup jendela ini dan periksa Riwayat Transaksi."
+            "billGone": "Tagihan ini sudah tidak ada di daftar Belum Lunas (sudah dibayar atau dibatalkan). Tutup jendela ini dan periksa Riwayat Transaksi.",
+            "tableBill": "Tagihan meja"
         },
         "offlineKitchen": {
             "notice": "Dapur belum menerima pesanan ini. Sampaikan langsung ke dapur.",
@@ -1546,10 +1562,16 @@
         "cancel": "Batal"
     },
     "dine": {
+        "reservationWarning": {
+            "own": "Meja ini direservasi atas nama {{name}} pada {{time}}. Pastikan meja kosong sebelum tamu reservasi datang.",
+            "outlet": "Meja ini direservasi outlet {{outlet}} pada {{time}}. Pastikan meja kosong sebelum tamu reservasi datang."
+        },
         "tableStatus": {
             "free": "Kosong",
             "occupied": "Terisi",
             "reserved": "Dipesan",
+            "reservedFor": "atas nama {{name}} pada {{time}}",
+            "reservedByOutlet": "outlet {{outlet}} pada {{time}}",
             "openBills": "{{total}} tagihan Belum Lunas"
         },
         "pay": {

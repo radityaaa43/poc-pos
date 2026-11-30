@@ -3,6 +3,7 @@ import axios from "axios";
 import { Link, usePage } from "@inertiajs/react";
 import { useTranslation } from "react-i18next";
 import { IconChevronDown, IconChevronUp, IconClock } from "@tabler/icons-react";
+import { useAuthorization } from "@/Utils/authorization";
 import OpenBillPayModal from "./OpenBillPayModal";
 
 const POLL_MS = 10000;
@@ -31,6 +32,7 @@ const billAge = (createdAt, t) => {
 export default function OpenBills({ openBills: initialBills = NO_BILLS, bankAccounts = [], paymentGateways = [] }) {
     const { t } = useTranslation();
     const cashRoundingUnit = usePage().props.activeCashierShift?.cash_rounding_unit ?? 0;
+    const { can } = useAuthorization();
     const [openBills, setOpenBills] = useState(initialBills);
     const [isExpanded, setIsExpanded] = useState(false);
     const [payingBill, setPayingBill] = useState(null);
@@ -148,33 +150,45 @@ export default function OpenBills({ openBills: initialBills = NO_BILLS, bankAcco
                                         </p>
                                     )}
                                 </div>
-                                {bill.kind === "split" ? (
-                                    // a split sale with money in: the rest is collected on its receipt
-                                    <Link
-                                        href={route("transactions.print", bill.invoice)}
-                                        className="inline-flex h-9 items-center rounded-lg bg-sky-500 px-3 text-xs font-semibold text-white hover:bg-sky-600"
-                                    >
-                                        {bill.denied
-                                            ? t("pos.unpaidBills.payDifference")
-                                            : t("pos.unpaidBills.payRest")}
-                                    </Link>
-                                ) : bill.pending && !bill.awaiting_online ? (
-                                    // a gateway payment is already waiting: show its QR instead of charging again
-                                    <Link
-                                        href={route("transactions.print", bill.invoice)}
-                                        className="inline-flex h-9 items-center rounded-lg bg-slate-500 px-3 text-xs font-semibold text-white hover:bg-slate-600"
-                                    >
-                                        Lihat QR
-                                    </Link>
-                                ) : (
-                                    <button
-                                        type="button"
-                                        onClick={() => setPayingBill(bill)}
-                                        className="h-9 rounded-lg bg-sky-500 px-3 text-xs font-semibold text-white hover:bg-sky-600"
-                                    >
-                                        {t("pos.unpaidBills.pay")}
-                                    </button>
-                                )}
+                                <div className="flex items-center gap-2">
+                                    {/* #626: a served table has left the Orders queue; its bill is still reachable here. */}
+                                    {bill.table_id && can("dine-orders-process") && (
+                                        <Link
+                                            href={route("dine.table-bill.show", bill.table_id)}
+                                            aria-label={`${t("pos.unpaidBills.tableBill")} ${bill.table}`}
+                                            className="inline-flex h-9 items-center rounded-lg border border-sky-500 px-3 text-xs font-semibold text-sky-600 hover:bg-sky-100 dark:text-sky-400 dark:hover:bg-sky-900/30"
+                                        >
+                                            {t("pos.unpaidBills.tableBill")}
+                                        </Link>
+                                    )}
+                                    {bill.kind === "split" ? (
+                                        // a split sale with money in: the rest is collected on its receipt
+                                        <Link
+                                            href={route("transactions.print", bill.invoice)}
+                                            className="inline-flex h-9 items-center rounded-lg bg-sky-500 px-3 text-xs font-semibold text-white hover:bg-sky-600"
+                                        >
+                                            {bill.denied
+                                                ? t("pos.unpaidBills.payDifference")
+                                                : t("pos.unpaidBills.payRest")}
+                                        </Link>
+                                    ) : bill.pending && !bill.awaiting_online ? (
+                                        // a gateway payment is already waiting: show its QR instead of charging again
+                                        <Link
+                                            href={route("transactions.print", bill.invoice)}
+                                            className="inline-flex h-9 items-center rounded-lg bg-slate-500 px-3 text-xs font-semibold text-white hover:bg-slate-600"
+                                        >
+                                            Lihat QR
+                                        </Link>
+                                    ) : (
+                                        <button
+                                            type="button"
+                                            onClick={() => setPayingBill(bill)}
+                                            className="h-9 rounded-lg bg-sky-500 px-3 text-xs font-semibold text-white hover:bg-sky-600"
+                                        >
+                                            {t("pos.unpaidBills.pay")}
+                                        </button>
+                                    )}
+                                </div>
                             </li>
                         ))}
                     </ul>

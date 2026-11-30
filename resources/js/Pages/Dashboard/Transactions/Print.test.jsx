@@ -44,6 +44,21 @@ describe("Print page", () => {
         asked.forEach((label) => expect(label.nextElementSibling).toHaveTextContent(/Rp\s*20\.000/));
     });
 
+    // #507 review: the server's can_confirm_transfer decides; an unpaid transfer it says no to hides the confirm.
+    it("offers no confirm for an unpaid transfer the server says cannot be confirmed", () => {
+        const sale = { ...transaction, payment_method: "bank_transfer", payment_status: "unpaid", can_confirm_transfer: false };
+        render(<Print transaction={sale} />);
+
+        expect(screen.queryByRole("button", { name: "Konfirmasi Bayar" })).not.toBeInTheDocument();
+    });
+
+    it("offers the confirm for a denied single-method transfer the server says can be confirmed", () => {
+        const sale = { ...transaction, payment_method: "bank_transfer", payment_status: "unpaid", can_confirm_transfer: true, transfer_due: 25000 };
+        render(<Print transaction={sale} />);
+
+        expect(screen.getByRole("button", { name: "Konfirmasi Bayar" })).toBeInTheDocument();
+    });
+
     // #441 BR-1: the server sends the due date as an ISO timestamp.
     it("shows a credit sale's due date as dd/mm/yyyy, never the raw ISO value", () => {
         const credit = (due_date) => ({ ...transaction, payment_method: "pay_later", payment_status: "unpaid", receivable: { id: 1, due_date } });

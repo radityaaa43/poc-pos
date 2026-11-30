@@ -113,6 +113,8 @@ return [
         'already_paid' => 'Transaksi sudah dibayar.',
         'share_success' => 'Transaksi berhasil dishare.',
         'print_success' => 'Struk siap dicetak.',
+        // BR-6 (#507): a transfer receipt below what it asked is refused with this, in both languages.
+        'received_below_ask' => 'Jumlah diterima kurang dari tagihan transfer (Rp :amount). Biarkan menunggu sampai kekurangannya masuk.',
     ],
 
     /*
