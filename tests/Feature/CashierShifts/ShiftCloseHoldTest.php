@@ -372,10 +372,18 @@ class ShiftCloseHoldTest extends TestCase
         app(TransactionTenderService::class)->confirmTransfer($sale);
         $queries = array_column(DB::getQueryLog(), 'query');
         DB::disableQueryLog();
-        $this->assertMatchesRegularExpression('/from [`"]cashier_shifts[`"] where/', $queries[0]);
-        $this->assertMatchesRegularExpression('/from [`"]dine_orders[`"] where [`"]transaction_id[`"]/', $queries[1]);
-        $this->assertMatchesRegularExpression('/from [`"]receivables[`"] where [`"]transaction_id[`"]/', $queries[2]);
-        $this->assertMatchesRegularExpression('/from [`"]transactions[`"] where/', $queries[3]);
+        // Order, not exact indices: other reads (a tender lookup, a shift refresh) may sit between them.
+        $position = fn (string $pattern) => collect($queries)->search(fn (string $sql) => (bool) preg_match($pattern, $sql));
+        $shift = $position('/from [`"]cashier_shifts[`"] where/');
+        $dine = $position('/from [`"]dine_orders[`"] where [`"]transaction_id[`"]/');
+        $receivable = $position('/from [`"]receivables[`"] where [`"]transaction_id[`"]/');
+        $sale = $position('/from [`"]transactions[`"] where/');
+        foreach ([$shift, $dine, $receivable, $sale] as $index) {
+            $this->assertIsInt($index);
+        }
+        $this->assertLessThan($dine, $shift);
+        $this->assertLessThan($receivable, $dine);
+        $this->assertLessThan($sale, $receivable);
     }
 
     // MySQL fixes its snapshot at the first plain read, and two lock orders can deadlock: all rows are locked first.
