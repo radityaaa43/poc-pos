@@ -26,10 +26,37 @@ class DineTableManagementTest extends TestCase
             'name' => 'dine-tables-access',
             'guard_name' => 'web',
         ]));
-        $this->user->givePermissionTo(Permission::firstOrCreate([
-            'name' => 'dine-tables-create',
+        foreach (['dine-tables-create', 'dine-tables-update', 'dine-tables-delete'] as $permission) {
+            $this->user->givePermissionTo(Permission::firstOrCreate([
+                'name' => $permission,
+                'guard_name' => 'web',
+            ]));
+        }
+    }
+
+    public function test_area_writes_need_their_own_permission(): void
+    {
+        $area = DineArea::create(['name' => 'Area Tetap', 'is_active' => true]);
+
+        $viewer = User::factory()->create();
+        $viewer->markEmailAsVerified();
+        $viewer->givePermissionTo(Permission::firstOrCreate([
+            'name' => 'dine-tables-access',
             'guard_name' => 'web',
         ]));
+
+        $this->actingAs($viewer)
+            ->post(route('dine-areas.store'), ['name' => 'Area Baru', 'is_active' => true])
+            ->assertForbidden();
+        $this->actingAs($viewer)
+            ->patch(route('dine-areas.update', $area), ['name' => 'Area Berubah', 'is_active' => true])
+            ->assertForbidden();
+        $this->actingAs($viewer)
+            ->delete(route('dine-areas.destroy', $area))
+            ->assertForbidden();
+
+        $this->assertDatabaseMissing('dine_areas', ['name' => 'Area Baru']);
+        $this->assertDatabaseHas('dine_areas', ['id' => $area->id, 'name' => 'Area Tetap']);
     }
 
     public function test_store_persists_initial_grid_position(): void
