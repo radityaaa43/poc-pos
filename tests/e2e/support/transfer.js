@@ -20,7 +20,15 @@ export async function confirmTransfer(boss, { url, prefill, amount } = {}) {
                 .or(boss.getByText('Belum Lunas'))
         ).toBeVisible();
 
-        if (!(await stepUp.isVisible())) return received;
+        if (!(await stepUp.isVisible())) {
+            // A refusal keeps the dialog open with its alert; a success closes it. Settle only on one of those, or the
+            // caller's next click lands on the still-open overlay while the request finishes.
+            const alert = boss.getByRole('alert');
+            const dialog = boss.getByRole('dialog');
+            await expect.poll(async () => (await alert.isVisible()) || !(await dialog.isVisible())).toBe(true);
+
+            return received;
+        }
 
         await boss.getByPlaceholder('Masukkan password Anda').fill('password');
         await boss.getByRole('button', { name: 'Lanjutkan' }).click();
