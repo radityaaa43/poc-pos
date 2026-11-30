@@ -157,7 +157,7 @@ class Reports
                 $warehouseA = Warehouse::where('code', E2eSeeder::WAREHOUSE_CODE)->firstOrFail();
                 $warehouseB = self::otherWarehouse();
                 $cashier = User::where('email', 'cashier@e2e.test')->firstOrFail();
-                $month = sprintf('%04d-%02d', random_int(2040, 2089), random_int(1, 12));
+                $month = sprintf('%04d-%02d', random_int(2027, 2037), random_int(1, 12));
 
                 $make = function (string $dayTime, Warehouse $warehouse, array $sale) use ($cashier): Transaction {
                     $transaction = new Transaction([
