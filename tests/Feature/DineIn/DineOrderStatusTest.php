@@ -149,7 +149,7 @@ class DineOrderStatusTest extends TestCase
 
         $this->get(route('dine-order.status', $order->access_token))
             ->assertInertia(fn (Assert $page) => $page
-                ->where('bill', fn ($bill) => array_keys($bill->toArray()) === ['subtotal', 'service_charge', 'tax_kind', 'tax_total', 'tax_included', 'tax_included_rate', 'grand_total', 'estimated'])
+                ->where('bill', fn ($bill) => array_keys($bill->toArray()) === ['subtotal', 'service_charge', 'tax_kind', 'tax_rate', 'tax_total', 'tax_included', 'tax_included_rate', 'grand_total', 'estimated'])
                 ->where('bill.subtotal', 10000)
                 ->where('bill.estimated', true));
     }

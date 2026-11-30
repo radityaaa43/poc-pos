@@ -48,7 +48,7 @@ test.describe('37-dine-guest-menu', () => {
         await page.waitForURL(new RegExp(`/transactions/${accepted.invoice}/print`));
 
         // TC-11 on the receipt too: the printed sale reports the included PPN and never adds it.
-        await expect(page.getByText(/Termasuk PPN 11%:\s*Rp\s*11\.000/).first()).toBeVisible();
+        await expect(page.getByText('Termasuk PPN 11%', { exact: true }).first().locator('..')).toContainText(/Rp\s*11\.000/);
 
         expect(arrange('dine.order-state', { access_token, product_id })).toMatchObject({
             payment_status: 'paid', cash: 111000, change: 0, grand_total: 111000,
