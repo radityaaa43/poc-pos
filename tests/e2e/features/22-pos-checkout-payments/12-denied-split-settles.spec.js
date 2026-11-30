@@ -1,6 +1,7 @@
 import { test, expect } from '../../support/fixtures.js';
 import { artisan } from '../../support/cli.js';
 import { login } from '../../support/login.js';
+import { confirmTransfer } from '../../support/transfer.js';
 import { roles } from '../../support/roles.js';
 
 const manager = roles.find((role) => role.key === 'manager');
@@ -29,25 +30,9 @@ test.describe('POS checkout: a denied split settles', () => {
         await expect(boss).toHaveURL(/\/dashboard/);
         await boss.goto(`/dashboard/transactions/${sale.invoice}/print`);
 
-        // Confirm the transfer at its full ask (Jumlah diterima is prefilled with it). Confirm is behind the password
-        // step-up, and that page answers by GET (a redirect to the referer), so the dialog is gone afterwards: confirm
-        // the password, reopen the receipt and submit again (as 01-bank-transfer.spec.js does).
-        const confirm = async () => {
-            await boss.getByRole('button', { name: 'Konfirmasi Bayar' }).click();
-            await expect(boss.getByLabel('Jumlah diterima')).toHaveValue(/10000/);
-            await boss.getByRole('button', { name: 'Konfirmasi Lunas' }).click();
-        };
-        const url = boss.url();
-        await confirm();
-        const stepUp = boss.getByRole('heading', { name: 'Konfirmasi Password' });
-        await expect(stepUp.or(boss.getByText('Belum Lunas'))).toBeVisible();
-        if (await stepUp.isVisible()) {
-            await boss.getByPlaceholder('Masukkan password Anda').fill('password');
-            await boss.getByRole('button', { name: 'Lanjutkan' }).click();
-            await expect(stepUp).toHaveCount(0);
-            await boss.goto(url);
-            await confirm();
-        }
+        // Confirm the transfer at its full ask through the shared helper: it handles the password step-up and the
+        // dialog the GET redirect closes, and reopens the receipt until the confirm settles.
+        await confirmTransfer(boss, { url: boss.url(), prefill: /10000/ });
 
         // The cash part is still unpaid: the sale stays Belum Lunas.
         await expect(boss.getByText('Belum Lunas')).toBeVisible();
