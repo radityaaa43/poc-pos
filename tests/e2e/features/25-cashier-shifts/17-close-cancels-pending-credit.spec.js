@@ -30,14 +30,14 @@ test.describe('25-cashier-shifts', () => {
             requests: [{ status: 'pending' }],
         });
 
-        // The manager closes the shift while the request still waits: the pending request holds it, so the page
-        // offers only the force path (a note is required), and a forced close ends in the "Force Closed" badge.
+        // The manager closes the shift while the request still waits: the close cancels it and frees the basket.
+        // A pending credit request holds the basket, never the shift, so this is the ordinary close.
         const manager = await asRole(roleOf(roles, 'manager'));
         await confirmPassword(manager);
         await manager.goto(`/dashboard/cashier-shifts/${shift_id}`);
-        await manager.getByLabel('Catatan tutup paksa').fill('Kredit masih menunggu');
-        await manager.getByRole('button', { name: 'Tutup paksa' }).click();
-        await expect(manager.getByText('Force Closed', { exact: true })).toBeVisible();
+        await field(manager, 'Kas Fisik Aktual').fill('100000');
+        await manager.getByRole('button', { name: 'Finalisasi Closing' }).click();
+        await expect(manager.getByText('Shift Closed', { exact: true })).toBeVisible();
 
         expect(arrange('paylater.credit-requests', { customer_id })).toMatchObject({
             requests: [{ status: 'cancelled' }],
