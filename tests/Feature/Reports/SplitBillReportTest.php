@@ -233,7 +233,7 @@ class SplitBillReportTest extends TestCase
                     ->where('month', '2026-03')
                     ->hasAll(['paid_bills', 'split_bills', 'split_equal', 'split_item', 'split_percent']))
                 ->has('outlets', 2)
-                ->where('outlets.0', fn ($outlet) => array_keys($outlet) === ['id', 'code', 'name']));
+                ->where('outlets.0', fn ($outlet) => array_keys($outlet->toArray()) === ['id', 'code', 'name']));
     }
 
     // BR-2: with money in both the tender and the ledger, the bill counts at the later moment.
