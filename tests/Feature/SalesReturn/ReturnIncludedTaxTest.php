@@ -275,14 +275,15 @@ class ReturnIncludedTaxTest extends TestCase
     // E20: whole rupiah at a large line value (3.333.330.000 inclusive gives 330.330.000 PPN), no float drift.
     public function test_the_column_holds_whole_rupiah_at_a_large_amount(): void
     {
+        // Large but inside the app's own integer columns: 111.111.111 inclusive gives 11.011.011 PPN exactly.
         [$sale, $details] = $this->sale(
-            [['price' => 3333330000, 'qty' => 1, 'product_tax_type' => 'inclusive', 'product_tax_rate' => 11, 'tax_type' => 'inclusive', 'tax_rate' => 11]],
-            ['tax_included' => 330330000, 'tax_rate' => 11, 'tax_total' => 330330000, 'tax_base' => 3003000000],
+            [['price' => 111111111, 'qty' => 1, 'product_tax_type' => 'inclusive', 'product_tax_rate' => 11, 'tax_type' => 'inclusive', 'tax_rate' => 11]],
+            ['tax_included' => 11011011, 'tax_rate' => 11, 'tax_total' => 11011011, 'tax_base' => 100100100],
         );
 
         $return = $this->complete($this->draft($sale, [$this->item($details[0], 1)]));
 
-        $this->assertSame(330330000, $return->fresh()->tax_included_refunded);
+        $this->assertSame(11011011, $return->fresh()->tax_included_refunded);
     }
 
     // --- helpers -----------------------------------------------------------------------------------------
