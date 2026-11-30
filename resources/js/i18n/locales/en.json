@@ -1555,10 +1555,16 @@
         "cancel": "Cancel"
     },
     "dine": {
+        "reservationWarning": {
+            "own": "This table is reserved for {{name}} at {{time}}. Make sure it is free before the reservation arrives.",
+            "outlet": "This table is reserved by outlet {{outlet}} at {{time}}. Make sure it is free before the reservation arrives."
+        },
         "tableStatus": {
             "free": "Free",
             "occupied": "Occupied",
             "reserved": "Reserved",
+            "reservedFor": "for {{name}} at {{time}}",
+            "reservedByOutlet": "outlet {{outlet}} at {{time}}",
             "openBills": "Unpaid bills: {{total}}"
         },
         "pay": {

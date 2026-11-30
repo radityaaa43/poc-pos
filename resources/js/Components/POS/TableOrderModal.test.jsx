@@ -49,6 +49,36 @@ describe("TableOrderModal", () => {
         expect(send()).toBeDisabled();
     });
 
+    it("warns, but still allows, sending to a table that is reserved", async () => {
+        answer({
+            tables: [
+                { id: 5, name: "Meja 5", area_name: null, capacity: 2, status: "reserved", open_bills: 0, orders: [], reservation: { id: 1, time: "19:00", name: "Budi" } },
+            ],
+        });
+        await open();
+        await pick("Meja 5");
+
+        expect(screen.getByRole("alert")).toHaveTextContent(
+            "Meja ini direservasi atas nama Budi pada 19:00. Pastikan meja kosong sebelum tamu reservasi datang.",
+        );
+        expect(send()).toBeEnabled();
+    });
+
+    it("names another outlet instead of its guest on a shared-table reservation", async () => {
+        answer({
+            tables: [
+                { id: 6, name: "Meja 6", area_name: null, capacity: 2, status: "reserved", open_bills: 0, orders: [], reservation: { id: 2, time: "19:00", outlet: "Outlet B" } },
+            ],
+        });
+        await open();
+        await pick("Meja 6");
+
+        expect(screen.getByRole("alert")).toHaveTextContent(
+            "Meja ini direservasi outlet Outlet B pada 19:00. Pastikan meja kosong sebelum tamu reservasi datang.",
+        );
+        expect(send()).toBeEnabled();
+    });
+
     it("is not offered to a shop without tables", async () => {
         answer({ tables: [] });
         const { container } = render(<TableOrderModal carts={carts} />);

@@ -44,7 +44,7 @@ class DineTableController extends Controller
             ->orderBy('sort_order')->get();
 
         return Inertia::render('Dashboard/DineIn/Tables/Index', [
-            'tables' => $tables->map(fn (DiningTable $table) => $table->toArray() + Arr::only($states[$table->id], ['status', 'open_bills'])),
+            'tables' => $tables->map(fn (DiningTable $table) => $table->toArray() + Arr::only($states[$table->id], ['status', 'open_bills', 'reservation'])),
             'areas' => $areas,
             'filters' => [
                 'area_id' => $request->area_id,

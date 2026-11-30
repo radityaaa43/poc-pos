@@ -10,7 +10,7 @@ const LOOKS = {
 };
 
 /** A table's computed status (Kosong, Terisi, Dipesan) with its number of unpaid bills. */
-export default function TableStatusBadge({ status, openBills = 0 }) {
+export default function TableStatusBadge({ status, openBills = 0, reservation = null }) {
     const { t } = useTranslation();
 
     if (!LOOKS[status]) return null;
@@ -23,6 +23,13 @@ export default function TableStatusBadge({ status, openBills = 0 }) {
                 <Icon size={14} aria-hidden="true" />
                 {t(`dine.tableStatus.${status}`)}
             </span>
+            {status === "reserved" && (reservation?.name || reservation?.outlet) && (
+                <span className="text-xs text-slate-500 dark:text-slate-400">
+                    {reservation.name
+                        ? t("dine.tableStatus.reservedFor", { name: reservation.name, time: reservation.time })
+                        : t("dine.tableStatus.reservedByOutlet", { outlet: reservation.outlet, time: reservation.time })}
+                </span>
+            )}
             <span className="text-xs text-slate-500 dark:text-slate-400">{t("dine.tableStatus.openBills", { total: openBills })}</span>
         </span>
     );

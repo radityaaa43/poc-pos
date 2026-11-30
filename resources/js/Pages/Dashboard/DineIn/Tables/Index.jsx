@@ -384,7 +384,7 @@ export default function Index({ tables, areas, filters }) {
                             <div>
                                 <p className="font-medium text-slate-800 dark:text-slate-200">{selectedTable.name}</p>
                                 <p className="text-sm text-slate-500 dark:text-slate-400">{selectedTable.area?.name ?? "Tanpa area"} · {selectedTable.capacity} orang · {selectedTable.is_active ? "Aktif" : "Nonaktif"}</p>
-                                <TableStatusBadge status={selectedTable.status} openBills={selectedTable.open_bills} />
+                                <TableStatusBadge status={selectedTable.status} openBills={selectedTable.open_bills} reservation={selectedTable.reservation} />
                             </div>
                             <div className="flex gap-2">
                                 {canAccess && (
@@ -453,7 +453,7 @@ export default function Index({ tables, areas, filters }) {
                                         >
                                             {table.is_active ? "Aktif" : "Nonaktif"}
                                         </span>
-                                        <TableStatusBadge status={table.status} openBills={table.open_bills} />
+                                        <TableStatusBadge status={table.status} openBills={table.open_bills} reservation={table.reservation} />
                                     </Table.Td>
                                     <Table.Td>
                                         <div className="flex gap-2 justify-end">

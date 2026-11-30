@@ -1555,10 +1555,16 @@
         "cancel": "Batal"
     },
     "dine": {
+        "reservationWarning": {
+            "own": "Meja ini direservasi atas nama {{name}} pada {{time}}. Pastikan meja kosong sebelum tamu reservasi datang.",
+            "outlet": "Meja ini direservasi outlet {{outlet}} pada {{time}}. Pastikan meja kosong sebelum tamu reservasi datang."
+        },
         "tableStatus": {
             "free": "Kosong",
             "occupied": "Terisi",
             "reserved": "Dipesan",
+            "reservedFor": "atas nama {{name}} pada {{time}}",
+            "reservedByOutlet": "outlet {{outlet}} pada {{time}}",
             "openBills": "{{total}} tagihan Belum Lunas"
         },
         "pay": {
