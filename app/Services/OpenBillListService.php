@@ -41,6 +41,7 @@ class OpenBillListService
                 'invoice' => $bill->invoice,
                 'label' => data_get($bill, 'dineOrder.table.name') ?? $bill->getAttribute('customer_name') ?? $bill->note,
                 'table' => $bill->dineOrder?->table?->name,
+                'table_id' => $bill->dineOrder?->dine_table_id,
                 'order_name' => $bill->order_name,
                 'grand_total' => (int) $bill->grand_total,
                 'amount' => max(0, (int) $bill->grand_total - (int) $bill->getAttribute('sales_returns_sum_total_return_amount')),
@@ -70,6 +71,7 @@ class OpenBillListService
                 'invoice' => $split->invoice,
                 'label' => $split->note,
                 'table' => null,
+                'table_id' => null,
                 'grand_total' => (int) $split->grand_total,
                 'amount' => $split->unpaidAmount(),
                 // Same tax columns as the open bills, so the pay modal can word "Termasuk PPN …" for a split too.

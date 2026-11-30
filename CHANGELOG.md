@@ -11,6 +11,7 @@ All notable application releases are listed here. Git tags using the same
 - `docs/demo-data.md` — single reference for the demo dataset, credentials, reset steps, and production-safety guidance. Linked from `README.md`, `docs/README.md`, and `docs/getting-started.md`.
 - Demo seeder now seeds the full settings surface: store NPWP/NIB, default tax rate, printer, WhatsApp, discount-approval thresholds, and loyalty earn/redeem + tier thresholds.
 - **Double PPN report**: a read-only page at `/dashboard/reports/double-ppn` lists the sales recorded before #576 that were charged PPN on top of a tax-inclusive price, with the exact overcharge when today's product tax settings reconcile with the stored `tax_total` and a "needs checking" mark for the rest. Nothing is refunded or changed. `#577`.
+- **A served table's bill is reachable from the POS Belum Lunas panel**: a dine bill row with a table gets a **Tagihan meja** link (with `dine-orders-process`) to that table's bill, so the cashier can split or pay per part after the order has left the Orders queue. `#626`.
 
 ### Changed
 
