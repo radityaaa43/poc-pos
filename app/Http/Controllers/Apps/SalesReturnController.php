@@ -284,6 +284,8 @@ class SalesReturnController extends Controller
                 fn ($item) => $this->returnBillShareService->isExclusiveLine($sale, $item->transactionDetail) ? (int) $item->subtotal : 0
             );
             $share = $this->returnBillShareService->forReturn($sale, $itemValue, $salesReturn->id, lock: true, exclusiveValue: $exclusiveValue);
+            // The PPN inside a tax-inclusive line's price comes back with it, recorded apart from the refund (#611).
+            $included = $this->returnBillShareService->includedTax($sale, $salesReturn, $returnedQtyMap, $salesReturn->id, lock: true);
             // The items refund net of their discount share; service and tax follow. A full return equals what was paid.
             $totalReturnAmount = $itemValue - $share['discount_deducted'] + $share['service_refunded'] + $share['tax_refunded'];
 
@@ -301,8 +303,8 @@ class SalesReturnController extends Controller
                 : ['restored' => 0, 'reversed' => 0];
             $pointsShortfall = max(0, (int) $share['points_reversed'] - $loyalty['reversed']);
 
-            // One ledger row: the items' net refund less the cost of what went back to stock.
-            app(SalesReturnProfitService::class)->reverse($salesReturn, $itemValue - $share['discount_deducted']);
+            // One ledger row: the items' net refund less their included PPN and the cost of what went back to stock.
+            app(SalesReturnProfitService::class)->reverse($salesReturn, $itemValue - $share['discount_deducted'] - $included);
 
             app(SalesReturnRestockService::class)->restock($salesReturn, $salesReturn->transaction->warehouse_id, $request->user()?->id);
 
@@ -321,6 +323,7 @@ class SalesReturnController extends Controller
                 'credited_amount' => $settlement['credited_amount'],
                 'service_refunded' => $share['service_refunded'],
                 'tax_refunded' => $share['tax_refunded'],
+                'tax_included_refunded' => $included,
                 'discount_deducted' => $share['discount_deducted'],
                 'points_restored' => $loyalty['restored'],
                 'points_reversed' => $loyalty['reversed'],
@@ -383,6 +386,8 @@ class SalesReturnController extends Controller
             'credited_amount' => (int) $salesReturn->credited_amount,
             'service_refunded' => (int) $salesReturn->service_refunded,
             'tax_refunded' => (int) $salesReturn->tax_refunded,
+            // Null on a return completed before #611: no included PPN was recorded then.
+            'tax_included_refunded' => $salesReturn->tax_included_refunded === null ? null : (int) $salesReturn->tax_included_refunded,
             'discount_deducted' => (int) $salesReturn->discount_deducted,
             'points_restored' => (int) $salesReturn->points_restored,
             'points_reversed' => (int) $salesReturn->points_reversed,
@@ -408,6 +413,7 @@ class SalesReturnController extends Controller
                 'customer:id,name',
                 'receivable',
                 'details.product:id,title,barcode,sku,buy_price,tax_type,tax_rate',
+                'details.modifiers',
                 'details.salesReturnItems.salesReturn:id,status',
             ])
             ->when(! $request->user()->isSuperAdmin(), fn (Builder $query) => $query->where('cashier_id', $request->user()->id))
@@ -431,6 +437,7 @@ class SalesReturnController extends Controller
                 'transaction.customer:id,name',
                 'transaction.receivable',
                 'transaction.details.product:id,title,barcode,sku,buy_price,tax_type,tax_rate',
+                'transaction.details.modifiers',
                 'transaction.details.salesReturnItems.salesReturn:id,status',
                 'items.product:id,title,barcode,sku,buy_price',
                 'items.transactionDetail:id,transaction_id,product_id,qty,price',
@@ -508,6 +515,9 @@ class SalesReturnController extends Controller
                     ] : null,
                     'qty' => $qtySold,
                     'price' => (int) $detail->price,
+                    // Tells apart two lines of one menu; the model hides the recipe.
+                    'modifiers' => $detail->modifiers,
+                    'note' => $detail->note,
                     'returned_completed_qty' => $completedReturnedQty,
                     'remaining_returnable_qty' => max(0, $qtySold - $completedReturnedQty),
                     'kitchen_status' => $kitchenStatus,
@@ -526,6 +536,9 @@ class SalesReturnController extends Controller
 
     protected function transformSalesReturn(SalesReturn $salesReturn): array
     {
+        // The sale's copy of each line: option names, prices and note as sold.
+        $lines = TransactionDetail::with('modifiers')->where('transaction_id', $salesReturn->transaction_id)->get()->keyBy('id');
+
         return [
             'id' => $salesReturn->id,
             'code' => $salesReturn->code,
@@ -535,6 +548,7 @@ class SalesReturnController extends Controller
             'credited_amount' => (int) $salesReturn->credited_amount,
             'service_refunded' => (int) $salesReturn->service_refunded,
             'tax_refunded' => (int) $salesReturn->tax_refunded,
+            'tax_included_refunded' => $salesReturn->tax_included_refunded === null ? null : (int) $salesReturn->tax_included_refunded,
             'discount_deducted' => (int) $salesReturn->discount_deducted,
             'points_restored' => (int) $salesReturn->points_restored,
             'points_reversed' => (int) $salesReturn->points_reversed,
@@ -554,7 +568,7 @@ class SalesReturnController extends Controller
                 'id' => $salesReturn->transaction?->id,
                 'invoice' => $salesReturn->transaction?->invoice,
             ],
-            'items' => $salesReturn->items->map(function (SalesReturnItem $item) {
+            'items' => $salesReturn->items->map(function (SalesReturnItem $item) use ($lines) {
                 return [
                     'id' => $item->id,
                     'transaction_detail_id' => $item->transaction_detail_id,
@@ -564,6 +578,8 @@ class SalesReturnController extends Controller
                         'barcode' => $item->product->barcode,
                         'sku' => $item->product->sku,
                     ] : null,
+                    'modifiers' => $lines->get($item->transaction_detail_id)->modifiers ?? [],
+                    'note' => $lines->get($item->transaction_detail_id)?->note,
                     'qty_sold' => (int) $item->qty_sold,
                     'qty_returned_before' => (int) $item->qty_returned_before,
                     'qty_return' => (int) $item->qty_return,

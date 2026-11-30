@@ -3,8 +3,10 @@
 namespace Tests\Feature\DineIn;
 
 use App\Models\Category;
+use App\Models\DineArea;
 use App\Models\DineOrder;
 use App\Models\DiningTable;
+use App\Models\Outlet;
 use App\Models\Product;
 use App\Models\Warehouse;
 use Database\Seeders\PermissionSeeder;
@@ -12,6 +14,7 @@ use Database\Seeders\RoleSeeder;
 use Database\Seeders\UserSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
+use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 class DineOrderStatusTest extends TestCase
@@ -44,6 +47,10 @@ class DineOrderStatusTest extends TestCase
             'capacity' => 4,
             'sort_order' => 0,
         ]);
+        // A table lives in an area under an outlet, so the bill estimate reads that outlet's settings.
+        $outlet = Outlet::create(['code' => 'STATUS-OUT', 'name' => 'Outlet Status', 'is_active' => true]);
+        $area = DineArea::create(['name' => 'Indoor', 'outlet_id' => $outlet->id, 'sort_order' => 0, 'is_active' => true]);
+        $this->table->update(['dine_area_id' => $area->id]);
     }
 
     private static int $seq = 0;
@@ -139,5 +146,49 @@ class DineOrderStatusTest extends TestCase
 
         $response->assertOk();
         $response->assertSee('Menu Dine');
+    }
+
+    // REQ-010 TC-6: the public bill holds only what the guest page shows, never an internal id or figure.
+    public function test_status_page_bill_holds_only_the_public_fields(): void
+    {
+        $order = $this->createOrder();
+
+        $this->get(route('dine-order.status', $order->access_token))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('bill', fn ($bill) => array_keys($bill->toArray()) === ['subtotal', 'service_charge', 'tax_kind', 'tax_rate', 'tax_total', 'tax_included', 'tax_included_rate', 'grand_total', 'estimated'])
+                ->where('bill.subtotal', 10000)
+                ->where('bill.estimated', true));
+    }
+
+    // tech-lead decision (#451): no estimate when the table's outlet is unknown, rather than a wrong one.
+    public function test_no_estimate_when_the_tables_outlet_is_unknown(): void
+    {
+        $order = $this->createOrder();
+        // A table with no area has no outlet to read the bill settings from.
+        $this->table->update(['dine_area_id' => null]);
+
+        $this->get(route('dine-order.status', $order->access_token))
+            ->assertInertia(fn (Assert $page) => $page->where('bill', null));
+    }
+
+    // REQ-010 TC-4: the poll stays light and never computes an estimate.
+    public function test_poll_returns_no_bill_before_accept(): void
+    {
+        $order = $this->createOrder();
+
+        $this->getJson(route('dine-order.status-check', $order->access_token))
+            ->assertOk()
+            ->assertJsonPath('bill', null);
+    }
+
+    public function test_rejected_order_has_no_bill(): void
+    {
+        $order = $this->createOrder(fn (DineOrder $order) => $order->update(['status' => DineOrder::STATUS_REJECTED]));
+
+        $this->get(route('dine-order.status', $order->access_token))
+            ->assertInertia(fn (Assert $page) => $page->where('bill', null));
+        $this->getJson(route('dine-order.status-check', $order->access_token))
+            ->assertOk()
+            ->assertJsonPath('bill', null);
     }
 }
