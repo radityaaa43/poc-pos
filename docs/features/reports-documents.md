@@ -139,3 +139,17 @@ Laporan yang sama juga menampilkan **waste per pencatat dan per hari** (jumlah c
 - `app/Http/Controllers/Reports/WasteReportController.php`
 - `app/Services/StockWasteReportService.php`
 - `app/Http/Controllers/DocumentController.php`
+
+## Split Bill Report
+
+**Reports → Laporan Split Bill** (`/dashboard/reports/split-bill`, `reports-access`): per outlet and month (WIB), the
+table bills fully paid, how many were paid with a split (Bagi rata, per item) and the split share, as
+`split bills / paid table bills` with one decimal; no paid bill shows "-". Read-only, no migration, two count queries.
+
+- A table bill is a paid sale with a dine order, scoped to the outlet's warehouses (deactivated ones included).
+- A bill counts once, in the month of its **last paid payment**: a tenders' `paid_at` (a cash or EDC tender has none
+  by design, so its `updated_at` is the moment it was taken), or #427's paid `bill_payments.paid_at`, whichever is
+  later; a bill paid by two parts in two months counts in the later one.
+- A bill counts as split when **any split part was paid**, whatever the split's status is now: a split cancelled
+  after a paid part still counts; a split cancelled before any payment does not (BR-4).
+- Month boundaries use `APP_TIMEZONE` (WIB only when it is `Asia/Jakarta`); outlets have no timezone of their own.

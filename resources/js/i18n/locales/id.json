@@ -319,6 +319,7 @@
             "stockWaste": "Waste",
             "qrPaymentReport": "Pembayaran Online QR",
             "doublePpnReport": "Laporan PPN Ganda",
+            "splitBillReport": "Laporan Split Bill",
             "taxReport": "Laporan Pajak"
         },
         "menu": {
@@ -1082,6 +1083,20 @@
             "empty": "Belum ada penjualan lunas pada bulan ini",
             "inclusiveReturnsWarning": "Ada retur barang dengan harga termasuk PPN di periode ini: PPN-nya belum dikurangi dari laporan ini.",
             "note": "Hanya penjualan lunas, menurut tanggal penjualan (Asia/Jakarta, WIB); retur mengurangi bulan saat diselesaikan."
+        },
+        "splitBill": {
+            "title": "Laporan Split Bill",
+            "outlet": "Outlet",
+            "allOutlets": "Semua outlet",
+            "month": "Bulan",
+            "apply": "Terapkan",
+            "summary": "Ringkasan {{month}}",
+            "paidBills": "Tagihan meja lunas",
+            "splitBills": "Dibayar dengan split",
+            "splitEqual": "Bagi rata",
+            "splitItem": "Per item",
+            "splitPercent": "Persentase split",
+            "empty": "Belum ada tagihan meja lunas bulan ini"
         }
     },
     "auditLogs": {

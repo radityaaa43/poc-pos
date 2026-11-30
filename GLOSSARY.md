@@ -99,6 +99,8 @@ two words compete for one concept, pick one here and use it everywhere. `/grill-
 | PPN given back | The PPN inside a tax-inclusive price that a completed return gives back (#611), recorded apart from the refund amount in `sales_returns.tax_included_refunded`: per line, the running share of the PPN the sale recorded on that line, at the rate the sale line froze (#582), gross of bill-level discounts, in whole rupiah, never more than the sale took. A return completed before #611 gave none back (its row stays NULL and counts as 0) | `tax_refunded`: PPN added on top of the exclusive lines and the service charge and paid back in the refund; Refund base: the money returned, which already holds this PPN | `sales_returns.tax_included_refunded`, `ReturnBillShareService::includedTax` |
 | Double PPN | A sale charged PPN on top of a tax-inclusive price, recorded before #576; the double PPN report lists it with its overcharge and never recomputes or refunds it | PPN: the tax itself, which is also charged on top of an exclusive price | `DoublePpnReportService`, `Dashboard/Reports/DoublePpn` |
 
+| Persentase split bill | Split bill share: of the paid table bills of an outlet and month, the share paid with a split (any split part paid, whatever the split's status is now) | How splits work: the ledger itself | `SplitBillReportService::monthSummary` |
+
 ## Retired terms
 
 Words a decision replaced. UI text, docs, issues and plans use the replacement. Code identifiers
