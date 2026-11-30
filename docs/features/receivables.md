@@ -24,6 +24,7 @@ Mencatat piutang pelanggan yang berasal dari transaksi `pay_later` dan menyediak
 - `receivables.show`
 - `receivables.pay`
 - `pdf.receivables.show`
+- `credit-exceptions.index`
 
 ## Permission
 
@@ -68,6 +69,21 @@ Mencatat piutang pelanggan yang berasal dari transaksi `pay_later` dan menyediak
 - Audit: `credit_approval.requested`, `.approved`, `.denied` pada pelanggan.
 - Urutan lock: shift kasir, pelanggan, pengajuan, keranjang, stok.
 
+### Laporan pengecualian kredit
+
+- Halaman **Pengecualian kredit** (`credit-exceptions.index`, `/dashboard/credit-exceptions`) adalah laporan baca-saja:
+  daftar pengecualian kredit yang **disetujui** untuk satu outlet dan satu bulan, diurutkan dari yang terbaru.
+- Izinnya sama dengan laporan piutang (`receivables-access`); data hanya untuk outlet yang boleh diakses pengguna.
+- **Yang dihitung:** hanya baris `credit_approval_requests` berstatus `approved`, berdasarkan waktu persetujuan
+  (`decided_at`) di zona waktu aplikasi. Pengajuan `pending`, `denied`, dan `cancelled` tidak masuk daftar maupun
+  angka bulanan. Angka besar di atas daftar adalah jumlah persetujuan bulan itu (metrik REQ-007).
+- Tiap baris menampilkan tanggal persetujuan, pelanggan, jumlah penjualan, sisa batas saat itu, kelebihan di atas
+  batas atau tanda **Lewat jatuh tempo**, penyetuju, kasir, dan alasan. `remaining_limit` adalah yang tersimpan di
+  pengajuan; kelebihan dihitung `amount - remaining_limit`.
+- Penjualan yang disetujui tetap terdaftar dan terhitung walaupun transaksinya kemudian dibatalkan atau diretur:
+  metrik mengukur persetujuan, bukan penjualan yang bertahan.
+- Tidak ada perubahan data dari halaman ini, dan `payload` (NPWP pelanggan, catatan) tidak pernah dikirim ke browser.
+
 ## Integrasi Data
 
 - `receivables`
@@ -93,6 +109,9 @@ Belum ada approval flow terpisah untuk pencatatan pembayaran receivable.
 ## File Sentral
 
 - `app/Http/Controllers/Apps/ReceivableController.php`
+- `app/Http/Controllers/Reports/CreditExceptionReportController.php`
+- `app/Services/ReceivableService.php`, `app/Services/CustomerCreditService.php`, `app/Services/CreditApprovalService.php`, `app/Services/CreditExceptionReportService.php`
+- `resources/js/Pages/Dashboard/Receivables`, `resources/js/Pages/Dashboard/Reports/CreditExceptions.jsx`
 - `app/Services/ReceivableService.php`, `app/Services/CustomerCreditService.php`, `app/Services/CreditApprovalService.php`
 - `resources/js/Pages/Dashboard/Receivables`
 

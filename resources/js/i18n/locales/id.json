@@ -281,6 +281,7 @@
             "salesReturns": "Retur Penjualan",
             "receivables": "Piutang",
             "agingReminders": "Aging & Pengingat",
+            "creditExceptions": "Pengecualian kredit",
             "discountApproval": "Approval Diskon",
             "stockOpname": "Stock Opname",
             "stockMutations": "Mutasi Stok",
@@ -1597,6 +1598,25 @@
         "approve": "Setujui",
         "deny": "Tolak",
         "empty": "Tidak ada pengajuan kredit."
+    },
+    "creditExceptions": {
+        "title": "Pengecualian kredit",
+        "outlet": "Outlet",
+        "month": "Bulan",
+        "apply": "Terapkan",
+        "count": "{{total}} pengecualian disetujui",
+        "date": "Tanggal",
+        "customer": "Pelanggan",
+        "amount": "Jumlah penjualan",
+        "remainingLimit": "Sisa batas saat itu",
+        "limitStatus": "Status batas",
+        "overBy": "Melebihi {{value}}",
+        "overdue": "Lewat jatuh tempo",
+        "approver": "Penyetuju",
+        "cashier": "Kasir",
+        "reason": "Alasan",
+        "empty": "Tidak ada pengecualian kredit bulan ini",
+        "caption": "Pengecualian kredit yang disetujui"
     },
     "dineReservations": {
         "title": "Reservasi",
