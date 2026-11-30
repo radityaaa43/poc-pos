@@ -581,7 +581,7 @@ class SalesReturnController extends Controller
                         'barcode' => $item->product->barcode,
                         'sku' => $item->product->sku,
                     ] : null,
-                    'modifiers' => $lines->get($item->transaction_detail_id)?->modifiers ?? [],
+                    'modifiers' => $lines->get($item->transaction_detail_id)->modifiers ?? [],
                     'note' => $lines->get($item->transaction_detail_id)?->note,
                     'qty_sold' => (int) $item->qty_sold,
                     'qty_returned_before' => (int) $item->qty_returned_before,
