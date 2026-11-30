@@ -7,7 +7,7 @@ test.describe('bill totals: offline order type', () => {
     resetBillRules();
 
     // REQ-010 BR-3: offline the total is recomputed from the cached outlet settings and the last bill_basis.
-    test('offline at an outlet with a service charge, the order type still changes and the total follows it', async ({ arrange, asRole, uniq }) => {
+    test('offline at an outlet with a service charge, the order type still changes and the total follows it', { tag: ['@BR-3', '@TC-10'] }, async ({ arrange, asRole, uniq }) => {
         const page = await openBill({ arrange, asRole, uniq }, { service_charge_rate: 5 });
         await expect(total(page)).toHaveText(rupiah(21000));
 
