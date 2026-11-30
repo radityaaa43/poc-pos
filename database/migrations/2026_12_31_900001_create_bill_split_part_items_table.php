@@ -18,7 +18,8 @@ return new class extends Migration
             $table->bigInteger('adjustment');
             $table->timestamps();
 
-            $table->unique(['bill_split_part_id', 'transaction_detail_id']);
+            // An explicit short name: MySQL refuses the generated 71-character identifier (SQLite accepts it).
+            $table->unique(['bill_split_part_id', 'transaction_detail_id'], 'bill_split_part_items_part_detail_unique');
             $table->index('transaction_detail_id');
         });
     }
