@@ -171,6 +171,18 @@ class TableBillSplitTest extends TestCase
         $this->assertSame(100000, (int) $split->parts()->sum('amount'));
     }
 
+    public function test_split_preview_returns_the_equal_parts_without_writing(): void
+    {
+        $this->acceptedBill(100000);
+
+        $this->actingAs($this->cashier)
+            ->getJson(route('dine.table-bill.preview', $this->table).'?parts=3')
+            ->assertOk()
+            ->assertJson(['total' => 100000, 'parts' => [33333, 33333, 33334]]);
+
+        $this->assertSame(0, BillSplit::count());
+    }
+
     public function test_split_is_refused_while_a_guest_payment_waits(): void
     {
         $this->useGateway('midtrans');
@@ -411,7 +423,10 @@ class TableBillSplitTest extends TestCase
         $split = $this->createSplit(2);
         $part = $this->partAt($split, 1);
 
-        $this->payPart($split, $part, $this->cash(12500))->assertRedirect()->assertSessionHasNoErrors();
+        $this->payPart($split, $part, $this->cash(12500))
+            ->assertRedirect()
+            ->assertSessionHasNoErrors()
+            ->assertSessionHas('partReceipt', fn (string $receipt) => str_contains($receipt, 'Bagian 1 dari 2'));
 
         $payment = BillPayment::latest('id')->firstOrFail();
         $this->assertSame(['cash', BillPayment::STATUS_PAID, 12500], [$payment->method, $payment->status, $payment->amount]);
