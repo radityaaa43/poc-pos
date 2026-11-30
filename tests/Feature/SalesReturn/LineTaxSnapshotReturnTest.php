@@ -15,6 +15,7 @@ use App\Services\ReturnBillShareService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
+use Laravel\Sanctum\Sanctum;
 use Spatie\Permission\Models\Permission;
 use Tests\TestCase;
 
@@ -123,6 +124,8 @@ class LineTaxSnapshotReturnTest extends TestCase
         ]);
 
         $legacyProduct->update(['tax_type' => 'inclusive']);
+        // The stamped line's product disagrees with its stamp now: only a reader of the stamp can still say inclusive.
+        $stampedProduct->update(['tax_type' => 'exclusive']);
 
         $service = app(ReturnBillShareService::class);
         $stampedLine = $sale->details()->with('product')->orderBy('id')->firstOrFail();
@@ -157,6 +160,55 @@ class LineTaxSnapshotReturnTest extends TestCase
         $this->actingAs($this->cashier)->get(route('sales-returns.create', $sale))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page->where('transaction.details.0.exclusive', false));
+    }
+
+    // TC-6 (#582): both channels weigh the refund by the frozen line. The API return is the one the review found untested.
+    public function test_the_api_return_weights_tax_by_the_line_snapshot(): void
+    {
+        $product = $this->product(111000, 'inclusive', 11);
+        $this->cart($product, 1);
+        $this->checkout(['cash' => 200000])->assertSessionHasNoErrors();
+        $sale = Transaction::sole();
+        $product->update(['tax_type' => 'exclusive']);
+
+        Sanctum::actingAs($this->cashier, ['sales-returns-create']);
+        $this->postJson('/api/v1/sales-returns', [
+            'transaction_id' => $sale->id,
+            'return_type' => 'refund_cash',
+            'items' => [[
+                'transaction_detail_id' => $sale->details()->sole()->id,
+                'qty_return' => 1,
+                'return_reason' => 'Rusak',
+            ]],
+        ])->assertCreated();
+
+        $return = SalesReturn::sole();
+        $this->assertSame(0, (int) $return->tax_refunded);
+        $this->assertSame(111000, (int) $return->total_return_amount);
+    }
+
+    // TC-6: the web return through its own HTTP route, not only the service.
+    public function test_the_web_return_weights_tax_by_the_line_snapshot(): void
+    {
+        $product = $this->product(111000, 'inclusive', 11);
+        $this->cart($product, 1);
+        $this->checkout(['cash' => 200000])->assertSessionHasNoErrors();
+        $sale = Transaction::sole();
+        $product->update(['tax_type' => 'exclusive']);
+
+        $this->actingAs($this->cashier)
+            ->post(route('sales-returns.store', $sale), [
+                'return_type' => 'refund_cash',
+                'items' => [[
+                    'transaction_detail_id' => $sale->details()->sole()->id,
+                    'qty_return' => 1,
+                    'return_reason' => 'Rusak',
+                ]],
+            ])->assertSessionHasNoErrors();
+
+        $return = SalesReturn::sole();
+        $this->assertSame(0, (int) $return->tax_refunded);
+        $this->assertSame(111000, (int) $return->total_return_amount);
     }
 
     private function recordCompleted(Transaction $sale, int $itemValue, int $service, int $tax): SalesReturn

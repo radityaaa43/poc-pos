@@ -303,7 +303,7 @@ class CheckoutService
             $profitLines[] = [
                 'price' => $lineTotal,
                 'cost_total' => $costTotal,
-                'included_ppn' => $this->profitLedger->includedPpn($product, $lineTotal, $outlet, $transaction->tax_kind),
+                'included_ppn' => $this->profitLedger->includedPpn($product, $lineTotal, $outlet, $transaction->tax_kind, $detail),
             ];
 
             if ($product->is_composite) {
