@@ -32,12 +32,12 @@ class ModifierMetricsReportTest extends ModifierSaleTestCase
     // BR-1: a line of a menu with modifiers counts in the denominator, a paid option in the numerator.
     public function test_usage_counts_the_denominator_and_the_paid_lines(): void
     {
-        $this->line('2026-03-10', 5000);
-        $this->line('2026-03-11', 0);
-        $this->line('2026-03-12', 0);
-        $this->line('2026-03-13', 0, $this->plain); // no modifier groups ever: not counted
+        $this->line('2026-05-10', 5000);
+        $this->line('2026-05-11', 0);
+        $this->line('2026-05-12', 0);
+        $this->line('2026-05-13', 0, $this->plain); // no modifier groups ever: not counted
 
-        $this->assertSame([['2026-03', 3, 1]], $this->usage(['start_date' => '2026-03-01', 'end_date' => '2026-03-31']));
+        $this->assertSame([['2026-05', 3, 1]], $this->usage(['start_date' => '2026-05-01', 'end_date' => '2026-05-31']));
     }
 
     // BR-6/A1: an undated link counts the line when the menu still has a link today.
@@ -45,21 +45,21 @@ class ModifierMetricsReportTest extends ModifierSaleTestCase
     {
         $group = $this->menu->modifierGroups()->firstOrFail();
         $this->menu->modifierGroups()->updateExistingPivot($group->id, ['created_at' => null, 'updated_at' => null]);
-        $this->line('2026-03-10', 0);
+        $this->line('2026-05-10', 0);
 
-        $this->assertSame([['2026-03', 1, 0]], $this->usage(['start_date' => '2026-03-01', 'end_date' => '2026-03-31']));
+        $this->assertSame([['2026-05', 1, 0]], $this->usage(['start_date' => '2026-05-01', 'end_date' => '2026-05-31']));
     }
 
     // §8 row 2/3: a month without lines keeps its row; an outlet without modifier menus has none.
     public function test_months_without_lines_and_an_outlet_without_modifier_menus(): void
     {
-        $this->line('2026-03-10', 5000);
+        $this->line('2026-05-10', 5000);
 
         $this->assertSame([
-            ['2026-02', 0, 0],
-            ['2026-03', 1, 1],
-            ['2026-04', 0, 0],
-        ], $this->usage(['start_date' => '2026-02-05', 'end_date' => '2026-04-20']));
+            ['2026-05', 1, 1],
+            ['2026-06', 0, 0],
+            ['2026-07', 0, 0],
+        ], $this->usage(['start_date' => '2026-05-05', 'end_date' => '2026-07-20']));
     }
 
     // BR-3: with no modifier line at all, both metrics report no menu and no average.
@@ -79,16 +79,16 @@ class ModifierMetricsReportTest extends ModifierSaleTestCase
     {
         $other = Outlet::create(['code' => 'O2', 'name' => 'Outlet 2', 'is_active' => true, 'is_sales_enabled' => true]);
         $warehouse = Warehouse::create(['code' => 'W2', 'name' => 'Gudang 2', 'status' => 'active', 'outlet_id' => $other->id]);
-        $this->line('2026-03-10', 5000);
-        $foreign = $this->line('2026-03-11', 5000);
+        $this->line('2026-05-10', 5000);
+        $foreign = $this->line('2026-05-11', 5000);
         $foreign->update(['warehouse_id' => $warehouse->id]);
 
-        $this->assertSame([['2026-03', 1, 1]], $this->usage(['start_date' => '2026-03-01', 'end_date' => '2026-03-31']));
+        $this->assertSame([['2026-05', 1, 1]], $this->usage(['start_date' => '2026-05-01', 'end_date' => '2026-05-31']));
 
         $owner = User::where('email', 'arya@gmail.com')->firstOrFail();
         $owner->markEmailAsVerified();
         $this->actingAs($owner)->withSession(['active_outlet_id' => $other->id]);
-        $this->assertSame([['2026-03', 1, 1]], $this->usage(['start_date' => '2026-03-01', 'end_date' => '2026-03-31']));
+        $this->assertSame([['2026-05', 1, 1]], $this->usage(['start_date' => '2026-05-01', 'end_date' => '2026-05-31']));
     }
 
     // §8 row 5: a fully returned line drops out; a partly returned line counts at price - returned value.
@@ -125,22 +125,22 @@ class ModifierMetricsReportTest extends ModifierSaleTestCase
     public function test_skips_cancelled_and_unpaid_sales(): void
     {
         foreach (['failed', 'expired', 'unpaid'] as $status) {
-            $this->line('2026-03-10', 5000)->update(['payment_status' => $status]);
+            $this->line('2026-05-10', 5000)->update(['payment_status' => $status]);
         }
-        $this->line('2026-03-11', 0)->update(['payment_status' => 'paid']);
+        $this->line('2026-05-11', 0)->update(['payment_status' => 'paid']);
 
-        $this->assertSame([['2026-03', 1, 0]], $this->usage(['start_date' => '2026-03-01', 'end_date' => '2026-03-31']));
+        $this->assertSame([['2026-05', 1, 0]], $this->usage(['start_date' => '2026-05-01', 'end_date' => '2026-05-31']));
     }
 
     // §8 row 7/8: a free default option is in the denominator, not the numerator; a line with no option too.
     public function test_counts_only_paid_options(): void
     {
-        $free = $this->sale('2026-03-10');
+        $free = $this->sale('2026-05-10');
         $this->detail($free, 20000, 0, 1);
-        $paid = $this->sale('2026-03-11');
+        $paid = $this->sale('2026-05-11');
         $this->detail($paid, 20000, 5000, 1);
 
-        $this->assertSame([['2026-03', 2, 1]], $this->usage(['start_date' => '2026-03-01', 'end_date' => '2026-03-31']));
+        $this->assertSame([['2026-05', 2, 1]], $this->usage(['start_date' => '2026-05-01', 'end_date' => '2026-05-31']));
     }
 
     // §8 row 9: an undated link is left out of BR-2.
