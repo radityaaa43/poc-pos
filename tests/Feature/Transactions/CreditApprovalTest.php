@@ -330,25 +330,35 @@ class CreditApprovalTest extends TestCase
     // BR-11, TC-6: a close cancels what still waits, the basket is the cashier's again, and neither decision applies.
     public function test_closing_the_shift_cancels_pending_requests(): void
     {
-        $request = $this->requested();
+        $first = $this->requested();
+        $second = $this->requested();
         $outside = DB::transactionLevel();
         $reads = [];
         DB::listen(function ($query) use (&$reads, $outside) {
             if (DB::transactionLevel() > $outside && preg_match('/^select .*? from [`"](cashier_shifts|credit_approval_requests)[`"]/', $query->sql, $match)) {
-                $reads[] = $match[1];
+                $reads[] = ['table' => $match[1], 'locked' => str_ends_with($query->sql, 'for update'), 'sql' => $query->sql];
             }
         });
 
-        app(CashierShiftService::class)->closeShift(CashierShift::findOrFail($request->cashier_shift_id), $this->cashier, 0);
+        app(CashierShiftService::class)->closeShift(CashierShift::findOrFail($first->cashier_shift_id), $this->cashier, 0);
 
-        // The shift row is locked before the requests, the order an approval takes them in.
-        $this->assertSame('cashier_shifts', $reads[0]);
-        $this->assertContains('credit_approval_requests', $reads);
-        $this->assertSame(CreditApprovalRequest::CANCELLED, $request->fresh()->status);
-        $this->assertTrue(AuditLog::where('event', 'credit_approval.cancelled')->exists());
-        CreditApprovalRequest::assertHoldIsFree($request->hold_id);
+        // The shift row first, then the requests as one locking read by id: the order an approval takes them in.
+        $this->assertSame('cashier_shifts', $reads[0]['table']);
+        $this->assertTrue($reads[0]['locked']);
+        $requests = array_values(array_filter($reads, fn (array $read) => $read['table'] === 'credit_approval_requests'));
+        $this->assertNotEmpty($requests);
+        $this->assertTrue($requests[0]['locked']);
+        $this->assertMatchesRegularExpression('/order by [`"]?id[`"]?/i', $requests[0]['sql']);
+        $this->assertStringContainsString('in (?, ?)', $requests[0]['sql']);
+
+        // Both requests of the shift are cancelled, each with its audit entry.
+        $this->assertSame(CreditApprovalRequest::CANCELLED, $first->fresh()->status);
+        $this->assertSame(CreditApprovalRequest::CANCELLED, $second->fresh()->status);
+        $this->assertSame(2, AuditLog::where('event', 'credit_approval.cancelled')->count());
+        CreditApprovalRequest::assertHoldIsFree($first->hold_id);
+        CreditApprovalRequest::assertHoldIsFree($second->hold_id);
         foreach (['approve', 'deny'] as $action) {
-            $this->decide($action, $request)->assertSessionHasErrors(['reason' => __('messages.credit.shift_closed')]);
+            $this->decide($action, $first)->assertSessionHasErrors(['reason' => __('messages.credit.shift_closed')]);
         }
         $this->assertNothingBooked();
     }
