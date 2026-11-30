@@ -244,6 +244,9 @@
                 <tr style="background: {{ $index % 2 === 0 ? '#f8fafc' : '#fff' }};">
                     <td>
                         {{ $detail->product->title ?? 'Produk' }}
+                        @foreach ($detail->receiptExtras() as $extra)
+                            <div style="font-size:11px; color:#475569;">{{ $extra }}</div>
+                        @endforeach
                         @if ($detail->discount_total > 0 && ($detail->pricing_group_label || $detail->pricing_rule_name))
                             <div style="font-size:11px;color:#e11d48; margin-top:2px;">
                                 Promo: {{ $detail->pricing_group_label ?: $detail->pricing_rule_name }}
@@ -272,7 +275,7 @@
         $loyaltyDiscount = $transaction->loyalty_discount_total ?? 0;
         $shipping = $transaction->shipping_cost ?? 0;
         $grandTotal = $transaction->grand_total ?? 0;
-        $subtotal = $grandTotal + $discount - $shipping - ($transaction->tax_total ?? 0) - ($transaction->service_charge ?? 0) + $promoDiscount + $voucherDiscount + $loyaltyDiscount;
+        $subtotal = $grandTotal + $discount - $shipping - (($transaction->tax_total ?? 0) - ($transaction->tax_included ?? 0)) - ($transaction->service_charge ?? 0) + $promoDiscount + $voucherDiscount + $loyaltyDiscount;
     @endphp
 
     <table style="width:100%; margin-top:8px;">
@@ -328,11 +331,21 @@
                             </td>
                         </tr>
                     @endif
-                    @if (($transaction->tax_total ?? 0) > 0)
+                    @if (($addedTax = (int) ($transaction->tax_total ?? 0) - (int) ($transaction->tax_included ?? 0)) > 0)
                         <tr>
                             <td style="color:#475569;">{{ $transaction->pb1Label() ?? 'PPN '.number_format($transaction->tax_rate ?? 11, 0).'%' }}</td>
                             <td class="right" style="font-weight:600;">
-                                + {{ number_format($transaction->tax_total, 0, ',', '.') }}
+                                + {{ number_format($addedTax, 0, ',', '.') }}
+                            </td>
+                        </tr>
+                    @endif
+                    @if (($includedTax = (int) ($transaction->tax_included ?? 0)) > 0)
+                        <tr>
+                            <td style="color:#475569;">{{ ($transaction->tax_included_rate ?? null) === null
+                                ? __('pdf/labels.receipt.tax_included_no_rate')
+                                : __('pdf/labels.receipt.tax_included', ['rate' => rtrim(rtrim(number_format((float) $transaction->tax_included_rate, 2, ',', ''), '0'), ',')]) }}</td>
+                            <td class="right" style="font-weight:600;">
+                                {{ number_format($includedTax, 0, ',', '.') }}
                             </td>
                         </tr>
                     @endif

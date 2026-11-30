@@ -209,13 +209,16 @@ class TransactionTenderService
      * Mark the transfer tender paid, then store and return the sale's new status: a split sale with another pending
      * tender (a gateway) stays pending. Under the sale's row lock, because a shift close, the expiry command or a return
      * may have changed it since the page was read. Locks in the webhook's order
-     * (PaymentWebhookController::applyNotification): shift (shared), dine order (marking the bill paid may complete it),
-     * receivable, sale.
+     * (PaymentWebhookController::applyNotification): every involved shift (shared, ascending id), dine order (marking the
+     * bill paid may complete it), receivable, sale.
      */
     public function confirmTransfer(Transaction $transaction): string
     {
-        return DB::transaction(function () use ($transaction) {
-            CashierShift::whereKey($transaction->cashier_shift_id)->sharedLock()->value('id');
+        // The shifts whose recaps this confirmation may change: the sale's and the one that took a transfer part (#552).
+        $shiftIds = $this->shiftIdsFor($transaction, TransactionTender::METHOD_BANK_TRANSFER);
+
+        return DB::transaction(function () use ($transaction, $shiftIds) {
+            CashierShift::whereIn('id', $shiftIds)->orderBy('id')->sharedLock()->pluck('id');
             DineOrder::where('transaction_id', $transaction->id)->lockForUpdate()->first();
             Receivable::where('transaction_id', $transaction->id)->lockForUpdate()->value('id'); // no row is fine
             $bill = Transaction::whereKey($transaction->id)->lockForUpdate()->firstOrFail();
@@ -226,21 +229,39 @@ class TransactionTenderService
                 throw ValidationException::withMessages(['payment' => 'Status transaksi tidak dapat dikonfirmasi saat ini.']);
             }
 
+            // A pending transfer that carries a shift not locked above means the set changed before the lock: refuse, as a
+            // moved sale is refused. #530 BR-5 refuses a rest over a pending transfer, so this cannot happen in practice.
+            $stamped = $bill->tenders()->where('method', TransactionTender::METHOD_BANK_TRANSFER)
+                ->where('payment_status', TransactionTender::STATUS_PENDING)
+                ->pluck('cashier_shift_id')->filter()->map(fn ($id) => (int) $id)->unique()->all();
+
+            if (array_diff($stamped, $shiftIds) !== []) {
+                throw ValidationException::withMessages(['payment' => 'Status transaksi tidak dapat dikonfirmasi saat ini.']);
+            }
+
             // What this confirmation collects, read before it does: what the sale was asked (a return recorded while it
             // waited changes nothing, #405) less the parts already received.
             $owed = max(0, $transaction->amountDue()
                 - (int) $transaction->tenders()->where('payment_status', TransactionTender::STATUS_PAID)->sum('amount'));
 
+            // Only the ones still waiting: a transfer already paid keeps the stamp it got when the money arrived.
             $transaction->tenders()
                 ->where('method', TransactionTender::METHOD_BANK_TRANSFER)
-                ->update(['payment_status' => TransactionTender::STATUS_PAID]);
+                ->where('payment_status', TransactionTender::STATUS_PENDING)
+                ->update(['payment_status' => TransactionTender::STATUS_PAID, 'paid_at' => now()]);
 
             $tenders = $transaction->tenders()->get();
             $newStatus = $tenders->isEmpty() ? 'paid' : $this->aggregateStatus($tenders);
 
             // A plain read after the sale's lock: a close that held the sale has committed and is seen; one still waiting
-            // for it counts this payment in its recap.
-            $this->flagPaidAfterClose($transaction, CashierShift::find($transaction->cashier_shift_id), $newStatus, $owed, null, ['source' => 'transfer']);
+            // for it counts this payment in its recap. The shift that took the transfer part owns the mark when it is
+            // closed (#552): the sale's shift is only the fallback for an unstamped tender.
+            $this->flagPaidAfterClose(
+                $transaction,
+                $this->closedShiftOf($transaction->tenders()->where('method', TransactionTender::METHOD_BANK_TRANSFER)->get())
+                    ?? CashierShift::find($transaction->cashier_shift_id),
+                $newStatus, $owed, null, ['source' => 'transfer'],
+            );
             $transaction->update(['payment_status' => $newStatus]);
 
             if ($newStatus === 'paid') {
@@ -310,6 +331,29 @@ class TransactionTenderService
     }
 
     /**
+     * The closed shift that took one of these tenders (#552): its stored recap lacks that money. Null when every stamped
+     * shift is still open, so the caller keeps the sale's shift as before.
+     *
+     * @param  iterable<int, TransactionTender>  $tenders
+     */
+    public function closedShiftOf(iterable $tenders): ?CashierShift
+    {
+        foreach ($tenders as $tender) {
+            if (! $tender->cashier_shift_id) {
+                continue;
+            }
+
+            $shift = CashierShift::find($tender->cashier_shift_id);
+
+            if ($shift && ! $shift->isOpen()) {
+                return $shift;
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * A bill a forced close booked as a shortfall is in no recap of that shift (REQ-003 BR-16): paid by a later
      * confirmation it stays on the shift, so it is marked "Dibayar setelah shift ditutup", as a gateway payment is.
      */
@@ -342,6 +386,7 @@ class TransactionTenderService
         }
 
         $transaction->paid_after_close_at = now();
+        $transaction->paid_after_close_amount = $this->lateAmount($transaction, $shift, $owed);
 
         app(AuditLogService::class)->log(
             event: 'payment.paid_after_close',
@@ -352,6 +397,45 @@ class TransactionTenderService
         );
 
         return $shift;
+    }
+
+    /** The sale's own shift plus the shifts stamped on its unpaid tenders of one method, ascending (#552). */
+    private function shiftIdsFor(Transaction $transaction, string $method): array
+    {
+        return $transaction->tenders()
+            ->where('method', $method)
+            ->where('payment_status', '!=', TransactionTender::STATUS_PAID)
+            ->whereNotNull('cashier_shift_id')
+            ->pluck('cashier_shift_id')
+            ->push($transaction->cashier_shift_id)
+            ->filter()
+            ->map(fn ($id) => (int) $id)
+            ->unique()
+            ->sort()
+            ->values()
+            ->all();
+    }
+
+    /**
+     * The money that arrived after the shift closed (#531), stored next to the flag: the paid tenders whose `paid_at` is
+     * at or after the close (a split's late parts, one at a time), else what the payment asked. Null when unknown.
+     */
+    private function lateAmount(Transaction $transaction, CashierShift $shift, int $owed): ?int
+    {
+        $closedAt = $shift->closed_at;
+
+        // Only a stamp decides it: every tender paid at the till now carries the time the money arrived, so a part of a
+        // split that was in the closed recap can never be counted again, whatever second it shares with the close.
+        $late = (int) $transaction->tenders()
+            ->where('payment_status', TransactionTender::STATUS_PAID)
+            ->when($closedAt, fn ($query) => $query->where('paid_at', '>=', $closedAt))
+            ->sum('amount');
+
+        if ($late > 0) {
+            return $late;
+        }
+
+        return $owed > 0 ? $owed : null;
     }
 
     public function resolveQrisGateway(?Outlet $outlet = null): ?string

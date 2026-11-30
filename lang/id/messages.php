@@ -430,6 +430,12 @@ return [
         'qty_below_one' => 'Jumlah bahan minimal 1.',
         'raw_material' => 'Bahan baku tidak bisa diberi modifier.',
         'ingredient_in_use' => 'Produk ini bahan opsi ":option" di grup modifier ":group". Lepas dulu dari opsi itu.',
+        'option_unavailable' => 'Opsi :option untuk :menu tidak tersedia lagi.',
+        'option_sold_out' => 'Opsi :option untuk :menu habis.',
+        'group_min' => 'Grup :group untuk :menu belum lengkap (pilih minimal :min).',
+        'group_max' => 'Grup :group untuk :menu maksimal :max pilihan.',
+        'group_unavailable' => ':menu tidak bisa dipesan di outlet ini: opsi grup :group di sini kurang dari minimum.',
+        'note_line' => 'Catatan: :note',
     ],
     'outlet_bill' => [
         'service_charge_rate' => 'Service charge harus 0 sampai 100, paling banyak 2 angka desimal.',
@@ -464,6 +470,27 @@ return [
         'movement' => 'Waste stok #:id.',
         'audit_recorded' => 'Waste #:id tercatat.',
         'audit_pending' => 'Waste #:id menunggu persetujuan.',
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Customer credit: refusals and the manager exception
+    |--------------------------------------------------------------------------
+    */
+    'credit' => [
+        'credit_limit_exceeded' => 'Melebihi batas piutang — sisa :remaining',
+        'credit_overdue' => 'Lunasi piutang yang lewat jatuh tempo dulu',
+        'awaiting' => 'Menunggu persetujuan kredit',
+        'reason_required' => 'Alasan wajib diisi, minimal 3 karakter.',
+        'approved' => 'Disetujui',
+        'denied' => 'Ditolak',
+        'already_approved' => 'Sudah disetujui',
+        'already_denied' => 'Sudah ditolak',
+        'shift_closed' => 'Shift kasir sudah ditutup.',
+        'credit_revoked' => 'Pelanggan tidak lagi boleh piutang.',
+        'pay_later_off' => 'Bayar Belakangan sudah dinonaktifkan di outlet ini',
+        'cart_gone' => 'Keranjang sudah tidak ada.',
+        'total_changed' => 'Total berubah sejak diajukan. Tolak, lalu minta kasir mengajukan ulang.',
     ],
 
     /*

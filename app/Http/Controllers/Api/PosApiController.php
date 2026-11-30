@@ -241,8 +241,7 @@ class PosApiController extends Controller
         return $this->ok([
             'items' => CartResource::collection($carts),
             'summary' => [
-                'subtotal' => (float) data_get($checkout, 'summary.subtotal', 0),
-                'subtotal_after_promo' => (float) data_get($checkout, 'summary.subtotal_after_promo', 0),
+                'subtotal' => (float) data_get($checkout, 'summary.subtotal', 0), 'subtotal_after_promo' => (float) data_get($checkout, 'summary.subtotal_after_promo', 0),
                 'discount_total' => (float) data_get($checkout, 'summary.discount_total', 0),
                 'voucher_discount' => (float) data_get($checkout, 'summary.voucher_discount_total', 0),
                 'loyalty_discount' => (float) data_get($checkout, 'summary.loyalty_discount_total', 0),
@@ -252,6 +251,7 @@ class PosApiController extends Controller
                 'tax_kind' => data_get($checkout, 'summary.tax_kind'),
                 'tax_rate' => (float) data_get($checkout, 'summary.tax_rate', 0),
                 'tax_total' => (float) data_get($checkout, 'summary.tax_total', 0),
+                'tax_included' => (int) data_get($checkout, 'summary.tax_included', 0), 'tax_included_rate' => data_get($checkout, 'summary.tax_included_rate'),
                 'grand_total' => (float) data_get($checkout, 'summary.grand_total', 0),
                 'points_earned' => (int) data_get($checkout, 'summary.points_earned', 0),
                 'available_points' => (int) data_get($checkout, 'customer.available_points', 0),
@@ -326,7 +326,7 @@ class PosApiController extends Controller
 
         $cart = Cart::with('product')
             ->where('product_id', $validated['product_id'])
-            ->where('unit_id', $unitId)
+            ->where(['unit_id' => $unitId, 'line_key' => '']) // never into a web line that carries options or a note
             ->where('cashier_id', $request->user()->id)
             ->active()
             ->first();
@@ -391,7 +391,7 @@ class PosApiController extends Controller
         $cart->price = $product->is_composite
             ? $product->compositeSellPrice() * $validated['qty']
             : $this->unitConversionService->getSellPrice($product, $cart->unit_id) * $validated['qty'];
-        $cart->save();
+        $cart->update(['price' => $cart->price + $cart->modifier_total * $validated['qty']]);
 
         return $this->ok(new CartResource($cart->load('product', 'unit')), 'Keranjang diperbarui');
     }

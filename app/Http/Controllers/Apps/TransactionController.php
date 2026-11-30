@@ -9,7 +9,6 @@ use App\Models\Cart;
 use App\Models\Category;
 use App\Models\Customer;
 use App\Models\CustomerVoucher;
-use App\Models\DiscountApprovalLog;
 use App\Models\Outlet;
 use App\Models\PaymentSetting;
 use App\Models\Product;
@@ -20,10 +19,13 @@ use App\Models\Warehouse;
 use App\Services\AddOnOrderService;
 use App\Services\AuditLogService;
 use App\Services\BatchService;
+use App\Services\CartService;
 use App\Services\CashierShiftService;
 use App\Services\CheckoutPreviewService;
 use App\Services\CheckoutService;
+use App\Services\CreditApprovalService;
 use App\Services\LoyaltyService;
+use App\Services\Modifiers\ModifierSelection;
 use App\Services\OpenBillListService;
 use App\Services\OutletAccessService;
 use App\Services\Payments\PaymentGatewayManager;
@@ -33,8 +35,10 @@ use App\Services\TransactionPaymentRetryService;
 use App\Services\TransactionTenderService;
 use App\Services\UnitConversionService;
 use App\Support\Checkout\CheckoutContext;
+use App\Support\Checkout\CheckoutResult;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -76,24 +80,8 @@ class TransactionController extends Controller
         // The POS opens on Di Tempat, so the first paint already carries the dine-in bill.
         $initialPricingPreview = $this->checkoutPreviewService->checkout(auth()->user(), null, ['order_type' => 'in_store'], $carts);
 
-        // Get held carts grouped by hold_id
-        $heldCarts = Cart::with('product:id,title,sell_price,image')
-            ->where('cashier_id', $userId)
-            ->held()
-            ->get()
-            ->groupBy('hold_id')
-            ->map(function ($items, $holdId) {
-                $first = $items->first();
-
-                return [
-                    'hold_id' => $holdId,
-                    'label' => $first->hold_label,
-                    'held_at' => $first->held_at?->toISOString(),
-                    'items_count' => $items->sum('qty'),
-                    'total' => $items->sum('price'),
-                ];
-            })
-            ->values();
+        $heldCarts = Cart::heldList(Cart::with('product:id,title,sell_price,image', 'creditRequest')
+            ->where('cashier_id', $userId)->held()->get());
 
         // get all customers
         $customers = Customer::latest()->get();
@@ -113,13 +101,16 @@ class TransactionController extends Controller
             ->filter(fn (Product $product) => $product->is_composite || $product->stockIn($warehouseId) > 0)
             ->values();
         $pricingBadges = $this->pricingService->previewProducts($products, null, null, $outlet);
-        $products = $products->map(function (Product $product) use ($pricingBadges, $warehouseId) {
+        $modifierGroups = ModifierSelection::forPos($products->pluck('id'), $outlet, $warehouseId);
+        $products = $products->map(function (Product $product) use ($pricingBadges, $warehouseId, $modifierGroups) {
             $pricing = $pricingBadges->get($product->id);
 
             return [
                 ...collect($product->toArray())->except(['warehouses', 'components'])->all(),
                 'stock' => ($stock = $product->stockIn($warehouseId)), 'sold_out' => $product->is_composite && $stock < 1,
                 'sell_price' => $product->is_composite ? $product->compositeSellPrice() : (int) $product->sell_price,
+                'menu_price' => $product->is_composite ? $product->compositeSellPrice() : $pricing['base_unit_price'],
+                'modifiers_sold_out' => ModifierSelection::isSoldOut($modifierGroups->get($product->id, [])),
                 'units' => $product->units->map(fn ($u) => [
                     'unit_id' => $u->id,
                     'code' => $u->code,
@@ -170,6 +161,7 @@ class TransactionController extends Controller
             'payLaterEnabled' => $outlet ? Setting::getBoolForOutlet('pay_later_enabled', $outlet) : false,
             'customers' => $customers,
             'products' => $products,
+            'modifierGroups' => $modifierGroups,
             'categories' => $categories,
             'initialPricingPreview' => $initialPricingPreview,
             'paymentGateways' => $paymentSetting?->enabledGateways($outlet) ?? [],
@@ -266,92 +258,20 @@ class TransactionController extends Controller
      * @param  mixed  $request
      * @return void
      */
-    public function addToCart(Request $request)
+    public function addToCart(Request $request, CartService $cartService)
     {
         $validated = $request->validate([
             'product_id' => ['required', 'integer', 'exists:products,id'],
             'qty' => ['required', 'numeric', 'min:0.01'],
             'unit_id' => ['nullable', 'integer'],
+            'modifier_option_ids' => ['nullable', 'array', 'max:50'],
+            'modifier_option_ids.*' => ['integer'],
+            'note' => ['nullable', 'string', 'max:100'],
         ]);
 
         $activeShift = $this->cashierShiftService->getActiveShiftForUser(auth()->user()->id);
-        $warehouseId = $activeShift?->warehouse_id;
 
-        $product = Product::whereId($validated['product_id'])->first();
-        $inCart = Cart::baseQtyInCart(auth()->id(), (int) $validated['product_id']);
-
-        if (! $product) {
-            return back()->withErrors(['message' => 'Product not found.']);
-        }
-
-        if ($product->is_raw_material) {
-            return back()->withErrors(['message' => 'Bahan baku tidak dapat dijual.']);
-        }
-
-        // ponytail: composite branch skips unit logic; null unit_id is fine for composite carts
-        $unitId = null;
-
-        // Composite: check component stock
-        if ($product->is_composite) {
-            $product->load('components');
-            foreach ($product->components as $component) {
-                $needed = (float) $component->pivot->qty * ($validated['qty'] + $inCart);
-                $whProduct = $component->warehouses()->where('warehouse_id', $warehouseId)->first();
-                $avail = $whProduct?->pivot->stock ?? 0;
-                if ($avail < $needed) {
-                    return back()->withErrors(['message' => "Stok {$component->title} tidak mencukupi."]);
-                }
-            }
-            $sellPrice = $product->compositeSellPrice();
-        } else {
-            $unitId = (int) (($validated['unit_id'] ?? null) ?: $product->baseUnit()?->id ?: 1);
-
-            // Reject an explicitly provided unit that does not belong to this product
-            if (! empty($validated['unit_id'] ?? null) && ! $product->units()->whereKey($unitId)->exists()) {
-                return back()->withErrors(['message' => 'Satuan tidak valid untuk produk ini.']);
-            }
-
-            $unitConversion = app(UnitConversionService::class);
-            $baseQty = $unitConversion->toBaseUnit($product, $unitId, $validated['qty']);
-
-            $availableStock = $warehouseId
-                ? (int) ($product->warehouses()->where('warehouse_id', $warehouseId)->first()?->pivot->stock ?? 0)
-                : (int) $product->stock;
-
-            if ($availableStock < $baseQty + $inCart) {
-                return back()->withErrors(['message' => 'Stok tidak mencukupi. Tersedia: '.$availableStock]);
-            }
-
-            $sellPrice = $unitConversion->getSellPrice($product, $unitId);
-            $pu = $product->units()->where('unit_id', $unitId)->first();
-            $conversionFactor = $pu?->pivot->conversion_factor ?? 1;
-        }
-        if (! isset($conversionFactor)) {
-            $conversionFactor = 1;
-        }
-
-        $cart = Cart::with('product')
-            ->where('product_id', $validated['product_id'])
-            ->where('unit_id', $unitId)
-            ->where('cashier_id', auth()->user()->id)
-            ->active()
-            ->first();
-
-        if ($cart) {
-            $cart->increment('qty', $validated['qty']);
-            $cart->price = $sellPrice * $cart->qty;
-            $cart->save();
-        } else {
-            Cart::create([
-                'cashier_id' => auth()->user()->id,
-                'warehouse_id' => $warehouseId,
-                'product_id' => $validated['product_id'],
-                'unit_id' => $unitId,
-                'conversion_factor' => $conversionFactor,
-                'qty' => $validated['qty'],
-                'price' => $sellPrice * $validated['qty'],
-            ]);
-        }
+        $cartService->add(auth()->id(), $activeShift?->warehouse_id, $activeShift?->warehouse?->outlet, $validated);
 
         return redirect()->route('transactions.index', $request->only('add_on_to'))->with('success', 'Product Added Successfully!.');
     }
@@ -434,6 +354,7 @@ class TransactionController extends Controller
         $cart->price = $product->is_composite
             ? $product->compositeSellPrice() * $request->qty
             : $unitConversion->getSellPrice($product, (int) $cart->unit_id) * $request->qty;
+        $cart->price += $cart->modifier_total * $request->qty;
         $cart->save();
 
         return back()->with('success', 'Quantity updated successfully');
@@ -604,7 +525,7 @@ class TransactionController extends Controller
      * @param  mixed  $request
      * @return void
      */
-    public function store(Request $request, PaymentGatewayManager $paymentGatewayManager)
+    public function store(Request $request, PaymentGatewayManager $paymentGatewayManager, CreditApprovalService $creditApprovals)
     {
         $isPayLater = $request->boolean('pay_later');
         $paymentGateway = $isPayLater ? null : $request->input('payment_gateway');
@@ -682,26 +603,12 @@ class TransactionController extends Controller
             addOnTo: $request->validate(['add_on_to' => ['nullable', 'string']])['add_on_to'] ?? null,
         );
 
-        $result = $this->checkoutService->execute($context);
-        $request->session()->flash('success', 'Transaksi berhasil!'); // saved: the POS toasts only this flash (#473)
-
-        if ($result->needsDiscountApproval) {
-            $result->transaction->update([
-                'discount_approval_status' => 'pending',
-                'payment_status' => 'pending_approval',
-            ]);
-
-            DiscountApprovalLog::create([
-                'transaction_id' => $result->transaction->id,
-                'cashier_id' => $request->user()->id,
-                'requested_discount' => $result->appliedManualDiscount,
-                'status' => 'pending',
-            ]);
-
-            return redirect()
-                ->route('transactions.print', $result->transaction->invoice)
-                ->with('info', 'Transaksi menunggu approval supervisor.');
+        // "Minta pengecualian" posts the refused sale again with credit_exception: it is then held for an approver.
+        $result = $creditApprovals->checkout($context, $request->boolean('credit_exception'));
+        if (! $result || $result->needsDiscountApproval) {
+            return $this->awaitApproval($result, $request->user()->id);
         }
+        $request->session()->flash('success', 'Transaksi berhasil!'); // saved: the POS toasts only this flash (#473)
 
         if ($useTenders) {
             $gatewayTenders = $result->transaction->tenders()
@@ -753,10 +660,24 @@ class TransactionController extends Controller
         return to_route('transactions.print', $result->transaction->invoice);
     }
 
+    /** No result: the refused credit sale is held. Otherwise the sale's discount waits for its approver. */
+    private function awaitApproval(?CheckoutResult $result, int $cashierId): RedirectResponse
+    {
+        if (! $result) {
+            return back()->with('success', __('messages.credit.awaiting'));
+        }
+
+        $this->checkoutService->requestDiscountApproval($result, $cashierId);
+
+        return redirect()
+            ->route('transactions.print', $result->transaction->invoice)
+            ->with('info', 'Transaksi menunggu approval supervisor.');
+    }
+
     public function print(Request $request, $invoice)
     {
         // get transaction
-        $transaction = Transaction::with('details.product', 'details.pricingRule', 'cashier', 'customer', 'receivable', 'bankAccount', 'tenders', 'parent:id,invoice')
+        $transaction = Transaction::with('details.product', 'details.modifiers', 'details.pricingRule', 'cashier', 'customer', 'receivable', 'bankAccount', 'tenders', 'parent:id,invoice')
             ->where('invoice', $invoice)
             ->firstOrFail();
         $this->ensureTransactionAccess($request, $transaction);

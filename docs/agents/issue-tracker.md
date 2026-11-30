@@ -74,10 +74,11 @@ Since 2026-11-25 the maintainer delegates day-to-day decisions by track:
   each decision with its date and "Business/PM, delegated by the maintainer", and merges `docs` PRs
   that only touch `backlog/`.
 - **The Tech Lead decides the technical track**: architecture, database, implementation, skills and
-  tooling, and the pre-review of every developer PR against its plan (maintainer, 2026-11-28).
-- **The Verifier decides whether a ticket is done, and runs the flow**: reviews every PR, technical
-  and business, high risk included; merges, keeps the board and its limits, and writes the flow
-  report (maintainer, 2026-11-28).
+  tooling, and the review of every developer PR (maintainer, 2026-11-30).
+- **The Tech Lead also decides whether a ticket is done, and runs the flow**: the only review of every
+  PR, high risk included; keeps the board and its limits, and writes the flow report. The
+  `verifier` and `verifier2` roles are retired, and developers arm GitHub auto-merge after a
+  VERIFIED verdict (maintainer, 2026-11-30).
 - **Still the maintainer's call**: irreversible or outward-facing actions outside the repo
   (production data, deploys, paid services, credentials, legal), and weakening a CI gate or a Never
   rule. The maintainer can overrule any decision.
@@ -89,37 +90,36 @@ it on the issue.
 |---|---|
 | **Maintainer** (`@radityaaa43`) | Makes business decisions (through Business/PM), is the Standards owner, can overrule any role or card |
 | **Business / PM** | Analyses requests and interviews the maintainer, writes `backlog/REQ-*`, the PRD issue and its tickets as sub-issues, answers business questions raised on PRs, fills in *Delivered by* ([`handoff.md` → 4](handoff.md#4-business-track-business--pm)) |
-| **Tech Lead** | Writes the technical plan (architecture, database and migrations, backend, frontend, risks), sets Effort, picks the developer, keeps parallel work from colliding, pre-reviews every developer PR against its plan, reviews the Verifier's own PRs |
-| **Verifier** (also scrum master) | Verifies every PR against its criteria by review and in the running app, merges, keeps the board and its limits, is the only session that polls GitHub, writes the daily flow report ([`handoff.md` → 5](handoff.md#5-flow-track-verifier)) |
-| **Developer** | Builds a planned ticket test-first, verifies it, opens the PR and fixes review findings |
+| **Tech Lead** | Writes the technical plan (architecture, database and migrations, backend, frontend, risks), sets Effort, picks the developer, keeps parallel work from colliding, reviews every developer PR in full (the only review) and posts the `Verifier` status on VERIFIED, keeps the board and its limits, is the only session that polls GitHub, writes the daily flow report ([`handoff.md` → 5](handoff.md#5-flow-track-tech-lead)) |
+| **Developer** | Builds a planned ticket test-first, does the business check on the PR, opens it as a draft, fixes review findings and arms auto-merge once VERIFIED |
 
 | Status | Owner | A card moves on when | Moved by |
 |---|---|---|---|
 | **Backlog** | Business / PM | It meets the business Definition of Ready (below) | Business / PM → Planning |
 | **Planning** | Tech Lead | The plan is a comment on the issue, Effort is set, the plan names the developer, and `ready-for-agent` (or `ready-for-human`) is set | Tech Lead → Todo |
 | **Todo** | Developer | The developer starts on a branch | Developer → In progress |
-| **In progress** | Developer | A PR with `Closes #<n>` is open, and the Tech Lead's pre-review against the plan passed | Tech Lead → Review |
-| **Review** | Verifier | The Verifier reviews technical and business in one Requirement & AC checklist, each criterion read against its tagged e2e test; CI is green and the `Verifier` status is posted on the head commit. On a failed check the card goes back to In progress | Verifier merges |
-| **Done** | Verifier | — | The *Item closed* workflow; the Verifier checks it, once every review passed and the PR is merged ([`handoff.md`](handoff.md) → 3) |
+| **In progress** | Developer | A draft PR with `Closes #<n>` is open, with its Evidence and the developer's business checklist | Developer → Review |
+| **Review** | Tech Lead | The Tech Lead reviews in full in one Requirement & AC checklist, each criterion read against its tagged e2e test; the `Verifier` status is posted on the head commit and CI is green. On a failed check the card goes back to In progress | GitHub auto-merge, armed by the developer |
+| **Done** | Tech Lead | — | The *Item closed* workflow; the Tech Lead checks it, once the review passed and the PR is merged ([`handoff.md`](handoff.md) → 3) |
 
 New issues land in Backlog. Dependencies stay as `Blocked by #<n>` and sub-issues; there is no
 Blocked column.
 
 **Business Definition of Ready.** *What good looks like* holds the requester's answers with no `?`
-left; exactly one `module:*` label; every Done-when item is tagged with its criterion (or
+left; exactly one `module:*` label; every item under `## Business acceptance criteria` is tagged with its criterion (or
 `Backlog: none — <reason>`); the REQ item is on `main` with Status `ready`.
 
 **Technical plan.** A comment on the issue before coding, sized to the ticket: what changes in the
 database, backend and frontend, the files and hotspot files touched, migration order, risks, and the
 tests per criterion, ending with `Builder: <developer>` (e.g. `Builder: dev1`). Large decisions also
 get an ADR in `docs/adr/`. The exact formats for the plan and the assignment, the
-developer's delivery with evidence, and the Verifier's review checklist are in
+developer's delivery with evidence and business check, and the Tech Lead's review checklist are in
 [`handoff.md`](handoff.md).
 
 **One GitHub login.** While every session uses the same account, the assignee can't tell developers
 apart and GitHub refuses a self-requested review. So the `Builder:` line in the plan names who builds
 it (the assignee still marks the issue as claimed), review is requested by moving the card to
-Review, and the Verifier's checklist posted with `gh pr comment` is its approval (`CONTRIBUTING.md` → Single
+Review, and the Tech Lead's checklist posted with `gh pr comment` is its approval (`CONTRIBUTING.md` → Single
 maintainer). Drop this once each role has its own account.
 
 **Worktrees.** A developer works in their own git worktree with its own `composer install` and

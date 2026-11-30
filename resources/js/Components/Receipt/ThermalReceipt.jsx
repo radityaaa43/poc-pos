@@ -1,8 +1,9 @@
 import React from "react";
+import LineModifiers from "@/Components/Modifiers/LineModifiers";
 import OrderNameLine from "./OrderName";
 
 import { useTranslation } from "react-i18next";
-import { billSubtotal, taxLabel } from "@/Utils/billTotals";
+import { addedTax, billSubtotal, includedTax, includedTaxLabel, taxLabel } from "@/Utils/billTotals";
 
 const paymentLabels = {
     cash: "TUNAI",
@@ -162,6 +163,7 @@ export default function ThermalReceipt({
                             <p className="font-medium truncate">
                                 {item.product?.title}
                             </p>
+                            <LineModifiers item={item} className="pl-2" />
                             {Number(item.discount_total || 0) > 0 &&
                                 baseUnitPrice > unitPrice && (
                                     <div className="flex justify-between text-[10px] text-slate-500">
@@ -229,10 +231,16 @@ export default function ThermalReceipt({
                         <span>{formatPrice(transaction.service_charge)}</span>
                     </div>
                 )}
-                {Number(transaction?.tax_total || 0) > 0 && (
+                {addedTax(transaction) > 0 && (
                     <div className="flex justify-between">
                         <span>{taxLabel(transaction, t, { withPpnRate: true })}</span>
-                        <span>{formatPrice(transaction?.tax_total)}</span>
+                        <span>{formatPrice(addedTax(transaction))}</span>
+                    </div>
+                )}
+                {includedTax(transaction) > 0 && (
+                    <div className="flex justify-between">
+                        <span>{includedTaxLabel(transaction, t)}</span>
+                        <span>{formatPrice(includedTax(transaction))}</span>
                     </div>
                 )}
                 <div className="flex justify-between font-bold text-sm">
@@ -382,6 +390,7 @@ export function ThermalReceipt58mm({
                 return (
                     <div key={i} className="mb-1">
                         <p className="truncate">{item.product?.title}</p>
+                        <LineModifiers item={item} className="pl-2" />
                         {Number(item.discount_total || 0) > 0 &&
                             baseUnitPrice > unitPrice && (
                                 <div className="flex justify-between text-[9px] text-slate-500">
@@ -444,10 +453,16 @@ export function ThermalReceipt58mm({
                     <span>{formatPrice(transaction.service_charge)}</span>
                 </div>
             )}
-            {Number(transaction?.tax_total || 0) > 0 && (
+            {addedTax(transaction) > 0 && (
                 <div className="flex justify-between">
                     <span>{taxLabel(transaction, t)}</span>
-                    <span>{formatPrice(transaction?.tax_total)}</span>
+                    <span>{formatPrice(addedTax(transaction))}</span>
+                </div>
+            )}
+            {includedTax(transaction) > 0 && (
+                <div className="flex justify-between">
+                    <span>{includedTaxLabel(transaction, t)}</span>
+                    <span>{formatPrice(includedTax(transaction))}</span>
                 </div>
             )}
             <div className="flex justify-between font-bold">

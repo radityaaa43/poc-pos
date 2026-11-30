@@ -430,6 +430,12 @@ return [
         'qty_below_one' => 'The ingredient quantity must be at least 1.',
         'raw_material' => 'A raw material cannot take modifiers.',
         'ingredient_in_use' => 'This product is an ingredient of option ":option" in modifier group ":group". Remove it from that option first.',
+        'option_unavailable' => 'Option :option for :menu is no longer available.',
+        'option_sold_out' => 'Option :option for :menu is sold out.',
+        'group_min' => 'Group :group for :menu is incomplete (pick at least :min).',
+        'group_max' => 'Group :group for :menu takes at most :max.',
+        'group_unavailable' => ':menu cannot be ordered at this outlet: group :group has too few options here.',
+        'note_line' => 'Note: :note',
     ],
     'outlet_bill' => [
         'service_charge_rate' => 'Service charge must be 0 to 100, with at most 2 decimals.',
@@ -464,6 +470,27 @@ return [
         'movement' => 'Stock waste #:id.',
         'audit_recorded' => 'Waste #:id recorded.',
         'audit_pending' => 'Waste #:id is pending approval.',
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Customer credit: refusals and the manager exception
+    |--------------------------------------------------------------------------
+    */
+    'credit' => [
+        'credit_limit_exceeded' => 'Over the credit limit — :remaining left',
+        'credit_overdue' => 'Settle the overdue receivable first',
+        'awaiting' => 'Awaiting credit approval',
+        'reason_required' => 'A reason of at least 3 characters is required.',
+        'approved' => 'Approved',
+        'denied' => 'Denied',
+        'already_approved' => 'Already approved',
+        'already_denied' => 'Already denied',
+        'shift_closed' => "The cashier's shift is already closed.",
+        'credit_revoked' => 'The customer may no longer buy on credit.',
+        'pay_later_off' => 'Pay later has been switched off for this outlet',
+        'cart_gone' => 'The cart is no longer there.',
+        'total_changed' => 'The total changed since it was requested. Deny it and ask the cashier to request again.',
     ],
 
     /*
