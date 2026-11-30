@@ -36,11 +36,18 @@ export default function usePricingPreview({
                     grand_total: 0,
                 },
             });
+            setIsLoadingPricing(false);
 
             return;
         }
 
-        if (!online) return;
+        // Offline a request in flight was cancelled by the cleanup above, so its finally never clears the loading
+        // state; left set, the submit button stays a spinner and the cashier cannot finish the sale.
+        if (!online) {
+            setIsLoadingPricing(false);
+
+            return;
+        }
 
         let cancelled = false;
         setIsLoadingPricing(true);
