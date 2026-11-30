@@ -42,7 +42,7 @@ class BillPaymentService
 
             // A locking read, not a plain pluck: a plain read here would fix the REPEATABLE READ read view before the
             // bills lock, so allocate()'s owedTotal() would miss a payment committed while this waited on that lock.
-            $billIds = BillSplitTransaction::where('bill_split_id', $part->bill_split_id)->lockForUpdate()->pluck('transaction_id')->all();
+            $billIds = BillSplitTransaction::where('bill_split_id', $part->bill_split_id)->sharedLock()->pluck('transaction_id')->all();
             $bills = Transaction::whereIn('id', $billIds)->orderBy('id')->lockForUpdate()->get();
 
             $split = BillSplit::whereKey($part->bill_split_id)->lockForUpdate()->firstOrFail();

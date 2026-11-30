@@ -128,7 +128,7 @@ class BillSplitService
         DB::transaction(function () use ($split, $by) {
             // A2's one lock order, the same as payPart: cashier shift -> the split's bills by id -> the split and its parts.
             $this->cashierShiftService->requireActiveShiftForUser($by->id, lockForUpdate: true);
-            Transaction::whereIn('id', $split->billSplitTransactions()->pluck('transaction_id'))
+            Transaction::whereIn('id', $split->billSplitTransactions()->sharedLock()->pluck('transaction_id'))
                 ->orderBy('id')
                 ->lockForUpdate()
                 ->get();
