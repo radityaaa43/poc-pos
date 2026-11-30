@@ -71,11 +71,12 @@ test.describe('92-split-bill', () => {
         await expect(page.getByRole('row').filter({ hasText: addOn.invoice })).toContainText(/Rp\s*10\.000/);
         expect(arrange('dine.split-state', { name: table_name })).toMatchObject({ splits: 1, open_splits: 0, parts: 3, paid_parts: 1 });
 
-        // Pay the rest in full, bill by bill.
+        // Pay the rest in full, bill by bill. These are the test moving on, not the AC-06 entry: once a bill is paid
+        // its order leaves the queue, so the bill page is opened directly.
         await payFull(page, qr.bill_id, 3334);
-        await tableBill(page, table_name);
+        await page.goto(`/dashboard/dine/tables/${table_id}/bill`);
         await payFull(page, addOn.bill_id, 10000);
-        await tableBill(page, table_name);
+        await page.goto(`/dashboard/dine/tables/${table_id}/bill`);
         await expect(page.getByText('Tidak ada tagihan belum lunas')).toBeVisible();
 
         // AC-10: each rupiah once: 6.666 by part + 3.334 + 10.000 by the two bills; 100.000 opening + 20.000.
