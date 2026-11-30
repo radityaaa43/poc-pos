@@ -96,7 +96,8 @@ class ModifierMetricsService
             ->whereRaw('line.qty > COALESCE(returned.qty, 0)')
             ->whereRaw('SUBSTR(sale.created_at, 1, 10) BETWEEN ? AND ?', [$earliest, $today])
             ->groupByRaw('line.product_id, menu.title, SUBSTR(sale.created_at, 1, 10)')
-            ->selectRaw('line.product_id, menu.title, SUBSTR(sale.created_at, 1, 10) as day, COUNT(*) as lines, SUM(line.price - COALESCE(returned.value, 0)) as value')
+            // `lines` is a reserved word on MySQL 8 (LOAD DATA), so the aliases are line_count/amount.
+            ->selectRaw('line.product_id, menu.title, SUBSTR(sale.created_at, 1, 10) as day, COUNT(*) as line_count, SUM(line.price - COALESCE(returned.value, 0)) as amount')
             ->get()
             ->groupBy('product_id');
 
@@ -112,8 +113,8 @@ class ModifierMetricsService
             $before = ['lines' => 0, 'value' => 0];
             $after = ['lines' => 0, 'value' => 0];
             foreach ($lines->get($productId, []) as $row) {
-                $count = (int) $row->lines;
-                $value = (int) $row->value;
+                $count = (int) $row->line_count;
+                $value = (int) $row->amount;
                 if ($row->day >= $beforeStart && $row->day <= $beforeEnd) {
                     $before['lines'] += $count;
                     $before['value'] += $value;
