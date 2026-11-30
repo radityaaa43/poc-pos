@@ -30,8 +30,10 @@ export async function addToCart(page, title, { unit } = {}) {
     }).toPass({ timeout: 45_000 });
 }
 
-// The image button that adds a product; its name is "<title> [Sisa n] + Tambah" (the badge shows at 5 or less).
-export const cardButton = (page, title) => page.getByRole('button', { name: new RegExp(`^${title}( Sisa \\d+)? \\+ Tambah`) });
+// The image button that adds a product; its name is "<title> [Sisa n] [promo/bundle badge + price] + Tambah" — a
+// pricing rule leaked by another spec in the same shard can add the badge, so allow anything between title and the end.
+export const cardButton = (page, title) =>
+    page.getByRole('button', { name: new RegExp(`^${title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}.*\\+ Tambah$`) });
 
 // The grid card of a product (image button + info block); scoped for the unit buttons under the price.
 export const productCard = (page, title) =>
