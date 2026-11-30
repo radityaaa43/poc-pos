@@ -53,10 +53,12 @@ class BillPaymentGatewayService
         return DB::transaction(function () use ($part, $tenderInput, $cashier) {
             $shift = $this->cashierShiftService->requireActiveShiftForUser($cashier->id, lockForUpdate: true);
 
-            $lockedPart = BillSplitPart::whereKey($part->id)->lockForUpdate()->firstOrFail();
-            $split = BillSplit::whereKey($lockedPart->bill_split_id)->lockForUpdate()->firstOrFail();
-            $billIds = BillSplitTransaction::where('bill_split_id', $split->id)->sharedLock()->pluck('transaction_id')->all();
+            // #427 A2 lock order, never a second order: the split's bills by id, then the split and its parts.
+            $billIds = BillSplitTransaction::where('bill_split_id', $part->bill_split_id)->sharedLock()->pluck('transaction_id')->all();
             $bills = Transaction::whereIn('id', $billIds)->orderBy('id')->lockForUpdate()->get();
+            $split = BillSplit::whereKey($part->bill_split_id)->lockForUpdate()->firstOrFail();
+            $lockedPart = $split->parts()->orderBy('id')->lockForUpdate()->get()->keyBy('id')->get($part->id)
+                ?? throw ValidationException::withMessages(['part' => 'Bagian tidak ditemukan.']);
 
             // BR-4: the first payment wins.
             if ($lockedPart->status !== BillSplitPart::STATUS_UNPAID) {
@@ -212,13 +214,18 @@ class BillPaymentGatewayService
      */
     public function applyNotification(BillPayment $payment, string $gateway, string $orderId, string $newStatus, bool $expired, ?string $reference, mixed $amount): void
     {
-        DB::transaction(function () use ($payment, $gateway, $orderId, $newStatus, $expired, $reference, $amount) {
+        // A part's bill_split_id is a static FK: read it before the transaction (a plain read of money state would fix
+        // MySQL's snapshot before the locks). The split's bills are locked first, per the #427 order.
+        $splitId = (int) BillSplitPart::whereKey($payment->bill_split_part_id)->value('bill_split_id');
+
+        DB::transaction(function () use ($payment, $gateway, $orderId, $newStatus, $expired, $reference, $amount, $splitId) {
             CashierShift::whereKey($payment->cashier_shift_id)->sharedLock()->first();
 
-            $part = BillSplitPart::whereKey($payment->bill_split_part_id)->lockForUpdate()->firstOrFail();
-            $split = BillSplit::whereKey($part->bill_split_id)->lockForUpdate()->firstOrFail();
-            $billIds = BillSplitTransaction::where('bill_split_id', $split->id)->sharedLock()->pluck('transaction_id')->all();
+            $billIds = BillSplitTransaction::where('bill_split_id', $splitId)->sharedLock()->pluck('transaction_id')->all();
             $bills = Transaction::whereIn('id', $billIds)->orderBy('id')->lockForUpdate()->get();
+            $split = BillSplit::whereKey($splitId)->lockForUpdate()->firstOrFail();
+            $part = $split->parts()->orderBy('id')->lockForUpdate()->get()->keyBy('id')->get($payment->bill_split_part_id)
+                ?? throw ValidationException::withMessages(['part' => 'Bagian tidak ditemukan.']);
 
             $row = BillPayment::whereKey($payment->id)->lockForUpdate()->firstOrFail();
 
