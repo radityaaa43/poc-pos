@@ -30,13 +30,15 @@ class ProfitLedgerService
      * The PPN a line's price already includes; 0 for an exclusive or untaxed line, and 0 at a PB1 outlet,
      * whose bill ignores the product's PPN and takes PB1 on top instead (#570 BR-5).
      */
-    public function includedPpn(?Product $product, int $price, ?Outlet $outlet, ?string $taxKind = null): int
+    public function includedPpn(?Product $product, int $price, ?Outlet $outlet, ?string $taxKind = null, ?TransactionDetail $line = null): int
     {
-        if (! $product || $product->tax_type !== 'inclusive' || $price <= 0 || $taxKind === 'pb1') {
+        // A line's own stamp wins (#582): a product edited after the sale must not move what that line already paid.
+        $type = $line ? $line->chargedTaxType() : $product?->tax_type;
+        if ($type !== 'inclusive' || $price <= 0 || $taxKind === 'pb1') {
             return 0;
         }
 
-        $rate = (float) ($product->tax_rate ?? $this->taxService->getDefaultRate($outlet));
+        $rate = $line ? $line->chargedTaxRate() : (float) ($product->tax_rate ?? $this->taxService->getDefaultRate($outlet));
 
         return (int) $this->taxService->calculateLineItem($price, 'inclusive', $rate)['tax_amount'];
     }
@@ -62,8 +64,7 @@ class ProfitLedgerService
      * (#570 BR-6). Only the first rows — one per line, written at checkout — are touched: a return's reversal rows
      * were appended after them and stay, and updating in place keeps each row's `created_at`.
      *
-     * A row the sale never had (a legacy sale) is created. shortcut: an inclusive line's PPN comes from its product's
-     * current tax settings; storing the line's share would need a migration.
+     * A row the sale never had (a legacy sale) is created.
      */
     public function rebuildFor(Transaction $transaction): void
     {
@@ -72,7 +73,7 @@ class ProfitLedgerService
         $lines = $details->map(fn (TransactionDetail $detail) => [
             'price' => (int) $detail->price,
             'cost_total' => $this->frozenCost($detail),
-            'included_ppn' => $this->includedPpn($detail->product, (int) $detail->price, $outlet, $transaction->tax_kind),
+            'included_ppn' => $this->includedPpn($detail->product, (int) $detail->price, $outlet, $transaction->tax_kind, $detail),
         ])->all();
 
         $own = $transaction->profits()->orderBy('id')->take(count($lines))->get();

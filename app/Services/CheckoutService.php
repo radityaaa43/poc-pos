@@ -293,6 +293,9 @@ class CheckoutService
                 'discount_total' => $linePromoDiscount,
                 'cost_total' => $costTotal,
                 'needs_preparation' => $product->needs_preparation, // frozen: intake and self-heal read the sale-time flag
+                // Frozen like the flag: a product edited later never changes what this line was charged (#582).
+                'tax_type' => $product->tax_type,
+                'tax_rate' => $product->tax_rate,
                 'pricing_rule_id' => data_get($pricingItem, 'pricing_rule.id'),
                 'pricing_rule_name' => data_get($pricingItem, 'pricing_rule.name'),
                 'pricing_rule_kind' => data_get($pricingItem, 'pricing_rule.kind'),
@@ -311,7 +314,7 @@ class CheckoutService
             $profitLines[] = [
                 'price' => $lineTotal,
                 'cost_total' => $costTotal,
-                'included_ppn' => $this->profitLedger->includedPpn($product, $lineTotal, $outlet, $transaction->tax_kind),
+                'included_ppn' => $this->profitLedger->includedPpn($product, $lineTotal, $outlet, $transaction->tax_kind, $detail),
             ];
 
             if ($product->is_composite) {
