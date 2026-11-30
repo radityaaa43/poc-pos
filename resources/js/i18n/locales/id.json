@@ -1,14 +1,4 @@
 {
-    "overdueTrend": {
-        "title": "Tren piutang macet",
-        "outlet": "Outlet",
-        "allOutlets": "Semua outlet",
-        "month": "Bulan",
-        "bills": "Tagihan",
-        "overdue": "Piutang macet",
-        "restated": "Angka bulan lalu bisa berubah bila penjualan lama dikoreksi.",
-        "empty": "Belum ada piutang macet."
-    },
     "common": {
         "soldOut": "Habis",
         "buttons": {
@@ -1362,8 +1352,7 @@
             "taxPpn": "PPN",
             "taxPb1": "PB1 {{rate}}%",
             "taxIncluded": "Termasuk PPN {{rate}}%",
-            "taxIncludedNoRate": "Termasuk PPN",
-            "offlineOrderTypeLocked": "Tipe pesanan tidak bisa diubah saat offline di outlet ini"
+            "taxIncludedNoRate": "Termasuk PPN"
         },
         "payLater": {
             "label": "Bayar Belakangan",
@@ -1515,6 +1504,16 @@
         "deleted": "Stasiun dihapus",
         "failed": "Stasiun tidak bisa disimpan"
     },
+    "addOn": {
+        "add": "Tambah pesanan",
+        "label": "Tambahan",
+        "banner": "Pesanan tambahan untuk {{invoice}}",
+        "receipt": "Tambahan untuk {{invoice}}",
+        "completed": "Pesanan sebelumnya sudah selesai. Dibuat sebagai pesanan baru.",
+        "cancelled": "Pesanan asal sudah dibatalkan — buat pesanan baru",
+        "offline": "Pesanan tambahan tidak tersedia saat offline",
+        "cancel": "Batal"
+    },
     "dine": {
         "tableStatus": {
             "free": "Kosong",
@@ -1603,34 +1602,15 @@
         "moveDown": "Turunkan {{name}}",
         "detach": "Lepas {{name}}"
     },
-    "addOn": {
-        "add": "Tambah pesanan",
-        "label": "Tambahan",
-        "banner": "Pesanan tambahan untuk {{invoice}}",
-        "receipt": "Tambahan untuk {{invoice}}",
-        "completed": "Pesanan sebelumnya sudah selesai. Dibuat sebagai pesanan baru.",
-        "cancelled": "Pesanan asal sudah dibatalkan — buat pesanan baru",
-        "offline": "Pesanan tambahan tidak tersedia saat offline",
-        "cancel": "Batal"
-    },
-    "creditExceptions": {
-        "title": "Pengecualian kredit",
-        "outlet": "Outlet",
-        "month": "Bulan",
-        "apply": "Terapkan",
-        "count": "{{total}} pengecualian disetujui",
-        "date": "Tanggal",
+    "creditApprovals": {
+        "title": "Menunggu persetujuan kredit",
         "customer": "Pelanggan",
-        "amount": "Jumlah penjualan",
-        "remainingLimit": "Sisa batas saat itu",
-        "limitStatus": "Status batas",
-        "overBy": "Melebihi {{value}}",
-        "overdue": "Lewat jatuh tempo",
-        "approver": "Penyetuju",
         "cashier": "Kasir",
-        "reason": "Alasan",
-        "empty": "Tidak ada pengecualian kredit bulan ini",
-        "caption": "Pengecualian kredit yang disetujui"
+        "amount": "Jumlah",
+        "reasonLabel": "Alasan",
+        "approve": "Setujui",
+        "deny": "Tolak",
+        "empty": "Tidak ada pengajuan kredit."
     },
     "dineReservations": {
         "title": "Reservasi",
@@ -1671,6 +1651,9 @@
             "noShowRate": "Tingkat tidak datang",
             "noShowRateNone": "Belum ada tamu datang atau tidak datang bulan ini"
         }
+    },
+    "receipt": {
+        "orderName": "Nama pesanan"
     },
     "waste": {
         "title": "Waste",
@@ -1733,12 +1716,6 @@
             "other": "Lainnya"
         }
     },
-    "cart": {
-        "shiftClosed": "Shift ditutup"
-    },
-    "receipt": {
-        "orderName": "Nama pesanan"
-    },
     "profitReport": {
         "waste": {
             "cost": "Biaya waste",
@@ -1791,14 +1768,36 @@
         "estimated": "Estimasi",
         "estimatedNote": "Baris estimasi memakai HPP rata-rata hari ini karena opname tidak punya biaya tersimpan."
     },
-    "creditApprovals": {
-        "title": "Menunggu persetujuan kredit",
+    "overdueTrend": {
+        "title": "Tren piutang macet",
+        "outlet": "Outlet",
+        "allOutlets": "Semua outlet",
+        "month": "Bulan",
+        "bills": "Tagihan",
+        "overdue": "Piutang macet",
+        "restated": "Angka bulan lalu bisa berubah bila penjualan lama dikoreksi.",
+        "empty": "Belum ada piutang macet."
+    },
+    "creditExceptions": {
+        "title": "Pengecualian kredit",
+        "outlet": "Outlet",
+        "month": "Bulan",
+        "apply": "Terapkan",
+        "count": "{{total}} pengecualian disetujui",
+        "date": "Tanggal",
         "customer": "Pelanggan",
+        "amount": "Jumlah penjualan",
+        "remainingLimit": "Sisa batas saat itu",
+        "limitStatus": "Status batas",
+        "overBy": "Melebihi {{value}}",
+        "overdue": "Lewat jatuh tempo",
+        "approver": "Penyetuju",
         "cashier": "Kasir",
-        "amount": "Jumlah",
-        "reasonLabel": "Alasan",
-        "approve": "Setujui",
-        "deny": "Tolak",
-        "empty": "Tidak ada pengajuan kredit."
+        "reason": "Alasan",
+        "empty": "Tidak ada pengecualian kredit bulan ini",
+        "caption": "Pengecualian kredit yang disetujui"
+    },
+    "cart": {
+        "shiftClosed": "Shift ditutup"
     }
 }
