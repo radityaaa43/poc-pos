@@ -2,11 +2,13 @@
 
 namespace App\Services;
 
+use App\Models\BillPayment;
 use App\Models\BillSplit;
 use App\Models\BillSplitPart;
 use App\Models\DineOrder;
 use App\Models\DiningTable;
 use App\Models\Transaction;
+use App\Models\TransactionTender;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -140,6 +142,23 @@ class BillSplitService
             }
 
             $parts = $split->parts()->orderBy('id')->lockForUpdate()->get();
+
+            // #429: a live gateway charge or a pending transfer holds the split against cancel (AC-12, TC-12). Stale
+            // gateway rows are failed first, so an abandoned QR does not block cancelling forever.
+            BillPayment::whereIn('bill_split_part_id', $parts->modelKeys())
+                ->whereIn('method', TransactionTenderService::GATEWAY_METHODS)
+                ->where('status', BillPayment::STATUS_PENDING)
+                ->where('created_at', '<=', now()->subMinutes(BillPayment::GATEWAY_STALE_MINUTES))
+                ->update(['status' => BillPayment::STATUS_FAILED, 'failure_reason' => BillPayment::FAILURE_EXPIRED]);
+            $held = BillPayment::whereIn('bill_split_part_id', $parts->modelKeys())->live()->exists()
+                || BillPayment::whereIn('bill_split_part_id', $parts->modelKeys())
+                    ->where('method', TransactionTender::METHOD_BANK_TRANSFER)
+                    ->where('status', BillPayment::STATUS_PENDING)
+                    ->exists();
+            if ($held) {
+                throw ValidationException::withMessages(['split' => 'Ada pembayaran gateway atau transfer yang menunggu; tunggu sampai berhasil, gagal atau kedaluwarsa.']);
+            }
+
             $anyPaid = $parts->contains(fn (BillSplitPart $part) => $part->status === BillSplitPart::STATUS_PAID);
 
             foreach ($parts->where('status', BillSplitPart::STATUS_UNPAID) as $part) {
