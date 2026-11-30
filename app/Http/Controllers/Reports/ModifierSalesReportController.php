@@ -16,7 +16,7 @@ class ModifierSalesReportController extends SalesReportController
     {
         $filters = $request->validate([
             'start_date' => ['nullable', 'date'],
-            'end_date' => ['nullable', 'date'],
+            'end_date' => ['nullable', 'date', 'after_or_equal:start_date'],
         ]) + ['start_date' => null, 'end_date' => null];
 
         // BR-5: paid sales, and sales on credit from the moment they are made; a failed or expired one was cancelled.
