@@ -5,6 +5,7 @@ use App\Http\Controllers\Apps\PayableController;
 use App\Http\Controllers\Apps\ReceivableController;
 use App\Http\Controllers\Apps\SupplierController;
 use App\Http\Controllers\DocumentController;
+use App\Http\Controllers\Reports\CreditExceptionReportController;
 use Illuminate\Support\Facades\Route;
 
 // Required by routes/web.php inside its /dashboard group, so the prefix and `auth` apply.
@@ -17,6 +18,8 @@ Route::get('/receivables/{receivable}', [ReceivableController::class, 'show'])->
 Route::patch('/receivables/{receivable}/collection-notes', [ReceivableController::class, 'updateCollectionNotes'])->middleware('permission:receivables-access')->name('receivables.collection-notes');
 Route::post('/receivables/{receivable}/pay', [ReceivableController::class, 'pay'])->middleware('permission:receivables-pay')->name('receivables.pay');
 Route::post('/receivables/{receivable}/share-campaign', [CrmCampaignController::class, 'shareReceivable'])->middleware('permission:crm-campaigns-create')->name('receivables.share-campaign');
+// Not under /receivables: /receivables/{receivable} would shadow it.
+Route::get('/credit-exceptions', [CreditExceptionReportController::class, 'index'])->middleware('permission:receivables-access')->name('credit-exceptions.index');
 // suppliers & payables
 Route::get('/suppliers', [SupplierController::class, 'index'])->middleware('permission:suppliers-access')->name('suppliers.index');
 Route::post('/suppliers', [SupplierController::class, 'store'])->middleware('permission:suppliers-access')->name('suppliers.store');

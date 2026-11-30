@@ -13,7 +13,7 @@ Mengoreksi transaksi penjualan yang sudah terjadi melalui retur parsial atau pen
 - complete retur
 - refund tunai
 - store credit
-- restock ke inventory
+- restock ke inventory, termasuk bahan opsi modifier sesuai resep saat dijual (`docs/features/modifiers.md` → Retur)
 - koreksi receivable untuk transaksi `pay_later`
 - retur mengembalikan service charge dan pajak secara proporsional (pembulatan tunai tidak dikembalikan)
 - retur mengembalikan harga item yang benar-benar dibayar (setelah diskon) dan memindahkan poin loyalty

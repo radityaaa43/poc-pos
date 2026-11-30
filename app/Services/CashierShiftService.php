@@ -379,6 +379,8 @@ class CashierShiftService
             }
 
             $cancelled = $this->cancelUnpaidPayNowSales($lockedShift, $actor);
+            // Resolved here: the approval service checks out through this one.
+            app(CreditApprovalService::class)->cancelForShift($lockedShift, $actor);
 
             // #242: the amount the shift is short is what the bill still owes after any paid parts, not its grand total.
             $unpaidBillsTotal = (int) $blockers['bills']->sum(fn (Transaction $bill) => $bill->owedTotal());

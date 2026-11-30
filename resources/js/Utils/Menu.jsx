@@ -149,6 +149,13 @@ export default function Menu() {
                     icon: <IconChartBar size={20} strokeWidth={1.5} />,
                     permissions: hasAnyPermission(["receivables-access"]),
                 },
+                {
+                    title: t("sidebar.items.creditExceptions"),
+                    href: route("credit-exceptions.index"),
+                    active: url.startsWith("/dashboard/credit-exceptions"),
+                    icon: <IconFileSearch size={20} strokeWidth={1.5} />,
+                    permissions: hasAnyPermission(["receivables-access"]),
+                },
             ],
         },
         {
@@ -366,6 +373,13 @@ export default function Menu() {
                     href: route("reports.qr-payment.index"),
                     active: url.startsWith("/dashboard/reports/qr-payment"),
                     icon: <IconQrcode size={20} strokeWidth={1.5} />,
+                    permissions: hasAnyPermission(["reports-access"]),
+                },
+                {
+                    title: t("sidebar.items.modifierSalesReport"),
+                    href: route("reports.modifiers.index"),
+                    active: url.startsWith("/dashboard/reports/modifiers"),
+                    icon: <IconAdjustments size={20} strokeWidth={1.5} />,
                     permissions: hasAnyPermission(["reports-access"]),
                 },
                 {

@@ -34,6 +34,8 @@ class CheckoutContext
         public readonly bool $creditApproved = false,
         public readonly ?string $orderName = null,
         public readonly ?string $addOnTo = null, // invoice of the order this sale adds to (#251)
+        // How a redemption the locked balance no longer holds is handled (#612 A1): 'refuse' (POS web), 'cap' (API), 'cap_audit' (offline sync).
+        public readonly string $pointsShortfall = 'refuse',
     ) {}
 
     public function isSplit(): bool
