@@ -7,10 +7,14 @@ use App\Models\BillPaymentAllocation;
 use App\Models\BillSplit;
 use App\Models\BillSplitPart;
 use App\Models\BillSplitTransaction;
+use App\Models\DineOrder;
+use App\Models\DiningTable;
+use App\Models\Outlet;
 use App\Models\Transaction;
 use App\Models\TransactionTender;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -26,7 +30,113 @@ class BillPaymentService
         private readonly TransactionTenderService $tenderService,
         private readonly AuditLogService $auditLogService,
         private readonly CashierShiftService $cashierShiftService,
+        private readonly BillSplitService $billSplitService,
     ) {}
+
+    /**
+     * Pay the open bills of several tables in one cash payment (#430, AC-14): one `bill_payment`, one allocation per
+     * bill in id order, all or nothing.
+     *
+     * @param  Collection<int, DiningTable>  $tables  the anchor table and the chosen ones
+     * @param  array<int, array<string, mixed>>  $tenderInput  exactly one cash tender
+     *
+     * @throws ValidationException when a bill cannot be paid or the amount changed; nothing is written then
+     */
+    public function payBills(Collection $tables, int $expectedTotal, array $tenderInput, User $cashier): BillPayment
+    {
+        return DB::transaction(function () use ($tables, $expectedTotal, $tenderInput, $cashier) {
+            // A2's one lock order: the shift, then the orders by id, then the bills (sales) by id.
+            $shift = $this->cashierShiftService->requireActiveShiftForUser($cashier->id, lockForUpdate: true);
+            $shift->load('warehouse');
+            $outlet = $shift->warehouse?->outlet;
+            $outletId = $outlet?->id;
+
+            $tableIds = $tables->pluck('id')->map(fn ($id) => (int) $id)->unique()->values();
+
+            foreach ($tables as $table) {
+                $tableOutletId = $table->area()->sharedLock()->value('outlet_id');
+                if ($tableOutletId !== null && (int) $tableOutletId !== (int) $outletId) {
+                    throw ValidationException::withMessages(['table' => 'Meja ini bukan milik outlet shift kasir.']);
+                }
+            }
+
+            // A2's one lock order: the shift, then the orders by id, then the bills (sales) by id.
+            // The orders read is locking (latest committed), so the plain reads inside owedTotal() below see a fresh view.
+            $orders = DineOrder::with('table')
+                ->whereIn('dine_table_id', $tableIds)
+                ->whereIn('status', DineOrder::IN_PROGRESS)
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get()
+                ->keyBy('transaction_id');
+
+            // One id-ordered locking read for every selected table's open bills; the same scope as a table's bill page.
+            $bills = $this->billSplitService->openBillsFor($tableIds)
+                ->whereIn('transactions.id', $orders->keys()->filter())
+                ->orderBy('transactions.id')
+                ->lockForUpdate()
+                ->get()
+                ->filter(fn (Transaction $bill) => $bill->owedTotal() > 0)
+                ->values();
+
+            // Membership re-checked on the locked rows: a plain subquery read on MySQL would use the older snapshot.
+            foreach ($bills as $bill) {
+                $order = $orders->get($bill->id);
+                if (! $order || ! in_array($order->status, DineOrder::IN_PROGRESS, true)
+                    || ! $tableIds->contains((int) $order->dine_table_id)) {
+                    throw ValidationException::withMessages(['bill' => __('messages.bill_together.changed')]);
+                }
+            }
+
+            $billOrders = $orders->only($bills->modelKeys());
+
+            $this->assertBillsPayable($bills, $billOrders);
+
+            $tableCount = $billOrders->pluck('dine_table_id')->unique()->count();
+            if ($bills->isEmpty() || $tableCount < 2) {
+                throw ValidationException::withMessages(['bill' => __('messages.bill_together.empty')]);
+            }
+
+            $total = (int) $bills->sum(fn (Transaction $bill) => $bill->owedTotal());
+            if ($total !== $expectedTotal) {
+                throw ValidationException::withMessages(['expected_total' => __('messages.bill_together.total_changed')]);
+            }
+
+            $tender = $this->togetherTender($tenderInput, $total, $outlet);
+            $paid = $tender['method'] === TransactionTender::METHOD_CASH;
+
+            $payment = BillPayment::create([
+                'outlet_id' => $outletId,
+                'cashier_shift_id' => $shift->id,
+                'cashier_id' => $cashier->id,
+                'amount' => $total,
+                'method' => $tender['method'],
+                'status' => $paid ? BillPayment::STATUS_PAID : BillPayment::STATUS_PENDING,
+                'cash_received' => $tender['cash_received'],
+                'change' => $tender['change'],
+                'bank_account_id' => $tender['bank_account_id'],
+                'paid_at' => $paid ? now() : null,
+            ]);
+
+            $allocations = $this->allocate($payment, $bills, $orders);
+
+            $this->auditLogService->log(
+                event: 'bill_payment.together_paid',
+                module: 'transactions',
+                auditable: $payment,
+                description: 'Tagihan beberapa meja dibayar bersama.',
+                meta: [
+                    'payment_id' => $payment->id,
+                    'method' => $payment->method,
+                    'shift_id' => $shift->id,
+                    'bills' => $allocations,
+                ],
+                actor: $cashier,
+            );
+
+            return $payment;
+        }, 3);
+    }
 
     /**
      * @param  array<int, array<string, mixed>>  $tenderInput  exactly one tender (decision 20)
@@ -109,13 +219,20 @@ class BillPaymentService
     }
 
     /**
-     * Fill each bill's owed amount in id order until the part's amount is used, the same order as the locks.
+     * Fill each bill's owed amount in id order until the payment's amount is used, the same order as the locks.
+     * A pending transfer writes its allocations but leaves the bills unpaid until it is confirmed.
      *
      * @param  EloquentCollection<int, Transaction>  $bills
+     * @param  Collection<int, DineOrder>|null  $orders  keyed by transaction id (for the audit's table ids)
+     * @return array<int, array{table_id: int, transaction_id: int, amount: int}> the allocation rows, for the audit
      */
-    private function allocate(BillPayment $payment, EloquentCollection $bills): void
+    private function allocate(BillPayment $payment, EloquentCollection $bills, ?Collection $orders = null): array
     {
+        $orders ??= collect();
+
         $remaining = $payment->amount;
+        $markPaid = $payment->status === BillPayment::STATUS_PAID;
+        $written = [];
 
         foreach ($bills as $bill) {
             $owed = $bill->owedTotal();
@@ -129,10 +246,15 @@ class BillPaymentService
                 'transaction_id' => $bill->id,
                 'amount' => $take,
             ]);
+            $written[] = [
+                'table_id' => (int) $orders->get($bill->id)?->dine_table_id,
+                'transaction_id' => $bill->id,
+                'amount' => $take,
+            ];
 
             $remaining -= $take;
 
-            if ($take === $owed) {
+            if ($markPaid && $take === $owed) {
                 // The paid hook fires on this update: kitchen already took the order at accept, so it does not run twice.
                 $bill->update([
                     'payment_status' => 'paid',
@@ -146,10 +268,72 @@ class BillPaymentService
             }
         }
 
-        // The part's amount always fits the bills' owed total; a gap means a concurrent change we must not swallow.
+        // The payment's amount always fits the bills' owed total; a gap means a concurrent change we must not swallow.
         if ($remaining > 0) {
-            throw ValidationException::withMessages(['part' => 'Jumlah bagian melebihi sisa tagihan.']);
+            throw ValidationException::withMessages(['bill' => 'Jumlah pembayaran melebihi sisa tagihan.']);
         }
+
+        return $written;
+    }
+
+    /**
+     * Refusals across all locked bills: a guest's waiting charge, then an unconfirmed payment of ours, then an open split.
+     *
+     * @param  EloquentCollection<int, Transaction>  $bills
+     * @param  Collection<int, DineOrder>  $orders  keyed by transaction id
+     */
+    private function assertBillsPayable(EloquentCollection $bills, Collection $orders): void
+    {
+        foreach ($bills as $bill) {
+            if ($bill->isAwaitingGuestPayment()) {
+                throw ValidationException::withMessages(['bill' => __('messages.bill_together.guest', [
+                    'table' => $orders->get($bill->id)?->table->name ?? '-',
+                ])]);
+            }
+        }
+
+        $pendingLedger = BillPaymentAllocation::whereIn('transaction_id', $bills->modelKeys())
+            ->whereHas('payment', fn ($query) => $query->where('status', BillPayment::STATUS_PENDING))
+            ->pluck('transaction_id')
+            ->all();
+
+        foreach ($bills as $bill) {
+            if (in_array($bill->id, $pendingLedger, true)
+                || ($bill->payment_status === 'pending' && ! $bill->tenders()->abandonedClaim()->exists())) {
+                throw ValidationException::withMessages(['bill' => __('messages.bill_together.pending')]);
+            }
+
+            if (BillSplit::openFor($bill->id, locking: true) !== null) {
+                throw ValidationException::withMessages(['bill' => __('messages.bill_together.split')]);
+            }
+        }
+    }
+
+    /**
+     * Exactly one cash tender for the whole union; transfer arrives with #429.
+     *
+     * @param  array<int, array<string, mixed>>  $input
+     * @return array{method: string, cash_received: ?int, change: int, bank_account_id: ?int}
+     */
+    private function togetherTender(array $input, int $total, ?Outlet $outlet): array
+    {
+        if (count($input) !== 1) {
+            throw ValidationException::withMessages(['tenders' => __('messages.bill_together.one_method')]);
+        }
+
+        $method = strtolower(trim((string) ($input[0]['method'] ?? '')));
+        if ($method !== TransactionTender::METHOD_CASH) {
+            throw ValidationException::withMessages(['tenders' => __('messages.bill_together.method')]);
+        }
+
+        $normalized = $this->tenderService->normalize($input, $total, allowEmpty: false, outlet: $outlet)[0];
+
+        return [
+            'method' => $normalized['method'],
+            'cash_received' => $normalized['cash_received'],
+            'change' => (int) $normalized['change'],
+            'bank_account_id' => $normalized['bank_account_id'],
+        ];
     }
 
     /**

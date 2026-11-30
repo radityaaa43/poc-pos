@@ -35,27 +35,41 @@ class BillSplitService
                 ->whereIn('status', DineOrder::IN_PROGRESS));
     }
 
-    /** Split the table's open bills into $parts equal parts, the remainder on the last (AC-08). */
+    /** Split one table's open bills into $parts equal parts, the remainder on the last (AC-08). */
     public function create(DiningTable $table, int $parts, User $by): BillSplit
+    {
+        return $this->createForTables(collect([$table]), $parts, $by);
+    }
+
+    /**
+     * Split the union of several tables' open bills (#430, AC-14). The first table is the anchor; the scope stays the
+     * bills, so `payPart`, `cancel` and the recap need no change.
+     *
+     * @param  Collection<int, DiningTable>  $tables
+     */
+    public function createForTables(Collection $tables, int $parts, User $by): BillSplit
     {
         if ($parts < 2 || $parts > 20) {
             throw ValidationException::withMessages(['parts' => 'Jumlah bagian harus 2 sampai 20.']);
         }
 
-        return DB::transaction(function () use ($table, $parts, $by) {
+        return DB::transaction(function () use ($tables, $parts, $by) {
             // Lock order: shift, then sales by id. This entry point locks no order rows, which still respects the order.
             $shift = $this->cashierShiftService->requireActiveShiftForUser($by->id, lockForUpdate: true);
             // Locking reads for both outlets: a plain lazy load here would fix the REPEATABLE READ read view before the
             // bills lock, so owedTotal() below would miss an allocation or part payment committed while this waits.
             $outletId = $shift->warehouse()->sharedLock()->value('outlet_id');
 
-            // The table is the cashier's to bill only when it belongs to the shift's outlet; a table with no area falls back to it.
-            $tableOutletId = $table->area()->sharedLock()->value('outlet_id');
-            if ($tableOutletId !== null && (int) $tableOutletId !== (int) $outletId) {
-                throw ValidationException::withMessages(['table' => 'Meja ini bukan milik outlet shift kasir.']);
+            // Every table must be the cashier's to bill; a table with no area falls back to the shift outlet.
+            foreach ($tables as $table) {
+                $tableOutletId = $table->area()->sharedLock()->value('outlet_id');
+                if ($tableOutletId !== null && (int) $tableOutletId !== (int) $outletId) {
+                    throw ValidationException::withMessages(['table' => 'Meja ini bukan milik outlet shift kasir.']);
+                }
             }
 
-            $bills = $this->openBillsFor(collect([$table->id]))
+            $anchor = $tables->first();
+            $bills = $this->openBillsFor($tables->pluck('id')->map(fn ($id) => (int) $id)->unique()->values())
                 ->orderBy('transactions.id')
                 ->lockForUpdate()
                 ->get()
@@ -77,7 +91,7 @@ class BillSplitService
 
             $split = BillSplit::create([
                 'outlet_id' => $outletId,
-                'dine_table_id' => $table->id,
+                'dine_table_id' => $anchor->id,
                 'type' => BillSplit::TYPE_EQUAL,
                 'parts_count' => $parts,
                 'status' => BillSplit::STATUS_OPEN,
@@ -100,8 +114,8 @@ class BillSplitService
                 event: 'bill_split.created',
                 module: 'transactions',
                 auditable: $split,
-                description: "Split tagihan {$table->name} menjadi {$parts} bagian.",
-                meta: ['split_id' => $split->id, 'total' => $total, 'bill_ids' => $bills->modelKeys()],
+                description: 'Split tagihan '.$tables->pluck('name')->implode(', ')." menjadi {$parts} bagian.",
+                meta: ['split_id' => $split->id, 'total' => $total, 'bill_ids' => $bills->modelKeys(), 'tables' => $tables->pluck('id')->all()],
                 actor: $by,
             );
 

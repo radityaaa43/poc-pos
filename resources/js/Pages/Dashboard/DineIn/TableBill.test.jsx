@@ -10,12 +10,14 @@ import TableBill from "./TableBill";
 vi.mock("@inertiajs/react", () => ({
     Head: () => null,
     Link: ({ children }) => <a>{children}</a>,
-    router: { post: vi.fn(), delete: vi.fn() },
+    router: { post: vi.fn(), delete: vi.fn(), get: vi.fn() },
 }));
 vi.mock("@/Layouts/DashboardLayout", () => ({ default: ({ children }) => children }));
 vi.mock("@/Components/POS/OpenBillPayModal", () => ({ default: () => null }));
 vi.mock("axios", () => ({ default: { get: vi.fn() } }));
 vi.mock("react-hot-toast", () => ({ default: { success: vi.fn(), error: vi.fn() } }));
+const onlineState = vi.hoisted(() => ({ online: true }));
+vi.mock("@/Context/OnlineStatusContext", () => ({ useOnlineStatus: () => onlineState.online }));
 
 const table = { id: 7, name: "Meja 7" };
 
@@ -24,6 +26,7 @@ const splitWith = (parts) => ({ id: 5, parts_count: parts.length, parts });
 beforeAll(() => i18n.changeLanguage("id"));
 beforeEach(() => {
     vi.clearAllMocks();
+    onlineState.online = true;
     axios.get.mockResolvedValue({ data: { total: 100000, parts: [50000, 50000] } });
 });
 
@@ -116,5 +119,65 @@ describe("TableBill parts", () => {
         await user.click(screen.getByTestId("pay-part-submit-2"));
 
         expect(toast.error).toHaveBeenCalledWith("Bagian ini sudah dibayar.");
+    });
+});
+
+describe("TableBill pay together", () => {
+    const togetherTables = [
+        { id: 7, name: "Meja 7", subtotal: 25000 },
+        { id: 8, name: "Meja 8", subtotal: 10000 },
+    ];
+    const togetherBills = [
+        { id: 1, order_id: 9, invoice: "INV-1", source: "qr", table_id: 7, owed: 25000 },
+        { id: 2, order_id: 10, invoice: "INV-2", source: "qr", table_id: 8, owed: 10000 },
+    ];
+
+    const renderTogether = () =>
+        render(
+            <TableBill
+                table={table}
+                tables={togetherTables}
+                selected={[8]}
+                otherTables={[{ id: 8, name: "Meja 8", area_name: "Teras", open_bills: 1 }]}
+                bills={togetherBills}
+                total={35000}
+            />,
+        );
+
+    it("shows the subtotal per table and the together form", () => {
+        renderTogether();
+
+        expect(screen.getByText("Per meja")).toBeInTheDocument();
+        expect(screen.getAllByText("Bayar bersama").length).toBeGreaterThan(0);
+        expect(screen.getByTestId("pay-together")).toBeInTheDocument();
+        expect(screen.getAllByText("Meja 8").length).toBeGreaterThan(0);
+    });
+
+    it("sends expected_total and with when paying together", () => {
+        router.post.mockImplementation(() => {});
+        renderTogether();
+
+        fireEvent.change(screen.getByLabelText("Uang diterima"), { target: { value: "35000" } });
+        fireEvent.click(screen.getByTestId("pay-together"));
+
+        expect(router.post).toHaveBeenCalledWith(
+            "/dine.table-bill.pay-together",
+            {
+                with: [8],
+                expected_total: 35000,
+                tenders: [{ method: "cash", amount: 35000, cash_received: 35000 }],
+            },
+            expect.any(Object),
+        );
+    });
+
+    it("refuses offline and pays nothing", () => {
+        onlineState.online = false;
+        renderTogether();
+
+        fireEvent.click(screen.getByTestId("pay-together"));
+
+        expect(toast.error).toHaveBeenCalledWith("Tidak ada koneksi. Tidak ada yang dibayar.");
+        expect(router.post).not.toHaveBeenCalled();
     });
 });
