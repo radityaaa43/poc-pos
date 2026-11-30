@@ -316,7 +316,8 @@
             "whatsApp": "WhatsApp",
             "modifiers": "Modifier",
             "dineReservations": "Reservasi",
-            "stockWaste": "Waste"
+            "stockWaste": "Waste",
+            "doublePpnReport": "Laporan PPN Ganda"
         },
         "menu": {
             "overview": "Overview",
@@ -1016,6 +1017,33 @@
             "onTimeWithin": "Dalam 10 detik",
             "onTimeNever": "Tidak tercetak",
             "onTimeShare": "Persentase"
+        },
+        "doublePpn": {
+            "title": "Laporan PPN Ganda",
+            "outlet": "Outlet",
+            "startDate": "Tanggal Mulai",
+            "endDate": "Tanggal Akhir",
+            "apply": "Terapkan",
+            "explanation": "PPN ditagih di atas harga yang sudah termasuk PPN; penjualan yang tercatat tidak diubah dan pengembalian dana di luar halaman ini.",
+            "limit": "Dihitung dengan pengaturan pajak produk saat ini; baris 'Perlu dicek' tidak punya jumlah pasti.",
+            "affectedSales": "Penjualan terdampak",
+            "totalOvercharge": "Total kelebihan tagihan",
+            "needsChecking": "Perlu dicek",
+            "summary": "Per outlet dan bulan",
+            "outletColumn": "Outlet",
+            "month": "Bulan",
+            "salesCount": "Penjualan",
+            "salesTable": "Penjualan terdampak",
+            "date": "Tanggal",
+            "invoice": "Invoice",
+            "customer": "Pelanggan",
+            "charged": "Ditagih",
+            "shouldHaveBeen": "Seharusnya",
+            "overcharge": "Kelebihan",
+            "status": "Status",
+            "returned": "Dikembalikan",
+            "needsCheckingBadge": "Perlu dicek",
+            "empty": "Tidak ada penjualan yang terkena PPN ganda pada periode ini"
         }
     },
     "auditLogs": {
