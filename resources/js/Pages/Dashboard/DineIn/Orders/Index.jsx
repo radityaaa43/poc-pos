@@ -7,6 +7,7 @@ import {
     IconCheck,
     IconX,
     IconEye,
+    IconCash,
     IconDatabaseOff,
     IconRefresh,
 } from "@tabler/icons-react";
@@ -212,6 +213,16 @@ export default function Index({ orders }) {
                                                         onClick={() => handleReject(order)}
                                                     />
                                                 </>
+                                            )}
+                                            {/* #427 AC-06 (A8): the cashier's way into a table's bill, from the queue row. */}
+                                            {canProcess && order.table?.id && (
+                                                <Button
+                                                    type={"button"}
+                                                    label={"Bayar"}
+                                                    icon={<IconCash size={16} strokeWidth={1.5} />}
+                                                    className={"border border-primary-200 text-primary-600 hover:bg-primary-50 dark:border-primary-800 dark:text-primary-400"}
+                                                    onClick={() => router.visit(route("dine.table-bill.show", order.table.id))}
+                                                />
                                             )}
                                         </div>
                                     </div>

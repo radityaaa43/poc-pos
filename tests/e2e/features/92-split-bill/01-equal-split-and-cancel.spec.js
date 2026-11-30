@@ -2,11 +2,10 @@ import { test, expect } from '../../support/fixtures.js';
 import { roles } from '../../support/roles.js';
 
 const cashier = roles.find((role) => role.key === 'cashier');
-// AC-06: a cashier opens the table's bill from the tables page, through the Bayar action on the chosen table.
-const tableBill = async (page, tableName) => {
-    await page.goto('/dashboard/dine-tables');
-    await page.getByRole('button', { name: `${tableName}, aktif` }).click();
-    await page.getByRole('link', { name: 'Bayar' }).click();
+// AC-06 (A8): a cashier opens the table's bill from the orders queue, through the Bayar action on an order's row.
+const tableBill = async (page) => {
+    await page.goto('/dashboard/dine-orders');
+    await page.getByRole('button', { name: 'Bayar' }).first().click();
     await page.waitForURL(/\/dine\/tables\/\d+\/bill$/);
 };
 
@@ -32,7 +31,7 @@ test.describe('92-split-bill', () => {
         const addOn = arrange('dine.order', { token, product_id: product.product_id, qty: 1, accept: 1, source: 'pos', add_on_to: qr.order_id });
 
         const page = await asRole(cashier);
-        await tableBill(page, table_name);
+        await tableBill(page);
 
         // AC-06: every unpaid bill of the table, its source and the total.
         await expect(page.getByText(qr.invoice)).toBeVisible();
@@ -74,9 +73,9 @@ test.describe('92-split-bill', () => {
 
         // Pay the rest in full, bill by bill.
         await payFull(page, qr.bill_id, 3334);
-        await tableBill(page, table_name);
+        await tableBill(page);
         await payFull(page, addOn.bill_id, 10000);
-        await tableBill(page, table_name);
+        await tableBill(page);
         await expect(page.getByText('Tidak ada tagihan belum lunas')).toBeVisible();
 
         // AC-10: each rupiah once: 6.666 by part + 3.334 + 10.000 by the two bills; 100.000 opening + 20.000.
