@@ -318,7 +318,8 @@
             "dineReservations": "Reservations",
             "stockWaste": "Waste",
             "qrPaymentReport": "QR Online Payment",
-            "doublePpnReport": "Double PPN Report"
+            "doublePpnReport": "Double PPN Report",
+            "taxReport": "Tax Report"
         },
         "menu": {
             "overview": "Overview",
@@ -1057,6 +1058,31 @@
             "returned": "Returned",
             "needsCheckingBadge": "Needs checking",
             "empty": "No sale was charged PPN twice in this period"
+        },
+        "tax": {
+            "title": "Tax Report",
+            "outlet": "Outlet",
+            "month": "Month",
+            "apply": "Apply",
+            "kind": "Kind",
+            "bills": "Bills",
+            "base": "Tax base",
+            "service": "Service charge",
+            "taxCollected": "Tax collected",
+            "returnedBase": "Returned base",
+            "returnedService": "Returned service",
+            "returnedTax": "Returned tax",
+            "netBase": "Net base",
+            "netService": "Net service",
+            "netTax": "Net tax",
+            "ppn": "PPN",
+            "preRelease": "Before release (recalculated base)",
+            "pb1": "PB1",
+            "total": "Total",
+            "caption": "Tax base, service charge and tax per kind",
+            "empty": "No paid sales in this month",
+            "inclusiveReturnsWarning": "This period has returns of tax-inclusive items: their PPN is not yet deducted in this report.",
+            "note": "Only paid sales, dated by the sale in Asia/Jakarta (WIB); a return reduces the month it is completed in."
         }
     },
     "auditLogs": {
@@ -1550,6 +1576,39 @@
         "menu": {
             "submitOnline": "Order",
             "submitOnlineHint": "You can pay online after your order is accepted"
+        },
+        "tableBill": {
+            "title": "Table bill",
+            "table": "Table {{name}}",
+            "bills": "Unpaid bills",
+            "order": "Order",
+            "source": "Source",
+            "sourcePos": "POS",
+            "sourceQr": "QR",
+            "owed": "Amount owed",
+            "total": "Total",
+            "empty": "No unpaid bills",
+            "payFull": "Pay in full",
+            "equalSplit": "Split evenly",
+            "partsCount": "Number of parts",
+            "preview": "Split preview",
+            "split": "Split",
+            "parts": "Parts",
+            "part": "Part {{number}}",
+            "partUnpaid": "Unpaid",
+            "partPaid": "Paid",
+            "partCancelled": "Cancelled",
+            "pay": "Pay",
+            "payPartTitle": "Pay part {{number}}",
+            "cashReceived": "Cash received",
+            "change": "Change",
+            "cancel": "Cancel",
+            "cancelSplit": "Cancel split",
+            "confirmCancelSplit": "Cancel this split? Unpaid parts will be cancelled.",
+            "receipt": "Part receipt",
+            "print": "Print",
+            "close": "Close",
+            "payFailed": "Payment failed"
         },
         "bill": {
             "subtotal": "Subtotal",

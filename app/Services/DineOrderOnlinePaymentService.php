@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Jobs\ExpireSupersededGatewayCharge;
+use App\Models\BillSplit;
 use App\Models\DineOrder;
 use App\Models\Outlet;
 use App\Models\PaymentSetting;
@@ -61,7 +62,7 @@ class DineOrderOnlinePaymentService
     public function state(DineOrder $order, bool $withQr = true): ?array
     {
         $bill = $order->transaction_id ? Transaction::find($order->transaction_id) : null;
-        $remaining = $bill?->remainingTotal() ?? 0;
+        $remaining = $bill?->owedTotal() ?? 0;
 
         $state = match ($this->payable($order, $bill, $remaining)) {
             self::NOT_PAYABLE => null,
@@ -104,7 +105,7 @@ class DineOrderOnlinePaymentService
                 ? Transaction::with('warehouse.outlet')->whereKey($order->transaction_id)->lockForUpdate()->first()
                 : null;
             $order->refresh();
-            $amount = $bill?->remainingTotal() ?? 0;
+            $amount = $bill?->owedTotal() ?? 0;
 
             $this->refuseUnlessPayable($this->payable($order, $bill, $amount));
 
@@ -192,6 +193,11 @@ class DineOrderOnlinePaymentService
         if (! in_array($order->status, DineOrder::IN_PROGRESS, true) || $remaining < 1
             || ! in_array($bill->payment_status, [...Transaction::OPEN_BILL_PAYABLE, 'pending'], true)) {
             return self::NOT_PAYABLE;
+        }
+
+        // Decision 23: while a split is open the guest pays at the cashier, so the status page shows the counter.
+        if (BillSplit::openFor($bill->id) !== null) {
+            return self::COUNTER;
         }
 
         // A pending bill with tender rows is the cashier's own gateway charge or transfer (a guest charge never has tenders).

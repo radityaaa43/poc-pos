@@ -194,4 +194,5 @@ n/a — tidak ada status baru; aturan ini hanya mengubah cara total dihitung.
 
 <!-- Issues and PRs, filled in as work ships. -->
 
+- T6 laporan pajak per outlet dan bulan: #454 · e2e `tests/e2e/features/89-tax-report/01-month-and-outlet.spec.js` (AC-11).
 - #452 — pembulatan tunai di kasir (AC-08, AC-09 bagian pembulatan, AC-12): server menghitung per pembayaran tunai, struk dan rekap shift menampilkan selisihnya terpisah dari nilai penjualan, dan rekap shift tertutup menyimpan snapshot pembulatan.

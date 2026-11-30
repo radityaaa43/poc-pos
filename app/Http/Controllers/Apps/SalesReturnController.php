@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Apps;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreSalesReturnRequest;
 use App\Http\Requests\UpdateSalesReturnRequest;
+use App\Models\BillSplit;
+use App\Models\BillSplitPart;
 use App\Models\Customer;
 use App\Models\CustomerCredit;
 use App\Models\KitchenItem;
@@ -783,6 +785,16 @@ class SalesReturnController extends Controller
         $receivableId = Receivable::where('transaction_id', $salesReturn->transaction_id)->value('id');
         $receivable = $receivableId ? Receivable::whereKey($receivableId)->lockForUpdate()->first() : null;
         $sale = Transaction::whereKey($salesReturn->transaction_id)->lockForUpdate()->firstOrFail();
+
+        // BR-3 (decision 21): a return on a sale in an open split is refused until its unpaid parts are cancelled. Here,
+        // after the sale lock, so both the web and the API complete pass it (the API used to skip it). Both reads lock:
+        // a plain read would fix the REPEATABLE READ view before the sale lock and could miss a split opened meanwhile.
+        $openSplit = BillSplit::openFor($sale->id, locking: true);
+        if ($openSplit !== null && $openSplit->parts()->lockForUpdate()->where('status', BillSplitPart::STATUS_UNPAID)->exists()) {
+            throw ValidationException::withMessages([
+                'sales_return' => 'Batalkan bagian split yang belum dibayar dulu',
+            ]);
+        }
 
         // The copy loaded before the lock may predate a payment: the settlement is worked out on the locked rows.
         $salesReturn->setRelation('transaction', $sale->setRelation('receivable', $receivable));

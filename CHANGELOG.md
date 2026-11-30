@@ -26,6 +26,8 @@ All notable application releases are listed here. Git tags using the same
 - **Returns refund what was paid after a discount, and move loyalty points**: a return now refunds the returned items' price net of the bill-level discount, promotion and voucher (recorded in `discount_deducted`), so a full return equals the money paid instead of paying the discount back. Loyalty points the sale redeemed come back as points and points it earned are taken back in proportion to the return; the balance stops at 0 and a shortfall is written to the return's audit entry (`points_shortfall`). Returns completed before this release keep their recorded refund and count in full (#545).
 - **Returns take back the profit the sale actually made**: a completed return writes one profit row equal to minus the returned items' net revenue (after the bill-level discount) plus the cost of the units put back in stock, using one running-share cost helper (`TransactionDetail::costOfUnits`) that the waste report's sales cost shares. A line not restocked keeps its cost, so returning a cooked item shows the ingredient loss; a full restocked return of a discounted sale brings that sale's profit to 0. Returns completed before this release keep their recorded rows. Vouchers and redeemed points are already netted out of the sale's own profit (#570, merged in #573).
 
+- **Dining-area writes need their own permission on the web**: creating, editing and deleting an area now requires `dine-tables-create`, `dine-tables-update` and `dine-tables-delete` (as for tables and on the API), not only `dine-tables-access`, and the Areas page hides the buttons the server refuses. `#624`.
+
 ## [v3.0.3] - 2026-09-27
 
 ### Security

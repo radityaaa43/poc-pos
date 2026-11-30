@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Exceptions\ShiftCloseBlockedException;
 use App\Models\AuditLog;
+use App\Models\BillPayment;
 use App\Models\CashierShift;
 use App\Models\DineOrder;
 use App\Models\KitchenItem;
@@ -105,7 +106,8 @@ class CashierShiftService
             return $bill->receivable()->exists();
         }
 
-        return ! in_array($method, [Transaction::METHOD_OPEN_BILL, 'split'], true)
+        // A bill settled through the split ledger counts its bill_payments, never its own payment_method (decision 10).
+        return ! in_array($method, [Transaction::METHOD_OPEN_BILL, 'split', Transaction::METHOD_BILL_SPLIT], true)
             && ! in_array($method, TransactionTenderService::GATEWAY_METHODS, true);
     }
 
@@ -179,7 +181,7 @@ class CashierShiftService
 
         // Only money received counts: an unpaid bill (Belum Lunas) has taken none yet, and a gateway sale counts once it is paid (see countedInClosedRecap).
         $nonCashSales = (clone $transactions)
-            ->whereNotIn('payment_method', ['cash', 'split', Transaction::METHOD_OPEN_BILL])
+            ->whereNotIn('payment_method', ['cash', 'split', Transaction::METHOD_OPEN_BILL, Transaction::METHOD_BILL_SPLIT])
             ->where(fn ($sales) => $sales
                 ->whereNotIn('payment_method', TransactionTenderService::GATEWAY_METHODS)
                 ->orWhere('payment_status', 'paid'))
@@ -254,6 +256,14 @@ class CashierShiftService
             ->sum(fn (Transaction $sale) => $sale->cashExcess());
         $cashSalesTotal -= $cashExcess;
         $nonCashSalesTotal += $cashExcess;
+
+        // #427 decision 10: a bill settled through the ledger counts its payments once, in the shift that took them.
+        // The bill_split sale itself is in neither transaction bucket above, so this adds no double count.
+        $ledgerPayments = BillPayment::query()
+            ->where('cashier_shift_id', $shift->id)
+            ->where('status', BillPayment::STATUS_PAID);
+        $cashSalesTotal += (int) (clone $ledgerPayments)->where('method', TransactionTender::METHOD_CASH)->sum('amount');
+        $nonCashSalesTotal += (int) (clone $ledgerPayments)->where('method', '!=', TransactionTender::METHOD_CASH)->sum('amount');
 
         $cashRefundTotal = (int) (clone $salesReturns)
             ->where('return_type', 'refund_cash')
@@ -382,7 +392,8 @@ class CashierShiftService
             // Resolved here: the approval service checks out through this one.
             app(CreditApprovalService::class)->cancelForShift($lockedShift, $actor);
 
-            $unpaidBillsTotal = (int) $blockers['bills']->sum(fn (Transaction $bill) => $bill->unpaidAmount());
+            // #242: the amount the shift is short is what the bill still owes after any paid parts, not its grand total.
+            $unpaidBillsTotal = (int) $blockers['bills']->sum(fn (Transaction $bill) => $bill->owedTotal());
             $this->kitchenItemService->markNotCollected($blockers['items']);
 
             $summary = $this->calculateSummary($lockedShift, $blockers['bills']->modelKeys());

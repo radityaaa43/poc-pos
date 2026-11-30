@@ -86,6 +86,26 @@ Each active table is **Kosong**, **Terisi** or **Dipesan**, with its number of B
 - The bill count is the dine half of the POS "Belum Lunas" list (a table shared by several outlets counts every outlet's bills).
 - A table that is Terisi or Dipesan cannot be switched off or deleted, on the web or the API; the message names the order (`#id`) or the reservation. Its other fields stay editable. The check runs under the table row lock a POS table order takes.
 
+## Pesanan meja dari POS
+
+A cashier or waiter takes a table's order on the POS (REQ-009 J1): **Pesanan meja** above the payment panel, hidden at an outlet without active tables. Pick a table, choose **Pesanan baru** or **Tambah ke pesanan #id** when the table has a running order, choose **Bayar di kasir** or **Bayar Belakangan** (only when the outlet has it on), then **Kirim pesanan**.
+
+- The items are the cashier's server cart (not a held one), priced like the POS preview. A table bill takes no customer, manual discount, voucher, shipping or tax, like a QR bill.
+- The order is a dine order with `source = pos`, created and accepted in one transaction by the same `DineOrderService::accept` as a QR order (`PosTableOrderService`): stock, the Belum Lunas bill, the shift and outlet checks and the pay-later kitchen intake are the same. A pay-at-counter order reaches the kitchen once paid.
+- Any refusal (no stock, empty cart, table inactive or of another outlet, pay later off, a raw material in the cart, an order that cannot be added to) leaves no order and keeps the cart.
+- Adding to a running order follows "Add-on orders" above. The choices are one per running bill: an order and its add-ons share one.
+- It needs a connection: offline the POS refuses with a message and queues nothing. Both routes need `transactions-access`; sending also needs an open shift. The table list never carries a table's QR token.
+- Audit: `dine_order.created_from_pos`.
+
+## Status meja
+
+Each active table is **Kosong**, **Terisi** or **Dipesan**, with its number of Belum Lunas bills, on the POS table list and the Tables page. Nothing is stored: `TableStatusService` reads it from the orders.
+
+- **Terisi:** the table has an order that is `submitted`, `accepted`, `preparing`, `ready` or `served`. Completing, rejecting or cancelling the last one frees the table by itself.
+- **Dipesan:** a reservation starts within 30 minutes and the table is not Terisi. `TableStatusService::reservations()` is the one hook for it and returns nothing until #443 connects the reservations.
+- The bill count is the dine half of the POS "Belum Lunas" list (a table shared by several outlets counts every outlet's bills).
+- A table that is Terisi or Dipesan cannot be switched off or deleted, on the web or the API; the message names the order (`#id`) or the reservation. Its other fields stay editable. The check runs under the table row lock a POS table order takes.
+
 ## Database
 
 ### Tabel: `dine_areas`
@@ -443,6 +463,30 @@ Xendit is ready (Settings → Payment). Paying never happens at submit (`pay_onl
 - `payment` on the status page props and on the `/check` response: `{state, amount, attempt, payment_url, qr, pay_later}`, or `null` while there is nothing to show.
   `state` is `can_pay`, `pending`, `failed`, `expired`, `gateway_error`, `counter` (pay at the counter) or `paid`. `qr` (an SVG data URI) is
   only on the page, never on the poll. It holds no invoice, bill id, customer, outlet or gateway reference.
+
+### Split bill (REQ-009, #427)
+
+Satu meja bisa punya beberapa tagihan Belum Lunas (QR, POS, dan tambahan). Halaman **Tagihan meja**
+(`/dashboard/dine/tables/{table}/bill`, permission `dine-orders-process`) mendaftar semua tagihannya dengan
+jumlah terutang dan total, serta menawarkan **Bayar penuh** per tagihan dan **Bagi rata** untuk seluruh meja.
+
+- **Bagi rata** membagi total menjadi N bagian (2–20) dalam rupiah; sisanya ke bagian terakhir sehingga jumlah
+  bagian = total. Angka pratinjau dihitung server (`GET .../bill/preview`, tanpa menulis); split dibuat oleh
+  `POST /dashboard/dine/tables/{table}/splits` (`BillSplitService`) dan butuh shift aktif di outlet meja.
+- **Bagian** (`bill_split_parts`) berstatus `unpaid`, `paid`, atau `cancelled`. Tiap bagian dibayar dengan
+  **satu** metode; di v1 hanya tunai (transfer dan pembayaran online menyusul di #429) dan tidak bisa dijadikan piutang.
+  Pembayaran masuk ke `bill_payments` lalu dialokasikan berurutan (waterfall) ke tagihan berdasarkan id;
+  sebuah tagihan menjadi `paid` dengan `payment_method = bill_split` saat terutangnya 0. Pembayar pertama
+  menang: pembayaran kedua atas bagian yang sama ditolak ("Bagian ini sudah dibayar").
+- **Struk bagian** menampilkan meja, "Bagian k dari N", porsi, tunai/kembalian, kasir, waktu, dan total
+  (`ThermalPrintService::generatePartReceiptText`); split rata mencetak "Porsi", bukan item.
+- **Batalkan split** membatalkan bagian yang belum dibayar saja. Bagian yang sudah dibayar beserta alokasinya
+  tetap; bila ada bagian terbayar, tagihan tetap terutang sisanya dan dilunasi lewat **Bayar penuh** (yang
+  menagih `Transaction::owedTotal()`, bukan total penjualan). Split tanpa bagian terbayar menjadi `cancelled`.
+- **Penjagaan:** split ditolak saat ada pembayaran online tamu yang masih `pending` atau tagihan sudah ada di
+  split terbuka. Selama split terbuka, pembayaran penuh tagihan dan pembayaran online tamu ditolak, dan retur
+  penjualan ditolak sampai bagian yang belum dibayar dibatalkan (BR-3). Rekap shift menghitung setiap
+  pembayaran sekali di shift yang menerimanya; lihat `cashier-shifts.md`.
 
 ## Catatan Teknis
 

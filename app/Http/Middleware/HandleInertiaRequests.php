@@ -257,6 +257,7 @@ class HandleInertiaRequests extends Middleware
             'flash' => fn () => [
                 'success' => $request->session()->get('success'),
                 'error' => $request->session()->get('error'),
+                'partReceipt' => $request->session()->get('partReceipt'),
             ],
             'auth' => [
                 'user' => $request->user(),
