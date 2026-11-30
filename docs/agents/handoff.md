@@ -1,7 +1,8 @@
 # Handoff standard: task, delivery, review
 
-How work moves between the five agent sessions of this team: `business` (Business / PM), `tech-lead`,
-and `dev1`, `dev2`, `dev3`. The `verifier` and `verifier2` sessions are retired (maintainer, 2026-11-30):
+How work moves between the agent sessions of this team: `business` (Business / PM), `tech-lead`, and the
+developers `dev1`, `dev2`, … (as many as are running: a developer whose 15-minute loop ran in the last 45
+minutes gets cards; maintainer, 2026-11-30). The `verifier` and `verifier2` sessions are retired (maintainer, 2026-11-30):
 the Tech Lead does the only review and GitHub auto-merge merges. What this team runs short of is context, CI runs and
 hand-offs, so every rule here is sized to spend few of them. A comment that lacks a required field
 is sent back, not acted on.
@@ -395,8 +396,8 @@ The Tech Lead does the only review of each PR in the Review column (maintainer, 
 2. **VERIFIED.** The Tech Lead posts the verdict comment (below) and wakes the developer with
    `verified <PR URL>`. It doesn't post the status itself: the draft head hasn't run CI yet.
 3. **Merge (GitHub).** The developer marks the PR ready (`gh pr ready <n>`) and arms auto-merge
-   (`gh pr merge <n> --auto --squash`). CI runs once. `dev-tools/verifier-status.py --auto-approve`
-   (run every 5 minutes by the quota job) posts the `Verifier` status when CI is green on that head, and
+   (`gh pr merge <n> --auto --squash`). CI runs once. `dev-tools/review-status.py --auto-approve`
+   (run every 5 minutes by the quota job) posts the `Tech Lead review` status when CI is green on that head, and
    GitHub merges once every required check is green. A `Backlog: none` PR has no business rows in the checklist.
    - **Merge-together.** Under a merge-together rule, the second PR's auto-merge is armed only after
      the first has merged.
@@ -408,15 +409,15 @@ seen. The Tech Lead moves the card back to In progress and wakes the developer. 
 developer updates the business checklist if a row changed, moves the card to Review again, and the
 Tech Lead re-checks the failing lines.
 
-**After VERIFIED.** A push after VERIFIED needs the Tech Lead's re-check and a new `Verifier` status.
+**After VERIFIED.** A push after VERIFIED needs the Tech Lead's re-check and a new `Tech Lead review` status.
 
 **Who reviews whom.** The Tech Lead never reviews its own PR: a developer who built nothing in it does,
 with the same checklist, and posts the status. A red `main` is fixed first by the author of the last
 merged PR that touched the failing test.
 
-**The `Verifier` status.** `main` still requires a `Verifier` commit status (GitHub ruleset 27731300, added
-2026-11-28). It is posted by `dev-tools/verifier-status.py --auto-approve` (the quota job, every 5 minutes) only when a
-**VERIFIED** verdict comment names the PR's head commit and CI is green on that head. The check keeps its name; no session of that name
+**The `Tech Lead review` status.** `main` requires a `Tech Lead review` commit status (GitHub ruleset 27731300; named
+"Verifier" until 2026-11-30). It is posted by `dev-tools/review-status.py --auto-approve` (the quota job, every 5 minutes) only when a
+**VERIFIED** verdict comment names the PR's head commit and CI is green on that head. No session of that name
 exists any more.
 
 The Tech Lead's verdict is a **Requirement & AC checklist** comment on the PR
@@ -424,7 +425,7 @@ The Tech Lead's verdict is a **Requirement & AC checklist** comment on the PR
 `/code-review low` in a `sonnet` subagent; the checklist and the verdict are the Tech Lead's.
 
 ```markdown
-**Verifier: Requirement & AC checklist** (tech-lead, YYYY-MM-DD, head `<sha>`)
+**Tech Lead review: Requirement & AC checklist** (tech-lead, YYYY-MM-DD, head `<sha>`)
 
 **Verdict: VERIFIED | CHANGES**
 
