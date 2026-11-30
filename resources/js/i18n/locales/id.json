@@ -316,7 +316,8 @@
             "whatsApp": "WhatsApp",
             "modifiers": "Modifier",
             "dineReservations": "Reservasi",
-            "stockWaste": "Waste"
+            "stockWaste": "Waste",
+            "doublePpnReport": "Laporan PPN Ganda"
         },
         "menu": {
             "overview": "Overview",
@@ -1016,6 +1017,33 @@
             "onTimeWithin": "Dalam 10 detik",
             "onTimeNever": "Tidak tercetak",
             "onTimeShare": "Persentase"
+        },
+        "doublePpn": {
+            "title": "Laporan PPN Ganda",
+            "outlet": "Outlet",
+            "startDate": "Tanggal Mulai",
+            "endDate": "Tanggal Akhir",
+            "apply": "Terapkan",
+            "explanation": "PPN ditagih di atas harga yang sudah termasuk PPN; penjualan yang tercatat tidak diubah dan pengembalian dana di luar halaman ini.",
+            "limit": "Dihitung dengan pengaturan pajak produk saat ini; baris 'Perlu dicek' tidak punya jumlah pasti.",
+            "affectedSales": "Penjualan terdampak",
+            "totalOvercharge": "Total kelebihan tagihan",
+            "needsChecking": "Perlu dicek",
+            "summary": "Per outlet dan bulan",
+            "outletColumn": "Outlet",
+            "month": "Bulan",
+            "salesCount": "Penjualan",
+            "salesTable": "Penjualan terdampak",
+            "date": "Tanggal",
+            "invoice": "Invoice",
+            "customer": "Pelanggan",
+            "charged": "Ditagih",
+            "shouldHaveBeen": "Seharusnya",
+            "overcharge": "Kelebihan",
+            "status": "Status",
+            "returned": "Dikembalikan",
+            "needsCheckingBadge": "Perlu dicek",
+            "empty": "Tidak ada penjualan yang terkena PPN ganda pada periode ini"
         }
     },
     "auditLogs": {
@@ -1284,7 +1312,8 @@
             "bankAccount": "Rekening tujuan",
             "pay": "Bayar",
             "due": "Sisa tagihan",
-            "splitRest": "Sisa pembayaran belum diterima."
+            "splitRest": "Sisa pembayaran belum diterima.",
+            "difference": "Bayar selisih"
         },
         "bill": {
             "serviceCharge": "Service charge",
@@ -1305,6 +1334,7 @@
             "title": "Belum Lunas",
             "pay": "Bayar",
             "payRest": "Bayar sisa",
+            "payDifference": "Bayar selisih",
             "ageMinutes": "{{count}} mnt",
             "ageHours": "{{count}} j",
             "awaitingOnline": "Menunggu pembayaran online",
@@ -1406,6 +1436,18 @@
             "button": "Pesan — Bayar Belakangan",
             "helper": "Pesanan langsung dibuat. Bayar di kasir sebelum Anda pergi.",
             "helperOnline": "Pesanan langsung dibuat. Bayar di kasir atau online dari halaman pesanan sebelum Anda pergi."
+        },
+        "modifiers": {
+            "required": "Wajib",
+            "optional": "Opsional",
+            "range": "Pilih {{min}}–{{max}}",
+            "soldOut": "Habis",
+            "note": "Catatan",
+            "noteCount": "{{count}}/100",
+            "portionPrice": "Harga porsi",
+            "add": "Tambah ke pesanan",
+            "cancel": "Batal",
+            "incomplete": "Lengkapi pilihan: {{group}}"
         }
     },
     "kitchenStations": {

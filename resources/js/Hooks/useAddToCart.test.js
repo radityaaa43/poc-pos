@@ -93,6 +93,16 @@ describe("useAddToCart", () => {
         expect(result.current.panel).toMatchObject({ title: "Kopi", selected: [] });
         expect(result.current.panel.groups[0].options[0]).toMatchObject({ id: 11, available: false });
     });
+
+    it("forwards the pinned add-on order so the new line joins it", () => {
+        window.history.replaceState({}, "", "/app/transactions?add_on_to=42");
+        const { result } = renderHook(() => useAddToCart(groups));
+
+        act(() => result.current.addToCart({ id: 8, title: "Air" }));
+
+        expect(router.post.mock.calls[0][1]).toMatchObject({ product_id: 8, add_on_to: "42" });
+        window.history.replaceState({}, "", "/");
+    });
 });
 
 describe("modifierLines", () => {
