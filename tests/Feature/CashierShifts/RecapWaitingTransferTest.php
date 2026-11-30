@@ -4,6 +4,7 @@ namespace Tests\Feature\CashierShifts;
 
 use App\Models\AuditLog;
 use App\Models\CashierShift;
+use App\Models\Product;
 use App\Models\SalesReturn;
 use App\Models\Transaction;
 use App\Models\User;
@@ -106,6 +107,8 @@ class RecapWaitingTransferTest extends TestCase
     public function test_a_failed_transfer_retried_in_cash_after_the_close_is_flagged_and_counts_in_the_paying_shift(): void
     {
         $sale = $this->sale($this->shift, 'bank_transfer', 'failed', 20000);
+        // A line, so the return below is partial (a return of nothing at all reads as fully returned and blocks a retry).
+        $sale->details()->create(['product_id' => Product::factory()->create()->id, 'qty' => 2, 'price' => 10000]);
         $this->completedReturn($sale, 0); // keeps the close from cancelling it as an unpaid pay-now sale
         app(CashierShiftService::class)->closeShift($this->shift, $this->cashier, 100000);
 

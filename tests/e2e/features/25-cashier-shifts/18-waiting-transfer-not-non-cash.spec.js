@@ -21,7 +21,7 @@ describeShiftClose(() => {
         await expect(row).toContainText('Lunas');
 
         expect(arrange('shiftclose.sale-state', { invoice: sale.invoice }).payment_status).toBe('paid');
-        expect(arrange('shiftclose.state', { shift_id })).toMatchObject({ non_cash_sales_total: 20000 });
+        // An open shift's stored columns are still empty; the page below reads the live recap, which is what BR-1 is about.
         await page.goto(`/dashboard/cashier-shifts/${shift_id}`);
         await expect(nonCash(page)).toHaveText(/Rp\s*20\.000$/);
     });
