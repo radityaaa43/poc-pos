@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Exceptions\PaymentGatewayException;
 use App\Http\Controllers\Api\PaymentWebhookController;
+use App\Models\BillSplit;
 use App\Models\CashierShift;
 use App\Models\DineOrder;
 use App\Models\Outlet;
@@ -62,6 +63,14 @@ class TransactionSettlementService
                 throw ValidationException::withMessages(['bill' => 'Tagihan ini sudah dilunasi.']);
             }
 
+            // A1: a whole-bill pay on a bill in an open split is refused, or the remaining parts would overpay it. A
+            // locking read after the bill lock: a plain read would use the view fixed before it (REPEATABLE READ).
+            if (BillSplit::openFor($transaction->id, locking: true) !== null) {
+                throw ValidationException::withMessages([
+                    'bill' => 'Tagihan ini sedang di-split — bayar per bagian atau batalkan split',
+                ]);
+            }
+
             // A pending gateway payment or transfer already holds the bill: no second charge or tender, finish that one.
             // An abandoned claim does not: it is replaced.
             if ($transaction->payment_status === 'pending' && ! $transaction->tenders()->abandonedClaim()->exists()) {
@@ -80,7 +89,7 @@ class TransactionSettlementService
                 throw ValidationException::withMessages(['bill' => 'Tagihan ini tidak bisa dilunasi di sini.']);
             }
 
-            if (! Transaction::whereKey($transaction->id)->notFullyReturned()->exists() || $transaction->remainingTotal() < 1) {
+            if (! Transaction::whereKey($transaction->id)->notFullyReturned()->exists() || $transaction->owedTotal() < 1) {
                 throw ValidationException::withMessages(['bill' => 'Penjualan ini sudah diretur penuh, tidak ada yang perlu dibayar.']);
             }
 
@@ -90,7 +99,7 @@ class TransactionSettlementService
                 ]);
             }
 
-            $owed = $transaction->remainingTotal();
+            $owed = $transaction->owedTotal();
 
             return $this->claim($transaction, $cashier, $shift, $outlet, $tenderInput, $owed);
         });

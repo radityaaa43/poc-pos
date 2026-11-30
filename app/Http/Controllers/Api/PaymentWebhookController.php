@@ -551,11 +551,12 @@ class PaymentWebhookController extends Controller
      */
     private function lateRefusal(Transaction $bill, mixed $amount, bool $splitPart = false): ?string
     {
-        // A credit sale is charged what its receivable still owes (it may be partly paid), any other sale its remaining total.
+        // A credit sale is charged what its receivable still owes (it may be partly paid); a failed pay-now split part
+        // against what its tenders still leave unpaid; any other bill (a split-ledger bill included) against owedTotal.
         $receivable = $bill->receivable()->first();
         $owed = $receivable
             ? (int) round($receivable->remaining)
-            : ($splitPart ? $bill->unpaidAmount() : $bill->remainingTotal());
+            : ($splitPart ? $bill->unpaidAmount() : $bill->owedTotal());
 
         return match (true) {
             ! $splitPart && $bill->hasBlockingTenders() => 'still_held',
@@ -707,7 +708,8 @@ class PaymentWebhookController extends Controller
             // that owes nothing (#530 BR-3). A pending rest is left, so a transfer still waiting keeps the bill open.
             // Paid > 0: a fully returned sale that took no money must not read as paid (#530).
             $paidTotal = (int) $all->where('payment_status', TransactionTender::STATUS_PAID)->sum('amount');
-            $paidCovers = $paidTotal > 0 && $paidTotal >= $bill->remainingTotal();
+            // owedTotal() is 0 exactly when tenders plus paid split allocations cover the remaining total.
+            $paidCovers = $paidTotal > 0 && $bill->owedTotal() < 1;
             $statuses = $all->when($paidCovers, fn ($tenders) => $tenders->where('payment_status', '!=', TransactionTender::STATUS_FAILED));
             $values = ['payment_status' => app(TransactionTenderService::class)->aggregateStatus(
                 $statuses->map(fn (TransactionTender $t) => ['method' => $t->method, 'payment_status' => $t->payment_status])->all()

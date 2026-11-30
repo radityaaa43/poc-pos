@@ -1,0 +1,45 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+class BillSplitPart extends Model
+{
+    public const STATUS_UNPAID = 'unpaid';
+
+    public const STATUS_PAID = 'paid';
+
+    public const STATUS_CANCELLED = 'cancelled';
+
+    protected $fillable = [
+        'bill_split_id',
+        'position',
+        'amount',
+        'status',
+        'bill_payment_id',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'bill_split_id' => 'integer',
+            'position' => 'integer',
+            'amount' => 'integer',
+            'bill_payment_id' => 'integer',
+        ];
+    }
+
+    /** @return BelongsTo<BillSplit, $this> */
+    public function billSplit(): BelongsTo
+    {
+        return $this->belongsTo(BillSplit::class);
+    }
+
+    /** @return BelongsTo<BillPayment, $this> */
+    public function billPayment(): BelongsTo
+    {
+        return $this->belongsTo(BillPayment::class);
+    }
+}
