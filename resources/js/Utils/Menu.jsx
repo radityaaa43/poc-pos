@@ -369,7 +369,6 @@ export default function Menu() {
                     permissions: hasAnyPermission(["reports-access"]),
                 },
                 {
-                {
                     title: t("sidebar.items.modifierSalesReport"),
                     href: route("reports.modifiers.index"),
                     active: url.startsWith("/dashboard/reports/modifiers"),
@@ -381,8 +380,6 @@ export default function Menu() {
                     href: route("reports.double-ppn.index"),
                     active: url.startsWith("/dashboard/reports/double-ppn"),
                     icon: <IconReceiptTax size={20} strokeWidth={1.5} />,
-                    permissions: hasAnyPermission(["reports-access"]),
-                },
                     permissions: hasAnyPermission(["reports-access"]),
                 },
             ],
