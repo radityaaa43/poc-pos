@@ -3,8 +3,10 @@
 namespace Tests\Feature\DineIn;
 
 use App\Models\Category;
+use App\Models\DineArea;
 use App\Models\DineOrder;
 use App\Models\DiningTable;
+use App\Models\Outlet;
 use App\Models\Product;
 use App\Models\Warehouse;
 use Database\Seeders\PermissionSeeder;
@@ -45,6 +47,10 @@ class DineOrderStatusTest extends TestCase
             'capacity' => 4,
             'sort_order' => 0,
         ]);
+        // A table lives in an area under an outlet, so the bill estimate reads that outlet's settings.
+        $outlet = Outlet::create(['code' => 'STATUS-OUT', 'name' => 'Outlet Status', 'is_active' => true]);
+        $area = DineArea::create(['name' => 'Indoor', 'outlet_id' => $outlet->id, 'sort_order' => 0, 'is_active' => true]);
+        $this->table->update(['dine_area_id' => $area->id]);
     }
 
     private static int $seq = 0;
