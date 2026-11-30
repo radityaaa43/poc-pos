@@ -234,6 +234,18 @@ class CreditExceptionReportTest extends TestCase
                 ->where('exceptions.total', 25)
                 ->where('exceptions.last_page', 2)
                 ->has('exceptions.data', 20));
+
+        // Page 2 keeps its filters in the pager links (withQueryString), so the next page is still that month and outlet.
+        $this->actingAs($this->user)
+            ->get(route('credit-exceptions.index', ['month' => '2026-11', 'outlet_id' => $this->outlet->id, 'page' => 2]))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('filters.month', '2026-11')
+                ->where('filters.outlet_id', $this->outlet->id)
+                ->where('count', 25)
+                ->where('exceptions.current_page', 2)
+                ->where('exceptions.total', 25)
+                ->has('exceptions.data', 5)
+                ->where('exceptions.data.0.customer', 'Budi'));
     }
 
     public function test_query_count_does_not_grow_with_rows(): void
