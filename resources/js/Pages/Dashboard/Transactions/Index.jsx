@@ -28,8 +28,8 @@ import OfflineQueuePanel from "@/Components/POS/OfflineQueuePanel";
 import i18n from "@/i18n";
 import useBarcodeScanner from "@/Hooks/useBarcodeScanner";
 import CheckoutSummaryRows from "@/Components/POS/CheckoutSummaryRows";
-import { useOnlineStatus } from "@/Context/OnlineStatusContext";
-import { computeBill } from "@/Utils/billTotals";
+import useOfflineBillTotals from "@/Hooks/useOfflineBillTotals";
+import usePricingPreview from "@/Hooks/usePricingPreview";
 
 import usePosShortcuts from "@/Hooks/usePosShortcuts";
 import { getProductImageUrl } from "@/Utils/imageUrl";
@@ -60,16 +60,6 @@ const formatPrice = (value = 0) =>
 const roundUpToNearest = (value, step) =>
     Math.ceil(value / step) * step;
 
-// The offline POS recomputes its total from these (#418); the server props that fill them only arrive online.
-const billSettingsKey = (outletId) => `pos.billSettings.${outletId}`;
-const readBillSettings = (outletId) => {
-    try {
-        return outletId ? JSON.parse(localStorage.getItem(billSettingsKey(outletId))) : null;
-    } catch {
-        return null;
-    }
-};
-
 export default function Index({
     carts: serverCarts = [],
     carts_total = 0,
@@ -97,8 +87,6 @@ export default function Index({
     const offlineScopeKey = `${auth?.user?.id ?? "guest"}:${activeCashierShift?.warehouse_id ?? "none"}`;
     const { can } = useAuthorization();
     const canOpenShift = can("cashier-shifts-open");
-    const online = useOnlineStatus();
-    const outletId = auth?.currentOutlet?.id;
 
     // The cart lives on the server, so an offline sale cannot delete it: hide the rows it was made
     // from instead. The sync removes them on the server (cart_ids in the queued payload).
@@ -263,107 +251,10 @@ export default function Index({
         [carts]
     );
 
-    useEffect(() => {
-        if (carts.length === 0) {
-            setPricingPreview({
-                items: [],
-                summary: {
-                    base_subtotal: 0,
-                    promo_discount_total: 0,
-                    subtotal_after_promo: 0,
-                    voucher_discount_total: 0,
-                    loyalty_discount_total: 0,
-                    manual_discount_total: 0,
-                    shipping_cost: 0,
-                    tax_total: 0,
-                    grand_total: 0,
-                },
-            });
+    // Offline the total comes from the cached settings; the preview request below is skipped while offline (#418).
+    const { online } = useOfflineBillTotals({ outletId: auth?.currentOutlet?.id, activeCashierShift, orderType, shipping, setPricingPreview });
+    usePricingPreview({ online, cartsEmpty: carts.length === 0, initialPricingPreview, setPricingPreview, setIsLoadingPricing, customerId: selectedCustomer?.id, pricingDependency, discount, shipping, redeemPointsInput, selectedVoucherId, orderType });
 
-            return;
-        }
-
-        // Offline the preview request cannot answer; the order-type effect below recomputes from the last basis.
-        if (!online) return;
-
-        let cancelled = false;
-        setIsLoadingPricing(true);
-
-        axios
-            .post(route("transactions.pricing-preview"), {
-                customer_id: selectedCustomer?.id ?? null,
-                discount,
-                shipping_cost: shipping,
-                redeem_points: Number(redeemPointsInput || 0),
-                customer_voucher_id: selectedVoucherId || null,
-                order_type: orderType,
-            })
-            .then((response) => {
-                if (!cancelled) {
-                    setPricingPreview(response.data?.data ?? initialPricingPreview);
-                }
-            })
-            .catch(() => {
-                if (!cancelled) {
-                    toast.error("Gagal memuat promo aktif");
-                }
-            })
-            .finally(() => {
-                if (!cancelled) {
-                    setIsLoadingPricing(false);
-                }
-            });
-
-        return () => {
-            cancelled = true;
-        };
-    }, [
-        selectedCustomer?.id,
-        pricingDependency,
-        discount,
-        shipping,
-        redeemPointsInput,
-        selectedVoucherId,
-        orderType,
-        online,
-    ]);
-
-    // Cache the outlet's bill settings while online, so an offline order-type change can recompute the total (#418).
-    useEffect(() => {
-        if (!online || !outletId || !activeCashierShift) return;
-
-        try {
-            localStorage.setItem(
-                billSettingsKey(outletId),
-                JSON.stringify({
-                    service_charge_rate: activeCashierShift.service_charge_rate,
-                    tax_kind: activeCashierShift.tax_kind,
-                    pb1_rate: activeCashierShift.pb1_rate,
-                })
-            );
-        } catch {
-            // Storage can be blocked; the screen then keeps the last server total.
-        }
-    }, [online, outletId, activeCashierShift]);
-
-    // Offline, the order type still drives the total: recompute it from the last bill_basis and the cached settings.
-    // Shipping is read live: it is what the queued sale sends, so the total must follow it too.
-    useEffect(() => {
-        if (online) return;
-
-        const settings = readBillSettings(outletId);
-        if (!settings) return;
-
-        setPricingPreview((previous) => {
-            const basis = previous?.summary?.bill_basis;
-            if (!basis) return previous;
-
-            return {
-                ...previous,
-                summary: { ...previous.summary, ...computeBill({ ...basis, shipping }, settings, orderType === "in_store") },
-            };
-        });
-    }, [online, outletId, orderType, shipping]);
 
     useEffect(() => {
         if (!selectedCustomer?.is_loyalty_member) {

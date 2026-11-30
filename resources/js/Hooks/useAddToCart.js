@@ -29,6 +29,9 @@ export default function useAddToCart(modifierGroups = {}) {
 
     useEffect(() => {
         if (navigator.onLine) {
+            // The props are the live truth while online: a sold-out or switched-off option must show at once, not at
+            // the next reload. The compare stops a loop from a parent that recreates the default object each render.
+            setGroups((current) => (JSON.stringify(current) === JSON.stringify(modifierGroups) ? current : modifierGroups));
             cacheGroups(modifierGroups).catch(() => {});
         } else {
             getCachedModifierGroups()

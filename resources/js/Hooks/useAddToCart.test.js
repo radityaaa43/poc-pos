@@ -94,6 +94,25 @@ describe("useAddToCart", () => {
         expect(result.current.panel.groups[0].options[0]).toMatchObject({ id: 11, available: false });
     });
 
+    it("refreshes the groups when the props change while online", () => {
+        vi.spyOn(navigator, "onLine", "get").mockReturnValue(true);
+        const { result, rerender } = renderHook(({ g }) => useAddToCart(g), { initialProps: { g: groups } });
+
+        // The same menu with its Size default sold out since the page loaded: the panel must show it at once.
+        rerender({
+            g: {
+                7: [
+                    { id: 1, min_select: 1, max_select: 1, options: [option(11, true, false), option(12, false)] },
+                    { id: 2, min_select: 0, max_select: 1, options: [option(21, true, false)] },
+                ],
+            },
+        });
+
+        act(() => expect(result.current.addToCart(menu)).toBe(false));
+
+        expect(result.current.panel.groups[0].options[0]).toMatchObject({ id: 11, available: false });
+    });
+
     it("forwards the pinned add-on order so the new line joins it", () => {
         window.history.replaceState({}, "", "/app/transactions?add_on_to=42");
         const { result } = renderHook(() => useAddToCart(groups));

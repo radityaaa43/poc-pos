@@ -341,7 +341,10 @@ class PosApiController extends Controller
 
         if ($cart) {
             $cart->increment('qty', $validated['qty']);
+            // The options are resolved again on every add, so an option price that changed since the first add is
+            // charged at today's price on the merged line, never the price it had then (#418 review).
             $cart->price = ($sellPrice + $defaults['total']) * $cart->qty;
+            $cart->modifier_total = $defaults['total'];
             $cart->save();
         } else {
             $cart = Cart::create([

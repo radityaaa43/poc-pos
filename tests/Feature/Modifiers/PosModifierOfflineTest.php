@@ -131,6 +131,18 @@ class PosModifierOfflineTest extends ModifierSaleTestCase
         $this->assertSame(1, Transaction::count());
     }
 
+    /** The note alone changes the fingerprint: the same sale with another note is a conflict, not a duplicate (#418 review). */
+    public function test_sync_fingerprint_includes_the_note(): void
+    {
+        $this->sync([$this->syncItem(['note' => 'es sedikit'])])
+            ->assertOk()->assertJsonPath('data.results.0.status', 'synced');
+
+        $this->sync([$this->syncItem(['note' => 'tanpa es'])])
+            ->assertOk()->assertJsonPath('data.results.0.status', 'conflict');
+
+        $this->assertSame(1, Transaction::count());
+    }
+
     public function test_line_key_matches_the_js_fixture(): void
     {
         $cases = json_decode(file_get_contents(base_path('tests/fixtures/modifier-line-keys.json')), true);

@@ -148,6 +148,24 @@ class PosModifierCheckoutTest extends ModifierSaleTestCase
         $this->assertSame([50000, 56000, 20000], Cart::orderBy('id')->pluck('price')->map(fn ($price) => (int) $price)->all());
     }
 
+    /** #418 review: an option price that changed between two mobile adds is charged at today's price on the merged line. */
+    public function test_a_repeated_mobile_add_recomputes_the_option_price(): void
+    {
+        Sanctum::actingAs($this->cashier, ['*']);
+        $this->postJson('/api/v1/pos/cart', ['product_id' => $this->menu->id, 'qty' => 1])->assertOk();
+        $this->assertSame([20000, 0], [(int) Cart::sole()->price, (int) Cart::sole()->modifier_total]);
+
+        // The default Size option gets dearer while the same line waits in the cart.
+        $this->option('Regular')->update(['price_delta' => 2000]);
+
+        $this->postJson('/api/v1/pos/cart', ['product_id' => $this->menu->id, 'qty' => 1])->assertOk();
+
+        $cart = Cart::sole();
+        $this->assertSame(2, (int) $cart->qty);
+        $this->assertSame(2000, (int) $cart->modifier_total);
+        $this->assertSame(44000, (int) $cart->price); // (20.000 + 2.000) × 2 at today's option price
+    }
+
     public function test_checkout_snapshots_the_options_and_takes_their_stock(): void
     {
         $this->add(['Large', 'Boba'], 2, 'less ice');
