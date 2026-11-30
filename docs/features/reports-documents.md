@@ -85,9 +85,20 @@ Read-only report **Tiket Dapur Tidak Tercetak** (`reports.kitchen-unprinted.inde
 
 Laporan profit menampilkan **Biaya waste** sebagai baris sendiri dan **Profit setelah waste** (profit penjualan dikurangi biaya waste), dihitung dari `stock_wastes` yang berstatus `recorded`/`cancelled` pada `recorded_at` di periode itu, dikurangi nilai yang dibatalkan pada `cancelled_at` di periode itu. Jadi pembatalan mengurangi periodenya sendiri; `pending` dan `rejected` tidak pernah dihitung. Nilai waste tidak masuk ke HPP penjualan: `profit_total` dan `margin` tetap penjualan saja. Kedua baris disembunyikan (dengan catatan penjelasan) saat filter faktur, kasir atau pelanggan aktif, karena waste tidak punya ketiganya. Nilainya juga ada di `GET /api/v1/reports/profits` (`summary.waste_cost_total`, `summary.profit_after_waste`).
 
+## Profit Report: how a sale's profit is worked out
+
+One `profits` row per sale line, written at checkout by `ProfitLedgerService`: the line's price, less its share of every bill-level discount (manual, redeemed points, voucher) and less the PPN its price includes, less its frozen HPP. A promotion is already inside the line price, so it is never taken off twice; service charge, tax on top (PB1, exclusive PPN) and shipping are added to the bill but are not revenue, so they never enter profit. The shares use cumulative rounding, so the rows add up to the sale's net revenue less HPP to the rupiah. Denying a manual discount restores the bill and rebuilds the rows; approving keeps them.
+
+This is forward only: sales recorded before this rule keep their stored profit, so a voucher or points sale from before it still shows the overstatement it recorded. The report has no before/after marker.
+
+
 **Laporan Waste** (`reports.waste.index`, menu Reports, permission `profits-access`) menampilkan satu outlet dan satu periode (default bulan berjalan di zona waktu aplikasi): total biaya waste, jumlah dan nilai per item (menu tampil sebagai menu, nilainya dari harga pokok bahan resep) dan jumlah catatan serta nilai per alasan. Pembatalan mengurangi nilainya; sebuah item yang bersih nol pada periode itu tidak ditampilkan.
 
 Laporan yang sama juga menampilkan **waste per pencatat dan per hari** (jumlah catatan, nilai, dan berapa catatan yang nilainya di batas persetujuan outlet atau sampai 10% di bawahnya; batas yang dipakai adalah batas outlet saat ini, ditulis di tabel) supaya deretan catatan kecil di bawah batas terlihat, dan **persentase waste**: biaya waste bersih periode itu dibagi HPP penjualan periode itu (harga pokok `cost_total` penjualan, dikurangi retur yang barangnya dikembalikan ke stok; penjualan yang dibatalkan permanen tidak dihitung). Tanpa penjualan, persentase tidak ditampilkan.
+
+## QR Payment Report (REQ-005 success metrics)
+
+**Pembayaran Online QR** (`reports.qr-payment.index`, menu Reports → Pembayaran Online QR, permission `reports-access`) menunjukkan satu outlet dan satu bulan (zona waktu aplikasi): jumlah tagihan QR yang lunas, berapa yang dibayar online oleh tamu (metode gateway, tanpa baris tender — bayaran kasir selalu punya tender, jadi tidak terhitung online), porsi online, median waktu dari pesanan diterima sampai masukan dapur pertama untuk tagihan bayar-sekarang yang dibayar online dan punya baris dapur (satu desimal; "-" bila tidak ada), dan jumlah tagihan bertanda *Bayar ganda — refund manual* di bulan itu. Sumbernya penjualan yang punya pesanan dine-in, dihitung pada bulan `dine_orders.accepted_at`; `QrPaymentReportService::monthSummary()` mengembalikan `month, paid, paid_online, online_percent, median_minutes, timed, double_paid`. Bulan tanpa tagihan lunas menampilkan catatan kosong.
 
 ## Efek Bisnis Penting
 

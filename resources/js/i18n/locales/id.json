@@ -294,6 +294,7 @@
             "kitchenSpeedReport": "Laporan Kecepatan Dapur",
             "kitchenUnprinted": "Tiket Dapur Tidak Tercetak",
             "wasteReport": "Laporan Waste",
+            "qrPaymentReport": "Pembayaran Online QR",
             "cashierShifts": "Shift Kasir",
             "auditLogs": "Audit Log",
             "permissions": "Hak Akses",
@@ -584,7 +585,12 @@
         "restockKitchenHint": "Sudah dibuat di dapur: default tidak dikembalikan ke stok",
         "serviceRefund": "Service charge dikembalikan",
         "taxRefund": "Pajak dikembalikan",
-        "roundingNotRefunded": "Pembulatan tunai tidak dikembalikan."
+        "roundingNotRefunded": "Pembulatan tunai tidak dikembalikan.",
+        "discountDeduction": "Diskon dipotong",
+        "pointsRestored": "Poin kembali ke pelanggan",
+        "pointsReversed": "Poin ditarik kembali",
+        "pointsUnit": "poin",
+        "pointsNote": "Poin diproses saat retur diselesaikan."
     },
     "cashierShifts": {
         "title": "Shift Kasir",
@@ -905,6 +911,19 @@
         }
     },
     "reports": {
+        "qrPayment": {
+            "title": "Pembayaran Online QR",
+            "outlet": "Outlet",
+            "month": "Bulan",
+            "apply": "Terapkan",
+            "cardTitle": "Pembayaran online QR meja",
+            "paid": "Tagihan QR lunas",
+            "paidOnline": "Dibayar online",
+            "onlineShare": "Porsi online",
+            "median": "Sampai masuk dapur",
+            "fromBills": "{{count}} tagihan",
+            "empty": "Belum ada tagihan QR lunas bulan ini"
+        },
         "title": "Laporan",
         "sales": {
             "title": "Laporan Penjualan",
@@ -1339,6 +1358,20 @@
                 "conflict": "Konflik",
                 "discarding": "Sedang dihapus"
             }
+        },
+        "modifiers": {
+            "required": "Wajib",
+            "optional": "Opsional",
+            "range": "Pilih {{min}}–{{max}}",
+            "soldOut": "Habis",
+            "note": "Catatan",
+            "noteCount": "{{count}}/100",
+            "portionPrice": "Harga porsi",
+            "add": "Tambah",
+            "cancel": "Batal",
+            "incomplete": "Lengkapi pilihan: {{group}}",
+            "noteLine": "Catatan: {{note}}",
+            "offline": "Penjualan dengan opsi atau catatan belum bisa disimpan saat offline"
         }
     },
     "outlets": {
