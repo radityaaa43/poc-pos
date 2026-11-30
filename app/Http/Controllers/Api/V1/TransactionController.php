@@ -195,16 +195,16 @@ class TransactionController extends AppsTransactionController
             return $this->error('Hanya transaksi transfer bank yang dapat dikonfirmasi pembayarannya.', 422);
         }
 
-        if (! $transaction->bank_account_id) {
+        if (! $tenderService->bankAccountIdFor($transaction)) {
             return $this->error('Transaksi transfer bank belum memiliki rekening tujuan.', 422);
         }
 
-        if (! in_array($transaction->payment_status, ['pending', 'pending_approval'], true)) {
+        if (! $tenderService->canConfirmTransfer($transaction)) {
             return $this->error('Status transaksi tidak dapat dikonfirmasi saat ini.', 422);
         }
 
         $beforeStatus = $transaction->payment_status;
-        $newStatus = $tenderService->confirmTransfer($transaction);
+        $newStatus = $tenderService->confirmTransfer($transaction, $request->input('received_amount'));
 
         $this->auditLogService->log(
             event: 'transaction.payment_confirmed',

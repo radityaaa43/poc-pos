@@ -9,6 +9,7 @@ use App\Models\DineOrder;
 use App\Models\Transaction;
 use App\Services\CashierShiftService;
 use App\Services\DineOrderService;
+use App\Services\TransactionSettlementService;
 use Database\Seeders\PermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Arr;
@@ -258,6 +259,194 @@ class OverpaidAfterReturnTest extends TestCase
         $this->assertSaleShiftNonCash($sale, 20000);
     }
 
+    /** #507: a retry, then a later return, then the reduced amount the bank shows, recorded as received. */
+    public function test_a_reduced_amount_recorded_as_received_after_a_later_return_is_not_flagged(): void
+    {
+        $sale = $this->posSale('qris', 'failed');
+        $this->returnFromBill($sale, $this->plain); // before the retry: it asks 20000
+        $this->cashier->givePermissionTo('transactions-access');
+        $this->actingAs($this->cashier)
+            ->post(route('transactions.retry-payment', $sale), ['payment_method' => 'bank_transfer', 'bank_account_id' => $this->bankAccount()->id])
+            ->assertSessionHasNoErrors();
+        $this->returnFromBill($sale, $this->flagged); // while it waits: 10000 less
+
+        // The bank shows the reduced amount; the cashier records it instead of the old asked total.
+        $this->confirmOnTheWeb($sale, received: 10000);
+
+        $this->assertNotFlagged($sale->fresh());
+        $this->assertSame(10000, $sale->fresh()->transfer_received_amount);
+        $this->assertSaleShiftNonCash($sale, 10000);
+    }
+
+    /** #507 BR-4: a receipt above the ask is flagged, and the recap still counts what the sale asked. */
+    public function test_a_checkout_transfer_received_above_its_ask_is_flagged_and_counts_its_total(): void
+    {
+        $sale = $this->posSale('bank_transfer', 'pending');
+
+        $this->confirmOnTheWeb($sale, received: 30000);
+
+        $this->assertFlagged($sale->fresh(), 5000);
+        $this->assertSaleShiftNonCash($sale, 25000);
+    }
+
+    /** #507 BR-5: a denied discount leaves the sale unpaid with its transfer tender pending; it can still be confirmed. */
+    public function test_confirm_takes_a_pending_transfer_on_an_unpaid_sale_at_the_received_amount(): void
+    {
+        $sale = $this->posSale('bank_transfer', 'unpaid');
+        $sale->update(['discount_approval_status' => 'denied']);
+        $sale->tenders()->create(['method' => 'bank_transfer', 'amount' => 25000, 'payment_status' => 'pending', 'bank_account_id' => $this->bankAccount()->id]);
+
+        $this->confirmOnTheWeb($sale, received: 25000);
+
+        $sale->refresh();
+        $this->assertSame('paid', $sale->payment_status);
+        $this->assertSame(0, (int) $sale->overpaid_amount);
+        $this->assertSame(25000, (int) $sale->tenders()->where('method', 'bank_transfer')->value('amount'));
+    }
+
+    /** #507 A3/BR-6: a receipt below what the transfer asked is refused, and nothing is recorded. */
+    public function test_a_receipt_below_the_transfer_ask_is_refused_and_records_nothing(): void
+    {
+        $sale = $this->posSale('bank_transfer', 'unpaid');
+        $sale->update(['discount_approval_status' => 'denied']);
+        $sale->tenders()->create(['method' => 'bank_transfer', 'amount' => 10000, 'payment_status' => 'pending', 'bank_account_id' => $this->bankAccount()->id]);
+
+        // The page answers in the cashier's locale; the language files carry both wordings.
+        $this->cashier->update(['locale' => 'id']);
+        $this->actingAs($this->cashier)->withSession(['auth.password_confirmed_at' => time()])
+            ->patch(route('transactions.confirm-payment', $sale), ['received_amount' => 4000])
+            ->assertSessionHasErrors(['received_amount' => 'Jumlah diterima kurang dari tagihan transfer (Rp 10.000). Biarkan menunggu sampai kekurangannya masuk.']);
+
+        // The API runs outside the web locale middleware; the test's own request set the app to id, so set en here.
+        app()->setLocale('en');
+        Sanctum::actingAs($this->cashier, ['*']);
+        cache()->put('api_step_up:user:'.$this->cashier->id, time());
+        $this->postJson('/api/v1/transactions/'.$sale->id.'/confirm-payment', ['received_amount' => 4000])
+            ->assertStatus(422)
+            ->assertJsonPath('errors.received_amount.0', 'The amount received is less than the transfer asked (Rp 10.000). Leave it pending until the rest arrives.');
+
+        $sale->refresh();
+        $this->assertSame('unpaid', $sale->payment_status);
+        $this->assertNull($sale->transfer_received_amount);
+        $this->assertSame('pending', $sale->tenders()->where('method', 'bank_transfer')->value('payment_status'));
+    }
+
+    /** #507 A3: an amount that is not a whole rupiah of at least 1 is refused by the web and the API; nothing is recorded. */
+    #[DataProvider('badReceivedAmounts')]
+    public function test_a_bad_received_amount_is_refused_on_the_web_and_the_api(mixed $bad): void
+    {
+        $sale = $this->posSale('bank_transfer', 'unpaid');
+        $sale->update(['discount_approval_status' => 'denied']);
+        $sale->tenders()->create(['method' => 'bank_transfer', 'amount' => 12000, 'payment_status' => 'pending', 'bank_account_id' => $this->bankAccount()->id]);
+
+        $this->actingAs($this->cashier)->withSession(['auth.password_confirmed_at' => time()])
+            ->patch(route('transactions.confirm-payment', $sale), ['received_amount' => $bad])
+            ->assertSessionHasErrors('received_amount');
+
+        Sanctum::actingAs($this->cashier, ['*']);
+        cache()->put('api_step_up:user:'.$this->cashier->id, time());
+        $this->postJson('/api/v1/transactions/'.$sale->id.'/confirm-payment', ['received_amount' => $bad])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('received_amount');
+
+        $sale->refresh();
+        $this->assertSame('unpaid', $sale->payment_status);
+        $this->assertNull($sale->transfer_received_amount);
+        $this->assertSame('pending', $sale->tenders()->where('method', 'bank_transfer')->value('payment_status'));
+    }
+
+    /** @return array<string, array<int, mixed>> */
+    public static function badReceivedAmounts(): array
+    {
+        return [
+            'an array' => [[1]],
+            'negative' => [-0.5],
+            'a fraction' => [4000.9],
+            'not a number' => ['abc'],
+        ];
+    }
+
+    /** #507 review: the receipt's payload carries the flag it reads, and the ask the dialog prefills. */
+    public function test_the_print_page_offers_the_confirm_for_a_pending_transfer(): void
+    {
+        $sale = $this->posSale('bank_transfer', 'pending');
+        $sale->update(['bank_account_id' => $this->bankAccount()->id]);
+        $this->cashier->givePermissionTo('transactions-access');
+
+        $this->actingAs($this->cashier)->get(route('transactions.print', $sale->invoice))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('transaction.can_confirm_transfer', true)
+                ->where('transaction.transfer_due', 25000));
+    }
+
+    /** #507 BR-5: History must offer the confirm for a denied single-method transfer, with the ask it shows. */
+    public function test_history_offers_the_confirm_for_a_denied_single_method_transfer(): void
+    {
+        $sale = $this->posSale('bank_transfer', 'unpaid');
+        $sale->update(['discount_approval_status' => 'denied']);
+        $this->cashier->givePermissionTo('transactions-access');
+
+        $this->actingAs($this->cashier)->get(route('transactions.history'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('transactions.data.0.id', $sale->id)
+                ->where('transactions.data.0.can_confirm_transfer', true)
+                ->where('transactions.data.0.transfer_due', 25000));
+    }
+
+    public function test_confirm_above_the_transfer_ask_is_flagged(): void
+    {
+        $sale = $this->posSale('bank_transfer', 'unpaid');
+        $sale->update(['discount_approval_status' => 'denied']);
+        $sale->tenders()->create(['method' => 'bank_transfer', 'amount' => 25000, 'payment_status' => 'pending', 'bank_account_id' => $this->bankAccount()->id]);
+
+        $this->confirmOnTheWeb($sale, received: 30000);
+
+        $sale->refresh();
+        $this->assertSame('paid', $sale->payment_status);
+        $this->assertSame(5000, (int) $sale->overpaid_amount);
+    }
+
+    /** #509 BR-4: the denied split's pending transfer is confirmed in full, the sale stays owing, Bayar selisih takes the rest. */
+    public function test_a_denied_split_confirms_its_transfer_then_collect_rest_takes_the_rest(): void
+    {
+        $sale = $this->posSale('split', 'unpaid');
+        $sale->update(['grand_total' => 25000, 'discount' => 5000, 'discount_approval_status' => 'denied']);
+        $sale->tenders()->create(['method' => 'cash', 'amount' => 5000, 'cash_received' => 5000, 'payment_status' => 'paid']);
+        $sale->tenders()->create(['method' => 'bank_transfer', 'amount' => 10000, 'payment_status' => 'pending', 'bank_account_id' => $this->bankAccount()->id]);
+
+        // The transfer paid its full ask; the sale still owes the cash part that was never paid.
+        $this->confirmOnTheWeb($sale, received: 10000, expectedStatus: 'unpaid');
+        $this->assertSame(10000, $sale->fresh()->unpaidAmount());
+
+        // Collect-rest refuses a short amount, then takes exactly the rest.
+        $this->cashier->givePermissionTo('transactions-access');
+        $this->actingAs($this->cashier)->post(route('transactions.retry-payment', $sale), ['payment_method' => 'cash', 'cash_amount' => 500])
+            ->assertSessionHasErrors('cash_amount');
+
+        app(TransactionSettlementService::class)->collectRest($sale->fresh(), $this->cashier, ['payment_method' => 'cash', 'cash_amount' => 10000]);
+
+        $this->assertSame('paid', $sale->fresh()->payment_status);
+        $this->assertSame(0, (int) $sale->fresh()->overpaid_amount);
+        $recap = app(CashierShiftService::class)->calculateSummary(CashierShift::findOrFail($sale->cashier_shift_id));
+        // Each part once: the cash part with the collected rest, the transfer as non-cash.
+        $this->assertSame([15000, 10000], [$recap['cash_sales_total'], $recap['non_cash_sales_total']]);
+    }
+
+    /** #507 BR-5 for a single-method transfer: the checkout writes no tender, and the confirm records the money on the sale. */
+    public function test_a_denied_single_method_transfer_with_no_tender_is_confirmed_at_its_ask(): void
+    {
+        $sale = $this->posSale('bank_transfer', 'unpaid');
+        $sale->update(['discount_approval_status' => 'denied']);
+
+        $this->confirmOnTheWeb($sale, received: 25000);
+
+        $sale->refresh();
+        $this->assertSame('paid', $sale->payment_status);
+        $this->assertSame(25000, (int) $sale->transfer_received_amount);
+    }
+
     public function test_paying_what_is_owed_after_a_return_is_not_flagged(): void
     {
         $this->useGateway('midtrans');
@@ -379,12 +568,12 @@ class OverpaidAfterReturnTest extends TestCase
         $this->assertSame($expected, app(CashierShiftService::class)->calculateSummary($shift)['non_cash_sales_total']);
     }
 
-    private function confirmOnTheWeb(Transaction $sale): void
+    private function confirmOnTheWeb(Transaction $sale, ?int $received = null, string $expectedStatus = 'paid'): void
     {
         $this->actingAs($this->cashier)->withSession(['auth.password_confirmed_at' => time()])
-            ->patch(route('transactions.confirm-payment', $sale))
+            ->patch(route('transactions.confirm-payment', $sale), $received === null ? [] : ['received_amount' => $received])
             ->assertSessionHas('success');
-        $this->assertSame('paid', $sale->fresh()->payment_status);
+        $this->assertSame($expectedStatus, $sale->fresh()->payment_status);
     }
 
     private function assertFlagged(Transaction $bill, int $excess): void

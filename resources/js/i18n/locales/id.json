@@ -496,6 +496,7 @@
         "holdTransactions": "Transaksi Ditahan",
         "addToCart": "Tambah ke Keranjang",
         "checkout": "Bayar",
+        "receivedAmount": "Jumlah diterima",
         "hold": "Tahan",
         "resume": "Lanjutkan",
         "clearHold": "Hapus Hold",

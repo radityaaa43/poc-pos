@@ -496,6 +496,7 @@
         "holdTransactions": "Held Transactions",
         "addToCart": "Add to Cart",
         "checkout": "Checkout",
+        "receivedAmount": "Amount received",
         "hold": "Hold",
         "resume": "Resume",
         "clearHold": "Clear Hold",

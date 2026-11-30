@@ -201,8 +201,11 @@ class CashierShiftService
         $neverAsked = function ($sales) use ($bookedBillIds): int {
             $sales->whereKeyNot($bookedBillIds); // booked by a forced close: not counted above, so nothing to take off
             $overpaid = (int) (clone $sales)->sum('overpaid_amount');
+            // A receipt above the ask (#507 BR-4) is asked-less too: it counts the grand total less the excess, so the
+            // recap shows what was asked, not what the bank showed.
             $askedLater = $sales
-                ->where(fn ($later) => $later->where('is_pay_later', true)->orWhere('payment_attempt', '>', 0)->orWhereHas('dineOrder'))
+                ->where(fn ($later) => $later->where('is_pay_later', true)->orWhere('payment_attempt', '>', 0)
+                    ->orWhereHas('dineOrder')->orWhereNotNull('transfer_received_amount'))
                 ->doesntHave('receivable');
 
             // A counter payment wrote tenders totalling what it asked, so a return completed later changes nothing here.

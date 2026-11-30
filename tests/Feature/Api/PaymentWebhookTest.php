@@ -189,19 +189,20 @@ class PaymentWebhookTest extends TestCase
         ]);
 
         $transaction = $this->createPendingTransaction('split');
+        // A split's tenders cover its total (150.000): a short sum is #507's shortfall, not this case.
         $transaction->tenders()->createMany([
-            ['method' => TransactionTender::METHOD_CASH, 'amount' => 50000, 'cash_received' => 50000, 'payment_status' => 'paid'],
-            ['method' => TransactionTender::METHOD_QRIS, 'amount' => 50000, 'payment_status' => 'pending'],
+            ['method' => TransactionTender::METHOD_CASH, 'amount' => 75000, 'cash_received' => 75000, 'payment_status' => 'paid'],
+            ['method' => TransactionTender::METHOD_QRIS, 'amount' => 75000, 'payment_status' => 'pending'],
         ]);
         $orderId = $transaction->invoice.'-qris';
         $payload = [
             'order_id' => $orderId,
             'status_code' => '200',
-            'gross_amount' => '50000',
+            'gross_amount' => '75000',
             'transaction_status' => 'settlement',
             'transaction_id' => 'split-midtrans-001',
         ];
-        $payload['signature_key'] = hash('sha512', $orderId.'20050000server-key');
+        $payload['signature_key'] = hash('sha512', $orderId.'20075000server-key');
 
         $this->postJson(route('webhooks.midtrans'), $payload)->assertOk();
 
