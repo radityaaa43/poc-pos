@@ -183,6 +183,8 @@ class CreditExceptionReportTest extends TestCase
     {
         $this->creditRequest(['decided_at' => Carbon::parse('2026-11-20 10:00:00'), 'reason_code' => 'credit_limit_exceeded', 'amount' => 300000, 'remaining_limit' => 100000]);
         $this->creditRequest(['decided_at' => Carbon::parse('2026-11-10 10:00:00'), 'reason_code' => 'credit_overdue', 'amount' => 50000, 'remaining_limit' => 100000]);
+        // The edge case: no limit left, so the whole amount is over it.
+        $this->creditRequest(['decided_at' => Carbon::parse('2026-11-05 10:00:00'), 'reason_code' => 'credit_limit_exceeded', 'amount' => 150000, 'remaining_limit' => 0]);
 
         $this->actingAs($this->user)
             ->get(route('credit-exceptions.index', ['month' => '2026-11']))
@@ -190,7 +192,9 @@ class CreditExceptionReportTest extends TestCase
                 ->where('exceptions.data.0.over_by', 200000)
                 ->where('exceptions.data.0.overdue', false)
                 ->where('exceptions.data.1.over_by', null)
-                ->where('exceptions.data.1.overdue', true));
+                ->where('exceptions.data.1.overdue', true)
+                ->where('exceptions.data.2.over_by', 150000)
+                ->where('exceptions.data.2.overdue', false));
     }
 
     public function test_missing_approver_renders(): void

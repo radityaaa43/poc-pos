@@ -46,6 +46,8 @@ class CreditExceptionReportController extends Controller
             'outlets' => $outlets->map(fn ($accessible) => $accessible->only(['id', 'code', 'name']))->values(),
             'count' => $exceptions->total(),
             'exceptions' => $exceptions,
+            // The page formats each decision in the app timezone, not the browser's.
+            'timezone' => $timezone,
         ]);
     }
 }

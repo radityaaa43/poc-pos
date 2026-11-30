@@ -21,7 +21,7 @@ const formatCurrency = (value = 0) =>
     }).format(value);
 
 // #543: the read-only credit exception report (REQ-007 metric).
-const CreditExceptions = ({ filters, outlets = [], count = 0, exceptions, errors = {} }) => {
+const CreditExceptions = ({ filters, outlets = [], count = 0, exceptions, errors = {}, timezone = "UTC" }) => {
     const { t, i18n } = useTranslation();
     const [filterData, setFilterData] = useState({
         outlet_id: String(filters?.outlet_id ?? ""),
@@ -42,11 +42,12 @@ const CreditExceptions = ({ filters, outlets = [], count = 0, exceptions, errors
         });
     };
 
+    // The app's day, not the browser's: a decision at 23:00 app time is that day for the report.
     const formatDate = (value) => {
         if (!value) return "-";
         const date = new Date(value);
         if (Number.isNaN(date.getTime())) return value;
-        return date.toLocaleDateString(i18n.language, { day: "2-digit", month: "short", year: "numeric" });
+        return date.toLocaleDateString(i18n.language, { day: "2-digit", month: "short", year: "numeric", timeZone: timezone });
     };
 
     return (
@@ -67,6 +68,7 @@ const CreditExceptions = ({ filters, outlets = [], count = 0, exceptions, errors
                                 label={t("creditExceptions.outlet")}
                                 value={filterData.outlet_id}
                                 onChange={handleChange("outlet_id")}
+                                error={errors.outlet_id}
                             >
                                 {outlets.map((outlet) => (
                                     <option key={outlet.id} value={outlet.id}>

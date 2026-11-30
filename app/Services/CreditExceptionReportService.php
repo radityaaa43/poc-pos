@@ -28,6 +28,7 @@ class CreditExceptionReportService
             ->orderByDesc('decided_at')
             ->orderByDesc('id')
             ->paginate($perPage)
+            ->withQueryString()
             ->through(fn (CreditApprovalRequest $request): array => [
                 'id' => $request->id,
                 'date' => $request->decided_at?->toIso8601String(),
