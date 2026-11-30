@@ -51,6 +51,17 @@ Aturan:
 Tagihan belum lunas (*Belum Lunas*) bukan piutang: tidak ada `Receivable`, tidak ada tenggat. Kasir bebas memilih
 metode pembayaran saat membayar; `payment_method` transaksi bernilai netral `open_bill` sampai saat itu.
 
+## Service charge dan pajak
+
+Sejak REQ-010 (keputusan 12), tagihan QR dan dine-in dikenai service charge dan PPN/PB1 outlet seperti penjualan POS
+dari item yang sama. `DineOrderService::accept` memanggil `BillTotalService` (dine-in, tanpa diskon, tanpa pengiriman)
+dan menyimpan `service_charge`, `service_charge_rate`, `tax_kind`, `tax_rate`, `tax_total`, `tax_included`, `tax_base`
+dan `grand_total` pada transaksinya. Sebelum staf menerima, halaman status tamu menampilkan **perkiraan** dengan
+catatan bahwa total akhir ditetapkan saat diterima; sesudahnya angka tersimpan, dan tagihan yang sudah diterima tidak
+pernah dihitung ulang — tagihan yang diterima sebelum rilis ini tetap tanpa pajak (`tax_kind` null). PPN yang sudah
+termasuk dalam harga produk tidak ditambahkan lagi: baris "Termasuk PPN 11%" hanya melaporkannya. Pembayaran online
+tamu menagih `grand_total` bertax itu, dikurangi retur.
+
 ## Add-on orders
 
 While an accepted order is not completed, or the server would still link to it (an add-on of it is open), its status page offers **Tambah pesanan** (#251). The link opens the table menu with that order's access token (`?add_on_to=`), and the submit stores the order it was made from (`dine_orders.add_on_to_dine_order_id`). The server refuses (422) a token that is unknown, of another table or of an order staff have not accepted, and a cancelled one: "Pesanan asal sudah dibatalkan — buat pesanan baru" (order cancelled or rejected, or every line returned; a `failed` or `expired` payment is not a cancellation, the bill can still be paid). A new order without that link is never merged, even at the same table. At accept the original is checked again under a lock: cancelled means the accept is refused and nothing is written (staff reject the add-on); finished (the original and every non-cancelled add-on paid, nothing left in the kitchen) means a plain new order; otherwise the new sale gets `transactions.parent_transaction_id` = the root sale; the kitchen display shows it inside the original's card under **Tambahan** (the tickets stay one per sale). Payment, stock and shift are those of any accepted order.

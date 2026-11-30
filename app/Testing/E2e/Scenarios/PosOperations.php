@@ -6,6 +6,7 @@ use App\Models\Cart;
 use App\Models\CashierShift;
 use App\Models\Customer;
 use App\Models\DiscountApprovalLog;
+use App\Models\Product;
 use App\Models\Receivable;
 use App\Models\ReceivablePayment;
 use App\Models\Setting;
@@ -13,6 +14,8 @@ use App\Models\Transaction;
 use App\Models\TransactionTender;
 use App\Models\User;
 use App\Models\Warehouse;
+use App\Services\ProfitLedgerService;
+use App\Services\TaxService;
 use App\Testing\E2e\Scenarios;
 use Database\Seeders\E2eSeeder;
 use Illuminate\Support\Str;
@@ -76,6 +79,9 @@ class PosOperations
             // cashier's open shift when there is one. Stock already reflects the sale. Optional bill figures
             // --arg=discount, --arg=service_charge, --arg=tax_total, --arg=tax_kind, --arg=tax_rate, --arg=shipping_cost
             // set grand_total = items - discount + service + tax, as checkout would store after release.
+            // --arg=unit_price (default 10000) and --arg=inclusive=<rate> (#611) make one inclusive line at that
+            // rate: the PPN sits inside the price, nothing is added to grand_total, and the ledger row comes from
+            // ProfitLedgerService so the sale's own profit is net of it.
             'posops.sale' => function (array $options): array {
                 $qty = (int) ($options['qty'] ?? 3);
                 $product = self::product($options['title'] ?? null, (int) ($options['left'] ?? 7));
@@ -84,11 +90,21 @@ class PosOperations
                 $customer = $guest || $customerName === 'none' ? null : self::customer($customerName);
                 $payLater = $guest || ($options['method'] ?? 'cash') === 'pay_later';
                 $cashier = self::user($options['cashier'] ?? 'cashier@e2e.test');
-                $total = $qty * 10000;
+                $unitPrice = (int) ($options['unit_price'] ?? 10000);
+                $total = $qty * $unitPrice;
                 $discount = (int) ($options['discount'] ?? 0);
                 $service = (int) ($options['service_charge'] ?? 0);
                 $tax = (int) ($options['tax_total'] ?? 0);
-                $grandTotal = $total - $discount + $service + $tax;
+                $inclusive = isset($options['inclusive']) ? (float) $options['inclusive'] : null;
+                $includedTax = $inclusive === null
+                    ? 0
+                    : (int) app(TaxService::class)->calculateLineItem($total, 'inclusive', $inclusive)['tax_amount'];
+
+                if ($inclusive !== null) {
+                    Product::whereKey($product['product_id'])->update(['tax_type' => 'inclusive', 'tax_rate' => $inclusive]);
+                }
+
+                $grandTotal = $total - $discount + $service + ($inclusive === null ? $tax : 0);
 
                 $transaction = Transaction::create([
                     'cashier_id' => $cashier->id,
@@ -101,9 +117,11 @@ class PosOperations
                     'discount' => $discount,
                     'shipping_cost' => (int) ($options['shipping_cost'] ?? 0),
                     'service_charge' => $service,
-                    'tax_total' => $tax,
-                    'tax_kind' => $options['tax_kind'] ?? null,
-                    'tax_rate' => isset($options['tax_rate']) ? (float) $options['tax_rate'] : null,
+                    'tax_total' => $inclusive !== null ? $includedTax : $tax,
+                    'tax_kind' => $inclusive !== null ? 'ppn' : ($options['tax_kind'] ?? null),
+                    'tax_rate' => $inclusive ?? (isset($options['tax_rate']) ? (float) $options['tax_rate'] : null),
+                    'tax_included' => $includedTax,
+                    'tax_base' => $inclusive !== null ? $total - $includedTax : null,
                     'grand_total' => $grandTotal,
                     'payment_method' => $payLater ? 'pay_later' : 'cash',
                     'payment_status' => $payLater ? 'unpaid' : 'paid',
@@ -114,12 +132,20 @@ class PosOperations
                     'product_id' => $product['product_id'],
                     'qty' => $qty,
                     'conversion_factor' => 1,
-                    'base_unit_price' => 10000,
-                    'unit_price' => 10000,
+                    'base_unit_price' => $unitPrice,
+                    'unit_price' => $unitPrice,
                     'price' => $total,
                     'cost_total' => $qty * 5000,
+                    'tax_type' => $inclusive !== null ? 'inclusive' : null,
+                    'tax_rate' => $inclusive,
                 ]);
-                $transaction->profits()->create(['total' => $total - $discount - $qty * 5000]);
+                if ($inclusive !== null) {
+                    app(ProfitLedgerService::class)->writeRows($transaction, [[
+                        'price' => $total, 'cost_total' => $qty * 5000, 'included_ppn' => $includedTax,
+                    ]]);
+                } else {
+                    $transaction->profits()->create(['total' => $total - $discount - $qty * 5000]);
+                }
 
                 $receivable = $payLater && ! $guest ? Receivable::create([
                     'customer_id' => $customer->id,

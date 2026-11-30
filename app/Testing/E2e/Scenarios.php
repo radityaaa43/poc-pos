@@ -56,7 +56,7 @@ class Scenarios
             },
 
             // Creates a product with --arg=stock=<n> (default 10), --arg=title=<text> and optional --arg=purchased_by=central|outlet
-            // in the E2E warehouse.
+            // in the E2E warehouse, plus --arg=sell_price=<n> (default 10000) and --arg=tax_type=exclusive|inclusive.
             'product' => function (array $options): array {
                 $warehouse = Warehouse::where('code', E2eSeeder::WAREHOUSE_CODE)->firstOrFail();
                 $category = Category::where('name', 'E2E Kategori')->firstOrFail();
@@ -71,9 +71,9 @@ class Scenarios
                         'title' => $options['title'] ?? 'Produk E2E '.Str::upper(Str::random(5)),
                         'description' => 'Produk E2E',
                         'buy_price' => 5000,
-                        'sell_price' => 10000,
+                        'sell_price' => (int) ($options['sell_price'] ?? 10000),
                         'stock' => $stock,
-                        'tax_type' => 'exclusive',
+                        'tax_type' => $options['tax_type'] ?? 'exclusive',
                         'tax_rate' => $options['tax_rate'] ?? 0,
                         'purchased_by' => $options['purchased_by'] ?? null,
                     ]);
