@@ -8,6 +8,7 @@ import {
     IconChartBar,
     IconChartBarPopular,
     IconQrcode,
+    IconReceipt2,
     IconReceiptTax,
     IconChartInfographic,
     IconCirclePlus,
@@ -367,6 +368,13 @@ export default function Menu() {
                     active: url.startsWith("/dashboard/reports/waste"),
                     icon: <IconTrash size={20} strokeWidth={1.5} />,
                     permissions: hasAnyPermission(["profits-access"]),
+                },
+                {
+                    title: t("sidebar.items.splitBillReport"),
+                    href: route("reports.split-bill.index"),
+                    active: url.startsWith("/dashboard/reports/split-bill"),
+                    icon: <IconReceipt2 size={20} strokeWidth={1.5} />,
+                    permissions: hasAnyPermission(["reports-access"]),
                 },
                 {
                     title: t("sidebar.items.qrPaymentReport"),

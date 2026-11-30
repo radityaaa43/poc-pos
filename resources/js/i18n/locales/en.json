@@ -319,6 +319,7 @@
             "stockWaste": "Waste",
             "qrPaymentReport": "QR Online Payment",
             "doublePpnReport": "Double PPN Report",
+            "splitBillReport": "Split Bill Report",
             "taxReport": "Tax Report"
         },
         "menu": {
@@ -1097,6 +1098,19 @@
             "empty": "No paid sales in this month",
             "inclusiveReturnsWarning": "This period has returns of tax-inclusive items: their PPN is not yet deducted in this report.",
             "note": "Only paid sales, dated by the sale in Asia/Jakarta (WIB); a return reduces the month it is completed in."
+        },
+        "splitBill": {
+            "title": "Split Bill Report",
+            "outlet": "Outlet",
+            "month": "Month",
+            "apply": "Apply",
+            "summary": "{{month}} summary",
+            "paidBills": "Paid table bills",
+            "splitBills": "Paid with a split",
+            "splitEqual": "Equal split",
+            "splitItem": "Per item",
+            "splitPercent": "Split percentage",
+            "empty": "No paid table bills this month"
         }
     },
     "auditLogs": {
