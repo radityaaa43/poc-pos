@@ -318,7 +318,8 @@
             "dineReservations": "Reservasi",
             "stockWaste": "Waste",
             "qrPaymentReport": "Pembayaran Online QR",
-            "doublePpnReport": "Laporan PPN Ganda"
+            "doublePpnReport": "Laporan PPN Ganda",
+            "taxReport": "Laporan Pajak"
         },
         "menu": {
             "overview": "Overview",
@@ -1056,6 +1057,31 @@
             "returned": "Dikembalikan",
             "needsCheckingBadge": "Perlu dicek",
             "empty": "Tidak ada penjualan yang terkena PPN ganda pada periode ini"
+        },
+        "tax": {
+            "title": "Laporan Pajak",
+            "outlet": "Outlet",
+            "month": "Bulan",
+            "apply": "Terapkan",
+            "kind": "Jenis",
+            "bills": "Jumlah tagihan",
+            "base": "Dasar pajak",
+            "service": "Service charge",
+            "taxCollected": "Pajak terkumpul",
+            "returnedBase": "Dasar dikembalikan",
+            "returnedService": "Service dikembalikan",
+            "returnedTax": "Pajak dikembalikan",
+            "netBase": "Dasar bersih",
+            "netService": "Service bersih",
+            "netTax": "Pajak bersih",
+            "ppn": "PPN",
+            "preRelease": "Sebelum rilis (dasar dihitung ulang)",
+            "pb1": "PB1",
+            "total": "Total",
+            "caption": "Dasar pajak, service charge dan pajak per jenis",
+            "empty": "Belum ada penjualan lunas pada bulan ini",
+            "inclusiveReturnsWarning": "Ada retur barang dengan harga termasuk PPN di periode ini: PPN-nya belum dikurangi dari laporan ini.",
+            "note": "Hanya penjualan lunas, menurut tanggal penjualan (Asia/Jakarta, WIB); retur mengurangi bulan saat diselesaikan."
         }
     },
     "auditLogs": {

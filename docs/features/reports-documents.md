@@ -11,6 +11,7 @@ Menyediakan visibilitas operasional melalui laporan dan dokumen siap cetak / sha
 - laporan penjualan
 - laporan profit (termasuk biaya waste dan profit setelah waste)
 - laporan waste
+- laporan pajak per outlet dan bulan
 - Advanced Sales Insights
 - invoice transaksi publik dan internal
 - receipt thermal 58mm / 80mm
@@ -23,6 +24,7 @@ Menyediakan visibilitas operasional melalui laporan dan dokumen siap cetak / sha
 - `dashboard/reports/sales`
 - `dashboard/reports/profits`
 - `dashboard/reports/waste`
+- `dashboard/reports/tax`
 - `dashboard/reports/insights`
 - `pdf.transactions.invoice`
 - `pdf.transactions.receipt`
@@ -49,6 +51,7 @@ Menyediakan visibilitas operasional melalui laporan dan dokumen siap cetak / sha
 - `transactions`
 - `transaction_details`
 - `profits`
+- `sales_returns` untuk pajak dan service charge yang dikembalikan (laporan pajak)
 - `stock_wastes` untuk biaya waste (lihat bagian Waste di bawah)
 - `receivables`
 - `payables`
@@ -83,6 +86,15 @@ Read-only report **Tiket Dapur Tidak Tercetak** (`reports.kitchen-unprinted.inde
 - One row per order and station, numbered as on the kitchen display, with the order number, the station, the outlet's print devices that existed by the due time and the time; a ticket printed later through Coba lagi leaves the list, and Cetak ulang (client-side) records nothing. Cancelled items are left out; a served ticket that never printed stays listed, and an outlet with no print device lists nothing.
 - A per-day count table and the period total (target 0); 0 shows "Semua tiket pada periode ini tercetak". The ticket list is capped at the newest 500 rows (the page says so) while the counts stay exact. The service is `KitchenUnprintedReportService`.
 - Above it, a card with the share of tickets **printed within 10 seconds** of reaching the kitchen (`KitchenPrintTimelinessService`): the first print on any device decides, exactly 10 s is on time, and a ticket that never printed counts against the share, so the printed and never-printed halves add up. The share is floored to one decimal (94.96 shows 94.9) and below 95% the period figure and each day row carry **Di bawah target 95%**; no tickets due shows no percentage. The time is when the server learns of the print, up to 5 s after the paper, and the page says so. Days follow the app timezone.
+
+## Laporan Pajak
+
+Laporan read-only **Laporan Pajak** (`reports.tax.index`, menu Reports, permission `reports-access` — sama dengan laporan penjualan) per outlet dan bulan WIB (`Asia/Jakarta`; batas bulannya dikonversi ke zona waktu aplikasi sebelum query).
+
+- Hanya penjualan **lunas** (`payment_status = 'paid'`), dihitung pada `created_at` penjualan. Ini sengaja **berbeda dari laporan penjualan**, yang menghitung semua status: pajak baru terkumpul saat penjualan lunas. Retur dihitung pada `completed_at` dan hanya untuk penjualan lunas, jadi retur mengurangi bulan saat diselesaikan, bukan bulan penjualannya. Penjualan yang belum/tidak lunas tidak dihitung.
+- Dasar pajak adalah `transactions.tax_base`, jumlah yang dipakai saat pajak dihitung (BR-2), sehingga dasar × tarif = pajak yang tampil dan laporan bisa dipakai untuk pelaporan. Penjualan sebelum rilis (tanpa `tax_base`) tampil di baris sendiri **Sebelum rilis (dasar dihitung ulang)** dengan dasar `grand_total - tax_total - service_charge` (dikurangi `shipping_cost` hanya untuk PB1). Tidak ada angka yang dihitung ulang dari produk atau pengaturan, jadi mengubah pengaturan tidak menggeser bulan lalu.
+- PPN dan PB1 adalah baris terpisah plus baris total; penjualan lama dengan `tax_kind` null dihitung sebagai PPN. Kolomnya: jumlah tagihan, dasar pajak, service charge, pajak terkumpul, dasar/service/pajak yang dikembalikan, dan bersihnya (terkumpul dikurangi retur; bisa negatif bila retur sebulan lebih besar dari penjualannya). Dua query agregat, tanpa migrasi, tulis, atau lock. Tidak ada ekspor.
+- Retur dari baris yang harganya termasuk PPN belum dikurangkan dari laporan ini; halaman menampilkan peringatan bila periode berisi retur seperti itu. Perbaikan akarnya dilacak di #611.
 
 ## Profit Report: Biaya Waste dan Waste Report
 
