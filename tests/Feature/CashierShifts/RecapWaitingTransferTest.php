@@ -50,6 +50,23 @@ class RecapWaitingTransferTest extends TestCase
         $this->assertSame(20000, $this->recap($this->shift));
     }
 
+    // BR-3 (#507): the bank may show more than the sale still owes after a return recorded while it waited. Only the
+    // excess is flagged for refund and comes off the recap, so non-cash holds the owed 15.000, not the 20.000 received.
+    public function test_an_excess_received_on_confirm_is_flagged_and_off_the_recap(): void
+    {
+        $sale = $this->sale($this->shift, 'bank_transfer', 'pending', 20000);
+        $this->completedReturn($sale, 5000); // completed while it waited, so it refunded nothing
+
+        app(TransactionTenderService::class)->confirmTransfer($sale->fresh(), 20000);
+
+        $sale->refresh();
+        $this->assertSame('paid', $sale->payment_status);
+        $this->assertSame(20000, (int) $sale->transfer_received_amount);
+        $this->assertSame(5000, (int) $sale->overpaid_amount);
+        $this->assertSame(1, AuditLog::where('event', 'payment.overpaid_after_return')->count());
+        $this->assertSame(15000, $this->recap($this->shift));
+    }
+
     /** @return array<string, array<int, string>> */
     public static function waitingStates(): array
     {
