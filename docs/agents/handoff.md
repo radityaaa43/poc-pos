@@ -417,7 +417,7 @@ merged PR that touched the failing test.
 
 **The `Tech Lead review` status.** `main` requires a `Tech Lead review` commit status (GitHub ruleset 27731300; named
 "Verifier" until 2026-11-30). It is posted by `dev-tools/review-status.py --auto-approve` (the quota job, every 5 minutes) only when a
-**VERIFIED** verdict comment names the PR's head commit and CI is green on that head. The check keeps its name; no session of that name
+**VERIFIED** verdict comment names the PR's head commit and CI is green on that head. No session of that name
 exists any more.
 
 The Tech Lead's verdict is a **Requirement & AC checklist** comment on the PR
