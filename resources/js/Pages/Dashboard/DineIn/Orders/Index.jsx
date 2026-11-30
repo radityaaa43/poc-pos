@@ -139,6 +139,7 @@ export default function Index({ orders }) {
                         return (
                             <div
                                 key={order.id}
+                                data-testid="dine-order-card"
                                 className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden"
                             >
                                 <div className="p-4 border-b border-slate-100 dark:border-slate-800">
