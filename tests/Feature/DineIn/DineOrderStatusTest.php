@@ -154,6 +154,17 @@ class DineOrderStatusTest extends TestCase
                 ->where('bill.estimated', true));
     }
 
+    // tech-lead decision (#451): no estimate when the table's outlet is unknown, rather than a wrong one.
+    public function test_no_estimate_when_the_tables_outlet_is_unknown(): void
+    {
+        $order = $this->createOrder();
+        // A table with no area has no outlet to read the bill settings from.
+        $this->table->update(['dine_area_id' => null]);
+
+        $this->get(route('dine-order.status', $order->access_token))
+            ->assertInertia(fn (Assert $page) => $page->where('bill', null));
+    }
+
     // REQ-010 TC-4: the poll stays light and never computes an estimate.
     public function test_poll_returns_no_bill_before_accept(): void
     {
