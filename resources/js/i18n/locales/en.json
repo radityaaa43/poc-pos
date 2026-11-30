@@ -1546,6 +1546,16 @@
         "menu": {
             "submitOnline": "Order",
             "submitOnlineHint": "You can pay online after your order is accepted"
+        },
+        "bill": {
+            "subtotal": "Subtotal",
+            "serviceCharge": "Service charge",
+            "ppn": "PPN",
+            "pb1": "PB1",
+            "total": "Total",
+            "estimateNote": "Estimate. The final total is set when staff accept your order.",
+            "menuNote": "Service charge and tax, if any, are added to your bill.",
+            "includes": "Includes {{amounts}}"
         }
     },
     "modifiers": {

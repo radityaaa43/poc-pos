@@ -311,3 +311,23 @@ describe("DineMenu sold out (REQ-001 AC-04)", () => {
         expect(router.post).not.toHaveBeenCalled();
     });
 });
+
+// REQ-010 AC-05/AC-07: the cart total is items only; the bill adds the outlet's service charge and tax.
+describe("DineMenu bill note", () => {
+    it("says the bill adds service charge and tax to the cart total", async () => {
+        await orderOne();
+
+        expect(screen.getByText("Service charge dan pajak, bila ada, ditambahkan ke tagihan Anda.")).toBeTruthy();
+    });
+
+    it("speaks English to an English browser", async () => {
+        await i18n.changeLanguage("en");
+        try {
+            await orderOne();
+
+            expect(screen.getByText("Service charge and tax, if any, are added to your bill.")).toBeTruthy();
+        } finally {
+            await i18n.changeLanguage("id");
+        }
+    });
+});

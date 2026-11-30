@@ -6,7 +6,9 @@ use App\Models\Category;
 use App\Models\DineArea;
 use App\Models\DineOrder;
 use App\Models\DiningTable;
+use App\Models\Outlet;
 use App\Models\Product;
+use App\Models\Setting;
 use App\Models\User;
 use App\Models\Warehouse;
 use App\Services\CashierShiftService;
@@ -277,6 +279,39 @@ class V1DineInApiTest extends TestCase
             'product_id' => $product->id,
             'warehouse_id' => $warehouse->id,
             'stock' => 48,
+        ]);
+    }
+
+    // REQ-010 TC-1: the API accept stores the same service charge and tax as the web accept (one server rule).
+    public function test_api_accept_stores_service_charge_and_tax(): void
+    {
+        $warehouse = Warehouse::create(['code' => 'WH-DINE2', 'name' => 'Gudang Dine 2', 'status' => 'active']);
+        $outlet = Outlet::create(['code' => 'DINEAPI', 'name' => 'Outlet Dine API']);
+        $this->area->update(['outlet_id' => $outlet->id]);
+        Setting::setForOutlet('service_charge_rate', '5', $outlet);
+
+        $category = Category::create(['name' => 'Kategori Dine API', 'image' => '', 'description' => '']);
+        $product = Product::create([
+            'title' => 'Produk Dine API', 'barcode' => 'DINEAPI-'.uniqid(), 'sku' => 'SKU-DINEAPI-'.uniqid(),
+            'image' => '', 'description' => 'Produk dine-in', 'category_id' => $category->id,
+            'buy_price' => 5000, 'sell_price' => 10000, 'stock' => 50, 'tax_rate' => 11, 'is_active' => true,
+        ]);
+        $product->warehouses()->attach($warehouse->id, ['stock' => 50]);
+
+        $order = $this->makeOrder();
+        $order->items()->create(['product_id' => $product->id, 'qty' => 2, 'price' => 10000]);
+        app(CashierShiftService::class)->openShift($this->user, $this->user, 0, null, $warehouse->id);
+
+        $this->postJson("/api/v1/dine-orders/{$order->id}/accept")->assertOk();
+
+        // 20,000 items + 1,000 service charge + PPN (2,200 on the items + 110 on the service charge).
+        $this->assertDatabaseHas('transactions', [
+            'id' => $order->fresh()->transaction_id,
+            'service_charge' => 1000,
+            'tax_kind' => 'ppn',
+            'tax_total' => 2310,
+            'tax_base' => 21000,
+            'grand_total' => 23310,
         ]);
     }
 }
