@@ -139,6 +139,9 @@ class DineOrderService
                     'discount_total' => 0,
                     'cost_total' => $costTotal,
                     'needs_preparation' => $product->needs_preparation, // the bill is paid later: freeze the flag at accept
+                    // Frozen like the flag: a later product edit never changes what this line was charged (#582).
+                    'tax_type' => $product->tax_type,
+                    'tax_rate' => $product->tax_rate,
                     'note' => $note === null ? null : mb_substr($note, 0, 100),
                     'modifier_total' => $modifierTotal,
                 ]);
