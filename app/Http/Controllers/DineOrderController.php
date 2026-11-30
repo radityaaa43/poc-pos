@@ -9,6 +9,7 @@ use App\Models\Setting;
 use App\Services\AddOnOrderService;
 use App\Services\DineOrderOnlinePaymentService;
 use App\Services\PricingService;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -114,21 +115,31 @@ class DineOrderController extends Controller
                 throw ValidationException::withMessages(['order' => __('messages.pos_table_order.table_unavailable')]);
             }
 
-            $order = DineOrder::create([
-                'dine_table_id' => $fresh->id,
-                'access_token' => (string) Str::uuid(),
-                'status' => DineOrder::STATUS_SUBMITTED,
-                'submitted_at' => now(),
-                'payment_option' => $validated['payment_option'],
-                'notes' => $validated['notes'] ?? null,
-                'subtotal' => $subtotal,
-                'item_count' => $items->sum('qty'),
-                'cashier_id' => null,
-                'add_on_to_dine_order_id' => $original?->id,
-            ]);
+            try {
+                $order = DineOrder::create([
+                    'dine_table_id' => $fresh->id,
+                    'access_token' => (string) Str::uuid(),
+                    'status' => DineOrder::STATUS_SUBMITTED,
+                    'submitted_at' => now(),
+                    'payment_option' => $validated['payment_option'],
+                    'notes' => $validated['notes'] ?? null,
+                    'subtotal' => $subtotal,
+                    'item_count' => $items->sum('qty'),
+                    'cashier_id' => null,
+                    'add_on_to_dine_order_id' => $original?->id,
+                ]);
 
-            foreach ($orderItems as $item) {
-                $order->items()->create($item);
+                foreach ($orderItems as $item) {
+                    $order->items()->create($item);
+                }
+            } catch (QueryException $e) {
+                // A table deleted between the re-read and the insert breaks the foreign key (SQLSTATE 23000); refuse it
+                // with the table-unavailable message instead of a 500. Rethrow anything that is not an integrity error.
+                if ((string) $e->getCode() === '23000') {
+                    throw ValidationException::withMessages(['order' => __('messages.pos_table_order.table_unavailable')]);
+                }
+
+                throw $e;
             }
 
             return $order;
