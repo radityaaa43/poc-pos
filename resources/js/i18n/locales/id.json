@@ -986,7 +986,21 @@
             "option": "Opsi",
             "qty": "Terjual",
             "revenue": "Omzet opsi (sebelum diskon)",
-            "empty": "Belum ada opsi terjual pada periode ini."
+            "empty": "Belum ada opsi terjual pada periode ini.",
+            "metrics": {
+                "usageTitle": "Pemakaian modifier",
+                "usage": "Pemakaian",
+                "usageValue": "{{p}}% ({{n}} dari {{total}} baris)",
+                "valueTitle": "Nilai baris",
+                "month": "Bulan",
+                "empty": "Belum ada penjualan menu ber-modifier",
+                "menu": "Menu",
+                "before": "30 hari sebelum",
+                "after": "30 hari sesudah",
+                "change": "Perubahan",
+                "total": "Total",
+                "footnote": "Dibandingkan sejak modifier dipasang pada menu ini"
+            }
         },
         "kitchenUnprinted": {
             "title": "Tiket Dapur Tidak Tercetak",

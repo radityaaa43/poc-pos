@@ -119,6 +119,7 @@ class Product extends Model
     {
         return $this->belongsToMany(ModifierGroup::class, 'product_modifier_group')
             ->withPivot('sort')
+            ->withTimestamps()
             ->orderByPivot('sort');
     }
 
