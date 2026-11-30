@@ -1760,7 +1760,7 @@ export default function Index({
                                 Total
                             </span>
                             <span className="text-xl font-bold text-primary-600 dark:text-primary-400">
-                                {formatPrice(isCashPayment ? cashDue : payable)}
+                                {formatPrice(payable)} // the sale value; the rounding block below shows the cash due
                             </span>
                         </div>
 

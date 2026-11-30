@@ -78,14 +78,13 @@ class PaymentRetryRoundingTest extends TestCase
 
         $this->sale->refresh();
 
-        // 47.250 at unit 500 asks 47.500; the tenders are replaced by the one cash tender.
+        // 47.250 at unit 500 asks 47.500; a cash retry keeps no tender — the sale itself carries the money.
         $this->assertSame('cash', $this->sale->payment_method);
         $this->assertSame('paid', $this->sale->payment_status);
         $this->assertSame(47250, (int) $this->sale->grand_total);
         $this->assertSame(250, (int) $this->sale->cash_rounding);
         $this->assertSame(47500, (int) $this->sale->cash);
         $this->assertSame(0, (int) $this->sale->change);
-        $this->assertSame(1, $this->sale->tenders()->count());
-        $this->assertSame(250, (int) $this->sale->tenders()->sole()->rounding);
+        $this->assertSame(0, $this->sale->tenders()->count());
     }
 }
