@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import i18n from "@/i18n";
-import { addedTax, billSubtotal, includedTax, includedTaxLabel, receiptBillData, taxLabel } from "./billTotals";
+import fixture from "../../../tests/fixtures/bill-totals.json";
+import { addedTax, billSubtotal, computeBill, includedTax, includedTaxLabel, receiptBillData, taxLabel } from "./billTotals";
 
 beforeAll(() => i18n.changeLanguage("id"));
 
@@ -22,6 +23,20 @@ describe("billSubtotal", () => {
         expect(billSubtotal(sale)).toBe(166500);
         expect(addedTax(sale)).toBe(0);
         expect(includedTax(sale)).toBe(16500);
+    });
+});
+
+describe("computeBill", () => {
+    // The same table BillTotalServiceTest holds BillTotalService::compute to, so the two mirrors cannot drift.
+    it.each(fixture.cases.map((current) => [current.name, current]))("matches BillTotalService::compute: %s", (_name, current) => {
+        const { service_charge, tax_total, tax_included, grand_total } = current.expected;
+
+        expect(computeBill(current.expected.bill_basis, current.settings, current.dine_in)).toEqual({
+            service_charge,
+            tax_total,
+            tax_included,
+            grand_total,
+        });
     });
 });
 

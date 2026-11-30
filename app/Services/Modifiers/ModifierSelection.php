@@ -62,6 +62,82 @@ class ModifierSelection
         ];
     }
 
+    /**
+     * Each required group's default, for channels with no panel (decision 13): the mobile API and a queued
+     * sale from before T3. A default switched off at the outlet, or short of ingredients, counts as absent.
+     *
+     * @return list<int>
+     */
+    public static function defaultsFor(Product $product, ?Outlet $outlet, ?int $warehouseId): array
+    {
+        $groups = ModifierCatalog::forOutlet($outlet, collect([$product->getKey()]))->get($product->id)['groups'] ?? [];
+        $stock = self::stockOf(collect($groups)->flatMap(fn (array $group) => $group['options'])->all(), $warehouseId);
+        $ids = [];
+
+        foreach ($groups as $group) {
+            if (! $group['is_required']) {
+                continue;
+            }
+
+            $default = collect($group['options'])->first(
+                fn (array $option) => $option['is_default'] && self::covers($stock, $option['components'], 1)
+            );
+
+            if ($default === null) {
+                self::refuse('default_unavailable', $product, ['group' => $group['name']]);
+            }
+
+            $ids[] = $default['id'];
+        }
+
+        return $ids;
+    }
+
+    /** The mobile cart line's required defaults, or nothing for a menu without groups (#418, decision 13). */
+    public static function defaultsLine(Product $product, ?Outlet $outlet, ?int $warehouseId): array
+    {
+        if (! $product->modifierGroups()->exists()) {
+            return ['option_ids' => [], 'total' => 0, 'line_key' => ''];
+        }
+
+        $optionIds = self::defaultsFor($product, $outlet, $warehouseId);
+        $selection = self::resolve($product, $optionIds, $outlet, $warehouseId);
+
+        return ['option_ids' => $optionIds, 'total' => $selection['unit_total'], 'line_key' => self::lineKey($optionIds, null)];
+    }
+
+    /**
+     * A queued offline line's options, note and merge key (#418). A row written before T3 has no options, so a
+     * menu that has since gained groups gets its required defaults.
+     *
+     * @return array{option_ids: list<int>, note: ?string, line_key: string}
+     */
+    public static function forOfflineItem(Product $product, array $item, ?Outlet $outlet, ?int $warehouseId): array
+    {
+        $optionIds = array_map('intval', $item['modifier_option_ids'] ?? []);
+        $note = $item['note'] ?? null;
+
+        if ($optionIds === []) {
+            $optionIds = self::defaultsFor($product, $outlet, $warehouseId);
+        }
+
+        return [
+            'option_ids' => $optionIds,
+            'note' => $note,
+            'line_key' => $item['line_key'] ?? self::lineKey($optionIds, $note),
+        ];
+    }
+
+    /** The cart merge key (#417): same sorted option ids and note is the same line. Mirrors offlineQueue.js `lineKey`. */
+    public static function lineKey(array $optionIds, ?string $note): string
+    {
+        $ids = collect($optionIds)->map(fn ($id) => (int) $id)->sort()->values()->all();
+
+        return $ids === [] && $note === null
+            ? ''
+            : sha1(json_encode([$ids, $note], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
+    }
+
     public static function assertStock(Product $product, array $options, int $qty, ?int $warehouseId): void
     {
         $stock = self::stockOf($options, $warehouseId);

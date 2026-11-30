@@ -1,6 +1,5 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-import OrderTypeLock from "@/Components/POS/OrderTypeLock";
 
 const ORDER_TYPES = [
     { value: "in_store", label: "Di Tempat" },
@@ -17,7 +16,7 @@ export default function OrderDetails({ orderType, onOrderTypeChange, orderName, 
 
     return (
         <>
-            <OrderTypeLock>
+            <div>
                 <label className="mb-2 block text-xs font-medium text-slate-600 dark:text-slate-400">
                     Tipe Pesanan
                 </label>
@@ -37,7 +36,7 @@ export default function OrderDetails({ orderType, onOrderTypeChange, orderName, 
                         </button>
                     ))}
                 </div>
-            </OrderTypeLock>
+            </div>
 
             <div>
                 <label htmlFor="pos-order-name" className="mb-2 block text-xs font-medium text-slate-600 dark:text-slate-400">

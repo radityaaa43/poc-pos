@@ -7,13 +7,16 @@ import {
 } from "./offlineDb";
 import {
     beginDiscard,
+    buildQueueItems,
     claimSendable,
     finishDiscard,
+    lineKey,
     markFailed,
     markRefused,
     markSynced,
     restore,
 } from "./offlineQueue";
+import lineKeyFixture from "../../../tests/fixtures/modifier-line-keys.json";
 
 const SCOPE = "5:none";
 const queue = (uuid, meta = {}) => queueTransaction({ client_uuid: uuid }, SCOPE, meta);
@@ -140,5 +143,32 @@ describe("discard", () => {
 
         expect(await rows()).toEqual([]);
         expect(await getUnsyncedCount(5)).toBe(0);
+    });
+});
+
+describe("lineKey and the offline payload", () => {
+    it("matches the PHP line_key for the same fixture input", () => {
+        for (const { option_ids, note, line_key } of lineKeyFixture) {
+            expect(lineKey(option_ids, note)).toBe(line_key);
+        }
+    });
+
+    it("buildQueueItems carries each cart line's options and note", () => {
+        expect(
+            buildQueueItems([
+                { product_id: 1, qty: 2, modifier_option_ids: [12, 11], note: "less ice" },
+                { product_id: 2, qty: 1, unit: { id: 3 }, modifier_option_ids: [], note: null },
+            ])
+        ).toEqual([
+            {
+                product_id: 1,
+                unit_id: null,
+                qty: 2,
+                modifier_option_ids: [11, 12],
+                note: "less ice",
+                line_key: "260f615a8cb3192fca3d3771d8976b18e70c04b0",
+            },
+            { product_id: 2, unit_id: 3, qty: 1, modifier_option_ids: [], note: null, line_key: "" },
+        ]);
     });
 });

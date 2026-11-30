@@ -2,6 +2,39 @@
 
 const amount = (value) => Number(value || 0);
 
+// Mirrors BillTotalService::compute (#418) from the last `bill_basis` the server returned. The per-line tax is
+// fixed, so only the service charge and the tax that follows the order type move. Same rounding as PHP.
+export function computeBill(basis, settings, dineIn) {
+    const afterDiscount = amount(basis?.after_discount);
+    const shipping = amount(basis?.shipping);
+    const service = dineIn ? Math.round((afterDiscount * Number(settings?.service_charge_rate || 0)) / 100) : 0;
+
+    if (settings?.tax_kind === "pb1") {
+        const taxTotal = Math.round(((afterDiscount + service) * Number(settings?.pb1_rate || 0)) / 100);
+
+        return {
+            service_charge: service,
+            tax_total: taxTotal,
+            tax_included: 0,
+            grand_total: afterDiscount + shipping + service + taxTotal,
+        };
+    }
+
+    const effectiveRate = Number(basis?.effective_rate || 0);
+    const taxIncluded = amount(basis?.line_tax_included);
+    const taxAdded =
+        amount(basis?.line_tax_added) +
+        Math.round((shipping * effectiveRate) / 100) +
+        Math.round((service * effectiveRate) / 100);
+
+    return {
+        service_charge: service,
+        tax_total: taxAdded + taxIncluded,
+        tax_included: taxIncluded,
+        grand_total: afterDiscount + shipping + service + taxAdded,
+    };
+}
+
 // A sale stores no subtotal: every receipt derives it from the total. Only the PPN added on top stands in the
 // total; the part inside a tax-inclusive price is already in the items (#576).
 export const billSubtotal = (sale, { promo = 0, loyalty = 0, voucher = 0 } = {}) =>
