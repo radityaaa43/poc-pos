@@ -280,7 +280,8 @@ class BillPayTogetherTest extends TestCase
 
         $seen = [];
         DB::listen(function ($query) use (&$seen) {
-            if (DB::transactionLevel() > 1 && preg_match('/^select .* from ["`]?(cashier_shifts|dine_orders|transactions)["`]?/i', $query->sql, $match)) {
+            // Any select that touches one of the three tables counts, whatever the column list looks like.
+            if (DB::transactionLevel() > 1 && preg_match('/from ["`]?(cashier_shifts|dine_orders|transactions)["`]?/i', $query->sql, $match)) {
                 if (end($seen) !== $match[1]) {
                     $seen[] = $match[1];
                 }
@@ -294,8 +295,11 @@ class BillPayTogetherTest extends TestCase
         $orders = array_search('dine_orders', $first, true);
         $bills = array_search('transactions', $first, true);
 
-        $this->assertLessThan($orders, $shift);
-        $this->assertLessThan($bills, $orders);
+        $this->assertNotFalse($shift, 'the shift row is read inside the transaction');
+        $this->assertNotFalse($orders, 'the orders are read inside the transaction');
+        $this->assertNotFalse($bills, 'the bills are read inside the transaction');
+        $this->assertLessThan($orders, $shift, 'the shift comes before the orders');
+        $this->assertLessThan($bills, $orders, 'the orders come before the bills');
     }
 
     public function test_split_over_two_tables_allocates_across_both(): void
