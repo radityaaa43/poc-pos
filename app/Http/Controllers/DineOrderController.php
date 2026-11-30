@@ -105,16 +105,17 @@ class DineOrderController extends Controller
             ];
         }
 
-        // The order row lock, like the POS path (#426 plan §5): a table retired between the lookup and this insert must
-        // refuse the submit with the same message instead of writing an order onto a switched-off table.
+        // #426 plan §5 wanted the table row lock here, but the guest submit must take NO lock: the POS checkout and
+        // pay() take the shift first, so a guest submit locking the table deadlocks with them (see AddOnQrTest). A
+        // non-locking re-read still refuses a table retired between the lookup above and this insert with the message.
         $order = DB::transaction(function () use ($table, $validated, $subtotal, $items, $original, $orderItems) {
-            $locked = DiningTable::whereKey($table->id)->lockForUpdate()->firstOrFail();
-            if (! $locked->is_active) {
+            $fresh = DiningTable::whereKey($table->id)->firstOrFail();
+            if (! $fresh->is_active) {
                 throw ValidationException::withMessages(['order' => __('messages.pos_table_order.table_unavailable')]);
             }
 
             $order = DineOrder::create([
-                'dine_table_id' => $locked->id,
+                'dine_table_id' => $fresh->id,
                 'access_token' => (string) Str::uuid(),
                 'status' => DineOrder::STATUS_SUBMITTED,
                 'submitted_at' => now(),
