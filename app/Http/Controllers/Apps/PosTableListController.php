@@ -49,7 +49,7 @@ class PosTableListController extends Controller
                 'name' => $table->name,
                 'area_name' => $table->area?->name,
                 'capacity' => $table->capacity,
-                ...Arr::only($states[$table->id], ['status', 'open_bills']),
+                ...Arr::only($states[$table->id], ['status', 'open_bills', 'reservation']),
                 'orders' => $running->get($table->id, collect())->map(fn (DineOrder $order) => $order->only(['id', 'status', 'item_count']))->values(),
             ]),
             'payLaterEnabled' => $outlet && Setting::getBoolForOutlet('pay_later_enabled', $outlet),

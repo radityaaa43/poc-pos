@@ -711,8 +711,12 @@ class PaymentWebhookController extends Controller
             // owedTotal() is 0 exactly when tenders plus paid split allocations cover the remaining total.
             $paidCovers = $paidTotal > 0 && $bill->owedTotal() < 1;
             $statuses = $all->when($paidCovers, fn ($tenders) => $tenders->where('payment_status', '!=', TransactionTender::STATUS_FAILED));
-            $values = ['payment_status' => app(TransactionTenderService::class)->aggregateStatus(
-                $statuses->map(fn (TransactionTender $t) => ['method' => $t->method, 'payment_status' => $t->payment_status])->all()
+            $values = ['payment_status' => app(TransactionTenderService::class)->statusWithShortRule(
+                $bill,
+                $all,
+                app(TransactionTenderService::class)->aggregateStatus(
+                    $statuses->map(fn (TransactionTender $t) => ['method' => $t->method, 'payment_status' => $t->payment_status])->all()
+                ),
             )];
 
             // The bill keeps the reference of what was actually booked: a later callback carrying the cashier charge's own

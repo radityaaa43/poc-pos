@@ -17,6 +17,7 @@ import Table from "@/Components/Dashboard/Table";
 import { useAuthorization } from "@/Utils/authorization";
 import MoveTableModal from "@/Components/Dine/MoveTableModal";
 import toast from "react-hot-toast";
+import { useTranslation } from "react-i18next";
 
 const STATUS_CONFIG = {
     submitted: { label: "Menunggu", color: "bg-warning-100 text-warning-700 dark:bg-warning-900/50 dark:text-warning-400", icon: IconClock },
@@ -61,7 +62,14 @@ export default function Index({ orders }) {
     const visibleOrders = orders.filter(VIEWS.find((item) => item.key === view).match);
 
     const handleAccept = (order) => {
-        if (!confirm("Terima pesanan ini dan lanjutkan ke kasir?")) return;
+        // #443 AC-17: a reserved table is warned about, and accepting is still allowed.
+        const reservation = order.table?.reservation;
+        const warning = reservation
+            ? `${reservation.name
+                ? t("dine.reservationWarning.own", { name: reservation.name, time: reservation.time })
+                : t("dine.reservationWarning.outlet", { outlet: reservation.outlet, time: reservation.time })}\n\n`
+            : "";
+        if (!confirm(`${warning}Terima pesanan ini dan lanjutkan ke kasir?`)) return;
         router.post(
             route("dine-orders.accept", order.id),
             {},

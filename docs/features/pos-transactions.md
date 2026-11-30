@@ -111,15 +111,19 @@ recovers the sale from its receipt (`transactions.print`) instead of cancelling 
   receivable, so it is charged once and for what it still owes (#441).
 - When returns put an unpaid or pending sale below its total, the amount to ask (`Transaction::amountDue()`, the rule the
   shift recap counts by) is shown as *Sisa tagihan* on the print page, Riwayat (rows and the transfer confirmation), the
-  public invoice page, thermal receipts, the PDF invoice and receipts and the shipping label. Confirming a transfer takes
-  no amount: it only marks the sale paid. The mobile API still returns `grand_total` only.
+  public invoice page, thermal receipts, the PDF invoice and receipts and the shipping label. The mobile API still returns
+  `grand_total` only. Confirming a transfer records *Jumlah diterima* / *Amount received* (its own dialog component,
+  default the amount due): the tender becomes `paid` with that amount, the sale's status follows
+  `aggregateStatus`, and what is still owed is collected as the rest (#507). A pending transfer on a sale that a denied
+  discount made `unpaid` is confirmed the same way (BR-5).
 - **Paid more than owed after a return** (#444): when a waiting gateway charge or bank transfer makes a sale paid for more
   than `Transaction::owedAfterReturns()` (total less the completed returns that refunded nothing), the sale is paid, the
   excess goes to `overpaid_amount`, "Bayar ganda — refund manual" is set, the sale page names the amount and one audit
   entry `payment.overpaid_after_return` is written. What was paid is the sum of the paid tenders; without tenders the
-  gateway notification's amount (none in it: nothing is flagged), or for a transfer what it asked: the total at checkout,
-  the amount of the last retry (kept in the `transaction.payment_retried` audit entry; a retry made before this change
-  kept none and is not flagged). A credit sale is left to its receivable. The refund itself is manual.
+  gateway notification's amount (none in it: nothing is flagged), or for a transfer the *Jumlah diterima* recorded on the
+  confirm (`transactions.transfer_received_amount`, #507; a sale confirmed before this change falls back to what it asked:
+  the total at checkout, the amount of the last retry in `transaction.payment_retried`). A credit sale is left to its
+  receivable. The refund itself is manual.
   The cash part of an excess (`Transaction::cashExcess()`: a split's excess beyond its **paid** non-cash tenders, kept
   as `meta.cash_excess`) gets its own line on the sale page, picked by `meta.shift_open`, the sale's shift when the
   excess was flagged: flagged with the shift open, hand it back from the drawer without recording a cash out (the line
