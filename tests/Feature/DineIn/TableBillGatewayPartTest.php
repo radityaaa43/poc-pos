@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\DineIn;
 
+use App\Models\BankAccount;
 use App\Models\BillPayment;
 use App\Models\BillSplit;
 use App\Models\BillSplitPart;
@@ -121,5 +122,26 @@ class TableBillGatewayPartTest extends TestCase
             ->assertSessionHasErrors(['part' => 'Bagian ini sedang menunggu pembayaran gateway.']);
 
         $this->assertSame('unpaid', $part->fresh()->status);
+    }
+
+    public function test_a_bank_transfer_part_is_pending_then_confirmed(): void
+    {
+        $split = $this->split();
+        $part = $this->firstPart($split);
+        $account = BankAccount::create(['bank_name' => 'BCA', 'account_number' => '123', 'account_name' => 'Toko', 'outlet_id' => null, 'is_active' => true]);
+
+        $this->payPart($split, $part, [['method' => 'bank_transfer', 'amount' => $part->amount, 'bank_account_id' => $account->id]])
+            ->assertSessionHasNoErrors();
+
+        $payment = BillPayment::latest('id')->firstOrFail();
+        $this->assertSame('pending', $payment->status);
+        $this->assertSame('bank_transfer', $payment->method);
+        $this->assertSame('unpaid', $part->fresh()->status);
+
+        $this->actingAs($this->cashier)->post(route('dine.table-bill.confirm-transfer', ['split' => $split->id, 'part' => $part->id]))
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame('paid', $payment->fresh()->status);
+        $this->assertSame('paid', $part->fresh()->status);
     }
 }

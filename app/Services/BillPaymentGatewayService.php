@@ -339,4 +339,39 @@ class BillPaymentGatewayService
     {
         $this->auditLogService->log(event: 'bill_payment.late_superseded', module: 'transactions', auditable: $row, description: 'Pembayaran gateway diterima untuk bagian yang sudah lunas tanpa referensi tersimpan; cocokkan manual.', meta: ['bill_payment_id' => $row->id, 'gateway' => $gateway, 'order_id' => $orderId, 'reference' => $reference, 'amount' => $amount, 'flagged' => false]);
     }
+
+    /**
+     * Confirm a pending bank-transfer part (TC-12): book its pending row under the #427 lock order, counted in the
+     * confirming shift (BR-3). A second confirm is refused (the row is no longer pending).
+     */
+    public function confirmTransfer(BillSplitPart $part, User $cashier): BillPayment
+    {
+        return DB::transaction(function () use ($part, $cashier) {
+            $shift = $this->cashierShiftService->requireActiveShiftForUser($cashier->id, lockForUpdate: true);
+
+            $billIds = BillSplitTransaction::where('bill_split_id', $part->bill_split_id)->sharedLock()->pluck('transaction_id')->all();
+            $bills = Transaction::whereIn('id', $billIds)->orderBy('id')->lockForUpdate()->get();
+            $split = BillSplit::whereKey($part->bill_split_id)->lockForUpdate()->firstOrFail();
+            $lockedPart = $split->parts()->orderBy('id')->lockForUpdate()->get()->keyBy('id')->get($part->id)
+                ?? throw ValidationException::withMessages(['part' => 'Bagian tidak ditemukan.']);
+
+            $row = $lockedPart->payments()
+                ->where('method', TransactionTender::METHOD_BANK_TRANSFER)
+                ->where('status', BillPayment::STATUS_PENDING)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $row || $lockedPart->status !== BillSplitPart::STATUS_UNPAID || $split->status !== BillSplit::STATUS_OPEN) {
+                throw ValidationException::withMessages(['part' => 'Tidak ada transfer yang menunggu konfirmasi untuk bagian ini.']);
+            }
+
+            // The confirming shift takes the money: it is counted in non-cash there (BR-3).
+            $row->update(['status' => BillPayment::STATUS_PAID, 'paid_at' => now(), 'cashier_shift_id' => $shift->id]);
+            $this->auditLogService->log(event: 'bill_payment.transfer_confirmed', module: 'transactions', auditable: $row, description: "Transfer bagian {$lockedPart->position} split {$split->id} dikonfirmasi.", meta: ['split_id' => $split->id, 'part_id' => $lockedPart->id, 'amount' => $row->amount, 'shift_id' => $shift->id], actor: $cashier);
+
+            $this->payments->markPaid($row, $lockedPart, $split, $bills, $cashier);
+
+            return $row;
+        });
+    }
 }

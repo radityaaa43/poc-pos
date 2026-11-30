@@ -10,6 +10,7 @@ use App\Models\DiningTable;
 use App\Models\Outlet;
 use App\Models\Transaction;
 use App\Models\TransactionTender;
+use App\Services\BillPaymentGatewayService;
 use App\Services\BillPaymentService;
 use App\Services\BillSplitService;
 use App\Services\OutletAccessService;
@@ -138,6 +139,17 @@ class TableBillController extends Controller
         return back()
             ->with('success', 'Pembayaran bagian berhasil.')
             ->with('partReceipt', $this->thermalPrintService->generatePartReceiptText($part, $payment));
+    }
+
+    /** Confirm a pending bank-transfer part (#429 TC-12): book it; a second confirm is refused (the row is no longer pending). */
+    public function confirmTransferPart(Request $request, BillSplit $split, BillSplitPart $part)
+    {
+        $this->ensureTableAccess($request, $split->dineTable);
+        abort_unless((int) $part->bill_split_id === (int) $split->id, 404);
+
+        app(BillPaymentGatewayService::class)->confirmTransfer($part, $request->user());
+
+        return back()->with('success', 'Transfer dikonfirmasi. Bagian lunas.');
     }
 
     /** The table must be in one of the cashier's outlets; a legacy table without an area falls back to single-outlet installs. */
