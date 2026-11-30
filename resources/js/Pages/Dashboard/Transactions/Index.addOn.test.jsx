@@ -25,7 +25,15 @@ vi.mock("@/Components/POS/OpenBills", () => ({ default: () => null }));
 vi.mock("@/Hooks/useBarcodeScanner", () => ({ default: () => ({ isScanning: false }) }));
 vi.mock("@/Utils/offlineDb", () => {
     const none = () => vi.fn(() => Promise.resolve([]));
-    return { queueTransaction: none(), getPendingTransactions: none(), getPendingCount: none(), updatePendingTransaction: none(), removePendingTransaction: none() };
+    return {
+        queueTransaction: none(),
+        getPendingTransactions: none(),
+        getPendingCount: none(),
+        updatePendingTransaction: none(),
+        removePendingTransaction: none(),
+        cacheModifierGroups: none(),
+        getCachedModifierGroups: none(),
+    };
 });
 
 const carts = [{ id: 1, product_id: 1, qty: 1, price: 10000, product: { id: 1, title: "Kopi", sell_price: 10000 } }];
@@ -74,15 +82,14 @@ describe("POS checkout with an add-on", () => {
 });
 
 describe("POS checkout offline with an option or note line", () => {
-    // Index.jsx:717-719: the offline payload carries no options or notes, so such a line is refused, never queued without them.
-    it("refuses an option or note line offline", async () => {
+    it("queues the line's options and note with the offline sale", async () => {
         offline();
-        const optionLine = { ...carts[0], line_key: "a1b2", modifier_option_ids: [12], note: "tanpa gula" };
+        const optionLine = { ...carts[0], modifier_option_ids: [12, 11], note: "tanpa gula" };
 
         await checkOut("", [optionLine]);
 
-        expect(toast.error).toHaveBeenCalledWith("Penjualan dengan opsi atau catatan belum bisa disimpan saat offline");
-        expect(queueTransaction).not.toHaveBeenCalled();
+        expect(queueTransaction).toHaveBeenCalledTimes(1);
+        expect(queueTransaction.mock.calls[0][0].items[0]).toMatchObject({ product_id: 1, modifier_option_ids: [11, 12], note: "tanpa gula" });
         expect(router.post).not.toHaveBeenCalled();
     });
 });

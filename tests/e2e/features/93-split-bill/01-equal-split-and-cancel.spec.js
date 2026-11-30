@@ -2,11 +2,10 @@ import { test, expect } from '../../support/fixtures.js';
 import { roles } from '../../support/roles.js';
 
 const cashier = roles.find((role) => role.key === 'cashier');
-// AC-06: a cashier opens the table's bill from the tables page, through the Bayar action on the chosen table.
+// AC-06 (A8): a cashier opens the table's bill from the orders queue, through the Bayar action on this table's card.
 const tableBill = async (page, tableName) => {
-    await page.goto('/dashboard/dine-tables');
-    await page.getByRole('button', { name: `${tableName}, aktif` }).click();
-    await page.getByRole('link', { name: 'Bayar' }).click();
+    await page.goto('/dashboard/dine-orders');
+    await page.getByTestId('dine-order-card').filter({ hasText: tableName }).first().getByRole('button', { name: 'Bayar' }).click();
     await page.waitForURL(/\/dine\/tables\/\d+\/bill$/);
 };
 
@@ -72,17 +71,20 @@ test.describe('93-split-bill', () => {
         await expect(page.getByRole('row').filter({ hasText: addOn.invoice })).toContainText(/Rp\s*10\.000/);
         expect(arrange('dine.split-state', { name: table_name })).toMatchObject({ splits: 1, open_splits: 0, parts: 3, paid_parts: 1 });
 
-        // Pay the rest in full, bill by bill.
+        // Pay the rest in full, bill by bill. These are the test moving on, not the AC-06 entry: once a bill is paid
+        // its order leaves the queue, so the bill page is opened directly.
         await payFull(page, qr.bill_id, 3334);
-        await tableBill(page, table_name);
+        await page.goto(`/dashboard/dine/tables/${table_id}/bill`);
         await payFull(page, addOn.bill_id, 10000);
-        await tableBill(page, table_name);
+        await page.goto(`/dashboard/dine/tables/${table_id}/bill`);
         await expect(page.getByText('Tidak ada tagihan belum lunas')).toBeVisible();
 
         // AC-10: each rupiah once: 6.666 by part + 3.334 + 10.000 by the two bills; 100.000 opening + 20.000.
         await page.goto(`/dashboard/cashier-shifts/${shift_id}`);
-        await expect(page.locator('p', { hasText: 'Penjualan Tunai' }).locator('xpath=following-sibling::p')).toHaveText(/^Rp\s*20\.000$/);
-        await expect(page.locator('p', { hasText: 'Expected Cash' }).locator('xpath=following-sibling::p')).toHaveText(/^Rp\s*120\.000$/);
-        await expect(page.locator('p', { hasText: 'Total Transaksi' }).locator('xpath=following-sibling::p')).toHaveText('2');
+        // The tiles print their title in a span above the value; the transaction count is a plain label paragraph.
+        const tile = (title) => page.getByText(title, { exact: true }).locator('xpath=../../p');
+        await expect(tile('Penjualan Tunai')).toHaveText(/^Rp\s*20\.000$/);
+        await expect(tile('Expected Cash')).toHaveText(/^Rp\s*120\.000$/);
+        await expect(page.getByText('Total Transaksi', { exact: true }).locator('xpath=following-sibling::p')).toHaveText('2');
     });
 });

@@ -18,8 +18,8 @@ import toast from "react-hot-toast";
 export default function Index({ areas }) {
     const { can } = useAuthorization();
     const canCreate = can("dine-tables-create");
-    const canUpdate = can("dine-tables-access");
-    const canDelete = can("dine-tables-access");
+    const canUpdate = can("dine-tables-update");
+    const canDelete = can("dine-tables-delete");
 
     const [modalOpen, setModalOpen] = useState(false);
     const [editingArea, setEditingArea] = useState(null);
@@ -153,6 +153,7 @@ export default function Index({ areas }) {
                                                 <Button
                                                     type={"delete"}
                                                     icon={<IconTrash size={16} strokeWidth={1.5} />}
+                                                    aria-label={`Hapus ${area.name}`}
                                                     className={
                                                         "border bg-danger-100 border-danger-200 text-danger-600 hover:bg-danger-200 dark:bg-danger-900/50 dark:border-danger-800 dark:text-danger-400"
                                                     }

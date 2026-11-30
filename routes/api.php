@@ -180,16 +180,19 @@ Route::prefix('v1')->group(function () {
             Route::get('/transactions/{invoice}', [V1TransactionController::class, 'show'])->name('api.transactions.show');
             Route::get('/transactions/{invoice}/status', [V1TransactionController::class, 'status'])->name('api.transactions.status');
             Route::get('/transactions/{invoice}/qr', [V1TransactionController::class, 'qrImage'])->name('api.transactions.qr');
+            // The web twin also needs transactions-confirm-payment (routes/web/transaction-actions.php): the
+            // ability is checked before the step-up, so a token without it gets 403, not a password prompt.
             Route::post('/transactions/{transaction}/confirm-payment', [V1TransactionController::class, 'confirmPayment'])
-                ->middleware('api_step_up')->name('api.transactions.confirm-payment');
+                ->middleware(['abilities:transactions-confirm-payment', 'api_step_up'])->name('api.transactions.confirm-payment');
         });
 
         Route::middleware('abilities:cashier-shifts-access')->group(function () {
             Route::get('/cashier-shifts', [V1CashierShiftController::class, 'listShifts'])->name('api.cashier-shifts.index');
-            Route::post('/cashier-shifts', [V1CashierShiftController::class, 'open'])->name('api.cashier-shifts.store');
+            Route::post('/cashier-shifts', [V1CashierShiftController::class, 'open'])
+                ->middleware('abilities:cashier-shifts-open')->name('api.cashier-shifts.store');
             Route::get('/cashier-shifts/{cashierShift}', [V1CashierShiftController::class, 'showShift'])->name('api.cashier-shifts.show');
             Route::post('/cashier-shifts/{cashierShift}/close', [V1CashierShiftController::class, 'closeShift'])
-                ->middleware('api_step_up')->name('api.cashier-shifts.close');
+                ->middleware(['abilities:cashier-shifts-close', 'api_step_up'])->name('api.cashier-shifts.close');
             Route::post('/cashier-shifts/{cashierShift}/cash-movements', [V1CashierShiftController::class, 'addCashMovement'])->name('api.cashier-shifts.cash-movements.store');
             Route::get('/cashier-shifts/{cashierShift}/report/{type}', [V1CashierShiftController::class, 'printReport'])->name('api.cashier-shifts.report');
         });
@@ -218,7 +221,8 @@ Route::prefix('v1')->group(function () {
         Route::middleware('abilities:stock-transfers-access')->group(function () {
             Route::get('/stock-transfers', [V1StockTransferController::class, 'listTransfers'])->name('api.stock-transfers.index');
             Route::get('/stock-transfers/create', [V1StockTransferController::class, 'createData'])->name('api.stock-transfers.create');
-            Route::post('/stock-transfers', [V1StockTransferController::class, 'storeTransfer'])->name('api.stock-transfers.store');
+            Route::post('/stock-transfers', [V1StockTransferController::class, 'storeTransfer'])
+                ->middleware('abilities:stock-transfers-create')->name('api.stock-transfers.store');
             Route::get('/stock-transfers/{stockTransfer}', [V1StockTransferController::class, 'showTransfer'])->name('api.stock-transfers.show');
             Route::post('/stock-transfers/{stockTransfer}/send', [V1StockTransferController::class, 'sendTransfer'])
                 ->middleware('abilities:stock-transfers-send')->name('api.stock-transfers.send');
@@ -232,11 +236,15 @@ Route::prefix('v1')->group(function () {
         Route::middleware('abilities:stock-opnames-access')->group(function () {
             Route::get('/stock-opnames', [V1StockOpnameController::class, 'listOpnames'])->name('api.stock-opnames.index');
             Route::get('/stock-opnames/create', [V1StockOpnameController::class, 'createData'])->name('api.stock-opnames.create');
-            Route::post('/stock-opnames', [V1StockOpnameController::class, 'storeOpname'])->name('api.stock-opnames.store');
+            Route::post('/stock-opnames', [V1StockOpnameController::class, 'storeOpname'])
+                ->middleware('abilities:stock-opnames-create')->name('api.stock-opnames.store');
             Route::get('/stock-opnames/{stockOpname}', [V1StockOpnameController::class, 'showOpname'])->name('api.stock-opnames.show');
-            Route::patch('/stock-opnames/{stockOpname}', [V1StockOpnameController::class, 'updateOpname'])->name('api.stock-opnames.update');
-            Route::post('/stock-opnames/{stockOpname}/items', [V1StockOpnameController::class, 'storeOpnameItem'])->name('api.stock-opnames.items.store');
-            Route::patch('/stock-opnames/{stockOpname}/items/{item}', [V1StockOpnameController::class, 'updateOpnameItem'])->name('api.stock-opnames.items.update');
+            Route::patch('/stock-opnames/{stockOpname}', [V1StockOpnameController::class, 'updateOpname'])
+                ->middleware('abilities:stock-opnames-create')->name('api.stock-opnames.update');
+            Route::post('/stock-opnames/{stockOpname}/items', [V1StockOpnameController::class, 'storeOpnameItem'])
+                ->middleware('abilities:stock-opnames-create')->name('api.stock-opnames.items.store');
+            Route::patch('/stock-opnames/{stockOpname}/items/{item}', [V1StockOpnameController::class, 'updateOpnameItem'])
+                ->middleware('abilities:stock-opnames-create')->name('api.stock-opnames.items.update');
             Route::post('/stock-opnames/{stockOpname}/finalize', [V1StockOpnameController::class, 'finalizeOpname'])
                 ->middleware('abilities:stock-opnames-finalize')->name('api.stock-opnames.finalize');
         });
@@ -250,7 +258,8 @@ Route::prefix('v1')->group(function () {
         Route::middleware('abilities:purchase-orders-access')->group(function () {
             Route::get('/purchase-orders', [V1PurchaseOrderController::class, 'listOrders'])->name('api.purchase-orders.index');
             Route::get('/purchase-orders/create', [V1PurchaseOrderController::class, 'createData'])->name('api.purchase-orders.create');
-            Route::post('/purchase-orders', [V1PurchaseOrderController::class, 'storeOrder'])->name('api.purchase-orders.store');
+            Route::post('/purchase-orders', [V1PurchaseOrderController::class, 'storeOrder'])
+                ->middleware('abilities:purchase-orders-create')->name('api.purchase-orders.store');
             Route::get('/purchase-orders/{purchaseOrder}', [V1PurchaseOrderController::class, 'showOrder'])->name('api.purchase-orders.show');
             Route::post('/purchase-orders/{purchaseOrder}/place', [V1PurchaseOrderController::class, 'placeOrderApi'])
                 ->middleware('abilities:purchase-orders-update')->name('api.purchase-orders.place');
@@ -262,7 +271,8 @@ Route::prefix('v1')->group(function () {
         Route::middleware('abilities:goods-receivings-access')->group(function () {
             Route::get('/goods-receivings', [V1GoodsReceivingController::class, 'listReceivings'])->name('api.goods-receivings.index');
             Route::get('/goods-receivings/create', [V1GoodsReceivingController::class, 'createData'])->name('api.goods-receivings.create');
-            Route::post('/goods-receivings', [V1GoodsReceivingController::class, 'storeReceiving'])->name('api.goods-receivings.store');
+            Route::post('/goods-receivings', [V1GoodsReceivingController::class, 'storeReceiving'])
+                ->middleware('abilities:goods-receivings-create')->name('api.goods-receivings.store');
             Route::get('/goods-receivings/{goodsReceiving}', [V1GoodsReceivingController::class, 'showReceiving'])->name('api.goods-receivings.show');
         });
 
@@ -270,7 +280,8 @@ Route::prefix('v1')->group(function () {
         Route::middleware('abilities:supplier-returns-access')->group(function () {
             Route::get('/supplier-returns', [V1SupplierReturnController::class, 'listReturns'])->name('api.supplier-returns.index');
             Route::get('/supplier-returns/create', [V1SupplierReturnController::class, 'createData'])->name('api.supplier-returns.create');
-            Route::post('/supplier-returns', [V1SupplierReturnController::class, 'storeReturn'])->name('api.supplier-returns.store');
+            Route::post('/supplier-returns', [V1SupplierReturnController::class, 'storeReturn'])
+                ->middleware('abilities:supplier-returns-create')->name('api.supplier-returns.store');
             Route::get('/supplier-returns/{supplierReturn}', [V1SupplierReturnController::class, 'showReturn'])->name('api.supplier-returns.show');
             Route::post('/supplier-returns/{supplierReturn}/complete', [V1SupplierReturnController::class, 'completeReturnApi'])
                 ->middleware('abilities:supplier-returns-update')->name('api.supplier-returns.complete');

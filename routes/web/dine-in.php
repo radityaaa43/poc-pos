@@ -10,9 +10,10 @@ use Illuminate\Support\Facades\Route;
 // Required by routes/web.php inside its /dashboard group, so the prefix and `auth` apply.
 
 // dine-in areas
-Route::resource('/dine-areas', DineAreaController::class)
-    ->middleware('permission:dine-tables-access')
-    ->except(['create', 'edit', 'show']);
+Route::get('/dine-areas', [DineAreaController::class, 'index'])->middleware('permission:dine-tables-access')->name('dine-areas.index');
+Route::post('/dine-areas', [DineAreaController::class, 'store'])->middleware('permission:dine-tables-create')->name('dine-areas.store');
+Route::match(['put', 'patch'], '/dine-areas/{dine_area}', [DineAreaController::class, 'update'])->middleware('permission:dine-tables-update')->name('dine-areas.update');
+Route::delete('/dine-areas/{dine_area}', [DineAreaController::class, 'destroy'])->middleware('permission:dine-tables-delete')->name('dine-areas.destroy');
 
 // dine-in tables
 Route::get('/dine-tables', [DineTableController::class, 'index'])->middleware('permission:dine-tables-access')->name('dine-tables.index');
