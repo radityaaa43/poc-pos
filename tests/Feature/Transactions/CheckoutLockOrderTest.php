@@ -7,6 +7,7 @@ use App\Models\Category;
 use App\Models\Customer;
 use App\Models\Outlet;
 use App\Models\Product;
+use App\Models\Transaction;
 use App\Models\User;
 use App\Models\Warehouse;
 use App\Services\CashierShiftService;
@@ -61,7 +62,7 @@ class CheckoutLockOrderTest extends TestCase
     }
 
     /** A paid cash sale for `$customer` (null = walk-in), returning the lock steps taken inside the checkout transaction. */
-    private function lockSteps(?Customer $customer): array
+    private function lockSteps(?Customer $customer, array $extra = []): array
     {
         Cart::create([
             'cashier_id' => $this->cashier->id,
@@ -76,7 +77,9 @@ class CheckoutLockOrderTest extends TestCase
         DB::listen(function ($query) use (&$steps) {
             // Anchored at the start: the request also runs summary subqueries that mention these tables.
             $patterns = [
+                'shift' => '/^select \* from [`"]cashier_shifts[`"]/i',
                 'customer' => '/^select \* from [`"]customers[`"] where/i',
+                'parent' => '/^select \* from [`"]transactions[`"] where/i',
                 'stock' => '/^select \* from [`"]product_warehouse[`"]/i',
             ];
             foreach ($patterns as $step => $pattern) {
@@ -88,7 +91,7 @@ class CheckoutLockOrderTest extends TestCase
 
         $this->actingAs($this->cashier)
             ->from(route('transactions.index'))
-            ->post(route('transactions.store'), ['cash' => 10000, 'discount' => 0, 'customer_id' => $customer?->id])
+            ->post(route('transactions.store'), ['cash' => 10000, 'discount' => 0, 'customer_id' => $customer?->id] + $extra)
             ->assertSessionHasNoErrors();
 
         return array_values(array_filter($steps, fn (array $step) => $step[1] === $outer + 1));
@@ -114,6 +117,38 @@ class CheckoutLockOrderTest extends TestCase
             }
             $this->assertTrue($locked, 'a customer select before the stock lock takes for update');
         }
+    }
+
+    /** BR-1, TC-1: every writer takes the shift first, so the customer and the stock rows come after it. */
+    public function test_the_checkout_locks_the_shift_then_the_customer(): void
+    {
+        $budi = $this->customer();
+        $inside = $this->lockSteps($budi);
+        $order = array_column($inside, 0);
+
+        $this->assertNotEmpty($inside, 'the checkout locks inside its transaction');
+        $this->assertSame('shift', $order[0], 'the shift row is the first row read');
+        if (DB::getDriverName() === 'mysql') {
+            $this->assertStringContainsString('for update', $inside[0][2], 'the shift read locks');
+        }
+        $this->assertSame(['shift', 'customer'], array_slice($order, 0, 2), 'the customer comes straight after the shift');
+    }
+
+    /** TC-2: an add-on checkout takes the same two rows first, then the sale it is added to. */
+    public function test_an_add_on_checkout_locks_shift_customer_then_the_parent_sale(): void
+    {
+        $budi = $this->customer();
+        $first = $this->lockSteps($budi);
+        $this->assertNotEmpty($first);
+
+        $original = Transaction::where('cashier_id', $this->cashier->id)->latest('id')->firstOrFail();
+        $inside = $this->lockSteps($budi, ['add_on_to' => $original->invoice]);
+        $order = array_column($inside, 0);
+
+        $this->assertSame(['shift', 'customer'], array_slice($order, 0, 2), 'the add-on checkout starts with the same two rows');
+        $parentAt = array_search('parent', $order, true);
+        $this->assertNotFalse($parentAt, 'the parent sale is read inside the transaction');
+        $this->assertGreaterThan(array_search('customer', $order, true), $parentAt, 'the parent sale is locked after the customer');
     }
 
     public function test_no_customer_no_lock(): void
