@@ -65,16 +65,20 @@ class Transaction extends Model
         'payment_failure_reason',
         'late_superseded_payment_at',
         'paid_after_close_at',
+        'paid_after_close_amount',
         'overpaid_amount',
         'is_pay_later',
         'payment_reference',
         'payment_url',
         'qr_string',
         'order_type',
+        'order_name',
         'note',
         'bank_account_id',
         'tax_rate',
         'tax_total',
+        'tax_included',
+        'tax_included_rate',
         'service_charge',
         'service_charge_rate',
         'tax_kind',
@@ -107,6 +111,8 @@ class Transaction extends Model
         'bank_account_id' => 'integer',
         'tax_rate' => 'decimal:2',
         'tax_total' => 'integer',
+        'tax_included' => 'integer',
+        'tax_included_rate' => 'decimal:2',
         'service_charge' => 'integer',
         'service_charge_rate' => 'decimal:2',
         'tax_base' => 'integer',
@@ -114,6 +120,7 @@ class Transaction extends Model
         'payment_attempt' => 'integer',
         'late_superseded_payment_at' => 'datetime',
         'paid_after_close_at' => 'datetime',
+        'paid_after_close_amount' => 'integer',
         'overpaid_amount' => 'integer',
     ];
 
@@ -123,11 +130,7 @@ class Transaction extends Model
         return $this->hasMany(TransactionDetail::class);
     }
 
-    /**
-     * customer
-     *
-     * @return void
-     */
+    /** @return BelongsTo<Customer, $this> */
     public function customer()
     {
         return $this->belongsTo(Customer::class);
@@ -250,6 +253,12 @@ class Transaction extends Model
             ->where('payment_method', 'split')
             ->where('payment_status', '!=', 'paid')
             ->whereHas('tenders', self::receivedTender());
+    }
+
+    /** Is this row one the partly paid split rule selects? The history page asks it for the Bayar action (#530). */
+    public function isPartlyPaidSplit(): bool
+    {
+        return static::partlyPaidSplit()->whereKey($this->getKey())->exists();
     }
 
     /** The one test of "money received": the close cancels a sale without it and is held by a split with it. */
@@ -403,10 +412,20 @@ class Transaction extends Model
         return ['owed_total' => max(0, (int) $this->grand_total - $returned), 'amount_due' => $this->reducedAmountDue()];
     }
 
-    /** The relations screenAmounts() reads beyond receivable and dineOrder, for a list of sales. */
+    /** The relations screenAmounts() reads beyond receivable and dineOrder, for a list of sales, and the abandoned-claim flag. */
     public function scopeWithScreenAmounts($query)
     {
-        return $query->with('salesReturns', 'tenders');
+        return $query->with('salesReturns', 'tenders')->withAbandonedClaim();
+    }
+
+    /**
+     * 1 or null per row: a pending gateway tender with no reference after the claim went stale (the POS "Belum Lunas"
+     * list offers Bayar for it, and History shows the same). One definition of "abandoned", shared by both lists.
+     */
+    public function scopeWithAbandonedClaim($query)
+    {
+        return $query->addSelect(['abandoned_claim' => TransactionTender::query()->abandonedClaim()->selectRaw('1')
+            ->whereColumn('transaction_tenders.transaction_id', 'transactions.id')->limit(1)]);
     }
 
     public function tenders()

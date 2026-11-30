@@ -41,7 +41,8 @@ class SalesReturnItem extends Model
         return $this->belongsTo(SalesReturn::class);
     }
 
-    public function transactionDetail()
+    /** @return BelongsTo<TransactionDetail, $this> */
+    public function transactionDetail(): BelongsTo
     {
         return $this->belongsTo(TransactionDetail::class);
     }

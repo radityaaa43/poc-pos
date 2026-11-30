@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Cart;
+use App\Models\DiscountApprovalLog;
 use App\Models\ModifierOption;
 use App\Models\Product;
 use App\Models\ProductBatch;
@@ -33,6 +34,7 @@ class CheckoutService
         private readonly ComponentStockService $componentStock,
         private readonly CustomerCreditService $customerCredit,
         private readonly AddOnOrderService $addOnOrderService,
+        private readonly ProfitLedgerService $profitLedger,
     ) {}
 
     public function execute(CheckoutContext $ctx): CheckoutResult
@@ -86,8 +88,8 @@ class CheckoutService
             $grandTotal = (int) data_get($checkoutPreview, 'summary.grand_total', 0);
             $appliedManualDiscount = (int) data_get($checkoutPreview, 'summary.manual_discount_total', 0);
             $loyaltyDiscount = (int) data_get($checkoutPreview, 'summary.loyalty_discount_total', 0);
-            $voucherDiscount = (int) data_get($checkoutPreview, 'summary.voucher_discount_total', 0);
             $subtotalAfterPromo = (int) data_get($pricingPreview, 'summary.subtotal_after_promo', 0);
+            $voucherDiscount = (int) data_get($checkoutPreview, 'summary.voucher_discount_total', 0);
 
             if ($ctx->isCashPayment && $ctx->cashAmount < $grandTotal) {
                 throw ValidationException::withMessages([
@@ -133,9 +135,12 @@ class CheckoutService
                 'is_pay_later' => $ctx->isPayLater,
                 'bank_account_id' => $tenderBankAccountId,
                 'order_type' => $ctx->orderType,
+                'order_name' => $ctx->orderName,
                 'note' => $ctx->note,
                 'tax_rate' => data_get($checkoutPreview, 'summary.tax_rate'),
                 'tax_total' => data_get($checkoutPreview, 'summary.tax_total', 0),
+                'tax_included' => data_get($checkoutPreview, 'summary.tax_included', 0),
+                'tax_included_rate' => data_get($checkoutPreview, 'summary.tax_included_rate'),
                 'service_charge' => data_get($checkoutPreview, 'summary.service_charge'),
                 'service_charge_rate' => data_get($checkoutPreview, 'summary.service_charge_rate'),
                 'tax_kind' => data_get($checkoutPreview, 'summary.tax_kind'),
@@ -173,8 +178,10 @@ class CheckoutService
             // Only a customer with "Boleh piutang" owes a receivable; a guest or other customer leaves an unpaid sale without one.
             if ($ctx->isPayLater && $ctx->customer?->may_buy_on_credit) {
                 // The customer is locked since the start, so two cashiers cannot both fit under one limit (REQ-007 BR-3).
-                // A refusal rolls the whole sale back.
-                $this->customerCredit->guard($ctx->customer->id, $grandTotal);
+                // A refusal rolls the whole sale back. An approved exception waives the rules for this one sale.
+                if (! $ctx->creditApproved) {
+                    $this->customerCredit->guard($ctx->customer->id, $grandTotal);
+                }
 
                 Receivable::create([
                     'customer_id' => $ctx->customer->id,
@@ -203,6 +210,22 @@ class CheckoutService
         }, attempts: 3); // retried on a deadlock: an add-on holds sales of a shift that another cashier may be closing
     }
 
+    /** A sale whose manual discount is over the threshold waits for a discount approver before it counts as owed or paid. */
+    public function requestDiscountApproval(CheckoutResult $result, int $cashierId): void
+    {
+        $result->transaction->update([
+            'discount_approval_status' => 'pending',
+            'payment_status' => 'pending_approval',
+        ]);
+
+        DiscountApprovalLog::create([
+            'transaction_id' => $result->transaction->id,
+            'cashier_id' => $cashierId,
+            'requested_discount' => $result->appliedManualDiscount,
+            'status' => 'pending',
+        ]);
+    }
+
     private function processCartItems(
         Transaction $transaction,
         $carts,
@@ -221,6 +244,7 @@ class CheckoutService
         $this->componentStock->lock($carts->pluck('product')
             ->flatMap(fn (Product $product) => $product->is_composite ? $product->components->modelKeys() : [$product->id])
             ->merge($recipes->flatMap->components->pluck('id')), $warehouseId);
+        $profitLines = [];
 
         foreach ($carts as $cart) {
             $pricingItem = $pricingItems->firstWhere('cart_id', $cart->id);
@@ -273,15 +297,11 @@ class CheckoutService
                 $this->componentStock->deduct($transaction, $recipes[$option['id']]->components, 1, (int) $cart->qty, $warehouseId, "opsi {$option['name']} {$product->title}", $userId, $refusal);
             }
 
-            $lineShare = $subtotalAfterPromo > 0 ? $lineTotal / $subtotalAfterPromo : 0;
-            $allocatedManualDiscount = (int) round($appliedManualDiscount * $lineShare);
-            $netSellPrice = max(0, $lineTotal - $allocatedManualDiscount);
-            $profits = $netSellPrice - $costTotal;
-
-            $transaction->profits()->create([
-                'transaction_id' => $transaction->id,
-                'total' => $profits,
-            ]);
+            $profitLines[] = [
+                'price' => $lineTotal,
+                'cost_total' => $costTotal,
+                'included_ppn' => $this->profitLedger->includedPpn($product, $lineTotal, $outlet, $transaction->tax_kind),
+            ];
 
             if ($product->is_composite) {
                 $product->load('components');
@@ -360,5 +380,8 @@ class CheckoutService
                 }
             }
         }
+
+        // One builder for checkout and a denied discount (BR-6); cumulative shares keep the rows exact to the rupiah.
+        $this->profitLedger->writeRows($transaction, $profitLines);
     }
 }

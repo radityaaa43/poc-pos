@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Apps;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreSalesReturnRequest;
 use App\Http\Requests\UpdateSalesReturnRequest;
+use App\Models\Customer;
 use App\Models\CustomerCredit;
 use App\Models\KitchenItem;
 use App\Models\Profit;
@@ -17,7 +18,9 @@ use App\Models\Warehouse;
 use App\Services\AuditLogService;
 use App\Services\CashierShiftService;
 use App\Services\KitchenItemService;
+use App\Services\LoyaltyService;
 use App\Services\OutletAccessService;
+use App\Services\ReturnBillShareService;
 use App\Services\SalesReturnRestockService;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
@@ -36,7 +39,8 @@ class SalesReturnController extends Controller
     public function __construct(
         protected readonly CashierShiftService $cashierShiftService,
         protected readonly AuditLogService $auditLogService,
-        protected readonly OutletAccessService $outletAccessService
+        protected readonly OutletAccessService $outletAccessService,
+        protected readonly ReturnBillShareService $returnBillShareService
     ) {}
 
     public function index(Request $request): Response
@@ -108,6 +112,11 @@ class SalesReturnController extends Controller
                 'return_type' => $payload['return_type'],
                 'refund_amount' => $payload['refund_amount'],
                 'credited_amount' => $payload['credited_amount'],
+                'service_refunded' => $payload['service_refunded'],
+                'tax_refunded' => $payload['tax_refunded'],
+                'discount_deducted' => $payload['discount_deducted'],
+                'points_restored' => $payload['points_restored'],
+                'points_reversed' => $payload['points_reversed'],
                 'total_return_amount' => $payload['total_return_amount'],
                 'notes' => $payload['notes'],
             ]);
@@ -159,6 +168,11 @@ class SalesReturnController extends Controller
                 'return_type' => $payload['return_type'],
                 'refund_amount' => $payload['refund_amount'],
                 'credited_amount' => $payload['credited_amount'],
+                'service_refunded' => $payload['service_refunded'],
+                'tax_refunded' => $payload['tax_refunded'],
+                'discount_deducted' => $payload['discount_deducted'],
+                'points_restored' => $payload['points_restored'],
+                'points_reversed' => $payload['points_reversed'],
                 'total_return_amount' => $payload['total_return_amount'],
                 'notes' => $payload['notes'],
             ]);
@@ -187,8 +201,9 @@ class SalesReturnController extends Controller
 
         $salesReturn = $this->resolveAccessibleSalesReturn($request, $salesReturn->id);
         $before = [];
+        $pointsShortfall = 0;
 
-        DB::transaction(function () use ($request, $salesReturn, &$before) {
+        DB::transaction(function () use ($request, $salesReturn, &$before, &$pointsShortfall) {
             $activeShift = $this->cashierShiftService->requireActiveShiftForUser(
                 $request->user()->id,
                 lockForUpdate: true
@@ -208,6 +223,12 @@ class SalesReturnController extends Controller
 
             // The state that is actually completed, for the audit: the locked row, before anything changes.
             $before = $this->salesReturnAuditPayload($salesReturn);
+
+            // Lock the customer before any kitchen, sale or stock row (team order: shift → return → customer → ...).
+            // The id comes from the locked return row, never from the request; a walk-in has no customer to lock.
+            $customer = $salesReturn->customer_id
+                ? Customer::whereKey($salesReturn->customer_id)->lockForUpdate()->first()
+                : null;
 
             // Lock order, as in a shift close and a webhook: kitchen items, the dine order, then the sale; all before any
             // stock row (#241, #242). A refusal below rolls the cancellation back.
@@ -256,6 +277,30 @@ class SalesReturnController extends Controller
                 }
             }
 
+            // The draft's stored figures are display only: recompute what this return gives back from the locked sale
+            // and the returns already completed, before any stock row (TC-5).
+            $itemValue = (int) $salesReturn->items->sum('subtotal');
+            $exclusiveValue = (int) $salesReturn->items->sum(
+                fn ($item) => $this->returnBillShareService->isExclusiveLine($sale, $item->transactionDetail) ? (int) $item->subtotal : 0
+            );
+            $share = $this->returnBillShareService->forReturn($sale, $itemValue, $salesReturn->id, lock: true, exclusiveValue: $exclusiveValue);
+            // The items refund net of their discount share; service and tax follow. A full return equals what was paid.
+            $totalReturnAmount = $itemValue - $share['discount_deducted'] + $share['service_refunded'] + $share['tax_refunded'];
+
+            // Move the points the sale moved: redeemed back, earned taken back (clamped at 0). The shortfall a
+            // customer no longer holds goes into the audit entry below (BR-7).
+            $loyalty = $customer
+                ? app(LoyaltyService::class)->applyReturn(
+                    $customer,
+                    $salesReturn,
+                    $sale,
+                    $share['points_restored'],
+                    $share['points_reversed'],
+                    $totalReturnAmount
+                )
+                : ['restored' => 0, 'reversed' => 0];
+            $pointsShortfall = max(0, (int) $share['points_reversed'] - $loyalty['reversed']);
+
             foreach ($salesReturn->items as $item) {
                 $detail = $item->transactionDetail;
 
@@ -273,7 +318,7 @@ class SalesReturnController extends Controller
             $salesReturn->loadMissing('transaction.receivable');
             $settlement = $this->calculateSettlement(
                 $salesReturn->transaction,
-                (int) $salesReturn->total_return_amount,
+                $totalReturnAmount,
                 $salesReturn->return_type
             );
 
@@ -283,6 +328,12 @@ class SalesReturnController extends Controller
                 'return_type' => $settlement['return_type'],
                 'refund_amount' => $settlement['refund_amount'],
                 'credited_amount' => $settlement['credited_amount'],
+                'service_refunded' => $share['service_refunded'],
+                'tax_refunded' => $share['tax_refunded'],
+                'discount_deducted' => $share['discount_deducted'],
+                'points_restored' => $loyalty['restored'],
+                'points_reversed' => $loyalty['reversed'],
+                'total_return_amount' => $totalReturnAmount,
                 'status' => 'completed',
                 'completed_at' => now(),
             ]);
@@ -325,13 +376,13 @@ class SalesReturnController extends Controller
             auditable: $salesReturn,
             description: 'Retur penjualan diselesaikan.',
             before: $before,
-            after: $this->salesReturnAuditPayload($salesReturn),
+            after: $this->salesReturnAuditPayload($salesReturn, $pointsShortfall),
         );
 
         return back()->with('success', 'Retur penjualan berhasil diselesaikan.');
     }
 
-    protected function salesReturnAuditPayload(SalesReturn $salesReturn): array
+    protected function salesReturnAuditPayload(SalesReturn $salesReturn, int $pointsShortfall = 0): array
     {
         return [
             'code' => $salesReturn->code,
@@ -339,6 +390,13 @@ class SalesReturnController extends Controller
             'return_type' => $salesReturn->return_type,
             'refund_amount' => (int) $salesReturn->refund_amount,
             'credited_amount' => (int) $salesReturn->credited_amount,
+            'service_refunded' => (int) $salesReturn->service_refunded,
+            'tax_refunded' => (int) $salesReturn->tax_refunded,
+            'discount_deducted' => (int) $salesReturn->discount_deducted,
+            'points_restored' => (int) $salesReturn->points_restored,
+            'points_reversed' => (int) $salesReturn->points_reversed,
+            // Points this return could not take back because the balance no longer held them (BR-7).
+            'points_shortfall' => $pointsShortfall,
             'total_return_amount' => (int) $salesReturn->total_return_amount,
             'transaction_id' => (int) $salesReturn->transaction_id,
             'items_summary' => $salesReturn->items->map(fn (SalesReturnItem $item) => [
@@ -358,7 +416,7 @@ class SalesReturnController extends Controller
                 'cashier:id,name',
                 'customer:id,name',
                 'receivable',
-                'details.product:id,title,barcode,sku,buy_price',
+                'details.product:id,title,barcode,sku,buy_price,tax_type',
                 'details.salesReturnItems.salesReturn:id,status',
             ])
             ->when(! $request->user()->isSuperAdmin(), fn (Builder $query) => $query->where('cashier_id', $request->user()->id))
@@ -381,7 +439,7 @@ class SalesReturnController extends Controller
                 'transaction.cashier:id,name',
                 'transaction.customer:id,name',
                 'transaction.receivable',
-                'transaction.details.product:id,title,barcode,sku,buy_price',
+                'transaction.details.product:id,title,barcode,sku,buy_price,tax_type',
                 'transaction.details.salesReturnItems.salesReturn:id,status',
                 'items.product:id,title,barcode,sku,buy_price',
                 'items.transactionDetail:id,transaction_id,product_id,qty,price',
@@ -422,6 +480,8 @@ class SalesReturnController extends Controller
                 'name' => $transaction->customer->name,
             ] : null,
             'grand_total' => (int) $transaction->grand_total,
+            // What a return shares out, for the form's live preview; the server recomputes at draft and complete.
+            'bill_share' => $this->returnBillShareService->billShare($transaction),
             'payment_method' => $transaction->payment_method,
             'payment_status' => $transaction->payment_status,
             'receivable' => $transaction->receivable ? [
@@ -431,7 +491,7 @@ class SalesReturnController extends Controller
                 'status' => $transaction->receivable->status,
                 'remaining' => (int) $transaction->receivable->remaining,
             ] : null,
-            'details' => $transaction->details->map(function (TransactionDetail $detail) use ($draftItems, $kitchenItems) {
+            'details' => $transaction->details->map(function (TransactionDetail $detail) use ($transaction, $draftItems, $kitchenItems) {
                 $completedReturnedQty = (int) $detail->salesReturnItems
                     ->filter(fn (SalesReturnItem $item) => $item->salesReturn?->status === 'completed')
                     ->sum('qty_return');
@@ -446,6 +506,8 @@ class SalesReturnController extends Controller
 
                 return [
                     'id' => $detail->id,
+                    // Whether this line's price carried PPN on top: the form's preview weights the tax share by these.
+                    'exclusive' => $this->returnBillShareService->isExclusiveLine($transaction, $detail),
                     'product_id' => $detail->product_id,
                     'product' => $detail->product ? [
                         'id' => $detail->product->id,
@@ -480,6 +542,11 @@ class SalesReturnController extends Controller
             'return_type' => $salesReturn->return_type,
             'refund_amount' => (int) $salesReturn->refund_amount,
             'credited_amount' => (int) $salesReturn->credited_amount,
+            'service_refunded' => (int) $salesReturn->service_refunded,
+            'tax_refunded' => (int) $salesReturn->tax_refunded,
+            'discount_deducted' => (int) $salesReturn->discount_deducted,
+            'points_restored' => (int) $salesReturn->points_restored,
+            'points_reversed' => (int) $salesReturn->points_reversed,
             'total_return_amount' => (int) $salesReturn->total_return_amount,
             'notes' => $salesReturn->notes,
             'created_at' => optional($salesReturn->created_at)?->toISOString(),
@@ -585,6 +652,11 @@ class SalesReturnController extends Controller
             })
             ->filter()
             ->values();
+        $exclusiveItemValue = (int) $items->sum(function (array $item) use ($transaction, $details) {
+            $detail = $details->get($item['transaction_detail_id']);
+
+            return $detail && $this->returnBillShareService->isExclusiveLine($transaction, $detail) ? (int) $item['subtotal'] : 0;
+        });
 
         if ($items->isEmpty()) {
             throw ValidationException::withMessages([
@@ -592,7 +664,9 @@ class SalesReturnController extends Controller
             ]);
         }
 
-        $totalReturnAmount = (int) $items->sum('subtotal');
+        $itemValue = (int) $items->sum('subtotal');
+        $share = $this->returnBillShareService->forReturn($transaction, $itemValue, $excludeSalesReturnId, exclusiveValue: $exclusiveItemValue);
+        $totalReturnAmount = $itemValue - $share['discount_deducted'] + $share['service_refunded'] + $share['tax_refunded'];
         $settlement = $this->calculateSettlement($transaction, $totalReturnAmount, $returnType);
 
         return [
@@ -600,6 +674,11 @@ class SalesReturnController extends Controller
             'notes' => $validated['notes'] ?? null,
             'refund_amount' => $settlement['refund_amount'],
             'credited_amount' => $settlement['credited_amount'],
+            'service_refunded' => $share['service_refunded'],
+            'tax_refunded' => $share['tax_refunded'],
+            'discount_deducted' => $share['discount_deducted'],
+            'points_restored' => $share['points_restored'],
+            'points_reversed' => $share['points_reversed'],
             'total_return_amount' => $totalReturnAmount,
             'items' => $items->all(),
         ];

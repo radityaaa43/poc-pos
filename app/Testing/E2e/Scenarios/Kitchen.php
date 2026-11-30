@@ -25,6 +25,7 @@ use App\Testing\E2e\Scenarios;
 use Database\Seeders\E2eSeeder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
@@ -144,6 +145,55 @@ class Kitchen
                 ] + ($station ? ['station' => $station->name] : []);
             },
 
+            // Items for the kitchen speed report's data-completeness card on --arg=date=<Y-m-d> (default 2025-04-14),
+            // all accepted at 10:00: --arg=complete=<n> fully made (prep and ready), --arg=open=<n> started but not
+            // ready, --arg=cancelled=<n> / --arg=not_collected=<n> the statuses the card leaves out.
+            'kitchen.speed-completeness' => function (array $options): array {
+                $warehouse = Warehouse::where('code', E2eSeeder::WAREHOUSE_CODE)->firstOrFail();
+                $cashier = User::where('email', 'cashier@e2e.test')->firstOrFail();
+                $product = Product::create([
+                    'category_id' => Category::firstOrCreate(['name' => 'E2E Kategori'])->id,
+                    'barcode' => 'E2E-'.Str::upper(Str::random(10)),
+                    'title' => 'Soto '.Str::upper(Str::random(6)),
+                    'buy_price' => 5000, 'sell_price' => 10000, 'stock' => 20, 'tax_type' => 'exclusive', 'tax_rate' => 0,
+                    'needs_preparation' => true, 'prep_target_minutes' => 5,
+                ]);
+                $warehouse->products()->attach($product->id, ['stock' => 20]);
+
+                $day = $options['date'] ?? '2025-04-14';
+                $accepted = Carbon::parse($day.' 10:00:00');
+                // [status, minutes after 10:00 of: preparing, ready, served]
+                $lines = [
+                    ...array_fill(0, (int) ($options['complete'] ?? 0), [KitchenItem::STATUS_SERVED, 1, 2, 3]),
+                    ...array_fill(0, (int) ($options['open'] ?? 0), [KitchenItem::STATUS_PREPARING, 0, null, null]),
+                    ...array_fill(0, (int) ($options['cancelled'] ?? 0), [KitchenItem::STATUS_CANCELLED, null, null, null]),
+                    ...array_fill(0, (int) ($options['not_collected'] ?? 0), [KitchenItem::STATUS_NOT_COLLECTED, 1, 2, null]),
+                ];
+                foreach ($lines as [$status, $preparing, $ready, $served]) {
+                    $at = fn (?int $minutes) => $minutes === null ? null : $accepted->copy()->addMinutes($minutes);
+                    $transaction = Transaction::create([
+                        'cashier_id' => $cashier->id, 'warehouse_id' => $warehouse->id, 'invoice' => 'KC'.Str::upper(Str::random(8)),
+                        'cash' => 10000, 'change' => 0, 'discount' => 0, 'shipping_cost' => 0, 'grand_total' => 10000,
+                        'payment_method' => 'cash', 'payment_status' => 'paid', 'tax_rate' => 0, 'tax_total' => 0,
+                    ]);
+                    $detail = $transaction->details()->create([
+                        'product_id' => $product->id, 'conversion_factor' => 1, 'qty' => 1, 'base_unit_price' => 10000,
+                        'unit_price' => 10000, 'price' => 10000, 'discount_total' => 0, 'cost_total' => 5000,
+                    ]);
+                    KitchenItem::create([
+                        'transaction_id' => $transaction->id, 'transaction_detail_id' => $detail->id, 'product_id' => $product->id,
+                        'warehouse_id' => $warehouse->id, 'qty' => 1, 'status' => $status, 'accepted_at' => $accepted,
+                        'preparing_at' => $at($preparing), 'ready_at' => $at($ready), 'served_at' => $at($served),
+                    ]);
+                }
+
+                return [
+                    'date' => $day, 'title' => $product->title,
+                    'items' => (int) ($options['complete'] ?? 0) + (int) ($options['open'] ?? 0),
+                    'complete' => (int) ($options['complete'] ?? 0),
+                ];
+            },
+
             // Sets the sale --arg=invoice=<invoice> to --arg=status=failed|expired|pending (default failed), as the
             // gateway's webhook or the expiry job does; `paid` flips it to paid again (a retried webhook).
             'kitchen.set-status' => function (array $options): array {
@@ -260,6 +310,68 @@ class Kitchen
                     'sales_return_id' => $return->id,
                     'cancelled_qty' => (int) KitchenCancellation::where('sales_return_id', $return->id)->sum('qty_cancelled'),
                     'item_status' => $item->status,
+                ];
+            },
+
+            // A print device named the day before --arg=date=<Y-m-d> (a past day the step passes) and --arg=count=<n>
+            // (default 1) paid sales due at 10:00 that nobody ever printed: the unprinted tickets report (#555) lists
+            // them. The device is inserted through DB::table because created_at is not fillable. Returns the device id
+            // and name and each sale's invoice and kitchen item ids, so a step can print one through the prints endpoint.
+            'kitchen.unprinted-items' => function (array $options): array {
+                $warehouse = Warehouse::where('code', E2eSeeder::WAREHOUSE_CODE)->firstOrFail();
+                $cashier = User::where('email', 'cashier@e2e.test')->firstOrFail();
+                $date = $options['date'] ?? '2025-04-14';
+                $count = max(1, (int) ($options['count'] ?? 1));
+                $device = $options['device'] ?? 'Dapur '.Str::upper(Str::random(6));
+
+                $deviceId = DB::table('kitchen_print_devices')->insertGetId([
+                    'outlet_id' => $warehouse->outlet_id, 'name' => $device,
+                    'created_at' => $date.' 09:00:00', 'updated_at' => $date.' 09:00:00',
+                ]);
+
+                $product = Product::create([
+                    'category_id' => Category::firstOrCreate(['name' => 'E2E Kategori'])->id,
+                    'barcode' => 'E2E-'.Str::upper(Str::random(10)),
+                    'title' => 'Soto '.Str::upper(Str::random(6)),
+                    'buy_price' => 5000, 'sell_price' => 10000, 'stock' => 20, 'tax_type' => 'exclusive', 'tax_rate' => 0,
+                    'needs_preparation' => true,
+                ]);
+                $warehouse->products()->attach($product->id, ['stock' => 20]);
+
+                $invoices = [];
+                $itemIds = [];
+                for ($i = 0; $i < $count; $i++) {
+                    $invoice = 'UP'.Str::upper(Str::random(8));
+                    $transaction = Transaction::create([
+                        'cashier_id' => $cashier->id, 'warehouse_id' => $warehouse->id, 'invoice' => $invoice,
+                        'cash' => 10000, 'change' => 0, 'discount' => 0, 'shipping_cost' => 0, 'grand_total' => 10000,
+                        'payment_method' => 'cash', 'payment_status' => 'paid', 'tax_rate' => 0, 'tax_total' => 0,
+                    ]);
+                    $detail = $transaction->details()->create([
+                        'product_id' => $product->id, 'conversion_factor' => 1, 'qty' => 1, 'base_unit_price' => 10000,
+                        'unit_price' => 10000, 'price' => 10000, 'discount_total' => 0, 'cost_total' => 5000,
+                    ]);
+                    $item = KitchenItem::create([
+                        'transaction_id' => $transaction->id, 'transaction_detail_id' => $detail->id, 'product_id' => $product->id,
+                        'warehouse_id' => $warehouse->id, 'qty' => 1, 'status' => KitchenItem::STATUS_ACCEPTED,
+                        'accepted_at' => $date.' 10:00:00',
+                    ]);
+                    // --arg=printed_after=<seconds>: the item printed that long after it reached the kitchen (#579).
+                    if (isset($options['printed_after'])) {
+                        // printed_at is not fillable (the app inserts it with the column default), so insert it here.
+                        DB::table('kitchen_ticket_prints')->insert([
+                            'kitchen_print_device_id' => $deviceId,
+                            'kitchen_item_id' => $item->id,
+                            'printed_at' => Carbon::parse($date.' 10:00:00')->addSeconds((int) $options['printed_after']),
+                        ]);
+                    }
+                    $invoices[] = $invoice;
+                    $itemIds[] = $item->id;
+                }
+
+                return [
+                    'date' => $date, 'device_id' => $deviceId, 'device' => $device,
+                    'invoices' => $invoices, 'item_ids' => $itemIds, 'invoice' => $invoices[0],
                 ];
             },
         ];

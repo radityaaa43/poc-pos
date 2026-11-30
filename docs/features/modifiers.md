@@ -37,7 +37,7 @@ grup kurang dari minimumnya (pemanggil memblokir menu). Stok tidak diperiksa. `c
 - Checkout menyimpan nama, harga dan resep opsi (`transaction_detail_modifiers`), `note` dan `modifier_total`; struk
   membaca salinan ini. Bahan opsi diambil satu transaksi dengan stok menu (`ComponentStockService`, urut `product_id`).
 - Bahan opsi kembali saat pembayaran kedaluwarsa atau tutup shift, **belum** saat retur. Baris tanpa pilihan
-  (API mobile) hanya diperiksa BR-6.
+  (API mobile, sinkron offline) hanya diperiksa BR-6.
 
 ## Penjualan offline
 

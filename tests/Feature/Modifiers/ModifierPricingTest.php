@@ -112,6 +112,8 @@ class ModifierPricingTest extends ModifierSaleTestCase
         $this->assertSame([50000, 5000, 55000], [$summary['subtotal_after_promo'], $summary['tax_total'], $summary['grand_total']]);
 
         $this->checkout(['customer_id' => $customer->id])->assertSessionHasNoErrors();
+        // 55.000 at the default Rp 10.000 per point: the options are in the base the points are earned on (menu only would give 4).
+        $this->assertSame(5, $summary['points_earned_preview']);
         $this->assertSame($summary['points_earned_preview'], (int) $customer->fresh()->loyalty_points);
         $this->assertGreaterThan(0, $summary['points_earned_preview']);
     }
