@@ -13,10 +13,16 @@ use Tests\TestCase;
  */
 class ApiAbilityAlignmentTest extends TestCase
 {
-    /** API route name => why it may lack its twin's narrower permission. Every entry needs a reason. */
-    private const ALLOWED = [
-        // none today; add with a reason when a deliberate difference appears
-    ];
+    /**
+     * API route name => why it may lack its twin's narrower permission. Every entry needs a reason.
+     *
+     * @return array<string, string>
+     */
+    private static function allowlist(): array
+    {
+        // None today; add one with a reason when a deliberate difference appears.
+        return [];
+    }
 
     public function test_every_api_write_matches_its_dashboard_twin(): void
     {
@@ -25,6 +31,7 @@ class ApiAbilityAlignmentTest extends TestCase
             ->keyBy(fn (RoutingRoute $route) => $route->getName());
 
         $gaps = [];
+        $checked = 0;
         foreach ($routes as $api) {
             $name = $api->getName();
             if ($name === null || ! str_starts_with($api->uri(), 'api/v1/')) {
@@ -33,7 +40,7 @@ class ApiAbilityAlignmentTest extends TestCase
             if (array_intersect($api->methods(), ['POST', 'PATCH', 'PUT', 'DELETE']) === []) {
                 continue;
             }
-            if (array_key_exists($name, self::ALLOWED)) {
+            if (array_key_exists($name, self::allowlist())) {
                 continue;
             }
 
@@ -50,6 +57,7 @@ class ApiAbilityAlignmentTest extends TestCase
                 continue; // the twin asks no narrower right than access
             }
 
+            $checked++;
             $abilities = $this->middlewareParams($api, 'CheckAbilities');
             $missing = array_values(array_diff($required, $abilities));
             if ($missing !== []) {
@@ -58,11 +66,17 @@ class ApiAbilityAlignmentTest extends TestCase
         }
 
         $this->assertSame([], $gaps, "API writes without their dashboard twin's permission:\n".implode("\n", $gaps));
+        // A guard that matched nothing would pass silently: the audit found ten such pairs, so at least that many
+        // routes must have been compared, and one known route must carry its ability after alias resolution.
+        $this->assertGreaterThanOrEqual(10, $checked, 'the alignment guard compared too few routes');
+        $transfer = $byname->get('api.stock-transfers.store');
+        $this->assertNotNull($transfer);
+        $this->assertContains('stock-transfers-create', $this->middlewareParams($transfer, 'CheckAbilities'));
     }
 
     public function test_every_allowlist_entry_carries_a_reason(): void
     {
-        foreach (self::ALLOWED as $route => $reason) {
+        foreach (self::allowlist() as $route => $reason) {
             $this->assertNotSame('', trim($reason), $route.' needs a reason in the allowlist');
         }
     }
@@ -75,8 +89,11 @@ class ApiAbilityAlignmentTest extends TestCase
      */
     private function middlewareParams(RoutingRoute $route, string $class): array
     {
+        // The router resolves groups and aliases: "abilities:x" becomes CheckAbilities:x and "permission:y"
+        // becomes PermissionMiddleware:y. $route->gatherMiddleware() alone returns the raw aliases.
+        $resolved = app('router')->gatherRouteMiddleware($route);
         $params = [];
-        foreach ($route->gatherMiddleware() as $middleware) {
+        foreach ($resolved as $middleware) {
             if (! is_string($middleware) || ! str_contains($middleware, $class.':')) {
                 continue;
             }
