@@ -16,6 +16,11 @@ on:
       - .github/scripts/check_glossary.py
       - .github/workflows/governance-glossary.yml
 
+# A newer push replaces an older run for the same PR (2026-11-29: 13 stale runs held queue slots).
+concurrency:
+  group: glossary-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 

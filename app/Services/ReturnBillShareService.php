@@ -9,17 +9,19 @@ use App\Models\TransactionDetail;
 use Illuminate\Support\Collection;
 
 /**
- * What a return gives back of a sale's service charge and tax, in proportion to the item value returned (REQ-010
- * AC-10). Cumulative integer rounding: the shares of all returns of a sale add up to what it charged, and the last
- * return takes the remainder. Cash rounding is never part of it, and no return refunds more than the sale took.
+ * What a return gives back of a sale's items, service charge and tax, in proportion to the item value returned
+ * (REQ-010 AC-10). Items refund net of the bill-level discounts (#545). PPN charged on top is shared only by the
+ * exclusive lines and the service charge, so an inclusive price never refunds its PPN twice (#576). Cumulative
+ * integer rounding: the shares of all returns of a sale add up to what it charged, and the last return takes the
+ * remainder. Cash rounding is never part of it, and no return refunds more than the sale took.
  */
 class ReturnBillShareService
 {
     /**
-     * The sale's figures a return shares out, plus the item value and the full total its completed returns already
-     * gave back (excluding $exceptReturnId), and what the sale actually took.
+     * The sale's figures a return shares out, plus the item value its completed returns already gave back (excluding
+     * $exceptReturnId).
      *
-     * @return array{base:int, exclusive_base:int, service_charge:int, service_tax:int, refundable_line_tax:int, refundable_tax:int, returned_value:int, returned_exclusive_value:int, returned_total:int, paid:int}
+     * @return array{base:int, net_base:int, exclusive_base:int, service_charge:int, service_tax:int, refundable_line_tax:int, refundable_tax:int, points_redeemed:int, points_earned:int, returned_value:int, returned_exclusive_value:int}
      */
     public function billShare(Transaction $sale, ?int $exceptReturnId = null, bool $lock = false): array
     {
@@ -28,6 +30,13 @@ class ReturnBillShareService
         // A pre-release sale (tax_kind null) is treated as PPN with no service charge (BR-2/A1).
         $service = $sale->tax_kind === null ? 0 : max(0, (int) $sale->service_charge);
 
+        // The money paid for the items: their gross price less the bill-level discounts. Line and group promotions
+        // are already in `price`; `transaction_details.discount_total` is information only and never subtracted (#545).
+        $netBase = max(0, $base
+            - (int) $sale->discount
+            - (int) $sale->loyalty_discount_total
+            - (int) $sale->customer_voucher_discount);
+
         $completed = $this->completedReturns($sale, $exceptReturnId, $lock);
 
         $refundableTax = $this->refundableTax($sale);
@@ -35,6 +44,7 @@ class ReturnBillShareService
 
         return [
             'base' => $base,
+            'net_base' => $netBase,
             // PPN added on top belongs to the exclusive lines only; a return weights its tax share by their value.
             'exclusive_base' => $this->exclusiveBase($sale, $base),
             'service_charge' => $service,
@@ -43,26 +53,27 @@ class ReturnBillShareService
             'service_tax' => $serviceTax,
             'refundable_line_tax' => max(0, $refundableTax - $serviceTax),
             'refundable_tax' => $refundableTax,
+            'points_redeemed' => (int) $sale->loyalty_points_redeemed,
+            'points_earned' => (int) $sale->loyalty_points_earned,
+            // Gross item value returned so far, so the shares stay proportional to the gross base.
             'returned_value' => min($base, max(0, (int) $completed->sum(
                 fn (SalesReturn $return) => (int) $return->total_return_amount
                     - (int) $return->service_refunded
                     - (int) $return->tax_refunded
+                    + (int) $return->discount_deducted
             ))),
             'returned_exclusive_value' => $this->returnedExclusiveValue($sale, $completed, $base),
-            'returned_total' => (int) $completed->sum(fn (SalesReturn $return) => (int) $return->total_return_amount),
-            // What the sale actually took: shipping and its tax are never refunded.
-            'paid' => max(0, (int) $sale->grand_total - (int) $sale->shipping_cost - $this->shippingTax($sale)),
         ];
     }
 
     /**
-     * The service charge and tax to refund for returning $itemValue more of $sale, over what its completed returns
-     * already took. `$exclusiveValue` is the part of $itemValue that sits on exclusive lines: only their value
-     * carries PPN charged on top, so an inclusive line never refunds tax twice. Null reads as the whole value on a
-     * sale without included PPN, and 0 on one with it. Integer cumulative rounding, so successive returns never
-     * over- or under-refund.
+     * What returning $itemValue more of $sale gives back: the items' net share (their gross price less the discount
+     * that share carries), the service charge, tax, redeemed points and earned points. `$exclusiveValue` is the part
+     * of $itemValue that sits on exclusive lines: only their value carries PPN charged on top, so an inclusive line
+     * never refunds tax twice. Null reads as the whole value on a sale without included PPN, and 0 on one with it.
+     * Integer cumulative rounding, so successive returns never over- or under-refund.
      *
-     * @return array{service_refunded:int, tax_refunded:int}
+     * @return array{discount_deducted:int, service_refunded:int, tax_refunded:int, points_restored:int, points_reversed:int}
      */
     public function forReturn(Transaction $sale, int $itemValue, ?int $exceptReturnId = null, bool $lock = false, ?int $exclusiveValue = null): array
     {
@@ -70,12 +81,20 @@ class ReturnBillShareService
         $base = $bill['base'];
 
         if ($base < 1) {
-            return ['service_refunded' => 0, 'tax_refunded' => 0];
+            return [
+                'discount_deducted' => 0,
+                'service_refunded' => 0,
+                'tax_refunded' => 0,
+                'points_restored' => 0,
+                'points_reversed' => 0,
+            ];
         }
 
         $from = $bill['returned_value'];
         $to = min($base, $from + max(0, $itemValue));
 
+        // The item refund is the net share, not the gross price: a discounted sale no longer pays back the discount.
+        $net = $this->share($bill['net_base'], $to, $base) - $this->share($bill['net_base'], $from, $base);
         $service = $this->share($bill['service_charge'], $to, $base) - $this->share($bill['service_charge'], $from, $base);
 
         $exclusive = $exclusiveValue ?? ((int) $sale->tax_included === 0 ? max(0, $itemValue) : 0);
@@ -88,16 +107,14 @@ class ReturnBillShareService
         $serviceTax = $this->share($bill['service_tax'], $to, $base) - $this->share($bill['service_tax'], $from, $base);
         $tax = $lineTax + $serviceTax;
 
-        // Items refund at pre-discount line prices, so a discounted sale can already give back more than it took. Cap
-        // the share at what is left of the paid amount after the completed returns and this return's actual item
-        // value ($to - $from, not the requested $itemValue, which may overshoot the remaining base).
-        $cap = max(0, $bill['paid'] - $bill['returned_total'] - ($to - $from));
-        if ($service + $tax > $cap) {
-            $service = min($service, $cap);
-            $tax = min($tax, $cap - $service);
-        }
-
-        return ['service_refunded' => $service, 'tax_refunded' => $tax];
+        return [
+            'discount_deducted' => max(0, max(0, $itemValue) - $net),
+            'service_refunded' => $service,
+            'tax_refunded' => $tax,
+            // Redeemed points come back as points; earned points are taken back, both in proportion to the return.
+            'points_restored' => $this->share($bill['points_redeemed'], $to, $base) - $this->share($bill['points_redeemed'], $from, $base),
+            'points_reversed' => $this->share($bill['points_earned'], $to, $base) - $this->share($bill['points_earned'], $from, $base),
+        ];
     }
 
     /** Round half up of $total x $cumulative / $base, integer only: the rule TransactionDetail::returnAmount uses. */
@@ -134,7 +151,7 @@ class ReturnBillShareService
             ->sum('price');
     }
 
-    /** The value of the exclusive lines its completed returns already gave back, for the same reason. */
+    /** The gross value of the exclusive lines its completed returns already gave back, for the same reason. */
     private function returnedExclusiveValue(Transaction $sale, Collection $completed, int $base): int
     {
         if ((int) $sale->tax_included === 0) {
@@ -142,6 +159,7 @@ class ReturnBillShareService
                 fn (SalesReturn $return) => (int) $return->total_return_amount
                     - (int) $return->service_refunded
                     - (int) $return->tax_refunded
+                    + (int) $return->discount_deducted
             )));
         }
 
@@ -192,7 +210,7 @@ class ReturnBillShareService
         }
 
         return $query
-            ->get(['id', 'total_return_amount', 'service_refunded', 'tax_refunded'])
+            ->get(['id', 'total_return_amount', 'service_refunded', 'tax_refunded', 'discount_deducted'])
             ->reject(fn (SalesReturn $return) => $exceptReturnId !== null && (int) $return->id === $exceptReturnId)
             ->values();
     }

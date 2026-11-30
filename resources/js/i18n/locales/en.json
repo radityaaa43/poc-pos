@@ -295,6 +295,7 @@
             "kitchenSpeedReport": "Kitchen Speed Report",
             "kitchenUnprinted": "Unprinted Kitchen Tickets",
             "wasteReport": "Waste Report",
+            "qrPaymentReport": "QR Online Payment",
             "cashierShifts": "Cashier Shifts",
             "auditLogs": "Audit Logs",
             "permissions": "Permissions",
@@ -585,7 +586,12 @@
         "restockKitchenHint": "Already being made in the kitchen: not restocked by default",
         "serviceRefund": "Service charge refunded",
         "taxRefund": "Tax refunded",
-        "roundingNotRefunded": "Cash rounding is not refunded."
+        "roundingNotRefunded": "Cash rounding is not refunded.",
+        "discountDeduction": "Discount deducted",
+        "pointsRestored": "Points back to the customer",
+        "pointsReversed": "Points taken back",
+        "pointsUnit": "pts",
+        "pointsNote": "Points are applied when the return is completed."
     },
     "cashierShifts": {
         "title": "Cashier Shifts",
@@ -906,6 +912,19 @@
         }
     },
     "reports": {
+        "qrPayment": {
+            "title": "QR Online Payment",
+            "outlet": "Outlet",
+            "month": "Month",
+            "apply": "Apply",
+            "cardTitle": "Table QR online payment",
+            "paid": "QR bills paid",
+            "paidOnline": "Paid online",
+            "onlineShare": "Online share",
+            "median": "Until it reached the kitchen",
+            "fromBills": "{{count}} bills",
+            "empty": "No paid QR bills this month"
+        },
         "title": "Reports",
         "sales": {
             "title": "Sales Report",
@@ -1337,6 +1356,20 @@
                 "conflict": "Conflict",
                 "discarding": "Being removed"
             }
+        },
+        "modifiers": {
+            "required": "Required",
+            "optional": "Optional",
+            "range": "Pick {{min}}–{{max}}",
+            "soldOut": "Sold out",
+            "note": "Note",
+            "noteCount": "{{count}}/100",
+            "portionPrice": "Portion price",
+            "add": "Add",
+            "cancel": "Cancel",
+            "incomplete": "Complete your choices: {{group}}",
+            "noteLine": "Note: {{note}}",
+            "offline": "A sale with options or notes cannot be saved offline yet"
         }
     },
     "outlets": {
