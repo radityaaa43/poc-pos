@@ -63,6 +63,7 @@ class DineTableStatusTest extends TestCase
 
     public function test_reserved_within_the_window_and_occupied_wins(): void
     {
+        $this->travelTo(now()->setTime(10, 0));
         $free = $this->tableNamed('Meja 8');
         $this->sentOrder();
         $this->reserve($free, $this->table);
@@ -70,7 +71,41 @@ class DineTableStatusTest extends TestCase
         $states = $this->states($free, $this->table);
 
         $this->assertSame(['reserved', 'occupied'], $states->pluck('status')->all());
-        $this->assertSame(['19:00', '19:00'], $states->pluck('reservation.time')->all());
+        $this->assertSame(['10:10', '10:10'], $states->pluck('reservation.time')->all());
+    }
+
+    // TC-1: a booked reservation stays Dipesan even after its time, until staff mark it.
+    public function test_a_booked_reservation_stays_dipesan_until_marked(): void
+    {
+        $this->travelTo(now()->setTime(10, 0));
+        $table = $this->tableNamed('Meja 9');
+        $reservation = DineReservation::create([
+            'outlet_id' => $this->outlet->id, 'dine_table_id' => $table->id,
+            'guest_name' => 'Budi', 'phone' => '0812 0000 0000', 'party_size' => 2,
+            'reserved_at' => now()->subHour(), 'status' => 'booked',
+        ]);
+
+        $this->assertSame('reserved', $this->states($table)->first()['status']);
+
+        $reservation->update(['status' => 'arrived']);
+        $this->assertSame('free', $this->states($table)->first()['status']);
+    }
+
+    // Plan E3: a booking far ahead (outside the 30-minute window) leaves the table Kosong with no Dipesan warning.
+    public function test_a_booking_far_ahead_leaves_the_table_kosong(): void
+    {
+        $this->travelTo(now()->setTime(10, 0));
+        $table = $this->tableNamed('Meja 12');
+        DineReservation::create([
+            'outlet_id' => $this->outlet->id, 'dine_table_id' => $table->id,
+            'guest_name' => 'Sari', 'phone' => '0812 0000 0001', 'party_size' => 2,
+            'reserved_at' => now()->addHours(2), 'status' => 'booked',
+        ]);
+
+        $state = $this->states($table)->first();
+
+        $this->assertSame('free', $state['status']);
+        $this->assertNull($state['reservation']);
     }
 
     public function test_status_costs_a_fixed_number_of_queries(): void

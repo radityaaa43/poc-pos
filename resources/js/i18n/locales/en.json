@@ -1519,8 +1519,8 @@
             "free": "Free",
             "occupied": "Occupied",
             "reserved": "Reserved",
-            "reservedFor": "for {{name}}",
-            "reservedByOutlet": "outlet {{outlet}}",
+            "reservedFor": "for {{name}} at {{time}}",
+            "reservedByOutlet": "outlet {{outlet}} at {{time}}",
             "openBills": "Unpaid bills: {{total}}"
         },
         "pay": {

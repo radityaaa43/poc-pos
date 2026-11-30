@@ -1519,8 +1519,8 @@
             "free": "Kosong",
             "occupied": "Terisi",
             "reserved": "Dipesan",
-            "reservedFor": "atas nama {{name}}",
-            "reservedByOutlet": "outlet {{outlet}}",
+            "reservedFor": "atas nama {{name}} pada {{time}}",
+            "reservedByOutlet": "outlet {{outlet}} pada {{time}}",
             "openBills": "{{total}} tagihan Belum Lunas"
         },
         "pay": {

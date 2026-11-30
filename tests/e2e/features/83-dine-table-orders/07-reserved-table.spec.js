@@ -22,7 +22,7 @@ test.describe('83-dine-table-orders', () => {
         await addToCart(page, product.title);
         const dialog = await openTables(page);
         await expect(tableButton(dialog, table_name)).toContainText('Dipesan');
-        await expect(tableButton(dialog, table_name)).toContainText(`atas nama ${name}`);
+        await expect(tableButton(dialog, table_name)).toContainText(`atas nama ${name} pada 12:00`);
 
         await tableButton(dialog, table_name).click();
         await expect(dialog.getByRole('alert')).toContainText(
