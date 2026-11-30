@@ -551,11 +551,12 @@ class PaymentWebhookController extends Controller
      */
     private function lateRefusal(Transaction $bill, mixed $amount, bool $splitPart = false): ?string
     {
-        // A credit sale is charged what its receivable still owes (it may be partly paid), any other sale its remaining total.
+        // A credit sale is charged what its receivable still owes (it may be partly paid); a failed pay-now split part
+        // against what its tenders still leave unpaid; any other bill (a split-ledger bill included) against owedTotal.
         $receivable = $bill->receivable()->first();
         $owed = $receivable
             ? (int) round($receivable->remaining)
-            : $bill->owedTotal();
+            : ($splitPart ? $bill->unpaidAmount() : $bill->owedTotal());
 
         return match (true) {
             ! $splitPart && $bill->hasBlockingTenders() => 'still_held',
