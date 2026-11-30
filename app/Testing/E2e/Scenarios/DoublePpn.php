@@ -18,7 +18,7 @@ use Illuminate\Support\Str;
  * Scenarios for the double PPN report (#577).
  *
  * The report sums every affected sale in scope, so the report scenario builds its own products and invoices
- * in two random months of 2025 and the step filters on those months; the read-only scenario stays in 2026 so
+ * in two random months of a random past year and the step filters on that period; the read-only scenario stays in 2026 so
  * it never lands in the report step's period.
  */
 class DoublePpn
@@ -41,7 +41,8 @@ class DoublePpn
                 $category = Category::firstOrCreate(['name' => 'E2E Kategori']);
                 $prefix = 'DPP'.Str::upper(Str::random(6));
 
-                $year = 2025;
+                // A random past year and months: a Playwright retry must not land in the same period and double the exact totals.
+                $year = random_int(2018, 2024);
                 $monthA = random_int(1, 6);
                 $monthB = random_int(7, 12);
 
