@@ -116,6 +116,53 @@ class PointsRedeemLockTest extends TestCase
         $this->assertSame($stockBefore, [(int) $this->product->fresh()->stock, (int) $this->product->warehouses()->firstOrFail()->pivot->stock]);
     }
 
+    /** A2 / BR-5: the page sends the points its preview applied; a balance another sale spent before submit refuses. */
+    public function test_web_refuses_when_the_previewed_points_were_spent_before_submit(): void
+    {
+        $member = $this->member(50);
+        $this->cart();
+
+        // The preview showed 30 points (Rp 27.000); another sale redeems 40 before this till submits.
+        $member->decrement('loyalty_points', 40);
+
+        $response = $this->from(route('transactions.index'))->actingAs($this->cashier)->post(route('transactions.store'), [
+            'customer_id' => $member->id,
+            'redeem_points' => 30,
+            'discount' => 0,
+            'shipping_cost' => 0,
+            'cash' => 100000,
+        ]);
+
+        $response->assertSessionHasErrors(['redeem_points' => $this->wording(10)]);
+        $this->assertSame(0, Transaction::count());
+        $this->assertSame(10, (int) $member->fresh()->loyalty_points);
+    }
+
+    /** P1 variant: a pay-later sale redeeming points refuses the same way, before any receivable or credit guard. */
+    public function test_a_pay_later_sale_refuses_the_same_way(): void
+    {
+        Setting::setForOutlet('pay_later_enabled', '1', $this->outlet);
+        $member = $this->member(50);
+        $this->cart();
+        // Another sale spends 40 of the 50 before this till submits the pay-later sale.
+        $member->decrement('loyalty_points', 40);
+
+        $response = $this->from(route('transactions.index'))->actingAs($this->cashier)->post(route('transactions.store'), [
+            'customer_id' => $member->id,
+            'redeem_points' => 40,
+            'pay_later' => true,
+            'due_date' => now()->addDays(7)->toDateString(),
+            'discount' => 0,
+            'shipping_cost' => 0,
+            'cash' => 0,
+        ]);
+
+        $response->assertSessionHasErrors(['redeem_points' => $this->wording(10)]);
+        $this->assertSame(0, Transaction::count());
+        $this->assertSame(0, DB::table('receivables')->count());
+        $this->assertSame(10, (int) $member->fresh()->loyalty_points);
+    }
+
     // --------------------------------------------------------------------- P2: race
 
     /** P2 / BR-3, TC-4: two checkouts from one stale model book one sale, and the balance never goes below 0. */
@@ -162,10 +209,10 @@ class PointsRedeemLockTest extends TestCase
         $this->cart();
         app(CheckoutService::class)->execute($this->context(null, 0));
 
-        // Non-member with no points: the preview applies 0, so nothing can be short.
+        // Non-member with no points: the preview applies 0, so the page sends 0 and nothing can be short.
         $nonMember = Customer::create(['name' => 'Bukan Member', 'no_telp' => '628100', 'address' => 'Jl. Uji', 'is_loyalty_member' => false, 'loyalty_points' => 0]);
         $this->cart();
-        app(CheckoutService::class)->execute($this->context($nonMember, 5));
+        app(CheckoutService::class)->execute($this->context($nonMember, 0)); // the preview applies 0
 
         // Member asking for nothing.
         $member = $this->member(50);
@@ -175,13 +222,14 @@ class PointsRedeemLockTest extends TestCase
         $this->assertSame(3, Transaction::count());
     }
 
-    /** P3 / TC-3: typing more than the balance without a race is capped by the preview, not refused. */
+    /** P3 / TC-3: typing more than the balance is capped by the preview, so the page sends the applied 10 and the sale goes. */
     public function test_typing_more_than_the_balance_still_caps_without_refusing(): void
     {
         $member = $this->member(10);
         $this->cart();
 
-        $result = app(CheckoutService::class)->execute($this->context($member, 500));
+        // The preview answered "Maks 10 poin" and the page sends that 10 (#612 A2), not the typed 500.
+        $result = app(CheckoutService::class)->execute($this->context($member, 10));
 
         $this->assertSame(10, (int) $result->transaction->loyalty_points_redeemed);
         $this->assertSame(2, (int) $member->fresh()->loyalty_points);

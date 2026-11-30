@@ -707,7 +707,7 @@ export default function Index({
                 client_uuid: crypto.randomUUID(),
                 customer_id: selectedCustomer?.id ?? null,
                 discount,
-                redeem_points: Number(redeemPointsInput || 0),
+                redeem_points: Number(pricingPreview?.summary?.applied_redeem_points ?? redeemPointsInput ?? 0),
                 customer_voucher_id: selectedVoucherId || null,
                 shipping_cost: shipping,
                 grand_total: payable,
@@ -743,7 +743,7 @@ export default function Index({
         creditException.submit(withAddOn({
                 customer_id: selectedCustomer?.id ?? null,
                 discount,
-                redeem_points: Number(redeemPointsInput || 0),
+                redeem_points: Number(pricingPreview?.summary?.applied_redeem_points ?? redeemPointsInput ?? 0),
                 customer_voucher_id: selectedVoucherId || null,
                 shipping_cost: shipping,
                 grand_total: payable,

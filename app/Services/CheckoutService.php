@@ -409,9 +409,9 @@ class CheckoutService
 
         $pointsLeft = (int) $locked->loyalty_points;
 
-        if ($pointsShortfall === 'refuse' && $appliedRedeem > $pointsLeft) {
+        if ($pointsShortfall === 'refuse' && $askedRedeem > $pointsLeft) {
             // Ids and counts only: no customer name in the log.
-            Log::info('loyalty.points_refused', ['customer_id' => $locked->id, 'wanted' => $appliedRedeem, 'left' => $pointsLeft]);
+            Log::info('loyalty.points_refused', ['customer_id' => $locked->id, 'wanted' => $askedRedeem, 'left' => $pointsLeft]);
 
             // Before any write: the throw rolls the transaction back, so the cart stays and nothing is booked.
             throw ValidationException::withMessages([

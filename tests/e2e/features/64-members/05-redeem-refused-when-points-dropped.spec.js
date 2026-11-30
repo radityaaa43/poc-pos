@@ -21,8 +21,8 @@ test.describe('members: a redemption refused when the balance dropped', () => {
         await cashier.getByPlaceholder('Maks 50 poin').fill('30');
         await expect(cartTotal(cashier)).toHaveText(rupiah(27000));
 
-        // Another till spends the points before this one submits: the balance drops under this checkout's lock.
-        arrange('crm.points-race', { customer_id, to: 10 });
+        // Another sale spends 40 of the 50 before this till submits, so the previewed 30 is no longer covered.
+        arrange('crm.points-spend', { customer_id, points: 40 });
 
         await cashier.getByRole('button', { name: 'Uang pas' }).click();
         await cashier.getByRole('button', { name: 'Selesaikan Transaksi' }).click();
@@ -31,7 +31,7 @@ test.describe('members: a redemption refused when the balance dropped', () => {
         await expect(cashier.getByText(refused)).toBeVisible();
         await expect(cartTotal(cashier)).toHaveText(rupiah(27000));
 
-        // Nothing was written: balance still 10, no sale, no redemption history.
-        expect(arrange('crm.points-state', { customer_id })).toEqual({ points: 10, sales: 0, redeems: 0 });
+        // Nothing was written by this till: the balance stays 10, no sale here, and the other sale's redeem is the one row.
+        expect(arrange('crm.points-state', { customer_id })).toEqual({ points: 10, sales: 0, redeems: 1 });
     });
 });

@@ -22,7 +22,6 @@ use App\Models\Warehouse;
 use App\Services\CashierShiftService;
 use App\Services\CustomerSegmentationService;
 use Database\Seeders\E2eSeeder;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -231,14 +230,20 @@ class PricingCrm
                 return ['province' => 'ACEH', 'regency' => 'KAB. ACEH SELATAN', 'district' => 'BAKONGAN', 'village' => 'KEUDE BAKONGAN', 'village_code' => '1101012001'];
             },
 
-            // #612 BR-5: drops --arg=customer_id's balance to --arg=to on its first retrieval inside the next checkout
-            // request (E2eServiceProvider's one-shot listener), so a lost race can be arranged from a UI.
-            'crm.points-race' => function (array $options): array {
+            // #612 BR-5: another sale spends --arg=points from --arg=customer_id, exactly as a checkout does (balance
+            // down and one redeem history row), so a preview made before it is stale when this till submits.
+            'crm.points-spend' => function (array $options): array {
                 $id = (int) $options['customer_id'];
-                $to = (int) $options['to'];
-                Cache::put("e2e:points-race:{$id}", $to, now()->addMinutes(10));
+                $points = (int) $options['points'];
+                $customer = Customer::whereKey($id)->firstOrFail();
+                $customer->decrement('loyalty_points', min($points, (int) $customer->loyalty_points));
+                LoyaltyPointHistory::create([
+                    'customer_id' => $id, 'type' => LoyaltyPointHistory::TYPE_REDEEM,
+                    'points_delta' => -$points, 'balance_after' => (int) $customer->fresh()->loyalty_points,
+                    'amount_delta' => $points * 100, 'notes' => 'Penukaran poin pada penjualan lain (e2e)',
+                ]);
 
-                return ['customer_id' => $id, 'to' => $to];
+                return ['customer_id' => $id, 'points' => $points];
             },
 
             // #612: what the server holds for a customer after a step: balance, sales and redemption history rows.

@@ -66,4 +66,4 @@ Engine promo dan loyalty untuk meningkatkan penjualan dan retensi pelanggan.
 - Qty break: tier price berdasarkan quantity pembelian produk tertentu
 - Bundle: harga spesial untuk set produk yang sudah ditentukan
 - Buy X Get Y: buy item A → dapat diskon untuk item B
-- Penukaran poin dicek lagi terhadap saldo yang dibaca di bawah lock pelanggan saat checkout (#612). Di POS web, bila saldo tidak lagi cukup, transaksi ditolak dengan pesan "Poin pelanggan tidak cukup lagi (tersisa n)…" dan tidak ada yang tersimpan. API membatasi (cap) poin ke saldo tersisa tanpa menolak. Sinkronisasi penjualan offline juga membatasi dan menulis satu baris audit.
+- Penukaran poin dicek lagi terhadap saldo yang dibaca di bawah lock pelanggan saat checkout (#612). Di POS web, bila saldo tidak lagi cukup, transaksi ditolak dengan pesan "Poin pelanggan tidak cukup lagi (tersisa n)…" dan tidak ada yang tersimpan. Sinkronisasi penjualan offline juga membatasi dan menulis satu baris audit.
