@@ -3,6 +3,7 @@
 namespace App\Testing\E2e\Scenarios;
 
 use App\Models\Category;
+use App\Models\Customer;
 use App\Models\Outlet;
 use App\Models\Product;
 use App\Models\Transaction;
@@ -51,6 +52,13 @@ class DoublePpn
                 $fixedProduct = self::product($category, "PPN E {$prefix}", 166500, $warehouse);
 
                 $a = self::sale("{$prefix}-A", sprintf('%d-%02d-10 10:00:00', $year, $monthA), $warehouse, $cashier, $inclusiveA, 111000);
+                // One sale with a customer, so the step proves the customer column both ways.
+                $customer = Customer::create([
+                    'name' => "Pelanggan DPP {$prefix}",
+                    'no_telp' => 81200000000 + random_int(1, 99999999),
+                    'address' => 'Jl. E2E PPN',
+                ]);
+                $a->forceFill(['customer_id' => $customer->id])->saveQuietly();
                 $b = self::sale("{$prefix}-B", sprintf('%d-%02d-15 10:00:00', $year, $monthB), $warehouse, $cashier, $inclusiveB, 222000);
                 $c = self::sale("{$prefix}-C", sprintf('%d-%02d-20 10:00:00', $year, $monthA), $warehouse, $cashier, $changed, 111000);
                 $d = self::sale("{$prefix}-D", sprintf('%d-%02d-25 10:00:00', $year, $monthA), $warehouse, $cashier, $exclusive, 100000);
@@ -67,6 +75,7 @@ class DoublePpn
                     'month_a' => sprintf('%d-%02d', $year, $monthA),
                     'month_b' => sprintf('%d-%02d', $year, $monthB),
                     'invoice_a' => $a->invoice,
+                    'customer_a' => $customer->name,
                     'invoice_b' => $b->invoice,
                     'invoice_changed' => $c->invoice,
                     'invoice_exclusive' => $d->invoice,

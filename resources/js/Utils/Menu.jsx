@@ -1,7 +1,6 @@
 import { usePage } from "@inertiajs/react";
 import { useTranslation } from "react-i18next";
 import {
-    IconReceiptTax,
     IconBooks,
     IconBox,
     IconCategory,
@@ -9,6 +8,7 @@ import {
     IconChartBar,
     IconChartBarPopular,
     IconQrcode,
+    IconReceiptTax,
     IconChartInfographic,
     IconCirclePlus,
     IconClockHour6,
@@ -366,6 +366,7 @@ export default function Menu() {
                     href: route("reports.qr-payment.index"),
                     active: url.startsWith("/dashboard/reports/qr-payment"),
                     icon: <IconQrcode size={20} strokeWidth={1.5} />,
+                    permissions: hasAnyPermission(["reports-access"]),
                 },
                 {
                     title: t("sidebar.items.doublePpnReport"),

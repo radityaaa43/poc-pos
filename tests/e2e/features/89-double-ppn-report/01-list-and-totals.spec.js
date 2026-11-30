@@ -17,8 +17,8 @@ async function openReport(page, start, end) {
     await page.waitForLoadState('networkidle');
 }
 
-test.describe('double PPN report: list and totals (BR-1, BR-2)', () => {
-    test('lists the sales charged twice with their overcharge, per month, and the totals', async ({ asRole, arrange }) => {
+test.describe('double PPN report: list and totals (BR-1, BR-2, BR-5)', () => {
+    test('lists the sales charged twice with their overcharge, per month, and the totals', { tag: ['@BR-1', '@BR-2', '@BR-5'] }, async ({ asRole, arrange }) => {
         const data = arrange('doublePpn.report');
         const page = await asRole(manager);
 
@@ -38,6 +38,8 @@ test.describe('double PPN report: list and totals (BR-1, BR-2)', () => {
         // A confirmed row: 122,000 charged, 111,000 should have been, 11,000 over.
         const salesTable = page.getByRole('table', { name: 'Penjualan terdampak' });
         const cells = salesTable.getByRole('row').filter({ hasText: data.invoice_a }).getByRole('cell');
+        // BR-2: the customer shows when the sale has one.
+        await expect(cells.nth(2)).toHaveText(data.customer_a);
         await expect(cells.nth(3)).toHaveText(/Rp\s122\.000/);
         await expect(cells.nth(4)).toHaveText(/Rp\s111\.000/);
         await expect(cells.nth(5)).toHaveText(/Rp\s11\.000/);
@@ -52,6 +54,8 @@ test.describe('double PPN report: list and totals (BR-1, BR-2)', () => {
         const checkRow = salesTable.getByRole('row').filter({ hasText: data.invoice_changed });
         const checkCells = checkRow.getByRole('cell');
         await expect(checkRow).toContainText('Perlu dicek');
+        // BR-2: a sale without a customer shows "-".
+        await expect(checkCells.nth(2)).toHaveText('-');
         await expect(checkCells.nth(4)).toHaveText('-');
         await expect(checkCells.nth(5)).toHaveText('-');
 

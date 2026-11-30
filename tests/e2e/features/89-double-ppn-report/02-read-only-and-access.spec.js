@@ -5,7 +5,7 @@ const manager = roles.find((role) => role.key === 'manager');
 const cashier = roles.find((role) => role.key === 'cashier');
 
 test.describe('double PPN report: read-only and access (BR-3, BR-4)', () => {
-    test('the page offers no write action and visiting it changes no sale', async ({ asRole, arrange }) => {
+    test('the page offers no write action and visiting it changes no sale', { tag: ['@BR-3'] }, async ({ asRole, arrange }) => {
         const data = arrange('doublePpn.readonly');
         const page = await asRole(manager);
         const before = arrange('doublePpn.sale-total', { invoice: data.invoice });
@@ -19,7 +19,7 @@ test.describe('double PPN report: read-only and access (BR-3, BR-4)', () => {
         expect(after.grand_total).toBe(before.grand_total);
     });
 
-    test('reports-access sees it, another role is refused, and both languages render', async ({ asRole, arrange }) => {
+    test('reports-access sees it, another role is refused, and both languages render', { tag: ['@BR-4'] }, async ({ asRole, arrange }) => {
         const data = arrange('doublePpn.readonly');
         const page = await asRole(manager);
 
@@ -32,6 +32,10 @@ test.describe('double PPN report: read-only and access (BR-3, BR-4)', () => {
         await page.evaluate(() => localStorage.setItem('i18nextLng', 'en'));
         await page.reload();
         await expect(page.getByRole('heading', { name: 'Double PPN Report' }).first()).toBeVisible();
+        // BR-5: the detection limit is stated in English too.
+        await expect(page.getByTestId('double-ppn-limit')).toHaveText(
+            "Computed with today's product tax settings; 'Needs checking' rows have no exact amount.",
+        );
 
         // A cashier has no reports-access and is refused in place.
         const refused = await asRole(cashier);
