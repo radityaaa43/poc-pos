@@ -3,11 +3,13 @@
 namespace App\Http\Controllers\Apps;
 
 use App\Http\Controllers\Controller;
+use App\Models\BankAccount;
 use App\Models\BillPayment;
 use App\Models\BillSplit;
 use App\Models\BillSplitPart;
 use App\Models\DiningTable;
 use App\Models\Outlet;
+use App\Models\PaymentSetting;
 use App\Models\Transaction;
 use App\Models\TransactionTender;
 use App\Services\BillPaymentGatewayService;
@@ -15,6 +17,7 @@ use App\Services\BillPaymentService;
 use App\Services\BillSplitService;
 use App\Services\OutletAccessService;
 use App\Services\ThermalPrintService;
+use App\Services\TransactionTenderService;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
@@ -54,21 +57,63 @@ class TableBillController extends Controller
             ->latest('id')
             ->first();
 
+        // #429: what the part row can offer — the ready gateways and the outlet's bank accounts.
+        $outlet = $table->area?->outlet;
+        $setting = PaymentSetting::forOutlet($outlet);
+        $ready = fn (string $gateway) => (bool) $setting?->isGatewayReady($gateway);
+        $gateways = [
+            'qris' => $ready(PaymentSetting::GATEWAY_MIDTRANS) || $ready(PaymentSetting::GATEWAY_XENDIT),
+            'midtrans' => $ready(PaymentSetting::GATEWAY_MIDTRANS),
+            'xendit' => $ready(PaymentSetting::GATEWAY_XENDIT),
+        ];
+        $bankAccounts = BankAccount::active()->forOutlet($outlet)->orderBy('sort_order')
+            ->get(['id', 'bank_name', 'account_number', 'account_name'])->values();
+
         return Inertia::render('Dashboard/DineIn/TableBill', [
             'table' => ['id' => $table->id, 'name' => $table->name],
             'bills' => $bills,
             'split' => $split ? [
                 'id' => $split->id,
                 'parts_count' => $split->parts_count,
-                'parts' => $split->parts->map(fn ($part) => [
+                'parts' => $split->parts->map(fn (BillSplitPart $part) => [
                     'id' => $part->id,
                     'position' => $part->position,
                     'amount' => $part->amount,
                     'status' => $part->status,
+                    'charge' => $this->partCharge($part),
                 ])->values(),
             ] : null,
+            'gateways' => $gateways,
+            'bankAccounts' => $bankAccounts,
             'total' => (int) $bills->sum('owed'),
         ]);
+    }
+
+    /** The active charge a part shows (#429): pending (gateway QR/URL or a waiting transfer), expired or failed. */
+    private function partCharge(BillSplitPart $part): ?array
+    {
+        $row = $part->payments()->latest('id')->first();
+
+        if (! $row || $row->status === BillPayment::STATUS_PAID) {
+            return $row && $row->refund_flagged_at !== null ? ['state' => 'paid', 'refund_flagged' => true] : null;
+        }
+
+        $live = $row->status === BillPayment::STATUS_PENDING
+            && in_array($row->method, TransactionTenderService::GATEWAY_METHODS, true)
+            && $row->created_at->gt(now()->subMinutes(BillPayment::GATEWAY_STALE_MINUTES));
+        $pendingTransfer = $row->status === BillPayment::STATUS_PENDING && $row->method === TransactionTender::METHOD_BANK_TRANSFER;
+
+        return [
+            'state' => ($live || $pendingTransfer) ? 'pending' : ($row->failure_reason === BillPayment::FAILURE_EXPIRED ? 'expired' : 'failed'),
+            'method' => $row->method,
+            'attempt' => $row->attempt,
+            'qr' => $row->qr_string,
+            'payment_url' => $row->payment_url,
+            'transfer' => $pendingTransfer,
+            'expires_at' => $live
+                ? $row->created_at->copy()->addMinutes(BillPaymentGatewayService::EXPIRES_IN_MINUTES)->toIso8601String()
+                : null,
+        ];
     }
 
     public function split(Request $request, DiningTable $table)
