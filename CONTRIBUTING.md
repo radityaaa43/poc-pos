@@ -59,7 +59,7 @@ upstream Git Flow (`development`, `release/*`) is not used here (ADR 0001). Rele
 ## Ownership
 
 Every area of the product has an Owner and backups. The Owner decides scope questions in their
-module, through Business / PM. The Tech Lead pre-reviews developer PRs against their plan, and the Verifier reviews PRs (technical and business) and merges them in every module. When the
+module, through Business / PM. The Tech Lead reviews developer PRs in full in every module, and GitHub auto-merge merges them (maintainer, 2026-11-30). When the
 Owner is away, ask the Backup.
 
 | Label | Module | Scope | Paths | Owner | Backup |
@@ -74,8 +74,8 @@ Owner is away, ask the Backup.
 
 - **Every issue gets exactly one `module:*` label** at triage: the module whose behavior its
   acceptance criteria change. Work that spans modules takes the main one and names the others in Background.
-- **Ask for review**: wake the Tech Lead for the pre-review, which moves the card to Review
-  (`docs/agents/handoff.md` → 2b); the Verifier then reviews and merges. While every session shares
+- **Ask for review**: move the card to Review and wake the Tech Lead
+  (`docs/agents/handoff.md` → 2b); it reviews, and the developer arms auto-merge on VERIFIED. While every session shares
   one GitHub login (its checklist as a PR comment is the approval), otherwise `gh pr edit <n> --add-reviewer
   <handle>`. A change that also
   touches another module's code mentions that module's Owner in the PR.
@@ -103,10 +103,10 @@ The repo's basic standards are owned by `@radityaaa43`:
 While `@radityaaa43` is the only maintainer, the "another reviewer's approval" for `feat`, `fix` and
 `refactor` PRs is an agent review: for a ticket with Expected size L or larger run `/code-review`
 (and optionally `ponytail-review`) on the final diff, resolve or answer every finding, and paste the
-result in the PR; the Verifier's review covers XS, S and M. Add a human reviewer as soon as a second person joins.
+result in the PR; the Tech Lead's review covers XS, S and M. Add a human reviewer as soon as a second person joins.
 
 **A PR between 2000 and 3000 counted lines merges like any other** (maintainer, 2026-11-29: "bypass
-lines over 2000, do merge"). The PR size check warns, and the Verifier merges it once every other gate
+lines over 2000, do merge"). The PR size check warns, and auto-merge merges it once every other gate
 passed; the Claude Code guard hook refuses `gh pr merge` only above 3000, where CI fails too. Over 3000,
 a module Owner adds `large-pr` after agreeing to review it whole. Prefer splitting the work so a large
 PR stays the exception: PRs over 1500 lines were sent back twice as often (2026-11-29).
@@ -119,11 +119,12 @@ these checks must pass: **PR checklist**, **Standards approval**, **PR size**, *
 **Backend**, **Frontend**, **E2E** and **Verifier**. No approving review is required, so the maintainer can merge their own PR once the
 checks are green.
 
-**Verifier** is a commit status, not a workflow (ruleset 27731300). The `verifier` session posts it with
-`dev-tools/verifier-status.py` only after a `VERIFIED` checklist comment that names the PR's head
-commit ([`docs/agents/handoff.md` → 3](docs/agents/handoff.md#3-review-pre-review-then-verification)).
-A backup merger (`tech-lead`, only when the verifier is unreachable) posts the same status the same
-way after the same checklist. A push after the status needs a new checklist and a new status.
+**Verifier** is a commit status, not a workflow (ruleset 27731300). The Tech Lead (for a Tech Lead PR,
+the developer who reviews it) posts it with `dev-tools/verifier-status.py --approve <n>` only after a
+`VERIFIED` checklist comment that names the PR's head commit
+([`docs/agents/handoff.md` → 3](docs/agents/handoff.md#3-review-tech-lead-review-then-auto-merge)).
+The `verifier` and `verifier2` sessions are retired (maintainer, 2026-11-30); the check keeps its name.
+A push after the status needs the Tech Lead's re-check and a new status.
 
 *Migration order*, *Glossary terms* and *Script and hook tests* are not required checks because they
 only run when migrations, the glossary or governance scripts change; a required check that never runs
