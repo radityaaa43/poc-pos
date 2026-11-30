@@ -279,9 +279,9 @@ class OverdueTrendTest extends TestCase
 
         $this->actingAs($this->agent)->get('/dashboard/aging')->assertInertia(fn ($page) => $page
             ->has('overdueTrend', 12)
-            ->where('overdueTrend.0', fn ($row) => array_keys($row) === ['month', 'as_of', 'overdue', 'count'])
+            ->where('overdueTrend.0', fn ($row) => array_keys($row->toArray()) === ['month', 'as_of', 'overdue', 'count'])
             ->has('overdueTrendOutlets', 1)
-            ->where('overdueTrendOutlets.0', fn ($outlet) => array_keys($outlet) === ['id', 'name']));
+            ->where('overdueTrendOutlets.0', fn ($outlet) => array_keys($outlet->toArray()) === ['id', 'name']));
     }
 
     // Plan §8 row 12: all accessible outlets equal the sum of each outlet's figure.
