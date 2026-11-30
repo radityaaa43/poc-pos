@@ -10,8 +10,8 @@ use App\Models\Outlet;
 use App\Models\Transaction;
 use App\Services\BillPaymentService;
 use App\Services\BillSplitService;
-use App\Services\CashierShiftService;
 use App\Services\OutletAccessService;
+use App\Services\ThermalPrintService;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
@@ -22,8 +22,8 @@ class TableBillController extends Controller
     public function __construct(
         private readonly BillSplitService $service,
         private readonly BillPaymentService $paymentService,
-        private readonly CashierShiftService $cashierShiftService,
         private readonly OutletAccessService $outletAccessService,
+        private readonly ThermalPrintService $thermalPrintService,
     ) {}
 
     public function show(Request $request, DiningTable $table)
@@ -36,6 +36,7 @@ class TableBillController extends Controller
             ->get()
             ->map(fn (Transaction $bill) => [
                 'id' => $bill->id,
+                'order_id' => $bill->dineOrder?->id,
                 'invoice' => $bill->invoice,
                 'source' => $bill->dineOrder?->source,
                 'owed' => $bill->owedTotal(),
@@ -57,6 +58,7 @@ class TableBillController extends Controller
                 'id' => $split->id,
                 'parts_count' => $split->parts_count,
                 'parts' => $split->parts->map(fn ($part) => [
+                    'id' => $part->id,
                     'position' => $part->position,
                     'amount' => $part->amount,
                     'status' => $part->status,
@@ -89,7 +91,26 @@ class TableBillController extends Controller
         return to_route('dine.table-bill.show', $split->dine_table_id)->with('success', 'Split tagihan dibatalkan.');
     }
 
-    /** Pay one part in cash (the part receipt is slice 3); a refusal redirects back with the server message. */
+    /** The equal-split amounts for N parts, computed on the server and writing nothing (AC-08). */
+    public function preview(Request $request, DiningTable $table)
+    {
+        $this->ensureTableAccess($request, $table);
+
+        $validated = $request->validate([
+            'parts' => ['required', 'integer', 'between:2,20'],
+        ]);
+
+        $total = (int) $this->service->openBillsFor(collect([$table->id]))
+            ->get()
+            ->sum(fn (Transaction $bill) => $bill->owedTotal());
+
+        return response()->json([
+            'total' => $total,
+            'parts' => $this->service->equalPartAmounts($total, (int) $validated['parts']),
+        ]);
+    }
+
+    /** Pay one part in cash; the redirect carries the part receipt for the page to show and print. */
     public function payPart(Request $request, BillSplit $split, BillSplitPart $part)
     {
         $this->ensureTableAccess($request, $split->dineTable);
@@ -100,10 +121,14 @@ class TableBillController extends Controller
             'tenders.*' => ['array'],
         ]);
 
-        $shift = $this->cashierShiftService->requireActiveShiftForUser($request->user()->id);
-        $this->paymentService->payPart($part, $validated['tenders'], $shift, $request->user());
+        $payment = $this->paymentService->payPart($part, $validated['tenders'], $request->user());
 
-        return back()->with('success', 'Pembayaran bagian berhasil.');
+        $part->refresh()->loadMissing('billSplit.dineTable');
+        $payment->loadMissing(['cashier', 'outlet']);
+
+        return back()
+            ->with('success', 'Pembayaran bagian berhasil.')
+            ->with('partReceipt', $this->thermalPrintService->generatePartReceiptText($part, $payment));
     }
 
     /** The table must be in one of the cashier's outlets; a legacy table without an area falls back to single-outlet installs. */

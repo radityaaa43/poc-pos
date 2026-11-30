@@ -86,13 +86,10 @@ class BillSplitService
                 $split->billSplitTransactions()->create(['transaction_id' => $bill->id]);
             }
 
-            $base = intdiv($total, $parts);
-            $remainder = $total - ($base * $parts);
-
-            for ($position = 1; $position <= $parts; $position++) {
+            foreach ($this->equalPartAmounts($total, $parts) as $position => $amount) {
                 $split->parts()->create([
-                    'position' => $position,
-                    'amount' => $base + ($position === $parts ? $remainder : 0),
+                    'position' => $position + 1,
+                    'amount' => $amount,
                     'status' => BillSplitPart::STATUS_UNPAID,
                 ]);
             }
@@ -108,6 +105,19 @@ class BillSplitService
 
             return $split;
         });
+    }
+
+    /**
+     * N equal part amounts in rupiah, the remainder on the last (AC-08). Keys are 0-based; the caller adds the position.
+     *
+     * @return array<int, int>
+     */
+    public function equalPartAmounts(int $total, int $parts): array
+    {
+        $base = intdiv($total, $parts);
+        $remainder = $total - ($base * $parts);
+
+        return array_map(fn (int $index) => $base + ($index === $parts - 1 ? $remainder : 0), range(0, $parts - 1));
     }
 
     /** Cancel a split's unpaid parts (AC-11); paid parts and their payments stay. */

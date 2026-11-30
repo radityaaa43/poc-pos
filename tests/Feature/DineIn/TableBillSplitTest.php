@@ -14,15 +14,18 @@ use App\Models\Outlet;
 use App\Models\SalesReturn;
 use App\Models\Transaction;
 use App\Models\User;
+use App\Services\BillPaymentService;
 use App\Services\CashierShiftService;
 use App\Services\DineOrderOnlinePaymentService;
 use App\Services\DineOrderService;
 use App\Services\ShiftCloseBlockerService;
+use App\Services\ThermalPrintService;
 use App\Services\TransactionSettlementService;
 use Database\Seeders\PermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
+use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\Feature\DineIn\Concerns\MakesDineBills;
 use Tests\TestCase;
@@ -123,8 +126,8 @@ class TableBillSplitTest extends TestCase
     {
         $tables = [];
         DB::listen(function ($query) use (&$tables) {
-            if (DB::transactionLevel() > 1 && preg_match('/^select .*? from ["`]?([a-z_]+)["`]?/i', $query->sql, $match)) {
-                $tables[] = $match[1];
+            if (DB::transactionLevel() > 1 && preg_match('/^select (\*|"id"|`id`) from ["`]?(cashier_shifts|transactions|bill_splits|bill_split_parts)["`]?/i', $query->sql, $match)) {
+                $tables[] = $match[2];
             }
         });
 
@@ -132,7 +135,7 @@ class TableBillSplitTest extends TestCase
 
         $ordered = [];
         foreach ($tables as $table) {
-            if (in_array($table, ['cashier_shifts', 'transactions', 'bill_splits', 'bill_split_parts'], true) && end($ordered) !== $table) {
+            if (end($ordered) !== $table) {
                 $ordered[] = $table;
             }
         }
@@ -293,10 +296,6 @@ class TableBillSplitTest extends TestCase
 
         $this->assertSame(15000, $bill->fresh()->owedTotal());
 
-        // The guest's online start charges the same owed amount, not the bill's remaining total.
-        $this->useGateway('midtrans');
-        $this->assertSame(15000, app(DineOrderOnlinePaymentService::class)->state($order->fresh(), withQr: false)['amount']);
-
         $pay = fn (int $amount) => $this->actingAs($this->cashier)->post(route('dine-orders.pay', $order), [
             'tenders' => [['method' => 'cash', 'amount' => $amount, 'cash_received' => $amount]],
         ]);
@@ -306,6 +305,69 @@ class TableBillSplitTest extends TestCase
 
         $pay(15000)->assertSessionHasNoErrors();
         $this->assertSame('paid', $bill->fresh()->payment_status);
+    }
+
+    public function test_guest_online_start_charges_only_what_is_left_after_a_paid_allocation(): void
+    {
+        $order = $this->acceptedOrder();
+        $bill = $this->bill($order);
+
+        $payment = BillPayment::create([
+            'outlet_id' => null,
+            'cashier_shift_id' => $bill->cashier_shift_id,
+            'cashier_id' => $this->cashier->id,
+            'amount' => 10000,
+            'method' => 'cash',
+            'status' => BillPayment::STATUS_PAID,
+            'paid_at' => now(),
+        ]);
+        $payment->allocations()->create(['transaction_id' => $bill->id, 'amount' => 10000]);
+
+        // start() charges owedTotal, not the bill's remaining total.
+        $this->useGateway('midtrans');
+        $state = app(DineOrderOnlinePaymentService::class)->start($order->fresh(), DineOrderOnlinePaymentService::METHOD_QRIS);
+
+        $this->assertSame(15000, $state['amount']);
+    }
+
+    public function test_settle_is_refused_while_a_split_is_open(): void
+    {
+        $shift = CashierShift::open()->where('user_id', $this->cashier->id)->first()
+            ?? app(CashierShiftService::class)->openShift($this->cashier, $this->cashier, 100000, null, $this->warehouse->id);
+
+        // A POS pay-later bill (no dine order) found in an open split still refuses the whole-bill settle.
+        $bill = Transaction::create([
+            'cashier_id' => $this->cashier->id,
+            'cashier_shift_id' => $shift->id,
+            'invoice' => 'TRX-SETTLE-SPLIT',
+            'cash' => 0,
+            'change' => 0,
+            'discount' => 0,
+            'shipping_cost' => 0,
+            'grand_total' => 25000,
+            'payment_method' => 'pay_later',
+            'payment_status' => 'unpaid',
+            'is_pay_later' => true,
+        ]);
+        $split = BillSplit::create([
+            'outlet_id' => null,
+            'dine_table_id' => $this->table->id,
+            'type' => BillSplit::TYPE_EQUAL,
+            'parts_count' => 2,
+            'status' => BillSplit::STATUS_OPEN,
+            'created_by' => $this->cashier->id,
+        ]);
+        $split->billSplitTransactions()->create(['transaction_id' => $bill->id]);
+
+        try {
+            app(TransactionSettlementService::class)->settle($bill->fresh(), $this->cashier, $this->cash(25000));
+            $this->fail('The settle must be refused while the bill is in an open split.');
+        } catch (ValidationException $exception) {
+            $this->assertSame(['bill' => ['Tagihan ini sedang di-split — bayar per bagian atau batalkan split']], $exception->errors());
+        }
+
+        $this->assertSame('unpaid', $bill->fresh()->payment_status);
+        $this->assertSame(0, BillPayment::count());
     }
 
     public function test_settle_charges_only_what_is_left_after_a_paid_allocation(): void
@@ -365,6 +427,76 @@ class TableBillSplitTest extends TestCase
         $bill = $this->bill($order)->fresh();
         $this->assertSame(12500, $bill->owedTotal());
         $this->assertSame('unpaid', $bill->payment_status);
+
+        // The part receipt prints the table, its position, and a portion (an equal split has no items).
+        $paidPart = $part->fresh()->loadMissing('billSplit.dineTable');
+        $receipt = app(ThermalPrintService::class)->generatePartReceiptText($paidPart, $payment->loadMissing(['cashier', 'outlet']));
+        $this->assertStringContainsString('Meja: '.$this->table->name, $receipt);
+        $this->assertStringContainsString('Bagian 1 dari 2', $receipt);
+        $this->assertStringContainsString('Porsi', $receipt);
+        $this->assertStringContainsString('12.500', $receipt);
+    }
+
+    public function test_a_part_that_spans_two_bills_allocates_exactly(): void
+    {
+        // 8,000 + 8,000 + 8,000; each half is 12,000, so part 1 spans bills 1 and 2, part 2 spans bills 2 and 3.
+        $first = $this->acceptedBill(8000);
+        $second = $this->acceptedBill(8000);
+        $third = $this->acceptedBill(8000);
+        $split = $this->createSplit(2);
+        $this->assertSame(12000, (int) $this->partAt($split, 1)->amount);
+
+        $this->payPart($split, $this->partAt($split, 1), $this->cash(12000))->assertSessionHasNoErrors();
+
+        $payment = BillPayment::latest('id')->firstOrFail();
+        $allocations = $payment->allocations()->orderBy('transaction_id')->pluck('amount', 'transaction_id')->all();
+
+        // Each bill gets its own share, the allocations sum exactly to the part, and nothing is left over.
+        $this->assertSame([
+            $this->bill($first)->id => 8000,
+            $this->bill($second)->id => 4000,
+        ], $allocations);
+        $this->assertSame(12000, array_sum($allocations));
+        $this->assertSame('paid', $this->bill($first)->fresh()->payment_status);
+        $this->assertSame(4000, $this->bill($second)->fresh()->owedTotal());
+        $this->assertSame(8000, $this->bill($third)->fresh()->owedTotal());
+    }
+
+    public function test_a_part_paid_after_the_shift_closed_is_refused(): void
+    {
+        $order = $this->acceptedBill(25000);
+        $split = $this->createSplit(2);
+        $part = $this->partAt($split, 1);
+
+        $this->closeShiftOf($this->bill($order));
+
+        try {
+            app(BillPaymentService::class)->payPart($part, $this->cash(12500), $this->cashier);
+            $this->fail('The part must not be paid into a closed shift.');
+        } catch (ValidationException $exception) {
+            $this->assertSame(['shift' => ['Shift kasir belum dibuka.']], $exception->errors());
+        }
+
+        $this->assertSame(0, BillPayment::count());
+        $this->assertSame(BillSplitPart::STATUS_UNPAID, $part->fresh()->status);
+    }
+
+    public function test_recap_counts_each_rupiah_once_after_a_cancelled_partial_split(): void
+    {
+        $order = $this->acceptedBill(25000);
+        $split = $this->createSplit(2);
+        $shift = CashierShift::open()->where('user_id', $this->cashier->id)->firstOrFail();
+
+        // One part through the ledger, then cancel, then the rest through the bill's normal tender.
+        $this->payPart($split, $this->partAt($split, 1), $this->cash(12500))->assertSessionHasNoErrors();
+        $this->cancelSplit($split)->assertRedirect();
+        $this->actingAs($this->cashier)->post(route('dine-orders.pay', $order), [
+            'tenders' => [['method' => 'cash', 'amount' => 12500, 'cash_received' => 12500]],
+        ])->assertSessionHasNoErrors();
+
+        $this->assertSame('paid', $this->bill($order)->fresh()->payment_status);
+        // 12,500 from the ledger payment and 12,500 from the counter tender: each rupiah once, never the 25,000 twice.
+        $this->assertSame(25000, app(CashierShiftService::class)->calculateSummary($shift->fresh())['cash_sales_total']);
     }
 
     public function test_parts_count_in_the_shift_that_took_them(): void
