@@ -295,6 +295,7 @@
             "kitchenSpeedReport": "Laporan Kecepatan Dapur",
             "kitchenUnprinted": "Tiket Dapur Tidak Tercetak",
             "wasteReport": "Laporan Waste",
+            "qrPaymentReport": "Pembayaran Online QR",
             "cashierShifts": "Shift Kasir",
             "auditLogs": "Audit Log",
             "permissions": "Hak Akses",
@@ -585,7 +586,12 @@
         "restockKitchenHint": "Sudah dibuat di dapur: default tidak dikembalikan ke stok",
         "serviceRefund": "Service charge dikembalikan",
         "taxRefund": "Pajak dikembalikan",
-        "roundingNotRefunded": "Pembulatan tunai tidak dikembalikan."
+        "roundingNotRefunded": "Pembulatan tunai tidak dikembalikan.",
+        "discountDeduction": "Diskon dipotong",
+        "pointsRestored": "Poin kembali ke pelanggan",
+        "pointsReversed": "Poin ditarik kembali",
+        "pointsUnit": "poin",
+        "pointsNote": "Poin diproses saat retur diselesaikan."
     },
     "cashierShifts": {
         "title": "Shift Kasir",
@@ -906,6 +912,19 @@
         }
     },
     "reports": {
+        "qrPayment": {
+            "title": "Pembayaran Online QR",
+            "outlet": "Outlet",
+            "month": "Bulan",
+            "apply": "Terapkan",
+            "cardTitle": "Pembayaran online QR meja",
+            "paid": "Tagihan QR lunas",
+            "paidOnline": "Dibayar online",
+            "onlineShare": "Porsi online",
+            "median": "Sampai masuk dapur",
+            "fromBills": "{{count}} tagihan",
+            "empty": "Belum ada tagihan QR lunas bulan ini"
+        },
         "title": "Laporan",
         "sales": {
             "title": "Laporan Penjualan",
@@ -986,7 +1005,17 @@
             "number": "Pesanan",
             "station": "Stasiun",
             "device": "Perangkat cetak",
-            "items": "Item"
+            "items": "Item",
+            "onTimeTitle": "Tiket tercetak dalam 10 detik",
+            "onTimeSummary": "{{onTime}} dari {{tickets}} tiket",
+            "onTimeBelow": "Di bawah target 95%",
+            "onTimeNone": "Belum ada tiket yang jatuh tempo pada periode ini",
+            "onTimeNote": "Diukur saat server menerima kabar cetak, bisa hingga 5 detik setelah kertas keluar.",
+            "onTimePerDay": "Tiket tepat waktu per hari",
+            "onTimeDue": "Tiket jatuh tempo",
+            "onTimeWithin": "Dalam 10 detik",
+            "onTimeNever": "Tidak tercetak",
+            "onTimeShare": "Persentase"
         }
     },
     "auditLogs": {
@@ -1296,7 +1325,12 @@
             "noLimit": "Tanpa batas",
             "overdue": "Ada piutang lewat jatuh tempo",
             "loadError": "Gagal memuat batas piutang",
-            "retry": "Coba lagi"
+            "retry": "Coba lagi",
+            "payNow": "Bayar sekarang",
+            "requestException": "Minta pengecualian",
+            "cancel": "Batal",
+            "awaiting": "Menunggu persetujuan kredit",
+            "denied": "Pengecualian kredit ditolak"
         },
         "orderName": {
             "label": "Nama pesanan",
@@ -1459,6 +1493,16 @@
         "moveUp": "Naikkan {{name}}",
         "moveDown": "Turunkan {{name}}",
         "detach": "Lepas {{name}}"
+    },
+    "creditApprovals": {
+        "title": "Menunggu persetujuan kredit",
+        "customer": "Pelanggan",
+        "cashier": "Kasir",
+        "amount": "Jumlah",
+        "reasonLabel": "Alasan",
+        "approve": "Setujui",
+        "deny": "Tolak",
+        "empty": "Tidak ada pengajuan kredit."
     },
     "dineReservations": {
         "title": "Reservasi",

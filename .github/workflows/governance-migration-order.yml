@@ -7,6 +7,11 @@ on:
     paths:
       - 'database/migrations/**'
 
+# A newer push replaces an older run for the same PR (2026-11-29: 13 stale runs held queue slots).
+concurrency:
+  group: migration-order-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
