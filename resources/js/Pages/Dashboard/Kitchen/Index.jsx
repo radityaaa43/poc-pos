@@ -211,9 +211,9 @@ export default function Index({ orders, outlet, stations = [] }) {
     // print keeps Coba lagi only. In a split shop each reprint ticket carries one station (#345).
     const printed = new Set(printDevice.printedIds);
     // Only a ticket the auto-print queue still holds counts as not printed; with auto-print off nothing is queued.
-    const queuedSales = new Set(
-        (printDevice.autoPrint ? printDevice.unprinted ?? [] : []).map((entry) => Number(String(entry.key).replace(/^t/, "")))
-    );
+    // The producer names a ticket `t<id>`, or `t<id>-s<station>` in a split shop (#345): match both, as queuedEntry does.
+    const queued = printDevice.autoPrint ? printDevice.unprinted ?? [] : [];
+    const isQueued = (sale) => queued.some((entry) => entry.key === `t${sale.id}` || entry.key.startsWith(`t${sale.id}-s`));
     // A tab that is not the printing one can't reach the printer: the leader tab holds it.
     const hasTarget = Boolean(printDevice.printerKey || printDevice.autoPrint) && !printDevice.otherTab;
     // The sales this card may reprint: this device printed at least one live line of the sale (a station device prints
@@ -222,13 +222,14 @@ export default function Index({ orders, outlet, stations = [] }) {
     const printedSales = (order) =>
         hasTarget
             ? groupSales(order)
-                  .filter((sale) => !queuedSales.has(sale.id))
+                  .filter((sale) => !isQueued(sale))
                   .filter((sale) => sale.items.some((item) => item.status !== "cancelled" && printed.has(item.id)))
             : [];
     // Cetak ulang prints only the lines this device printed (#345): one ticket per sale, and per station in a split shop.
+    // It reprints exactly the sales the button was offered for, never one printedSales left out.
     const reprintTickets = (order) => {
         const groups = new Map();
-        for (const sale of groupSales(order)) {
+        for (const sale of printedSales(order)) {
             for (const item of sale.items) {
                 if (item.status === "cancelled" || !printed.has(item.id)) continue;
                 // An item of a deleted station (or with none) is Dapur's, as on the server.

@@ -956,6 +956,44 @@ describe("Kitchen/Index: printer status and Belum tercetak (REQ-004 K2)", () => 
             expect(hook.reprint).not.toHaveBeenCalled();
         });
 
+        it("hides Cetak ulang with the producer's split-shop key t<id>-s<station> (#540, #345)", () => {
+            // The real producer emits `t<id>-s<station>` for a station ticket (KitchenTicketService); Number() on it
+            // would be NaN, so the queued Bar ticket would no longer hide the button.
+            const hook = use({ printedIds: [1, 2, 3], unprinted: [entry(orders[1].id, { key: `t${orders[1].id}-s3` })] });
+            render(<Index orders={orders} outlet={outlet} />);
+
+            const card = cards()[1];
+            expect(reprintIn(card)).not.toBeInTheDocument();
+            expect(within(card).getByRole("button", { name: "Coba lagi" })).toBeInTheDocument();
+            expect(hook.reprint).not.toHaveBeenCalled();
+        });
+
+        it("keeps Cetak ulang for the printed original on a grouped card with auto-print off (#540)", async () => {
+            const add_on = { id: 11, since: secondsAgo(60), unpaid: false };
+            const items = [...orders[1].items, { id: 99, title: "Es Jeruk", qty: 1, status: "accepted", add_on }];
+            const hook = use({ autoPrint: false, printedIds: [1, 2, 3] });
+            render(<Index orders={[{ ...orders[1], items }]} outlet={outlet} />);
+
+            const card = cards()[0];
+            expect(within(card).queryByRole("button", { name: "Coba lagi" })).not.toBeInTheDocument();
+            await user().click(within(card).getByRole("button", { name: "Cetak ulang" }));
+
+            expect(hook.reprint).toHaveBeenCalledTimes(1);
+            expect(hook.reprint).toHaveBeenCalledWith(expect.objectContaining({ id: orders[1].id }));
+        });
+
+        it("reprints only what it offers: a sale the queue still holds is left out of the reprint on a grouped card (#540)", async () => {
+            const add_on = { id: 11, since: secondsAgo(60), unpaid: false };
+            const items = [...orders[1].items, { id: 99, title: "Es Jeruk", qty: 1, status: "accepted", add_on }];
+            // The add-on printed here too, but its ticket is queued again: the button keeps the original alone.
+            const hook = use({ printedIds: [1, 2, 3, 99], unprinted: [entry(11)] });
+            render(<Index orders={[{ ...orders[1], items }]} outlet={outlet} />);
+
+            await user().click(reprintIn(cards()[0]));
+
+            expect(hook.reprint.mock.calls.map(([sale]) => sale.id)).toEqual([orders[1].id]);
+        });
+
         it("a printed card offers Cetak ulang, 44 px tall, which reprints that order", async () => {
             const hook = use();
             render(<Index orders={orders} outlet={outlet} />);

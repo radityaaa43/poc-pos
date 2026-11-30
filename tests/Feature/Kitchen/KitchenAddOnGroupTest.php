@@ -155,6 +155,23 @@ class KitchenAddOnGroupTest extends TestCase
         $this->assertSame(KitchenItem::STATUS_ACCEPTED, $addOnItem->fresh()->status);
     }
 
+    public function test_all_ready_leaves_a_sale_whose_items_are_all_ready_alone(): void
+    {
+        $root = $this->sale('INV-ROOT');
+        $rootItem = $this->item($root);
+        $addOn = $this->sale('INV-ADD', parent: $root);
+        $addOnItem = $this->item($addOn);
+        $addOnItem->update(['status' => KitchenItem::STATUS_READY]);
+
+        // A card whose sale already reads ready: the tap is a no-op for it, and it does not reach the other sale.
+        $this->actingAs($this->staff)
+            ->post(route('kitchen.orders.all-ready', $root), ['sale_ids' => [$addOn->id]])
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame(KitchenItem::STATUS_READY, $addOnItem->fresh()->status);
+        $this->assertSame(KitchenItem::STATUS_ACCEPTED, $rootItem->fresh()->status);
+    }
+
     public function test_all_ready_refuses_an_empty_sale_list(): void
     {
         $root = $this->sale('INV-ROOT');
