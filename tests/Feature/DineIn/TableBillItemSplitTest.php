@@ -559,7 +559,71 @@ class TableBillItemSplitTest extends TestCase
         $this->assertSame(1, BillSplit::count());
     }
 
-    public function test_item_split_is_refused_after_a_part_was_paid(): void
+    public function test_item_resplit_is_refused_after_an_equal_part_was_paid(): void
+    {
+        $order = $this->acceptedOrder();
+        $rujak = $this->detailId($order, $this->flagged);
+        $air = $this->detailId($order, $this->plain);
+
+        // An equal split first: after a part is paid and the split cancelled, its paid units are unknown.
+        $this->actingAs($this->cashier)->post(route('dine.table-bill.split', $this->table), [
+            'type' => BillSplit::TYPE_EQUAL,
+            'parts' => 2,
+        ])->assertSessionHasNoErrors();
+        $equal = BillSplit::latest('id')->firstOrFail();
+        $this->payPart($equal, $this->partAt($equal, 1), $this->cash(12500))->assertSessionHasNoErrors();
+        $this->cancelSplit($equal)->assertRedirect();
+
+        $this->itemSplit([
+            [['transaction_detail_id' => $rujak, 'qty' => 1], ['transaction_detail_id' => $air, 'qty' => 1]],
+            [['transaction_detail_id' => $rujak, 'qty' => 1]],
+        ])->assertSessionHasErrors(['dine_split' => __('messages.dine_split.already_paid')]);
+
+        $this->assertSame(1, BillSplit::count());
+    }
+
+    public function test_item_resplit_over_unpaid_items_after_item_parts_were_paid(): void
+    {
+        $first = $this->acceptedOrder(); // sale A: 2 Rujak + 1 Air = 25,000
+        $firstBill = $this->bill($first);
+        $rujak = $this->detailId($first, $this->flagged);
+        $air = $this->detailId($first, $this->plain);
+
+        $second = $this->acceptedOne(10000); // sale B
+        $secondBill = $this->bill($second);
+        $secondLine = $this->detailId($second, $this->plain);
+
+        // P1 pays sale B's only line plus one Rujak; P2 is cancelled, so its units stay owed.
+        $split = $this->createSplit([
+            [['transaction_detail_id' => $rujak, 'qty' => 1], ['transaction_detail_id' => $secondLine, 'qty' => 1]],
+            [['transaction_detail_id' => $rujak, 'qty' => 1], ['transaction_detail_id' => $air, 'qty' => 1]],
+        ]);
+        $paid = $this->partAt($split, 1);
+        $this->payPart($split, $paid, $this->cash(20000))->assertSessionHasNoErrors();
+        $this->cancelSplit($split)->assertRedirect();
+
+        $this->assertSame('paid', $secondBill->fresh()->payment_status);
+        $this->assertSame(15000, $firstBill->fresh()->owedTotal());
+
+        // The re-split offers only the units the paid item part did not take.
+        $remaining = $this->createSplit([
+            [['transaction_detail_id' => $rujak, 'qty' => 1]],
+            [['transaction_detail_id' => $air, 'qty' => 1]],
+        ]);
+
+        $newAmounts = $remaining->parts()->orderBy('position')->pluck('amount')->all();
+        $this->assertSame([10000, 5000], $newAmounts);
+        $this->assertSame(35000, (int) $paid->amount + array_sum($newAmounts));
+
+        $this->payPart($remaining, $this->partAt($remaining, 1), $this->cash(10000))->assertSessionHasNoErrors();
+        $this->payPart($remaining, $this->partAt($remaining, 2), $this->cash(5000))->assertSessionHasNoErrors();
+
+        $this->assertSame('paid', $firstBill->fresh()->payment_status);
+        $this->assertSame('paid', $secondBill->fresh()->payment_status);
+        $this->assertSame(BillSplit::STATUS_COMPLETED, $remaining->fresh()->status);
+    }
+
+    public function test_full_pay_after_an_item_part_was_paid_charges_only_what_is_owed(): void
     {
         $order = $this->acceptedOrder();
         $rujak = $this->detailId($order, $this->flagged);
@@ -572,12 +636,13 @@ class TableBillItemSplitTest extends TestCase
         $this->payPart($split, $this->partAt($split, 1), $this->cash(15000))->assertSessionHasNoErrors();
         $this->cancelSplit($split)->assertRedirect();
 
-        $this->itemSplit([
-            [['transaction_detail_id' => $rujak, 'qty' => 1], ['transaction_detail_id' => $air, 'qty' => 1]],
-            [['transaction_detail_id' => $rujak, 'qty' => 1]],
-        ])->assertSessionHasErrors(['dine_split' => __('messages.dine_split.already_paid')]);
+        $pay = fn (int $amount) => $this->actingAs($this->cashier)->post(route('dine-orders.pay', $order), [
+            'tenders' => [['method' => 'cash', 'amount' => $amount, 'cash_received' => $amount]],
+        ]);
 
-        $this->assertSame(1, BillSplit::count());
+        $pay(25000)->assertSessionHasErrors('tenders');
+        $pay(10000)->assertSessionHasNoErrors();
+        $this->assertSame('paid', $this->bill($order)->payment_status);
     }
 
     public function test_cancel_keeps_paid_item_parts_and_drops_unpaid_rows(): void

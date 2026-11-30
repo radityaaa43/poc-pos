@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\BillPayment;
 use App\Models\BillPaymentAllocation;
 use App\Models\BillSplit;
 use App\Models\BillSplitPart;
@@ -109,13 +110,11 @@ class BillSplitService
             $bills = $this->scope($table);
             $billIds = $bills->pluck('id')->all();
 
-            // After a paid part was kept by a cancel, which units are paid is unknown: pay the rest or Bagi rata.
-            if (BillPaymentAllocation::whereIn('transaction_id', $billIds)->exists()) {
-                throw ValidationException::withMessages(['dine_split' => __('messages.dine_split.already_paid')]);
-            }
+            // BR-3: a re-split is allowed over the units a cancelled split's paid item parts did not take.
+            $paidParts = $this->paidItemParts($bills);
 
             // Read the lines and returns after the locks, so a return that committed first is seen.
-            $parts = self::plan($this->linesFor($bills), $assignment);
+            $parts = self::plan($this->linesFor($bills, $paidParts), $assignment);
 
             $split = BillSplit::create([
                 'outlet_id' => $outletId,
@@ -175,7 +174,9 @@ class BillSplitService
      */
     public function previewItems(DiningTable $table, array $assignment): array
     {
-        $lines = $this->linesFor($this->scope($table, lock: false));
+        $bills = $this->scope($table, lock: false);
+        $paidParts = $this->paidItemParts($bills);
+        $lines = $this->linesFor($bills, $paidParts);
 
         $assigned = [];
         foreach ($assignment as $items) {
@@ -389,6 +390,7 @@ class BillSplitService
             }
 
             $total = $subtotal + $share;
+            // Preview runs the same rule, so a visible part that floors to Rp 0 is refused rather than shown.
             if ($total < 1) {
                 throw ValidationException::withMessages(['dine_split' => __('messages.dine_split.part_zero')]);
             }
@@ -490,13 +492,52 @@ class BillSplitService
     }
 
     /**
-     * The sales and their still-owed lines, read after the locks: qty minus completed returns, and the value of
-     * those units (the return flow's running share, so returned and owed value add up to the line price).
+     * BR-3: the paid parts behind these bills' allocations, when every paid part was per item. An equal part (or a
+     * payment not tied to a part) has unknown units, so a re-split over the rest is refused.
      *
      * @param  Collection<int, Transaction>  $bills
+     * @return Collection<int, BillSplitPart>
+     */
+    private function paidItemParts(Collection $bills): Collection
+    {
+        $payments = BillPaymentAllocation::query()
+            ->whereIn('transaction_id', $bills->pluck('id')->all())
+            ->whereHas('payment', fn (Builder $payment) => $payment->where('status', BillPayment::STATUS_PAID))
+            ->pluck('bill_payment_id')
+            ->unique();
+
+        if ($payments->isEmpty()) {
+            return collect();
+        }
+
+        $parts = BillSplitPart::query()
+            ->whereIn('bill_payment_id', $payments)
+            ->where('status', BillSplitPart::STATUS_PAID)
+            ->with('billSplit:id,type')
+            ->get();
+
+        $byPayment = $parts->groupBy('bill_payment_id');
+        foreach ($payments as $paymentId) {
+            $partsForPayment = $byPayment->get($paymentId) ?? collect();
+            if ($partsForPayment->isEmpty()
+                || $partsForPayment->contains(fn (BillSplitPart $part) => $part->billSplit?->type !== BillSplit::TYPE_ITEM)) {
+                throw ValidationException::withMessages(['dine_split' => __('messages.dine_split.already_paid')]);
+            }
+        }
+
+        return $parts;
+    }
+
+    /**
+     * The sales and their still-owed lines, read after the locks: qty minus completed returns minus the units a
+     * cancelled split's paid item parts took, and the value of those units (the return flow's running share, so
+     * returned and owed value add up to the line price). A line with nothing left is still listed with qty 0.
+     *
+     * @param  Collection<int, Transaction>  $bills
+     * @param  Collection<int, BillSplitPart>  $paidParts
      * @return array<int, array{transaction_id: int, owed: int, items: array<int, array{transaction_detail_id: int, name: string, qty: int, value: int}>}>
      */
-    private function linesFor(Collection $bills): array
+    private function linesFor(Collection $bills, Collection $paidParts): array
     {
         $details = TransactionDetail::query()
             ->whereIn('transaction_id', $bills->pluck('id')->all())
@@ -505,6 +546,13 @@ class BillSplitService
             ->get();
 
         $returned = $this->returnedQty($bills->pluck('id')->all());
+
+        // BR-3: the paid item rows' units and gross are already charged, so the re-split starts after them.
+        $paidRows = $paidParts->isEmpty()
+            ? collect()
+            : BillSplitPartItem::query()->whereIn('bill_split_part_id', $paidParts->pluck('id')->all())->get();
+        $paidQty = $paidRows->groupBy('transaction_detail_id')->map(fn ($rows) => (int) $rows->sum('qty'));
+        $paidGross = $paidRows->groupBy('transaction_detail_id')->map(fn ($rows) => (int) $rows->sum('amount'));
 
         $sales = [];
         foreach ($bills as $bill) {
@@ -516,8 +564,8 @@ class BillSplitService
             $sales[(int) $detail->transaction_id]['items'][] = [
                 'transaction_detail_id' => (int) $detail->id,
                 'name' => (string) $detail->product?->title,
-                'qty' => max(0, (int) $detail->qty - $returnedQty),
-                'value' => max(0, (int) $detail->price - $detail->returnAmount(0, $returnedQty)),
+                'qty' => max(0, (int) $detail->qty - $returnedQty - (int) ($paidQty[$detail->id] ?? 0)),
+                'value' => max(0, (int) $detail->price - $detail->returnAmount(0, $returnedQty) - (int) ($paidGross[$detail->id] ?? 0)),
             ];
         }
 
