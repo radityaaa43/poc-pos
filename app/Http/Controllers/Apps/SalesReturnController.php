@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Apps;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreSalesReturnRequest;
 use App\Http\Requests\UpdateSalesReturnRequest;
+use App\Models\BillSplit;
+use App\Models\BillSplitPart;
 use App\Models\Customer;
 use App\Models\CustomerCredit;
 use App\Models\KitchenItem;
@@ -234,6 +236,15 @@ class SalesReturnController extends Controller
             // stock row (#241, #242). A refusal below rolls the cancellation back.
             app(KitchenItemService::class)->cancelForReturn($salesReturn);
             $sale = $this->lockSaleForReturn($salesReturn);
+
+            // BR-3 (decision 21): a return on a sale in an open split is refused until its unpaid parts are cancelled.
+            // Read after #405's sale lock, so a concurrent part payment or cancel is already committed.
+            $openSplit = BillSplit::openFor($sale->id);
+            if ($openSplit !== null && $openSplit->parts()->where('status', BillSplitPart::STATUS_UNPAID)->exists()) {
+                throw ValidationException::withMessages([
+                    'sales_return' => 'Batalkan bagian split yang belum dibayar dulu',
+                ]);
+            }
 
             // A cancelled sale already returned its stock (expiry or shift close): completing would return it twice. The
             // sale lock orders this against a close that is cancelling the sale right now.

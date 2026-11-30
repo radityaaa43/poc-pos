@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -63,5 +64,14 @@ class BillSplit extends Model
     public function parts(): HasMany
     {
         return $this->hasMany(BillSplitPart::class);
+    }
+
+    /** The open split that contains this bill, or null. A bill is in at most one open split (A2: found through the bill, so a moved bill is still seen). */
+    public static function openFor(int $transactionId): ?self
+    {
+        return static::query()
+            ->where('status', self::STATUS_OPEN)
+            ->whereHas('billSplitTransactions', fn (Builder $split) => $split->where('transaction_id', $transactionId))
+            ->first();
     }
 }

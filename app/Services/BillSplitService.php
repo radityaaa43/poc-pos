@@ -4,7 +4,6 @@ namespace App\Services;
 
 use App\Models\BillSplit;
 use App\Models\BillSplitPart;
-use App\Models\BillSplitTransaction;
 use App\Models\DineOrder;
 use App\Models\DiningTable;
 use App\Models\Transaction;
@@ -46,6 +45,13 @@ class BillSplitService
         return DB::transaction(function () use ($table, $parts, $by) {
             // Lock order: shift, then sales by id. This entry point locks no order rows, which still respects the order.
             $shift = $this->cashierShiftService->requireActiveShiftForUser($by->id, lockForUpdate: true);
+            $outletId = $shift->warehouse?->outlet_id;
+
+            // The table is the cashier's to bill only when it belongs to the shift's outlet; a table with no area falls back to it.
+            $tableOutletId = $table->area?->outlet_id;
+            if ($tableOutletId !== null && (int) $tableOutletId !== (int) $outletId) {
+                throw ValidationException::withMessages(['table' => 'Meja ini bukan milik outlet shift kasir.']);
+            }
 
             $bills = $this->openBillsFor(collect([$table->id]))
                 ->orderBy('transactions.id')
@@ -54,9 +60,7 @@ class BillSplitService
                 ->filter(fn (Transaction $bill) => $bill->owedTotal() > 0)
                 ->values();
 
-            foreach ($bills as $bill) {
-                $this->refuseIfNotSplittable($bill);
-            }
+            $this->refuseBills($bills);
 
             $total = (int) $bills->sum(fn (Transaction $bill) => $bill->owedTotal());
 
@@ -64,8 +68,13 @@ class BillSplitService
                 throw ValidationException::withMessages(['bill' => 'Tidak ada tagihan belum lunas untuk di-split.']);
             }
 
+            // Each part must hold at least one rupiah: a 2-way split of a 1,000 bill is fine, of a 1 bill is not.
+            if ($total < $parts) {
+                throw ValidationException::withMessages(['parts' => 'Jumlah bagian melebihi total tagihan.']);
+            }
+
             $split = BillSplit::create([
-                'outlet_id' => $shift->warehouse?->outlet_id,
+                'outlet_id' => $outletId,
                 'dine_table_id' => $table->id,
                 'type' => BillSplit::TYPE_EQUAL,
                 'parts_count' => $parts,
@@ -102,9 +111,16 @@ class BillSplitService
     }
 
     /** Cancel a split's unpaid parts (AC-11); paid parts and their payments stay. */
-    public function cancel(BillSplit $split): void
+    public function cancel(BillSplit $split, User $by): void
     {
-        DB::transaction(function () use ($split) {
+        DB::transaction(function () use ($split, $by) {
+            // A2's one lock order, the same as payPart: cashier shift -> the split's bills by id -> the split and its parts.
+            $this->cashierShiftService->requireActiveShiftForUser($by->id, lockForUpdate: true);
+            Transaction::whereIn('id', $split->billSplitTransactions()->pluck('transaction_id'))
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get();
+
             $split = BillSplit::whereKey($split->id)->lockForUpdate()->firstOrFail();
 
             if ($split->status !== BillSplit::STATUS_OPEN) {
@@ -130,20 +146,24 @@ class BillSplitService
         });
     }
 
-    private function refuseIfNotSplittable(Transaction $bill): void
+    /**
+     * Refusals decide across all locked bills, not per bill: the guest's waiting payment is the most urgent, then the
+     * cashier's own pending charge, then an already-split bill. Otherwise id order would pick the message.
+     *
+     * @param  Collection<int, Transaction>  $bills
+     */
+    private function refuseBills(Collection $bills): void
     {
-        if ($bill->payment_status === 'pending') {
-            if ($bill->isAwaitingGuestPayment()) {
-                throw ValidationException::withMessages(['bill' => 'Tamu sedang membayar online. Tunggu pembayarannya atau ambil alih pembayaran.']);
-            }
-
-            // The cashier's own gateway charge or unconfirmed transfer holds the bill, as DineOrderService::pay reads it.
-            if (! $bill->tenders()->abandonedClaim()->exists()) {
-                throw ValidationException::withMessages(['bill' => 'Tagihan ini sedang menunggu pembayaran — selesaikan pembayaran itu dulu']);
-            }
+        if ($bills->contains(fn (Transaction $bill) => $bill->isAwaitingGuestPayment())) {
+            throw ValidationException::withMessages(['bill' => 'Tamu sedang membayar online. Tunggu pembayarannya atau ambil alih pembayaran.']);
         }
 
-        if ($this->isInOpenSplit($bill)) {
+        // The cashier's own gateway charge or unconfirmed transfer holds the bill, as DineOrderService::pay reads it.
+        if ($bills->contains(fn (Transaction $bill) => $bill->payment_status === 'pending' && ! $bill->tenders()->abandonedClaim()->exists())) {
+            throw ValidationException::withMessages(['bill' => 'Tagihan ini sedang menunggu pembayaran — selesaikan pembayaran itu dulu']);
+        }
+
+        if ($bills->contains(fn (Transaction $bill) => $this->isInOpenSplit($bill))) {
             throw ValidationException::withMessages(['bill' => 'Tagihan ini sudah di-split. Batalkan split yang terbuka dulu.']);
         }
     }
@@ -151,9 +171,6 @@ class BillSplitService
     /** A bill in at most one open split, found through the bills so a moved bill (#430) is still seen. */
     private function isInOpenSplit(Transaction $bill): bool
     {
-        return BillSplitTransaction::query()
-            ->where('transaction_id', $bill->id)
-            ->whereHas('billSplit', fn (Builder $split) => $split->where('status', BillSplit::STATUS_OPEN))
-            ->exists();
+        return BillSplit::openFor($bill->id) !== null;
     }
 }

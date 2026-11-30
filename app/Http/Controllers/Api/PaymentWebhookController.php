@@ -555,7 +555,7 @@ class PaymentWebhookController extends Controller
         $receivable = $bill->receivable()->first();
         $owed = $receivable
             ? (int) round($receivable->remaining)
-            : ($splitPart ? $bill->unpaidAmount() : $bill->remainingTotal());
+            : $bill->owedTotal();
 
         return match (true) {
             ! $splitPart && $bill->hasBlockingTenders() => 'still_held',
@@ -707,7 +707,7 @@ class PaymentWebhookController extends Controller
             // that owes nothing (#530 BR-3). A pending rest is left, so a transfer still waiting keeps the bill open.
             // Paid > 0: a fully returned sale that took no money must not read as paid (#530).
             $paidTotal = (int) $all->where('payment_status', TransactionTender::STATUS_PAID)->sum('amount');
-            $paidCovers = $paidTotal > 0 && $paidTotal >= $bill->remainingTotal();
+            $paidCovers = $paidTotal > 0 && $paidTotal >= $bill->owedTotal();
             $statuses = $all->when($paidCovers, fn ($tenders) => $tenders->where('payment_status', '!=', TransactionTender::STATUS_FAILED));
             $values = ['payment_status' => app(TransactionTenderService::class)->aggregateStatus(
                 $statuses->map(fn (TransactionTender $t) => ['method' => $t->method, 'payment_status' => $t->payment_status])->all()

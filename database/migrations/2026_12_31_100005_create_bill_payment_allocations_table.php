@@ -12,7 +12,7 @@ return new class extends Migration
             $table->id();
             $table->foreignId('bill_payment_id')->constrained()->cascadeOnDelete();
             $table->foreignId('transaction_id')->constrained();
-            $table->unsignedInteger('amount');
+            $table->unsignedBigInteger('amount');
 
             $table->index('transaction_id');
         });

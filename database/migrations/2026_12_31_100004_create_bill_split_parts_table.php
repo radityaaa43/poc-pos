@@ -12,7 +12,7 @@ return new class extends Migration
             $table->id();
             $table->foreignId('bill_split_id')->constrained()->cascadeOnDelete();
             $table->unsignedTinyInteger('position');
-            $table->unsignedInteger('amount');
+            $table->unsignedBigInteger('amount');
             $table->string('status', 12)->default('unpaid');
             $table->foreignId('bill_payment_id')->nullable()->constrained()->nullOnDelete();
             $table->timestamps();

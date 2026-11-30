@@ -34,6 +34,7 @@ Route::post('/dine-orders/{dineOrder}/reject', [DineOrderController::class, 'rej
 Route::get('/dine/tables/{table}/bill', [TableBillController::class, 'show'])->middleware('permission:dine-orders-process')->name('dine.table-bill.show');
 Route::post('/dine/tables/{table}/splits', [TableBillController::class, 'split'])->middleware(['permission:dine-orders-process', 'active_shift'])->name('dine.table-bill.split');
 Route::delete('/dine/splits/{split}', [TableBillController::class, 'cancel'])->middleware(['permission:dine-orders-process', 'active_shift'])->name('dine.table-bill.cancel');
+Route::post('/dine/splits/{split}/parts/{part}/pay', [TableBillController::class, 'payPart'])->middleware(['permission:dine-orders-process', 'active_shift'])->name('dine.table-bill.pay-part');
 
 // dine-in reservations
 Route::get('/dine-reservations', [DineReservationController::class, 'index'])->middleware('permission:dine-reservations-manage')->name('dine-reservations.index');

@@ -14,11 +14,13 @@ return new class extends Migration
             // The shift that took it.
             $table->foreignId('cashier_shift_id')->constrained();
             $table->foreignId('cashier_id')->constrained('users');
-            $table->unsignedInteger('amount');
+            $table->unsignedBigInteger('amount');
             $table->string('method', 20);
             $table->string('status', 12);
-            $table->unsignedInteger('cash_received')->nullable();
-            $table->unsignedInteger('change')->nullable();
+            $table->unsignedBigInteger('cash_received')->nullable();
+            $table->unsignedBigInteger('change')->nullable();
+            // Cash rounding (#452): signed, filled by REQ-010's builder; the part's amount and allocations never change.
+            $table->bigInteger('rounding')->default(0);
             $table->foreignId('bank_account_id')->nullable()->constrained()->nullOnDelete();
             // Gateway fields for #429.
             $table->string('payment_reference')->nullable();

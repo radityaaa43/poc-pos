@@ -4,10 +4,13 @@ namespace App\Http\Controllers\Apps;
 
 use App\Http\Controllers\Controller;
 use App\Models\BillSplit;
+use App\Models\BillSplitPart;
 use App\Models\DiningTable;
 use App\Models\Outlet;
 use App\Models\Transaction;
+use App\Services\BillPaymentService;
 use App\Services\BillSplitService;
+use App\Services\CashierShiftService;
 use App\Services\OutletAccessService;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -18,6 +21,8 @@ class TableBillController extends Controller
 {
     public function __construct(
         private readonly BillSplitService $service,
+        private readonly BillPaymentService $paymentService,
+        private readonly CashierShiftService $cashierShiftService,
         private readonly OutletAccessService $outletAccessService,
     ) {}
 
@@ -79,9 +84,26 @@ class TableBillController extends Controller
     {
         $this->ensureTableAccess($request, $split->dineTable);
 
-        $this->service->cancel($split);
+        $this->service->cancel($split, $request->user());
 
         return to_route('dine.table-bill.show', $split->dine_table_id)->with('success', 'Split tagihan dibatalkan.');
+    }
+
+    /** Pay one part in cash (the part receipt is slice 3); a refusal redirects back with the server message. */
+    public function payPart(Request $request, BillSplit $split, BillSplitPart $part)
+    {
+        $this->ensureTableAccess($request, $split->dineTable);
+        abort_unless((int) $part->bill_split_id === (int) $split->id, 404);
+
+        $validated = $request->validate([
+            'tenders' => ['required', 'array'],
+            'tenders.*' => ['array'],
+        ]);
+
+        $shift = $this->cashierShiftService->requireActiveShiftForUser($request->user()->id);
+        $this->paymentService->payPart($part, $validated['tenders'], $shift, $request->user());
+
+        return back()->with('success', 'Pembayaran bagian berhasil.');
     }
 
     /** The table must be in one of the cashier's outlets; a legacy table without an area falls back to single-outlet installs. */

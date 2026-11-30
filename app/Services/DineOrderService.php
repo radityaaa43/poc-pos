@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Jobs\ExpireSupersededGatewayCharge;
+use App\Models\BillSplit;
 use App\Models\CashierShift;
 use App\Models\DineOrder;
 use App\Models\KitchenItem;
@@ -285,6 +286,13 @@ class DineOrderService
                 || ! in_array($transaction->payment_status, [...Transaction::OPEN_BILL_PAYABLE, 'pending'], true)) {
                 throw ValidationException::withMessages([
                     'order' => 'Pesanan ini tidak memiliki tagihan yang belum lunas.',
+                ]);
+            }
+
+            // A1: a whole-bill pay on a bill in an open split is refused, or the remaining parts would overpay it.
+            if (BillSplit::openFor($transaction->id) !== null) {
+                throw ValidationException::withMessages([
+                    'order' => 'Tagihan ini sedang di-split — bayar per bagian atau batalkan split',
                 ]);
             }
 

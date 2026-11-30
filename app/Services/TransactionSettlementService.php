@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Exceptions\PaymentGatewayException;
 use App\Http\Controllers\Api\PaymentWebhookController;
+use App\Models\BillSplit;
 use App\Models\CashierShift;
 use App\Models\DineOrder;
 use App\Models\Outlet;
@@ -60,6 +61,13 @@ class TransactionSettlementService
 
             if ($transaction->payment_status === 'paid') {
                 throw ValidationException::withMessages(['bill' => 'Tagihan ini sudah dilunasi.']);
+            }
+
+            // A1: a whole-bill pay on a bill in an open split is refused, or the remaining parts would overpay it.
+            if (BillSplit::openFor($transaction->id) !== null) {
+                throw ValidationException::withMessages([
+                    'bill' => 'Tagihan ini sedang di-split — bayar per bagian atau batalkan split',
+                ]);
             }
 
             // A pending gateway payment or transfer already holds the bill: no second charge or tender, finish that one.

@@ -19,6 +19,9 @@ class Transaction extends Model
     // Neutral payment_method of an accepted dine-in bill until the cashier settles it.
     public const METHOD_OPEN_BILL = 'open_bill';
 
+    // A bill settled through the split ledger: its money is counted from bill_payments, not its grand_total.
+    public const METHOD_BILL_SPLIT = 'bill_split';
+
     protected static function booted(): void
     {
         // Whichever way a bill becomes paid (cash, a confirmed transfer, ...) may be what completes a served dine-in order.

@@ -12,7 +12,8 @@ return new class extends Migration
             $table->id();
             // Null for a legacy table with no area/outlet; otherwise the cashier's shift outlet.
             $table->foreignId('outlet_id')->nullable()->constrained()->nullOnDelete();
-            $table->foreignId('dine_table_id')->constrained('dine_tables')->cascadeOnDelete();
+            // Never cascade a split away with its payments: a table can be retired while its money is still owed.
+            $table->foreignId('dine_table_id')->constrained('dine_tables')->restrictOnDelete();
             // `equal`; `item` arrives with #428.
             $table->string('type', 10);
             $table->unsignedTinyInteger('parts_count');
