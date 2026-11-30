@@ -39,25 +39,25 @@ class CheckoutService
 
     public function execute(CheckoutContext $ctx): CheckoutResult
     {
-        // attempts: a backstop for the deadlocks left (loyalty upgrading the sale's shared customer lock on a paid sale,
-        // a store-credit return of the same customer). The closure only writes to the database, so the victim runs again.
-        // Looked up outside the transaction: its first plain read fixes MySQL's snapshot, and that must follow the locks.
-        $original = $ctx->addOnTo ? Transaction::where('invoice', $ctx->addOnTo)->first() : null;
-
-        return DB::transaction(function () use ($ctx, $original) {
+        // attempts: a backstop for the deadlocks still left (a store-credit return of the same customer takes stock before
+        // the customer; #494 gives every checkout and approval one order, but not that return). The closure only writes
+        // to the database, so the victim runs again.
+        return DB::transaction(function () use ($ctx) {
             $activeShift = $this->cashierShiftService->requireActiveShiftForUser(
                 $ctx->userId,
                 lockForUpdate: true,
             );
 
-            // The credit mutex comes before the first plain read, so guard() below reads current receivables.
-            if ($ctx->isPayLater && $ctx->customer?->may_buy_on_credit) {
+            // The customer row is locked before the first plain read, so a loyalty write or a credit read sees it current,
+            // and every checkout and credit approval for the same customer takes the same order (shift, customer, stock).
+            if ($ctx->customer) {
                 $this->customerCredit->lock($ctx->customer->id);
             }
 
-            // Under a lock on the original, which is only read (BR-5), so a cancellation that committed meanwhile is seen.
+            // The add-on parent is locked, after the customer lock (#494: no plain read before it), so a cancellation of
+            // that sale cannot land between this check and the new sale.
+            $original = $ctx->addOnTo ? Transaction::where('invoice', $ctx->addOnTo)->lockForUpdate()->first() : null;
             $parentId = $ctx->addOnTo ? $this->addOnOrderService->resolveForPos($original, $activeShift) : null;
-
             $carts = Cart::with('product')
                 ->where('cashier_id', $ctx->userId)
                 ->active()

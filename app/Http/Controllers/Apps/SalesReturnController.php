@@ -8,7 +8,6 @@ use App\Http\Requests\UpdateSalesReturnRequest;
 use App\Models\Customer;
 use App\Models\CustomerCredit;
 use App\Models\KitchenItem;
-use App\Models\Profit;
 use App\Models\Receivable;
 use App\Models\SalesReturn;
 use App\Models\SalesReturnItem;
@@ -21,6 +20,7 @@ use App\Services\KitchenItemService;
 use App\Services\LoyaltyService;
 use App\Services\OutletAccessService;
 use App\Services\ReturnBillShareService;
+use App\Services\SalesReturnProfitService;
 use App\Services\SalesReturnRestockService;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
@@ -301,17 +301,8 @@ class SalesReturnController extends Controller
                 : ['restored' => 0, 'reversed' => 0];
             $pointsShortfall = max(0, (int) $share['points_reversed'] - $loyalty['reversed']);
 
-            foreach ($salesReturn->items as $item) {
-                $detail = $item->transactionDetail;
-
-                // Reverse margin proportionally: (unit sell - unit cost) x returned qty.
-                $margin = $detail->returnMargin((int) $item->qty_return);
-
-                Profit::create([
-                    'transaction_id' => $salesReturn->transaction_id,
-                    'total' => -$margin,
-                ]);
-            }
+            // One ledger row: the items' net refund less the cost of what went back to stock.
+            app(SalesReturnProfitService::class)->reverse($salesReturn, $itemValue - $share['discount_deducted']);
 
             app(SalesReturnRestockService::class)->restock($salesReturn, $salesReturn->transaction->warehouse_id, $request->user()?->id);
 

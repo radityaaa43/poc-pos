@@ -1,4 +1,14 @@
 {
+    "overdueTrend": {
+        "title": "Overdue receivables trend",
+        "outlet": "Outlet",
+        "allOutlets": "All outlets",
+        "month": "Month",
+        "bills": "Bills",
+        "overdue": "Overdue",
+        "restated": "Past months can change when older sales are corrected.",
+        "empty": "No overdue receivables yet."
+    },
     "common": {
         "soldOut": "Sold out",
         "buttons": {
@@ -1428,6 +1438,10 @@
             "label": "Bayar Belakangan",
             "hint": "Let the POS of this outlet sell now and collect payment later."
         },
+        "wasteLimit": {
+            "label": "Waste approval limit (Rp)",
+            "hint": "Waste above this value waits for approval"
+        },
         "bill": {
             "title": "Bill",
             "appliesToNew": "Applies to new bills only; bills already made do not change.",
@@ -1678,6 +1692,21 @@
         "unitCost": "Unit cost",
         "value": "Value",
         "notTaken": "The stock has not been taken.",
+        "awaitingOther": "Waiting for another approver",
+        "actions": {
+            "approve": "Approve",
+            "reject": "Reject",
+            "cancel": "Cancel waste",
+            "confirmApprove": "Take the stock for this waste now?",
+            "approveFailed": "Could not approve the waste.",
+            "rejectFailed": "Could not save."
+        },
+        "reasonModal": {
+            "reject": "Reject waste",
+            "cancel": "Cancel waste",
+            "reason": "Reason",
+            "confirm": "Save"
+        },
         "takenAt": "Stock taken {{date}}",
         "statuses": {
             "pending": "Pending approval",

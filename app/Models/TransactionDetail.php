@@ -99,18 +99,12 @@ class TransactionDetail extends Model
     }
 
     /**
-     * Profit to reverse when $qtyReturned units of this line come back:
-     * (unit sell price - cost_total / qty) x qty returned, rounded once.
+     * Whole-rupiah cost of $units of a line whose $qty units cost $costTotal, rounded on the running share:
+     * all returns of a line add up to its cost exactly, with no rupiah lost to per-return rounding.
      */
-    public function returnMargin(int $qtyReturned): int
+    public static function costOfUnits(int $costTotal, int $qty, int $units): int
     {
-        $qty = max(1, (int) $this->qty);
-
-        // Legacy lines have no frozen cost_total: use the product's current buy_price, as before.
-        $costTotal = $this->cost_total
-            ?? (int) round((int) ($this->product?->buy_price ?? 0) * (float) ($this->conversion_factor ?? 1)) * $qty;
-
-        return (int) round(((int) $this->price - $costTotal) * $qtyReturned / $qty);
+        return (int) round($costTotal * $units / max(1, $qty));
     }
 
     public function transaction()

@@ -1,4 +1,14 @@
 {
+    "overdueTrend": {
+        "title": "Tren piutang macet",
+        "outlet": "Outlet",
+        "allOutlets": "Semua outlet",
+        "month": "Bulan",
+        "bills": "Tagihan",
+        "overdue": "Piutang macet",
+        "restated": "Angka bulan lalu bisa berubah bila penjualan lama dikoreksi.",
+        "empty": "Belum ada piutang macet."
+    },
     "common": {
         "soldOut": "Habis",
         "buttons": {
@@ -1428,6 +1438,10 @@
             "label": "Bayar Belakangan",
             "hint": "Izinkan kasir outlet ini menjual sekarang dan menagih pembayaran nanti."
         },
+        "wasteLimit": {
+            "label": "Batas persetujuan waste (Rp)",
+            "hint": "Waste di atas nilai ini menunggu persetujuan"
+        },
         "bill": {
             "title": "Tagihan",
             "appliesToNew": "Berlaku untuk tagihan berikutnya; tagihan yang sudah dibuat tidak berubah.",
@@ -1678,6 +1692,21 @@
         "unitCost": "HPP satuan",
         "value": "Nilai",
         "notTaken": "Stok belum dipotong.",
+        "awaitingOther": "Menunggu persetujuan orang lain",
+        "actions": {
+            "approve": "Setujui",
+            "reject": "Tolak",
+            "cancel": "Batalkan waste",
+            "confirmApprove": "Potong stok untuk waste ini sekarang?",
+            "approveFailed": "Waste tidak bisa disetujui.",
+            "rejectFailed": "Gagal menyimpan."
+        },
+        "reasonModal": {
+            "reject": "Tolak waste",
+            "cancel": "Batalkan waste",
+            "reason": "Alasan",
+            "confirm": "Simpan"
+        },
         "takenAt": "Stok dipotong {{date}}",
         "statuses": {
             "pending": "Menunggu persetujuan",
