@@ -254,7 +254,7 @@ class DineBillTotalsTest extends TestCase
         $service = app(DineOrderService::class);
 
         $this->assertSame([
-            'subtotal' => 25000, 'service_charge' => 1250, 'tax_kind' => 'ppn', 'tax_total' => 2888,
+            'subtotal' => 25000, 'service_charge' => 1250, 'tax_kind' => 'ppn', 'tax_rate' => 11.0, 'tax_total' => 2888,
             'tax_included' => 0, 'tax_included_rate' => null, 'grand_total' => 29138, 'estimated' => true,
         ], $service->billLines($order));
 
@@ -264,7 +264,7 @@ class DineBillTotalsTest extends TestCase
         $service->accept($order);
 
         $this->assertSame([
-            'subtotal' => 25000, 'service_charge' => 1250, 'tax_kind' => 'ppn', 'tax_total' => 2888,
+            'subtotal' => 25000, 'service_charge' => 1250, 'tax_kind' => 'ppn', 'tax_rate' => 11.0, 'tax_total' => 2888,
             'tax_included' => 0, 'tax_included_rate' => null, 'grand_total' => 29138, 'estimated' => false,
         ], $service->billLines($order->fresh()));
     }
@@ -279,7 +279,7 @@ class DineBillTotalsTest extends TestCase
         ]);
 
         $this->assertSame([
-            'subtotal' => 25000, 'service_charge' => 0, 'tax_kind' => null, 'tax_total' => 0,
+            'subtotal' => 25000, 'service_charge' => 0, 'tax_kind' => null, 'tax_rate' => null, 'tax_total' => 0,
             'tax_included' => 0, 'tax_included_rate' => null, 'grand_total' => 25000, 'estimated' => false,
         ], app(DineOrderService::class)->billLines($order->fresh()));
     }

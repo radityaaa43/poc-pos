@@ -129,6 +129,13 @@ const OpenBillStatus = ({ transaction, canPay, onPay }) => {
                                     : transaction.customer?.name ??
                                       transaction.note,
                                 amount: transaction.owed_total,
+                                // What the pay dialog reports the total already includes (REQ-010).
+                                service_charge: transaction.service_charge,
+                                tax_kind: transaction.tax_kind,
+                                tax_rate: transaction.tax_rate,
+                                tax_total: transaction.tax_total,
+                                tax_included: transaction.tax_included,
+                                tax_included_rate: transaction.tax_included_rate,
                             })
                         }
                         className="inline-flex items-center px-3 py-1 text-xs font-semibold bg-primary-500 text-white rounded-full hover:bg-primary-600 transition-colors"

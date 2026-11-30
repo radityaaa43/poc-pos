@@ -260,7 +260,7 @@ class DineOrderService
      * The guest-facing bill (REQ-010): the stored sale once accepted, an estimate before, null when there is no bill.
      * A bill is never recomputed, so a later settings change cannot move an accepted total (BR-2).
      *
-     * @return array{subtotal: int, service_charge: int, tax_kind: ?string, tax_total: int, tax_included: int, tax_included_rate: ?float, grand_total: int, estimated: bool}|null
+     * @return array{subtotal: int, service_charge: int, tax_kind: ?string, tax_rate: ?float, tax_total: int, tax_included: int, tax_included_rate: ?float, grand_total: int, estimated: bool}|null
      */
     public function billLines(DineOrder $order, bool $estimate = true): ?array
     {
@@ -271,6 +271,8 @@ class DineOrderService
                 'subtotal' => (int) $order->subtotal,
                 'service_charge' => (int) $sale->service_charge,
                 'tax_kind' => $sale->tax_kind,
+                // The rate the tax row is labelled with on the guest page (PB1 10%, PPN 11%).
+                'tax_rate' => $sale->tax_rate === null ? null : (float) $sale->tax_rate,
                 'tax_total' => (int) $sale->tax_total,
                 'tax_included' => (int) $sale->tax_included,
                 'tax_included_rate' => $sale->tax_included_rate === null ? null : (float) $sale->tax_included_rate,
@@ -290,6 +292,7 @@ class DineOrderService
             'subtotal' => (int) $order->subtotal,
             'service_charge' => $bill['service_charge'],
             'tax_kind' => $bill['tax_kind'],
+            'tax_rate' => $bill['tax_rate'] === null ? null : (float) $bill['tax_rate'],
             'tax_total' => $bill['tax_total'],
             'tax_included' => $bill['tax_included'],
             'tax_included_rate' => $bill['tax_included_rate'],
