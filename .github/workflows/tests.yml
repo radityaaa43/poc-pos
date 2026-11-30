@@ -3,6 +3,9 @@ name: Tests
 on:
   pull_request:
     branches: [main]
+    # Drafts skip every job: the Tech Lead pre-reviews the draft, and Tests runs once when it is marked ready
+    # (2026-11-29: half of all runs were cancelled by the push that answered a pre-review).
+    types: [opened, synchronize, reopened, ready_for_review]
   push:
     branches: [main]
 
@@ -16,6 +19,7 @@ permissions:
 jobs:
   frontend:
     name: Frontend
+    if: github.event_name == 'push' || !github.event.pull_request.draft
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
@@ -64,6 +68,7 @@ jobs:
 
   backend:
     name: Backend
+    if: github.event_name == 'push' || !github.event.pull_request.draft
     runs-on: ubuntu-latest
     # 2026-11-29: the suite takes 24-25 min and 25 cancelled passing PRs; paratest is the later fix.
     timeout-minutes: 40
@@ -130,11 +135,18 @@ jobs:
           cp .env.example .env
           php artisan key:generate --force
 
-      - name: Run backend tests with coverage
+      # ParaTest on a PR: the suite is CI's critical path and nothing gates on the coverage report.
+      - name: Run backend tests in parallel
+        if: github.event_name == 'pull_request'
+        run: php artisan test --parallel --processes=4
+
+      # Coverage stays on pushes to main, where the summary is published.
+      - name: Run backend tests with coverage (main only)
+        if: github.event_name == 'push'
         run: vendor/bin/phpunit --coverage-clover=coverage/backend/clover.xml --coverage-html=coverage/backend/html
 
       - name: Coverage summary
-        if: always()
+        if: always() && github.event_name == 'push'
         run: |
           if [ -f coverage/backend/clover.xml ]; then
             php -r '
@@ -147,7 +159,7 @@ jobs:
           fi
 
       - name: Upload coverage
-        if: always()
+        if: always() && github.event_name == 'push'
         uses: actions/upload-artifact@v4
         with:
           name: backend-coverage
@@ -156,6 +168,7 @@ jobs:
 
   e2e:
     name: E2E (shard ${{ matrix.shard }}/${{ strategy.job-total }})
+    if: github.event_name == 'push' || !github.event.pull_request.draft
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
@@ -278,7 +291,7 @@ jobs:
   e2e-report:
     name: E2E
     needs: e2e
-    if: ${{ !cancelled() }}
+    if: ${{ !cancelled() && (github.event_name == 'push' || !github.event.pull_request.draft) }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
