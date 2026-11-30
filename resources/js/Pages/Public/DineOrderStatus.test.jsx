@@ -209,3 +209,99 @@ describe("DineOrderStatus online payment", () => {
         expect(screen.getByRole("img", { name: "QRIS" })).toHaveAttribute("src", charge.qr);
     });
 });
+
+// REQ-010 AC-05/AC-07: the guest sees the bill lines of the sale, or an estimate before staff accept it.
+describe("DineOrderStatus bill", () => {
+    const bill = (overrides = {}) => ({
+        subtotal: 20000, service_charge: 0, tax_kind: "ppn", tax_total: 2750, tax_included: 0, tax_included_rate: null,
+        grand_total: 22750, estimated: false, ...overrides,
+    });
+    const renderBill = (props) => render(<DineOrderStatus order={{ ...base, status: "accepted" }} table={table} storeName="Toko" {...props} />);
+    const amount = (name) => screen.getByText(name, { exact: true }).closest("div").textContent;
+    const poll = async (body) => {
+        globalThis.fetch.mockResolvedValueOnce({ json: async () => body });
+        await act(() => vi.advanceTimersByTimeAsync(5000));
+    };
+
+    beforeEach(() => {
+        vi.useFakeTimers();
+        globalThis.fetch = vi.fn();
+    });
+    afterEach(() => vi.useRealTimers());
+
+    it("shows the subtotal, the PPN and the total of the stored sale", () => {
+        renderBill({ bill: bill() });
+
+        expect(amount("Subtotal")).toMatch(/Rp\s*20\.000/);
+        expect(amount("PPN 11%")).toMatch(/Rp\s*2\.750/);
+        expect(amount("PPN 11%")).toContain("+");
+        expect(amount("Total")).toMatch(/Rp\s*22\.750/);
+        expect(screen.queryByText("Service charge")).toBeNull();
+    });
+
+    it("shows the service charge line and the PB1 label at a PB1 outlet", () => {
+        renderBill({ bill: bill({ service_charge: 1000, tax_kind: "pb1", tax_rate: 10, tax_total: 2100, grand_total: 23100 }) });
+
+        expect(amount("Service charge")).toMatch(/Rp\s*1\.000/);
+        expect(amount("PB1 10%")).toMatch(/Rp\s*2\.100/);
+        expect(amount("Total")).toMatch(/Rp\s*23\.100/);
+    });
+
+    it("shows no extra line for an old bill that carries no tax", () => {
+        renderBill({ bill: bill({ tax_kind: null, tax_total: 0, grand_total: 20000 }) });
+
+        expect(screen.queryByText("PPN 11%")).toBeNull();
+        expect(screen.queryByText("PB1 10%")).toBeNull();
+        expect(screen.queryByText("Service charge")).toBeNull();
+        expect(amount("Total")).toMatch(/Rp\s*20\.000/);
+    });
+
+    it("marks the figures as an estimate until staff accept the order", () => {
+        renderBill({ order: { ...base, status: "submitted" }, bill: bill({ estimated: true }) });
+
+        expect(screen.getByText("Perkiraan. Total akhir ditetapkan saat staf menerima pesanan Anda.")).toBeInTheDocument();
+    });
+
+    it("keeps the estimate through a bill-less poll, then shows the stored figures", async () => {
+        renderBill({ order: { ...base, status: "submitted" }, bill: bill({ estimated: true }) });
+
+        await poll({ order: { status: "submitted" }, payment: null, bill: null });
+        expect(screen.getByText(/Perkiraan/)).toBeInTheDocument();
+        expect(amount("Total")).toMatch(/Rp\s*22\.750/);
+
+        await poll({ order: { status: "accepted" }, payment: null, bill: bill({ grand_total: 23000, tax_total: 3000 }) });
+        expect(screen.queryByText(/Perkiraan/)).toBeNull();
+        expect(amount("Total")).toMatch(/Rp\s*23\.000/);
+    });
+
+    it("drops the estimate when a rejected order's poll sends bill: null", async () => {
+        renderBill({ order: { ...base, status: "submitted" }, bill: bill({ estimated: true }) });
+
+        await poll({ order: { status: "rejected" }, payment: null, bill: null });
+
+        expect(screen.queryByText(/Perkiraan/)).toBeNull();
+        expect(screen.queryByText("Service charge")).toBeNull();
+    });
+
+    it("speaks English to an English browser", async () => {
+        await i18n.changeLanguage("en");
+        try {
+            renderBill({ order: { ...base, status: "submitted" }, bill: bill({ service_charge: 1000, tax_total: 2310, grand_total: 23310, estimated: true }) });
+
+            expect(screen.getByText("Service charge")).toBeInTheDocument();
+            expect(screen.getByText("Estimate. The final total is set when staff accept your order.")).toBeInTheDocument();
+        } finally {
+            await i18n.changeLanguage("id");
+        }
+    });
+
+    // BR-3 / TC-11 (#576): a tax-inclusive price already holds its PPN, so the page reports it and adds nothing.
+    it("reports the PPN inside a tax-inclusive price instead of adding it", () => {
+        renderBill({ bill: bill({ subtotal: 111000, tax_total: 11000, tax_included: 11000, tax_included_rate: 11, grand_total: 111000 }) });
+
+        expect(amount("Subtotal")).toMatch(/Rp\s*111\.000/);
+        expect(screen.queryByText("PPN 11%")).toBeNull();
+        expect(screen.getByText(/Termasuk PPN 11%:\s*Rp\s*11\.000/)).toBeInTheDocument();
+        expect(amount("Total")).toMatch(/Rp\s*111\.000/);
+    });
+});

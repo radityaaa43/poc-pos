@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Exceptions\ShiftCloseBlockedException;
 use App\Models\AuditLog;
+use App\Models\BillPayment;
 use App\Models\CashierShift;
 use App\Models\DineOrder;
 use App\Models\KitchenItem;
@@ -107,22 +108,24 @@ class CashierShiftService
             return $bill->receivable()->exists();
         }
 
-        return ! in_array($method, [Transaction::METHOD_OPEN_BILL, 'split'], true)
+        // A bill settled through the split ledger counts its bill_payments, never its own payment_method (decision 10).
+        return ! in_array($method, [Transaction::METHOD_OPEN_BILL, 'split', Transaction::METHOD_BILL_SPLIT], true)
             && ! in_array($method, self::AWAITS_MONEY, true);
     }
 
     /**
-     * The shift whose forced close booked this pay-later sale as a shortfall, if one did. A payment at the till moves the
-     * sale to the paying shift while a transfer or gateway charge still waits, so the sale's own shift is open when the
-     * money arrives: the booking is what says it is paid after a close (#396 TC-8). Never a dine-in bill (a till payment
-     * after a close is not marked, REQ-005) or a credit sale. A plain read: call it after the caller's row locks.
+     * The shift whose forced close booked this sale as a shortfall, if one did. A payment at the till moves the sale to
+     * the paying shift while a transfer or gateway charge still waits, so the sale's own shift is open when the money
+     * arrives: the booking is what says it is paid after a close (#396 TC-8). Covers every bill in the forced-close list,
+     * dine-in included (#469); a credit sale is collected through its receivable and is not marked. A plain read: call it
+     * after the caller's row locks.
      *
      * shortcut: the link is the invoice list of the forced close's audit entry, so a bill booked before #242 has none and
      * gets no mark; store the booking shift's id on the sale if that matters.
      */
     public static function forcedCloseThatBooked(Transaction $sale): ?CashierShift
     {
-        if (! $sale->is_pay_later || $sale->dineOrder()->exists() || $sale->receivable()->exists()) {
+        if ($sale->receivable()->exists()) {
             return null;
         }
 
@@ -148,25 +151,33 @@ class CashierShiftService
             ->where('cashier_shift_id', $shift->id)
             ->where('status', 'completed');
 
+        // Cash already in the drawer counts, a sale whose discount still waits for approval included (#542 BR-5): its
+        // money was taken at checkout, so leaving it out would show a false surplus at the force close that reads it.
         $cashSalesTotal = (int) (clone $transactions)
             ->where('payment_method', 'cash')
-            ->where('payment_status', 'paid')
+            ->whereIn('payment_status', ['paid', 'pending_approval'])
             ->sum('grand_total');
 
         // A split sale counts only the money received (#396): its paid cash tenders are in the drawer, its paid non-cash
-        // tenders are non-cash sales, and its grand_total counts nowhere.
-        $splitSales = (clone $transactions)->where('payment_method', 'split')->select('transactions.id');
+        // tenders are non-cash sales, and its grand_total counts nowhere. Each tender counts in the shift that took it
+        // (#530 BR-4): its own shift when another shift collected the rest, otherwise the sale's shift. The sale itself
+        // and its count stay with its own shift.
+        $splitTenders = TransactionTender::query()
+            ->where('payment_status', TransactionTender::STATUS_PAID)
+            ->whereHas('transaction', fn ($sale) => $sale->where('payment_method', 'split'))
+            ->whereIn('transaction_id', Transaction::query()->notRestocked()->select('transactions.id'))
+            ->where(fn ($tenders) => $tenders
+                ->where('cashier_shift_id', $shift->id)
+                ->orWhere(fn ($own) => $own->whereNull('cashier_shift_id')
+                    ->whereHas('transaction', fn ($sale) => $sale->where('cashier_shift_id', $shift->id))));
         $paidTenders = TransactionTender::query()->where('payment_status', TransactionTender::STATUS_PAID);
 
-        $cashSalesTotal += (int) (clone $paidTenders)
-            ->where('method', TransactionTender::METHOD_CASH)
-            ->whereIn('transaction_id', $splitSales)
-            ->sum('amount');
+        $cashSalesTotal += (int) (clone $splitTenders)->where('method', TransactionTender::METHOD_CASH)->sum('amount');
 
         // Only money received counts: an unpaid bill (Belum Lunas) has taken none yet, and a sale that awaits money (a
         // gateway or a single bank transfer) counts once it is paid (see countedInClosedRecap).
         $nonCashSales = (clone $transactions)
-            ->whereNotIn('payment_method', ['cash', 'split', Transaction::METHOD_OPEN_BILL])
+            ->whereNotIn('payment_method', ['cash', 'split', Transaction::METHOD_OPEN_BILL, Transaction::METHOD_BILL_SPLIT])
             ->where(fn ($sales) => $sales
                 ->whereNotIn('payment_method', self::AWAITS_MONEY)
                 ->orWhere('payment_status', 'paid'))
@@ -177,12 +188,15 @@ class CashierShiftService
                 ->orWhereIn('transactions.id', Receivable::query()->select('transaction_id')));
         $nonCashSalesTotal = (int) (clone $nonCashSales)->whereKeyNot($bookedBillIds)->sum('grand_total');
 
+        $nonCashSalesTotal += (int) (clone $splitTenders)->where('method', '!=', TransactionTender::METHOD_CASH)->sum('amount');
+
         // A booked bill is already a shortfall (BR-16): like a split, only the non-cash part it did receive counts here.
+        // A split bill's tenders are counted above already, so they are not added twice.
         $nonCashSalesTotal += (int) (clone $paidTenders)
             ->where('method', '!=', TransactionTender::METHOD_CASH)
-            ->where(fn ($tenders) => $tenders
-                ->whereIn('transaction_id', $splitSales)
-                ->orWhereIn('transaction_id', $bookedBillIds))
+            ->whereIn('transaction_id', $bookedBillIds)
+            ->whereHas('transaction', fn ($sale) => $sale->where('payment_method', '!=', 'split'))
+            ->where(fn ($tenders) => $tenders->whereNull('cashier_shift_id')->orWhere('cashier_shift_id', $shift->id))
             ->sum('amount');
 
         // What a sale was never asked for is not money received, so it comes off the bucket the sale is counted in. Only an
@@ -191,8 +205,11 @@ class CashierShiftService
         $neverAsked = function ($sales) use ($bookedBillIds): int {
             $sales->whereKeyNot($bookedBillIds); // booked by a forced close: not counted above, so nothing to take off
             $overpaid = (int) (clone $sales)->sum('overpaid_amount');
+            // A receipt above the ask (#507 BR-4) is asked-less too: it counts the grand total less the excess, so the
+            // recap shows what was asked, not what the bank showed.
             $askedLater = $sales
-                ->where(fn ($later) => $later->where('is_pay_later', true)->orWhere('payment_attempt', '>', 0)->orWhereHas('dineOrder'))
+                ->where(fn ($later) => $later->where('is_pay_later', true)->orWhere('payment_attempt', '>', 0)
+                    ->orWhereHas('dineOrder')->orWhereNotNull('transfer_received_amount'))
                 ->doesntHave('receivable');
 
             // A counter payment wrote tenders totalling what it asked, so a return completed later changes nothing here.
@@ -218,7 +235,7 @@ class CashierShiftService
 
         $cashSalesTotal -= $neverAsked((clone $transactions)
             ->where('payment_method', 'cash')
-            ->where('payment_status', 'paid'));
+            ->whereIn('payment_status', ['paid', 'pending_approval']));
         // The same sales as added above, so nothing comes off that never went in (no split, no unpaid pay later).
         $nonCashSalesTotal -= $neverAsked(clone $nonCashSales);
 
@@ -238,6 +255,14 @@ class CashierShiftService
             ->sum(fn (Transaction $sale) => $sale->cashExcess());
         $cashSalesTotal -= $cashExcess;
         $nonCashSalesTotal += $cashExcess;
+
+        // #427 decision 10: a bill settled through the ledger counts its payments once, in the shift that took them.
+        // The bill_split sale itself is in neither transaction bucket above, so this adds no double count.
+        $ledgerPayments = BillPayment::query()
+            ->where('cashier_shift_id', $shift->id)
+            ->where('status', BillPayment::STATUS_PAID);
+        $cashSalesTotal += (int) (clone $ledgerPayments)->where('method', TransactionTender::METHOD_CASH)->sum('amount');
+        $nonCashSalesTotal += (int) (clone $ledgerPayments)->where('method', '!=', TransactionTender::METHOD_CASH)->sum('amount');
 
         $cashRefundTotal = (int) (clone $salesReturns)
             ->where('return_type', 'refund_cash')
@@ -345,7 +370,9 @@ class CashierShiftService
                 ->each(fn (Transaction $sale) => $this->kitchenIntakeService->recover($sale));
 
             $blockers = $this->blockerService->blockersFor($lockedShift);
-            $held = $blockers['items']->isNotEmpty() || $blockers['bills']->isNotEmpty() || $blockers['splits']->isNotEmpty();
+            // #542: a sale whose discount still waits for approval is not final, so it holds the close like the rest.
+            $held = $blockers['items']->isNotEmpty() || $blockers['bills']->isNotEmpty() || $blockers['splits']->isNotEmpty()
+                || $blockers['discounts']->isNotEmpty();
 
             // AC-12: a held shift closes only by force, and then only with a note (AC-13).
             if ($held && ! $overrideHold) {
@@ -359,8 +386,11 @@ class CashierShiftService
             }
 
             $cancelled = $this->cancelUnpaidPayNowSales($lockedShift, $actor);
+            // Resolved here: the approval service checks out through this one.
+            app(CreditApprovalService::class)->cancelForShift($lockedShift, $actor);
 
-            $unpaidBillsTotal = (int) $blockers['bills']->sum(fn (Transaction $bill) => $bill->unpaidAmount());
+            // #242: the amount the shift is short is what the bill still owes after any paid parts, not its grand total.
+            $unpaidBillsTotal = (int) $blockers['bills']->sum(fn (Transaction $bill) => $bill->owedTotal());
             $this->kitchenItemService->markNotCollected($blockers['items']);
 
             $summary = $this->calculateSummary($lockedShift, $blockers['bills']->modelKeys());
@@ -381,6 +411,10 @@ class CashierShiftService
                         // Left payable and never booked as a shortfall: the unpaid part of a split is not cash (#396).
                         'partly_paid_splits' => $blockers['splits']->toBase()
                             ->map(fn (Transaction $sale) => ['invoice' => $sale->invoice, 'owed' => $sale->unpaidAmount()])
+                            ->all(),
+                        // Left pending, and its cash may already be in the drawer: listed so the manager can reconcile (#542).
+                        'pending_discounts' => $blockers['discounts']->toBase()
+                            ->map(fn (Transaction $sale) => ['invoice' => $sale->invoice, 'discount' => (int) $sale->discount])
                             ->all(),
                         'cancelled_pay_now' => $cancelled,
                     ],

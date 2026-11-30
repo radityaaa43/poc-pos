@@ -10,6 +10,7 @@ use App\Models\TransactionDetail;
 use App\Models\User;
 use App\Services\OutletAccessService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Inertia\Inertia;
 
 class SalesReportController extends Controller
@@ -27,13 +28,7 @@ class SalesReportController extends Controller
      */
     public function reportData(Request $request, OutletAccessService $outletAccessService): array
     {
-        $warehouseIds = $outletAccessService->warehousesFor($request->user())->pluck('id');
-        $activeOutlet = $outletAccessService->activeOutlet($request);
-        if ($activeOutlet) {
-            $warehouseIds = $outletAccessService->warehousesFor($request->user())
-                ->where('outlet_id', $activeOutlet->id)
-                ->pluck('id');
-        }
+        $warehouseIds = $this->scopedWarehouseIds($request, $outletAccessService);
         $filters = [
             'start_date' => $request->input('start_date'),
             'end_date' => $request->input('end_date'),
@@ -66,11 +61,12 @@ class SalesReportController extends Controller
             ')
             ->first();
 
-        // Gateway sales paid after their shift closed: a breakdown inside the totals above, by the sale's own date.
+        // Sales paid after their shift closed, whatever the method: a breakdown inside the totals above, by the sale's own date.
+        // The late amount is stored per sale (#531); an older row without it counts at its grand total and is an estimate.
         $paidAfterClose = (clone $aggregateQuery)
             ->where('payment_status', 'paid')
             ->whereNotNull('paid_after_close_at')
-            ->selectRaw('COUNT(*) as bills_count, COALESCE(SUM(grand_total), 0) as bills_total')
+            ->selectRaw('COUNT(*) as bills_count, COALESCE(SUM(COALESCE(paid_after_close_amount, grand_total)), 0) as bills_total, COALESCE(SUM(CASE WHEN paid_after_close_amount IS NULL THEN 1 ELSE 0 END), 0) as estimated_count')
             ->first();
 
         $transactionIds = (clone $aggregateQuery)->pluck('id');
@@ -93,9 +89,8 @@ class SalesReportController extends Controller
                 ? (int) round($totals->revenue_total / $totals->orders_count)
                 : 0,
             'paid_after_close_count' => (int) ($paidAfterClose->bills_count ?? 0),
-            // shortcut: the whole bill, also when only a split part arrived after the close; the part amount is on the
-            // payment.paid_after_close audit entry (#396 Q1). Sum that if owners need the late money alone.
             'paid_after_close_total' => (int) ($paidAfterClose->bills_total ?? 0),
+            'paid_after_close_estimated_count' => (int) ($paidAfterClose->estimated_count ?? 0),
         ];
 
         return [
@@ -106,6 +101,15 @@ class SalesReportController extends Controller
             'customers' => Customer::select('id', 'name')->orderBy('name')->get(),
             'warehouses' => $outletAccessService->warehousesFor($request->user()),
         ];
+    }
+
+    /** The user's warehouses, narrowed to the active outlet. */
+    protected function scopedWarehouseIds(Request $request, OutletAccessService $outletAccessService): Collection
+    {
+        $warehouses = $outletAccessService->warehousesFor($request->user());
+        $activeOutlet = $outletAccessService->activeOutlet($request);
+
+        return ($activeOutlet ? $warehouses->where('outlet_id', $activeOutlet->id) : $warehouses)->pluck('id');
     }
 
     /**

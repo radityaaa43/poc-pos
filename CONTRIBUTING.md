@@ -26,7 +26,7 @@ name the date you read it.
 3. **Ask, don't guess.** Interview the requester (`/grill-with-docs`) for whatever the item leaves
    open. Unclear or empty criteria mean `needs-info` until answered.
 4. **File the issue** (`/to-spec`). Put the ID(s) on the `Backlog:` line and tag each
-   Done-when item with the criterion it covers (`- [ ] [AC-01] ...`). Only IDs, numbers and short
+   item under `## Business acceptance criteria` with the criterion it covers (`- [ ] [AC-01] ...`). Only IDs, numbers and short
    names go into the tracker: no copied confidential text, no personal data.
 5. **Split** (`/to-tickets`) into thin end-to-end slices (all layers plus tests for one behavior)
    that merge independently, not into a backend ticket and a frontend ticket. Mark order with
@@ -59,7 +59,7 @@ upstream Git Flow (`development`, `release/*`) is not used here (ADR 0001). Rele
 ## Ownership
 
 Every area of the product has an Owner and backups. The Owner decides scope questions in their
-module, through Business / PM. The Tech Lead pre-reviews developer PRs against their plan, and the Verifier does the technical and business review and merges PRs in every module. When the
+module, through Business / PM. The Tech Lead reviews developer PRs in full in every module, and GitHub auto-merge merges them (maintainer, 2026-11-30). When the
 Owner is away, ask the Backup.
 
 | Label | Module | Scope | Paths | Owner | Backup |
@@ -73,9 +73,9 @@ Owner is away, ask the Backup.
 | `module:whatsapp-service` | WhatsApp service | Node WhatsApp gateway and the Laravel WhatsApp integration | `whatsapp-service/`, `**/*WhatsApp*` | `@radityaaa43` | — |
 
 - **Every issue gets exactly one `module:*` label** at triage: the module whose behavior its
-  Done-when changes. Work that spans modules takes the main one and names the others in Background.
-- **Ask for review**: wake the Tech Lead for the pre-review, which moves the card to Technical review
-  (`docs/agents/handoff.md` → 2b); the Verifier then reviews. While every session shares
+  acceptance criteria change. Work that spans modules takes the main one and names the others in Background.
+- **Ask for review**: move the card to Review and wake the Tech Lead
+  (`docs/agents/handoff.md` → 2b); it reviews, and the developer arms auto-merge on VERIFIED. While every session shares
   one GitHub login (its checklist as a PR comment is the approval), otherwise `gh pr edit <n> --add-reviewer
   <handle>`. A change that also
   touches another module's code mentions that module's Owner in the PR.
@@ -101,30 +101,31 @@ The repo's basic standards are owned by `@radityaaa43`:
 ### Single maintainer
 
 While `@radityaaa43` is the only maintainer, the "another reviewer's approval" for `feat`, `fix` and
-`refactor` PRs is an agent review: run `/code-review` (and optionally `ponytail-review`) on the
-final diff, resolve or answer every finding, and link or paste the result in the PR before merging.
-Add a human reviewer as soon as a second person joins.
+`refactor` PRs is an agent review: for a ticket with Expected size L or larger run `/code-review`
+(and optionally `ponytail-review`) on the final diff, resolve or answer every finding, and paste the
+result in the PR; the Tech Lead's review covers XS, S and M. Add a human reviewer as soon as a second person joins.
 
-**A PR over 2000 counted lines is merged by the maintainer, by hand.** The Claude Code guard hook
-refuses `gh pr merge` on such a PR unless someone other than its author approved it, and an agent
-review does not count as that approval. So the agent prepares the PR (green checks, `large-pr`
-label, `/code-review` recorded) and the maintainer clicks *Squash and merge* or runs
-`gh pr merge <n> --squash --delete-branch` after reading the diff. Prefer splitting the work so this
-stays the exception.
+**A PR between 2000 and 3000 counted lines merges like any other** (maintainer, 2026-11-29: "bypass
+lines over 2000, do merge"). The PR size check warns, and auto-merge merges it once every other gate
+passed; the Claude Code guard hook refuses `gh pr merge` only above 3000, where CI fails too. Over 3000,
+a module Owner adds `large-pr` after agreeing to review it whole. Prefer splitting the work so a large
+PR stays the exception: PRs over 1500 lines were sent back twice as often (2026-11-29).
 
 ### Enforcement on GitHub
 
 The repository is public on GitHub Free and `main` is protected by the ruleset
 "governance: default branch": changes only through a pull request, no force-push, no deletion, and
 these checks must pass: **PR checklist**, **Standards approval**, **PR size**, **File length**,
-**Backend**, **Frontend**, **E2E** and **Verifier**. No approving review is required, so the maintainer can merge their own PR once the
+**Backend**, **Frontend**, **E2E** and **Tech Lead review**. No approving review is required, so the maintainer can merge their own PR once the
 checks are green.
 
-**Verifier** is a commit status, not a workflow (ruleset 27731300). The `verifier` session posts it with
-`dev-tools/verifier-status.py` only after a `VERIFIED` checklist comment that names the PR's head
-commit ([`docs/agents/handoff.md` → 3](docs/agents/handoff.md#3-review-pre-review-then-verification)).
-A backup merger (`tech-lead`, only when the verifier is unreachable) posts the same status the same
-way after the same checklist. A push after the status needs a new checklist and a new status.
+**Tech Lead review** is a commit status, not a workflow (ruleset 27731300). A scheduled script
+(`dev-tools/review-status.py --auto-approve`, run every 5 minutes by the quota job) posts it only when a
+`VERIFIED` checklist comment names the PR's head commit and CI is green on that head; the Tech Lead (for a
+Tech Lead PR, the developer who reviews it) writes that comment
+([`docs/agents/handoff.md` → 3](docs/agents/handoff.md#3-review-tech-lead-review-then-auto-merge)).
+The `verifier` and `verifier2` sessions are retired (maintainer, 2026-11-30), and the check, once named "Verifier", is now "Tech Lead review".
+A push after the status needs the Tech Lead's re-check and a new status.
 
 *Migration order*, *Glossary terms* and *Script and hook tests* are not required checks because they
 only run when migrations, the glossary or governance scripts change; a required check that never runs
@@ -175,10 +176,9 @@ on every turn.
 
 - **PR size**, counted changed lines (tests count): aim under 1500, with one PR delivering one
   issue end to end. Above 2000 the PR gets
-  a comment and needs an approving review from someone other than its author; above
+  a warning comment and still merges without a second approval (maintainer, 2026-11-29); above
   3000 the check fails unless a module Owner adds `large-pr` after
-  agreeing to review it whole. In Claude Code, the guard hook refuses `gh pr merge` on a PR over
-  2000 lines without that approval.
+  agreeing to review it whole. In Claude Code, the guard hook refuses `gh pr merge` only above 3000.
 - **Not counted:** lockfiles, generated and vendored files, migrations (`.github/governance.json` → `pr_size.exclude`).
 - **File length:** a hand-written code file may not grow past 1000 lines; files
   already over it may shrink. Tests and generated files are exempt.
@@ -192,7 +192,7 @@ on every turn.
 | Tests → Backend (`tests.yml`) | yes | `composer validate`, Pint on changed PHP files (`--diff=origin/main`), PHPUnit on MySQL 8.4 with pcov line coverage, summary and `backend-coverage` artifact |
 | Tests → E2E (shard i/N) (`tests.yml`) | no (informational; `E2E` is the gate) | Playwright features against the real app on MySQL, one job per shard (`tests/e2e/README.md`) |
 | Tests → E2E (`tests.yml`) | yes | Merges the shard reports into the `playwright-report` artifact and fails if any shard failed |
-| PR checklist | yes | `Closes #`, Manual test, Docs, AI used, Backlog lines; no AI attribution; a `feat` PR changes a file under `tests/e2e/features/` or says `E2E: none — <reason>`; each Backlog criterion has a tagged e2e test or a per-criterion exception (see below) |
+| PR checklist | yes | `Closes #`, Docs, AI used, Backlog lines; no AI attribution; a `feat` PR changes a file under `tests/e2e/features/` or says `E2E: none — <reason>`; each Backlog criterion has a tagged e2e test or a per-criterion exception (see below) |
 | Issue checklist | comments | Required sections and lines on new issues |
 | PR size / File length | above the fail limit | Counted changed lines; code files growing past the limit |
 | Standards approval | yes | A Standards owner approved the latest commit when Standards files changed |

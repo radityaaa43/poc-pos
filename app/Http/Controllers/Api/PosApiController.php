@@ -22,6 +22,8 @@ use App\Models\Warehouse;
 use App\Services\CashierShiftService;
 use App\Services\CheckoutPreviewService;
 use App\Services\CheckoutService;
+use App\Services\Modifiers\ModifierSelection;
+use App\Services\OfflineSaleCartService;
 use App\Services\OutletAccessService;
 use App\Services\Payments\PaymentGatewayManager;
 use App\Services\PriceListService;
@@ -48,6 +50,7 @@ class PosApiController extends Controller
         private readonly TransactionTenderService $tenderService,
         private readonly OutletAccessService $outletAccessService,
         private readonly CheckoutService $checkoutService,
+        private readonly OfflineSaleCartService $offlineCarts,
     ) {}
 
     /**
@@ -169,9 +172,8 @@ class PosApiController extends Controller
         $products->through(function (Product $product) use ($warehouseId) {
             $data = (new ProductResource($product))->resolve();
             $data['stock'] = $product->stockIn($warehouseId);
-            if ($product->is_composite) {
-                $data['sell_price'] = $product->compositeSellPrice();
-            }
+            $data['sold_out'] = $product->is_composite && $data['stock'] < 1;
+            $data['sell_price'] = $product->is_composite ? $product->compositeSellPrice() : $data['sell_price'];
 
             return $data;
         });
@@ -242,8 +244,7 @@ class PosApiController extends Controller
         return $this->ok([
             'items' => CartResource::collection($carts),
             'summary' => [
-                'subtotal' => (float) data_get($checkout, 'summary.subtotal', 0),
-                'subtotal_after_promo' => (float) data_get($checkout, 'summary.subtotal_after_promo', 0),
+                'subtotal' => (float) data_get($checkout, 'summary.subtotal', 0), 'subtotal_after_promo' => (float) data_get($checkout, 'summary.subtotal_after_promo', 0),
                 'discount_total' => (float) data_get($checkout, 'summary.discount_total', 0),
                 'voucher_discount' => (float) data_get($checkout, 'summary.voucher_discount_total', 0),
                 'loyalty_discount' => (float) data_get($checkout, 'summary.loyalty_discount_total', 0),
@@ -253,6 +254,7 @@ class PosApiController extends Controller
                 'tax_kind' => data_get($checkout, 'summary.tax_kind'),
                 'tax_rate' => (float) data_get($checkout, 'summary.tax_rate', 0),
                 'tax_total' => (float) data_get($checkout, 'summary.tax_total', 0),
+                'tax_included' => (int) data_get($checkout, 'summary.tax_included', 0), 'tax_included_rate' => data_get($checkout, 'summary.tax_included_rate'),
                 'grand_total' => (float) data_get($checkout, 'summary.grand_total', 0),
                 'points_earned' => (int) data_get($checkout, 'summary.points_earned', 0),
                 'available_points' => (int) data_get($checkout, 'customer.available_points', 0),
@@ -279,6 +281,7 @@ class PosApiController extends Controller
         }
 
         $warehouseId = $shift->warehouse_id;
+        $outlet = $shift->loadMissing('warehouse.outlet')->warehouse?->outlet;
 
         $product = Product::find($validated['product_id']);
         $inCart = Cart::baseQtyInCart($request->user()->id, (int) $validated['product_id']);
@@ -304,7 +307,8 @@ class PosApiController extends Controller
             $unitId = null;
             $conversionFactor = 1;
         } else {
-            $unitId = (int) ($validated['unit_id'] ?? $product->baseUnit()?->id ?? 1);
+            $baseUnitId = $product->baseUnit()?->id;
+            $unitId = (int) ($validated['unit_id'] ?? $baseUnitId ?? 1);
 
             if (isset($validated['unit_id']) && ! $product->units()->whereKey($unitId)->exists()) {
                 return $this->error('Satuan tidak valid untuk produk ini.', 422);
@@ -325,16 +329,22 @@ class PosApiController extends Controller
             $conversionFactor = $pu?->pivot->conversion_factor ?? 1;
         }
 
+        // The mobile channel has no modifier panel: a menu with groups gets its required defaults (decision 13).
+        $defaults = ModifierSelection::defaultsLine($product, $outlet, $warehouseId);
+
         $cart = Cart::with('product')
             ->where('product_id', $validated['product_id'])
-            ->where('unit_id', $unitId)
+            ->where(['unit_id' => $unitId, 'line_key' => $defaults['line_key']]) // never into a web line that carries options or a note
             ->where('cashier_id', $request->user()->id)
             ->active()
             ->first();
 
         if ($cart) {
             $cart->increment('qty', $validated['qty']);
-            $cart->price = $sellPrice * $cart->qty;
+            // The options are resolved again on every add, so an option price that changed since the first add is
+            // charged at today's price on the merged line, never the price it had then (#418 review).
+            $cart->price = ($sellPrice + $defaults['total']) * $cart->qty;
+            $cart->modifier_total = $defaults['total'];
             $cart->save();
         } else {
             $cart = Cart::create([
@@ -344,7 +354,11 @@ class PosApiController extends Controller
                 'unit_id' => $unitId,
                 'conversion_factor' => $conversionFactor,
                 'qty' => $validated['qty'],
-                'price' => $sellPrice * $validated['qty'],
+                'price' => ($sellPrice + $defaults['total']) * $validated['qty'],
+                'note' => null,
+                'line_key' => $defaults['line_key'],
+                'modifier_option_ids' => $defaults['option_ids'] ?: null,
+                'modifier_total' => $defaults['total'],
             ]);
         }
 
@@ -392,7 +406,7 @@ class PosApiController extends Controller
         $cart->price = $product->is_composite
             ? $product->compositeSellPrice() * $validated['qty']
             : $this->unitConversionService->getSellPrice($product, $cart->unit_id) * $validated['qty'];
-        $cart->save();
+        $cart->update(['price' => $cart->price + $cart->modifier_total * $validated['qty']]);
 
         return $this->ok(new CartResource($cart->load('product', 'unit')), 'Keranjang diperbarui');
     }
@@ -525,7 +539,7 @@ class PosApiController extends Controller
      * POST /api/v1/pos/checkout
      * Complete a transaction. Supports cash, pay_later, and payment gateways.
      */
-    public function checkout(Request $request, PaymentGatewayManager $paymentGatewayManager): JsonResponse
+    public function checkout(Request $request, PaymentGatewayManager $paymentGatewayManager, string $pointsShortfall = 'cap'): JsonResponse
     {
         $validated = $request->validate([
             'customer_id' => ['nullable', 'integer', 'exists:customers,id'],
@@ -539,6 +553,7 @@ class PosApiController extends Controller
             'due_date' => ['nullable', 'date'],
             'customer_npwp' => ['nullable', 'string', 'max:50'],
             'order_type' => ['nullable', 'in:in_store,takeaway,delivery'],
+            'order_name' => ['nullable', 'string', 'max:20'],
             'note' => ['nullable', 'string', 'max:1000'],
             'tenders' => ['nullable', 'array', 'max:2'],
             'tenders.*.method' => ['required', 'string'],
@@ -553,9 +568,7 @@ class PosApiController extends Controller
         $isPayLater = $paymentMethod === 'pay_later';
         $tenderInput = $validated['tenders'] ?? [];
         $useTenders = ! $isPayLater && $tenderInput !== [];
-        $paymentGateway = ! $isPayLater && $paymentMethod !== 'cash'
-            ? $paymentMethod
-            : null;
+        $paymentGateway = ! $isPayLater && $paymentMethod !== 'cash' ? $paymentMethod : null;
         $activeShift = $this->cashierShiftService->getActiveShiftForUser($request->user()->id);
         $activeShift?->load('warehouse.outlet');
         $outlet = $activeShift?->warehouse?->outlet;
@@ -604,6 +617,7 @@ class PosApiController extends Controller
             isPayLater: $isPayLater,
             dueDate: $validated['due_date'] ?? null,
             orderType: $validated['order_type'] ?? null,
+            orderName: $validated['order_name'] ?? null,
             note: isset($validated['note']) ? trim($validated['note']) ?: null : null,
             customerNpwp: $validated['customer_npwp'] ?? null,
             isCashPayment: $isCashPayment,
@@ -617,6 +631,8 @@ class PosApiController extends Controller
             syncFingerprint: $validated['sync_fingerprint'] ?? null,
             // Internal only: set by syncOne() so offline flush never consumes live carts.
             onlyCartIds: array_map('intval', (array) $request->input('only_cart_ids', [])) ?: null,
+            // Set by the caller: the token API caps a short redemption; an offline sync caps it and audits (#612 A1).
+            pointsShortfall: $pointsShortfall,
         );
 
         try {
@@ -708,10 +724,7 @@ class PosApiController extends Controller
             return $this->created($data, 'Transaksi berhasil — scan QR untuk membayar');
         }
 
-        return $this->created(
-            $resource,
-            'Transaksi berhasil'
-        );
+        return $this->created($resource, 'Transaksi berhasil');
     }
 
     /**
@@ -737,6 +750,7 @@ class PosApiController extends Controller
             'transactions.*.add_on_to' => ['nullable', 'string'],
             'transactions.*.due_date' => ['nullable', 'date'],
             'transactions.*.order_type' => ['nullable', 'in:in_store,takeaway,delivery'],
+            'transactions.*.order_name' => ['nullable', 'string', 'max:20'],
             'transactions.*.note' => ['nullable', 'string', 'max:1000'],
             'transactions.*.cart_ids' => ['nullable', 'array'],
             'transactions.*.cart_ids.*' => ['integer'],
@@ -744,6 +758,10 @@ class PosApiController extends Controller
             'transactions.*.items.*.product_id' => ['required', 'integer', 'exists:products,id'],
             'transactions.*.items.*.qty' => ['required', 'numeric', 'min:0.01'],
             'transactions.*.items.*.unit_id' => ['nullable', 'integer', 'exists:units,id'],
+            'transactions.*.items.*.modifier_option_ids' => ['nullable', 'array', 'max:50'],
+            'transactions.*.items.*.modifier_option_ids.*' => ['integer'],
+            'transactions.*.items.*.note' => ['nullable', 'string', 'max:100'],
+            'transactions.*.items.*.line_key' => ['nullable', 'string', 'max:40'],
         ]);
 
         $results = [];
@@ -809,7 +827,7 @@ class PosApiController extends Controller
                 return ['status' => 'failed', 'reason' => 'Shift kasir belum dibuka. Transaksi offline tetap tersimpan di antrean.'];
             }
 
-            $createdCartIds = [];
+            $outlet = $shift->loadMissing('warehouse.outlet')->warehouse?->outlet;
 
             // Offline contract: an explicitly selected voucher must be
             // valid for this customer, otherwise fail before checkout so
@@ -829,48 +847,9 @@ class PosApiController extends Controller
                 }
             }
 
-            // The offline cart arrives newest-first; create it oldest-first so the cart ids the preview and the
-            // stored total read (id ascending, last line's tax rate) match what the offline screen showed (#450).
-            foreach (array_reverse($payload['items']) as $item) {
-                $product = Product::find($item['product_id']);
-
-                if (! $product) {
-                    $this->deleteCarts($createdCartIds);
-
-                    return ['status' => 'failed', 'reason' => "Produk #{$item['product_id']} tidak ditemukan."];
-                }
-
-                if ($product->is_composite) {
-                    $product->load('components');
-                    $sellPrice = $product->compositeSellPrice();
-                    $cart = Cart::create([
-                        'cashier_id' => $user->id,
-                        'warehouse_id' => $shift->warehouse_id,
-                        'product_id' => $product->id,
-                        'unit_id' => null,
-                        'conversion_factor' => 1,
-                        'qty' => $item['qty'],
-                        'price' => $sellPrice * $item['qty'],
-                    ]);
-                } else {
-                    $unitId = (int) ($item['unit_id'] ?? $product->baseUnit()?->id ?? 1);
-                    $pu = $product->units()->where('unit_id', $unitId)->first();
-                    $conversionFactor = $pu?->pivot->conversion_factor ?? 1;
-                    $sellPrice = $this->unitConversionService->getSellPrice($product, $unitId);
-
-                    $cart = Cart::create([
-                        'cashier_id' => $user->id,
-                        'warehouse_id' => $shift->warehouse_id,
-                        'product_id' => $product->id,
-                        'unit_id' => $unitId,
-                        'conversion_factor' => $conversionFactor,
-                        'qty' => $item['qty'],
-                        'price' => $sellPrice * $item['qty'],
-                    ]);
-                }
-
-                $createdCartIds[] = $cart->id;
-            }
+            // Rebuild the lines with their options and note; a row written before T3 gets the menu's required
+            // defaults. Any refusal removes the lines made so far, so a failed sale leaves no cart behind.
+            $createdCartIds = $this->offlineCarts->build($payload['items'], $user->id, $shift->warehouse_id, $outlet);
 
             // Reuse checkout() with a synthesized request. Offline supports cash and bank_transfer
             // (pay later was refused above); interactive gateways (midtrans/xendit/qris) are validated against payment_method.
@@ -886,6 +865,7 @@ class PosApiController extends Controller
                 'payment_method' => $isBankTransfer ? 'bank_transfer' : 'cash',
                 'bank_account_id' => $payload['bank_account_id'] ?? null,
                 'order_type' => $payload['order_type'] ?? null,
+                'order_name' => $payload['order_name'] ?? null,
                 'note' => $payload['note'] ?? null,
                 'client_uuid' => $uuid,
                 'sync_fingerprint' => $fingerprint,
@@ -895,7 +875,8 @@ class PosApiController extends Controller
             $checkoutRequest->setUserResolver(fn () => $user);
 
             try {
-                $response = $this->checkout($checkoutRequest, app(PaymentGatewayManager::class));
+                // Offline sync caps a short redemption and writes one audit row instead of refusing (#612 A1, BR-5).
+                $response = $this->checkout($checkoutRequest, app(PaymentGatewayManager::class), 'cap_audit');
             } catch (UniqueConstraintViolationException $e) {
                 // Lost a race: another worker committed the same client_uuid
                 // between our pre-check and this checkout. Nothing was
@@ -935,6 +916,9 @@ class PosApiController extends Controller
             $this->deleteCarts($createdCartIds);
 
             return ['status' => 'failed', 'reason' => data_get($json, 'message', 'Checkout gagal.')];
+        } catch (ValidationException $e) {
+            // An expected refusal (missing product, a required group with no available default): keep the reason.
+            return ['status' => 'failed', 'reason' => $e->getMessage()];
         } catch (\Throwable $e) {
             report($e);
 

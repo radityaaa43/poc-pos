@@ -113,6 +113,8 @@ return [
         'already_paid' => 'Transaction already paid.',
         'share_success' => 'Transaction shared successfully.',
         'print_success' => 'Receipt ready to print.',
+        // BR-6 (#507): a transfer receipt below what it asked is refused with this, in both languages.
+        'received_below_ask' => 'The amount received is less than the transfer asked (Rp :amount). Leave it pending until the rest arrives.',
     ],
 
     /*
@@ -410,6 +412,17 @@ return [
         'name_taken' => 'A kitchen station with this name already exists.',
         'default_locked' => 'The default station (Dapur) cannot be deleted.',
     ],
+    'dine_tables' => [
+        'in_use_order' => 'This table still has order #:order. Finish or cancel it first.',
+        'in_use_reservation' => 'This table is reserved (reservation #:reservation, :time). Mark or cancel it first.',
+    ],
+    'pos_table_order' => [
+        'sent' => 'Order sent to :table',
+        'table_unavailable' => 'This table is not available.',
+        'pay_later_off' => 'Pay later is not available at this outlet. Choose pay at the counter.',
+        'cart_empty' => 'The cart is empty. Add items first.',
+        'raw_material' => ':product is a raw material and cannot be sold.',
+    ],
     'modifiers' => [
         'field_required' => 'This field is required.',
         'whole_number' => 'Enter a whole number.',
@@ -430,6 +443,13 @@ return [
         'qty_below_one' => 'The ingredient quantity must be at least 1.',
         'raw_material' => 'A raw material cannot take modifiers.',
         'ingredient_in_use' => 'This product is an ingredient of option ":option" in modifier group ":group". Remove it from that option first.',
+        'option_unavailable' => 'Option :option for :menu is no longer available.',
+        'option_sold_out' => 'Option :option for :menu is sold out.',
+        'group_min' => 'Group :group for :menu is incomplete (pick at least :min).',
+        'group_max' => 'Group :group for :menu takes at most :max.',
+        'group_unavailable' => ':menu cannot be ordered at this outlet: group :group has too few options here.',
+        'note_line' => 'Note: :note',
+        'default_unavailable' => ':menu: option :group is not available.',
     ],
     'outlet_bill' => [
         'service_charge_rate' => 'Service charge must be 0 to 100, with at most 2 decimals.',
@@ -464,6 +484,39 @@ return [
         'movement' => 'Stock waste #:id.',
         'audit_recorded' => 'Waste #:id recorded.',
         'audit_pending' => 'Waste #:id is pending approval.',
+        'rejected' => 'Waste rejected.',
+        'cancelled' => 'Waste cancelled and the stock restored.',
+        'own_record' => 'You cannot approve your own waste record; another approver must.',
+        'already_handled' => 'Already handled by :name; nothing was changed.',
+        'approver' => 'another approver',
+        'audit_approved' => 'Waste #:id approved and the stock taken.',
+        'audit_rejected' => 'Waste #:id rejected.',
+        'audit_cancelled' => 'Waste #:id cancelled and the stock restored.',
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Customer credit: refusals and the manager exception
+    |--------------------------------------------------------------------------
+    */
+    'credit' => [
+        'credit_limit_exceeded' => 'Over the credit limit — :remaining left',
+        'credit_overdue' => 'Settle the overdue receivable first',
+        'awaiting' => 'Awaiting credit approval',
+        'reason_required' => 'A reason of at least 3 characters is required.',
+        'approved' => 'Approved',
+        'denied' => 'Denied',
+        'already_approved' => 'Already approved',
+        'already_denied' => 'Already denied',
+        'shift_closed' => "The cashier's shift is already closed.",
+        'credit_revoked' => 'The customer may no longer buy on credit.',
+        'pay_later_off' => 'Pay later has been switched off for this outlet',
+        'cart_gone' => 'The cart is no longer there.',
+        'total_changed' => 'The total changed since it was requested. Deny it and ask the cashier to request again.',
+    ],
+
+    'loyalty' => [
+        'points_short' => "The customer's points are no longer enough (:n left). Try again without redeeming points, or with fewer points.",
     ],
 
     /*

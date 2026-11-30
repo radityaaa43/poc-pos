@@ -13,7 +13,7 @@ use Illuminate\Database\Eloquent\Collection;
  */
 class ShiftCloseBlockerService
 {
-    /** @return array{items: Collection<int, KitchenItem>, bills: Collection<int, Transaction>, splits: Collection<int, Transaction>} */
+    /** @return array{items: Collection<int, KitchenItem>, bills: Collection<int, Transaction>, splits: Collection<int, Transaction>, discounts: Collection<int, Transaction>} */
     public function blockersFor(CashierShift $shift): array
     {
         // openBills() is the POS "Belum Lunas" list: dine-in bills and guest pay-later sales. A credit customer's
@@ -24,7 +24,8 @@ class ShiftCloseBlockerService
             ->with(['dineOrder.table:id,name'])
             ->orderBy('id')
             ->get()
-            ->filter(fn (Transaction $bill) => $bill->unpaidAmount() > 0)
+            // #427: a bill partly paid through the split ledger owes owedTotal(), not its grand total.
+            ->filter(fn (Transaction $bill) => $bill->owedTotal() > 0)
             ->values();
 
         $items = KitchenItem::query()
@@ -34,21 +35,33 @@ class ShiftCloseBlockerService
             ->orderBy('id')
             ->get();
 
-        // #396: a Bayar sekarang split sale with only part of its money in.
+        // #396: a Bayar sekarang split sale with only part of its money in. A denied discount is not held: its received
+        // money is counted and the rest is collected later in the paying shift (#509 BR-1, TC-2), so the close proceeds.
         $splits = Transaction::query()
             ->partlyPaidSplit()
             ->where('cashier_shift_id', $shift->id)
             ->orderBy('id')
             ->get()
-            ->filter(fn (Transaction $sale) => $sale->unpaidAmount() > 0)
+            ->filter(fn (Transaction $sale) => $sale->discount_approval_status !== 'denied' && $sale->unpaidAmount() > 0)
             ->values();
 
-        return ['items' => $items, 'bills' => $bills, 'splits' => $splits];
+        // #542: a sale of this shift whose manual discount still waits for approval, so its final value is open. A
+        // cancelled (restocked) sale does not hold. shortcut: the checkout writes `pending` after its own commit, so a
+        // close in that gap can miss it; move the update into CheckoutService's transaction when that gap matters.
+        $discounts = Transaction::query()
+            ->where('cashier_shift_id', $shift->id)
+            ->where('discount_approval_status', 'pending')
+            ->notRestocked()
+            ->with('customer:id,name')
+            ->orderBy('id')
+            ->get();
+
+        return ['items' => $items, 'bills' => $bills, 'splits' => $splits, 'discounts' => $discounts];
     }
 
     /**
-     * @param  array{items: Collection<int, KitchenItem>, bills: Collection<int, Transaction>, splits: Collection<int, Transaction>}  $blockers
-     * @return array<int, array{type: string, order: string, label: ?string, amount: int}>
+     * @param  array{items: Collection<int, KitchenItem>, bills: Collection<int, Transaction>, splits: Collection<int, Transaction>, discounts: Collection<int, Transaction>}  $blockers
+     * @return array<int, array{type: string, order: string, label: ?string, amount: int, id?: int}>
      */
     public function rows(array $blockers): array
     {
@@ -64,7 +77,7 @@ class ShiftCloseBlockerService
             'order' => $bill->invoice,
             // A guest's pay-later sale has no table and no customer: the sale's note says who owes.
             'label' => data_get($bill, 'dineOrder.table.name') ?? data_get($bill, 'customer.name') ?? $bill->note,
-            'amount' => $bill->unpaidAmount(),
+            'amount' => $bill->owedTotal(),
         ]);
 
         $splits = $blockers['splits']->toBase()->map(fn (Transaction $sale) => [
@@ -74,6 +87,15 @@ class ShiftCloseBlockerService
             'amount' => $sale->unpaidAmount(),
         ]);
 
-        return $items->concat($bills)->concat($splits)->values()->all();
+        // #542: the sale id lets the list approve or deny straight from the hold (the existing web routes).
+        $discounts = $blockers['discounts']->toBase()->map(fn (Transaction $sale) => [
+            'type' => 'discount',
+            'id' => $sale->id,
+            'order' => $sale->invoice,
+            'label' => data_get($sale, 'customer.name') ?? $sale->note,
+            'amount' => (int) $sale->discount,
+        ]);
+
+        return $items->concat($bills)->concat($splits)->concat($discounts)->values()->all();
     }
 }

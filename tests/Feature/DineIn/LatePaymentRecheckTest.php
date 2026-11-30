@@ -7,6 +7,8 @@ use App\Models\AuditLog;
 use App\Models\KitchenItem;
 use App\Models\SalesReturn;
 use App\Models\Transaction;
+use App\Services\BillPaymentService;
+use App\Services\BillSplitService;
 use App\Services\DineOrderService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
@@ -176,6 +178,37 @@ class LatePaymentRecheckTest extends TestCase
         $this->assertSame(['failed', 'gateway_error', 0], [$bill->payment_status, $bill->payment_failure_reason, $bill->tenders()->count()]);
         $this->assertNotNull($bill->late_superseded_payment_at); // the flag is still there for a refund by hand
         Exceptions::assertReported(RuntimeException::class);
+    }
+
+    public function test_a_cancelled_partial_split_books_a_late_guest_payment_of_owed_total(): void
+    {
+        $this->useGateway('midtrans');
+        $order = $this->acceptedOrder();
+        $bill = $this->bill($order);
+
+        // Pay one part, then cancel: the bill owes 12,500 but its remaining total is still 25,000.
+        $split = app(BillSplitService::class)->create($this->table, 2, $this->cashier);
+        app(BillPaymentService::class)->payPart(
+            $split->parts()->orderBy('position')->firstOrFail(),
+            [['method' => 'cash', 'amount' => 12500, 'cash_received' => 12500]],
+            $this->cashier,
+        );
+        app(BillSplitService::class)->cancel($split->fresh(), $this->cashier);
+        $this->assertSame(12500, $bill->fresh()->owedTotal());
+
+        // The guest's charge is flagged because the cashier's own charge is pending; it must book against owedTotal.
+        $this->guestPays($order)->assertOk();
+        app(DineOrderService::class)->pay($order->fresh(), $this->cashier, [['method' => 'qris', 'amount' => 12500]]);
+        $this->notify('midtrans', "{$bill->invoice}-r1", 'paid', amount: 12500)->assertOk();
+        $this->assertNotNull($bill->fresh()->late_superseded_payment_at);
+
+        $this->notify('midtrans', "{$bill->invoice}-r2", 'failed')->assertOk();
+
+        $bill->refresh();
+        $this->assertSame('paid', $bill->payment_status);
+        $this->assertNull($bill->late_superseded_payment_at);
+        [$meta] = $this->booked();
+        $this->assertSame([true, 'cashier_charge_failed'], [$meta['rechecked'], $meta['trigger']]);
     }
 
     public function test_recheck_never_books_twice_on_redelivery(): void

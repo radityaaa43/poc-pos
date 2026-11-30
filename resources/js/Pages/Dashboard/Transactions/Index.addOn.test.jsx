@@ -11,7 +11,7 @@ import Index from "./Index";
 vi.mock("@inertiajs/react", () => {
     const page = { props: { auth: { user: { id: 1 }, super: true }, errors: {}, flash: {}, lowStockNotifications: [], activeCashierShift: { warehouse_id: 1 } } };
 
-    return { Head: () => null, router: { post: vi.fn(), get: vi.fn(), reload: vi.fn(), replace: vi.fn() }, usePage: () => page };
+    return { Head: () => null, router: { post: vi.fn(), get: vi.fn(), reload: vi.fn(), replace: vi.fn(), on: vi.fn(() => vi.fn()) }, usePage: () => page };
 });
 vi.mock("react-hot-toast", () => ({ default: { success: vi.fn(), error: vi.fn() } }));
 vi.mock("axios", () => ({
@@ -25,7 +25,15 @@ vi.mock("@/Components/POS/OpenBills", () => ({ default: () => null }));
 vi.mock("@/Hooks/useBarcodeScanner", () => ({ default: () => ({ isScanning: false }) }));
 vi.mock("@/Utils/offlineDb", () => {
     const none = () => vi.fn(() => Promise.resolve([]));
-    return { queueTransaction: none(), getPendingTransactions: none(), getPendingCount: none(), updatePendingTransaction: none(), removePendingTransaction: none() };
+    return {
+        queueTransaction: none(),
+        getPendingTransactions: none(),
+        getPendingCount: none(),
+        updatePendingTransaction: none(),
+        removePendingTransaction: none(),
+        cacheModifierGroups: none(),
+        getCachedModifierGroups: none(),
+    };
 });
 
 const carts = [{ id: 1, product_id: 1, qty: 1, price: 10000, product: { id: 1, title: "Kopi", sell_price: 10000 } }];
@@ -34,9 +42,9 @@ const pageProps = {
     warehouses: [], loyaltyTierOptions: [], initialPricingPreview: { items: [], summary: {} },
 };
 
-const checkOut = async (query = "") => {
+const checkOut = async (query = "", cartLines = carts) => {
     window.history.pushState({}, "", `/${query}`); // the pinned order is the page's own ?add_on_to
-    render(<Index {...pageProps} />);
+    render(<Index {...pageProps} carts={cartLines} />);
     await userEvent.click(await screen.findByRole("button", { name: /Selesaikan Transaksi/ })); // after the price preview
 };
 const offline = () => vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
@@ -70,5 +78,18 @@ describe("POS checkout with an add-on", () => {
         await checkOut();
 
         expect(queueTransaction).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe("POS checkout offline with an option or note line", () => {
+    it("queues the line's options and note with the offline sale", async () => {
+        offline();
+        const optionLine = { ...carts[0], modifier_option_ids: [12, 11], note: "tanpa gula" };
+
+        await checkOut("", [optionLine]);
+
+        expect(queueTransaction).toHaveBeenCalledTimes(1);
+        expect(queueTransaction.mock.calls[0][0].items[0]).toMatchObject({ product_id: 1, modifier_option_ids: [11, 12], note: "tanpa gula" });
+        expect(router.post).not.toHaveBeenCalled();
     });
 });

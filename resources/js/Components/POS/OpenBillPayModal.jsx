@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import toast from "react-hot-toast";
 import Modal from "@/Components/Dashboard/Modal";
 import { useOnlineStatus } from "@/Context/OnlineStatusContext";
+import { includedTaxLabel } from "@/Utils/billTotals";
 
 const formatPrice = (value = 0) =>
     Number(value || 0).toLocaleString("id-ID", {
@@ -38,6 +39,16 @@ export default function OpenBillPayModal({ bill, gone = false, bankAccounts = []
     const received = Number(cashReceived || 0);
     const change = Math.max(received - total, 0);
 
+    // REQ-010: what the bill total already includes; the row only names the parts that apply.
+    const includedTax = Number(bill.tax_included || 0);
+    const addedTax = Math.max(0, Number(bill.tax_total || 0) - includedTax);
+    const included = [
+        bill.service_charge > 0 && `${t("dine.bill.serviceCharge")} ${formatPrice(bill.service_charge)}`,
+        addedTax > 0 && `${t(bill.tax_kind === "pb1" ? "dine.bill.pb1" : "dine.bill.ppn")} ${formatPrice(addedTax)}`,
+    ]
+        .filter(Boolean)
+        .join(" · ");
+
     const handleSubmit = (event) => {
         event.preventDefault();
 
@@ -67,7 +78,7 @@ export default function OpenBillPayModal({ bill, gone = false, bankAccounts = []
     };
 
     return (
-        <Modal show onClose={onClose} title={`${t("pos.unpaidBills.pay")} ${bill.label ?? bill.table ?? "Meja"} · ${bill.invoice}`} maxWidth="md">
+        <Modal show onClose={onClose} title={`${t("pos.unpaidBills.pay")} ${bill.label ?? bill.table ?? "Meja"} · ${bill.invoice}${bill.order_name ? ` · ${bill.order_name}` : ""}`} maxWidth="md">
             <form onSubmit={handleSubmit} className="space-y-4">
                 {gone && (
                     // The list no longer has this bill (paid or cancelled meanwhile). The server would refuse the payment anyway.
@@ -87,6 +98,13 @@ export default function OpenBillPayModal({ bill, gone = false, bankAccounts = []
                     <span className="text-sm text-slate-500 dark:text-slate-400">Total tagihan</span>
                     <span className="text-lg font-bold text-slate-900 dark:text-white">{formatPrice(total)}</span>
                 </div>
+
+                {included && <p className="text-xs text-slate-500 dark:text-slate-400">{t("dine.bill.includes", { amounts: included })}</p>}
+                {includedTax > 0 && (
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                        {includedTaxLabel(bill, t)}: {formatPrice(includedTax)}
+                    </p>
+                )}
 
                 <div>
                     <label htmlFor="open-bill-method" className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">

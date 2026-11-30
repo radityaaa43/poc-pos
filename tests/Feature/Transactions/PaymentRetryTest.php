@@ -116,6 +116,29 @@ class PaymentRetryTest extends TestCase
         $this->assertSame(1, $sale->fresh()->payment_attempt);
     }
 
+    public function test_a_pay_later_sale_retried_in_cash_after_its_shift_was_force_closed_is_marked_paid_after_close(): void
+    {
+        $sale = $this->makeSale('midtrans', ['is_pay_later' => true]);
+        $closed = app(CashierShiftService::class)->closeShift($this->shift, $this->cashier, 0, 'Tutup paksa', forceClose: true);
+        $recap = $closed->only(['expected_cash', 'cash_sales_total', 'non_cash_sales_total', 'transactions_count']);
+        $next = app(CashierShiftService::class)->openShift($this->cashier, $this->cashier, 0, null, $this->warehouse->id);
+
+        $this->actingAs($this->cashier)
+            ->post(route('transactions.retry-payment', $sale), ['payment_method' => 'cash', 'cash_amount' => 20000])
+            ->assertSessionHasNoErrors();
+
+        $sale->refresh();
+        $this->assertSame('paid', $sale->payment_status);
+        $this->assertSame($next->id, $sale->cashier_shift_id);
+        $this->assertNotNull($sale->paid_after_close_at);
+        $this->assertSame(20000, $sale->paid_after_close_amount);
+        $log = AuditLog::where('event', 'payment.paid_after_close')->sole();
+        $this->assertSame([$closed->id, 'retry', 20000], [$log->meta['shift_id'], $log->meta['source'], $log->meta['amount']]);
+        // BR-3: the closed recap is a stored snapshot and does not move; the money is in the shift that takes it.
+        $this->assertSame($recap, CashierShift::findOrFail($closed->id)->only(array_keys($recap)));
+        $this->assertSame(20000, (int) app(CashierShiftService::class)->calculateSummary($next)['cash_sales_total']);
+    }
+
     public function test_dine_open_bill_is_not_retried_here(): void
     {
         $sale = $this->makeSale('qris');
@@ -151,7 +174,7 @@ class PaymentRetryTest extends TestCase
         $this->assertSame(0, TransactionTender::where('transaction_id', $sale->id)->count());
     }
 
-    public function test_a_sale_with_a_paid_tender_part_cannot_be_retried(): void
+    public function test_a_retry_never_replaces_a_paid_tender_part(): void
     {
         $sale = $this->makeSale('split');
         $sale->tenders()->createMany([
@@ -159,11 +182,17 @@ class PaymentRetryTest extends TestCase
             ['method' => 'qris', 'amount' => 10000, 'change' => 0, 'payment_status' => 'failed'],
         ]);
 
-        $this->actingAs($this->cashier)
-            ->post(route('transactions.retry-payment', $sale), ['payment_method' => 'cash', 'cash_amount' => 20000])
-            ->assertSessionHasErrors('payment');
+        // The route now collects the rest of such a sale (#530); retry() itself still refuses it, because a retry
+        // replaces every tender and would lose the paid part.
+        try {
+            app(TransactionPaymentRetryService::class)->retry($sale, $this->cashier, ['payment_method' => 'cash', 'cash_amount' => 20000]);
+            $this->fail('A retry must never replace a paid tender part.');
+        } catch (ValidationException $exception) {
+            $this->assertSame('Sebagian penjualan ini sudah dibayar (pembayaran terpisah), jadi tidak bisa diulang.', $exception->errors()['payment'][0]);
+        }
 
         $this->assertSame(2, $sale->tenders()->count());
+        $this->assertSame(10000, (int) $sale->tenders()->where('payment_status', 'paid')->sum('amount'));
         $this->assertSame(0, $sale->fresh()->payment_attempt);
     }
 
@@ -221,6 +250,50 @@ class PaymentRetryTest extends TestCase
         // The callback of the new attempt settles the sale.
         $this->postJson(route('webhooks.midtrans'), $this->midtransPayload($sale->invoice.'-r1', 'settlement'))->assertOk();
         $this->assertSame('paid', $sale->fresh()->payment_status);
+    }
+
+    public function test_a_gateway_retry_of_a_force_closed_sale_is_marked_when_the_webhook_pays(): void
+    {
+        Http::fake([
+            'https://app.sandbox.midtrans.com/*' => Http::response([
+                'token' => 'snap', 'redirect_url' => 'https://pay.midtrans.test/new', 'qr_string' => 'QR',
+            ], 200),
+        ]);
+        $sale = $this->makeSale('midtrans', ['is_pay_later' => true]);
+        $closed = app(CashierShiftService::class)->closeShift($this->shift, $this->cashier, 0, 'Tutup paksa', forceClose: true);
+        $recap = $closed->only(['expected_cash', 'cash_sales_total', 'non_cash_sales_total', 'transactions_count']);
+        $next = app(CashierShiftService::class)->openShift($this->cashier, $this->cashier, 0, null, $this->warehouse->id);
+
+        $this->actingAs($this->cashier)
+            ->post(route('transactions.retry-payment', $sale), ['payment_method' => 'qris'])
+            ->assertSessionHasNoErrors();
+        $sale->refresh();
+        // A gateway retry is pending: it is marked when the webhook books the money.
+        $this->assertSame(['pending', $next->id, null], [$sale->payment_status, $sale->cashier_shift_id, $sale->paid_after_close_at]);
+
+        $this->postJson(route('webhooks.midtrans'), $this->midtransPayload($sale->invoice.'-r1', 'settlement'))->assertOk();
+
+        $sale->refresh();
+        $this->assertSame('paid', $sale->payment_status);
+        $this->assertNotNull($sale->paid_after_close_at);
+        $log = AuditLog::where('event', 'payment.paid_after_close')->sole();
+        $this->assertSame([$closed->id, 'webhook'], [$log->meta['shift_id'], $log->meta['source']]);
+        // TC-8: the closed recap is a snapshot, unchanged; the money is in the shift that took it.
+        $this->assertSame($recap, CashierShift::findOrFail($closed->id)->only(array_keys($recap)));
+        $this->assertSame(20000, (int) app(CashierShiftService::class)->calculateSummary($next)['non_cash_sales_total']);
+    }
+
+    public function test_a_retry_in_the_same_open_shift_is_not_marked(): void
+    {
+        $sale = $this->makeSale('midtrans', ['is_pay_later' => true]);
+
+        $this->actingAs($this->cashier)
+            ->post(route('transactions.retry-payment', $sale), ['payment_method' => 'cash', 'cash_amount' => 20000])
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame('paid', $sale->fresh()->payment_status);
+        $this->assertNull($sale->fresh()->paid_after_close_at);
+        $this->assertSame(0, AuditLog::where('event', 'payment.paid_after_close')->count());
     }
 
     public function test_retry_with_xendit_charges_under_the_attempt_order_id(): void

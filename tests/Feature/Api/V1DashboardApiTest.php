@@ -11,8 +11,8 @@ use App\Models\User;
 use App\Models\Warehouse;
 use App\Services\CashierShiftService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Hash;
 use Laravel\Sanctum\Sanctum;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class V1DashboardApiTest extends TestCase
@@ -186,6 +186,42 @@ class V1DashboardApiTest extends TestCase
             ->assertJsonPath('step_up_required', true);
     }
 
+    // TC-1: the ability is the web's permission (AGENTS.md: Sanctum abilities align with Spatie permissions).
+    public function test_confirm_payment_needs_the_confirm_ability(): void
+    {
+        $transaction = $this->makeTransaction([
+            'payment_method' => 'bank_transfer',
+            'payment_status' => 'pending',
+            'bank_account_id' => $this->makeBankAccount(),
+        ]);
+
+        Sanctum::actingAs($this->cashier, ['transactions-access']);
+        $this->postJson('/api/v1/auth/confirm-password', ['password' => 'password'])->assertOk();
+        $this->postJson('/api/v1/transactions/'.$transaction->id.'/confirm-payment')->assertForbidden();
+
+        $this->assertSame('pending', $transaction->fresh()->payment_status);
+        // The column arrives with #507; getAttribute reads it as null before and after, and the assertion is
+        // "nothing was recorded".
+        $this->assertNull($transaction->fresh()->getAttribute('transfer_received_amount'));
+        $this->assertSame(0, $transaction->tenders()->where('payment_status', 'paid')->count());
+    }
+
+    // TC-2: a token that holds the ability confirms exactly as before.
+    public function test_confirm_payment_with_the_confirm_ability_succeeds(): void
+    {
+        $transaction = $this->makeTransaction([
+            'payment_method' => 'bank_transfer',
+            'payment_status' => 'pending',
+            'bank_account_id' => $this->makeBankAccount(),
+        ]);
+
+        Sanctum::actingAs($this->cashier, ['transactions-access', 'transactions-confirm-payment']);
+        $this->postJson('/api/v1/auth/confirm-password', ['password' => 'password'])->assertOk();
+        $this->postJson('/api/v1/transactions/'.$transaction->id.'/confirm-payment')
+            ->assertOk()
+            ->assertJsonPath('data.payment_status', 'paid');
+    }
+
     public function test_confirm_payment_succeeds_after_password_confirmation(): void
     {
         $transaction = $this->makeTransaction([
@@ -200,6 +236,45 @@ class V1DashboardApiTest extends TestCase
         $this->postJson('/api/v1/transactions/'.$transaction->id.'/confirm-payment')
             ->assertOk()
             ->assertJsonPath('data.payment_status', 'paid');
+    }
+
+    /**
+     * #507: a confirmed transfer that is short leaves the sale unpaid, whatever the fraction — the rule is
+     * "is anything still owed after this money", not a comparison of the money with itself.
+     *
+     * @return array<string, array{int, string}>
+     */
+    public static function shortReceipts(): array
+    {
+        return [
+            'under half' => [6000, 'unpaid'],
+            'over half' => [12000, 'unpaid'],
+            'exactly owed' => [20000, 'paid'],
+        ];
+    }
+
+    #[DataProvider('shortReceipts')]
+    public function test_a_confirmed_transfer_settles_only_what_it_covers(int $received, string $expected): void
+    {
+        $bank = $this->makeBankAccount();
+        // The bank shows only part of the bill: that is the ask, and the rest stays owed.
+        $transaction = $this->makeTransaction([
+            'payment_method' => 'bank_transfer',
+            'payment_status' => 'pending',
+            'bank_account_id' => $bank,
+        ]);
+        $transaction->tenders()->create([
+            'method' => 'bank_transfer', 'amount' => $received,
+            'payment_status' => 'pending', 'bank_account_id' => $bank,
+        ]);
+        Sanctum::actingAs($this->cashier, ['transactions-access', 'transactions-confirm-payment']);
+        $this->postJson('/api/v1/auth/confirm-password', ['password' => 'password'])->assertOk();
+
+        $this->postJson('/api/v1/transactions/'.$transaction->id.'/confirm-payment', ['received_amount' => $received])
+            ->assertOk()
+            ->assertJsonPath('data.payment_status', $expected);
+
+        $this->assertSame($expected, $transaction->fresh()->payment_status);
     }
 
     public function test_confirm_payment_rejects_non_bank_transfer(): void
@@ -232,6 +307,30 @@ class V1DashboardApiTest extends TestCase
             'user_id' => $this->cashier->id,
             'status' => 'open',
         ]);
+    }
+
+    // TC-1 (#627): opening is the web route's cashier-shifts-open, not only the group's access.
+    public function test_cashier_shift_open_needs_the_open_ability(): void
+    {
+        Sanctum::actingAs($this->cashier, ['cashier-shifts-access']);
+        $this->postJson('/api/v1/cashier-shifts', ['opening_cash' => 100000])->assertForbidden();
+        $this->assertSame(0, CashierShift::count());
+
+        Sanctum::actingAs($this->cashier, ['cashier-shifts-access', 'cashier-shifts-open']);
+        $this->postJson('/api/v1/cashier-shifts', ['opening_cash' => 100000])->assertCreated();
+    }
+
+    // TC-1 (#627): closing is cashier-shifts-close, checked before the step-up (403, not 423).
+    public function test_cashier_shift_close_needs_the_close_ability(): void
+    {
+        $shift = $this->openShift();
+
+        Sanctum::actingAs($this->cashier, ['cashier-shifts-access']);
+        $this->postJson('/api/v1/cashier-shifts/'.$shift->id.'/close', ['actual_cash' => 150000])->assertForbidden();
+        $this->assertSame('open', $shift->fresh()->status);
+
+        Sanctum::actingAs($this->cashier, ['cashier-shifts-access', 'cashier-shifts-close']);
+        $this->postJson('/api/v1/cashier-shifts/'.$shift->id.'/close', ['actual_cash' => 150000])->assertStatus(423);
     }
 
     public function test_cashier_shifts_show_returns_detail(): void

@@ -3,6 +3,7 @@
 namespace Tests\Feature\Api;
 
 use App\Models\AuditLog;
+use App\Models\BankAccount;
 use App\Models\CashierShift;
 use App\Models\DineOrder;
 use App\Models\KitchenItem;
@@ -13,6 +14,8 @@ use App\Models\Transaction;
 use App\Models\TransactionTender;
 use App\Models\User;
 use App\Services\CashierShiftService;
+use App\Services\DineOrderService;
+use App\Services\TransactionTenderService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -170,6 +173,50 @@ class PaymentWebhookLockTest extends TestCase
         ]);
     }
 
+    public function test_a_till_qr_of_a_force_closed_dine_bill_is_marked_when_the_webhook_pays(): void
+    {
+        $this->useGateway('midtrans');
+        $order = $this->acceptedOrder();
+        $bill = $this->bill($order);
+        $closed = $this->closeShiftOf($bill);
+        $next = app(CashierShiftService::class)->openShift($this->cashier, $this->cashier, 100000, null, $this->warehouse->id);
+
+        $this->cashierPays($order, 'qris');
+        $bill->refresh();
+        $orderId = $bill->tenders()->sole()->order_reference;
+        $this->assertSame(['pending', $next->id, null], [$bill->payment_status, $bill->cashier_shift_id, $bill->paid_after_close_at]);
+
+        $this->notify('midtrans', $orderId, 'paid')->assertOk();
+
+        $bill->refresh();
+        $this->assertSame('paid', $bill->payment_status);
+        $this->assertNotNull($bill->paid_after_close_at);
+        $log = AuditLog::where('event', 'payment.paid_after_close')->sole();
+        $this->assertSame([$closed->id, 'webhook'], [$log->meta['shift_id'], $log->meta['source']]);
+        $this->assertSame(self::TOTAL, app(CashierShiftService::class)->calculateSummary($next)['non_cash_sales_total']);
+    }
+
+    public function test_a_dine_bill_booked_at_close_and_confirmed_by_transfer_is_marked(): void
+    {
+        $order = $this->acceptedOrder();
+        $bill = $this->bill($order);
+        $closed = $this->closeShiftOf($bill);
+        app(CashierShiftService::class)->openShift($this->cashier, $this->cashier, 100000, null, $this->warehouse->id);
+        $account = BankAccount::create(['bank_name' => 'BCA', 'account_number' => '1234567890', 'account_name' => 'Toko', 'is_active' => true]);
+
+        app(DineOrderService::class)->pay($order, $this->cashier, [['method' => 'bank_transfer', 'amount' => self::TOTAL, 'bank_account_id' => $account->id]]);
+        $bill->refresh();
+        $this->assertSame('pending', $bill->payment_status);
+
+        app(TransactionTenderService::class)->confirmTransfer($bill);
+
+        $bill->refresh();
+        $this->assertSame('paid', $bill->payment_status);
+        $this->assertNotNull($bill->paid_after_close_at);
+        $log = AuditLog::where('event', 'payment.paid_after_close')->sole();
+        $this->assertSame([$closed->id, 'transfer'], [$log->meta['shift_id'], $log->meta['source']]);
+    }
+
     public function test_a_bill_moved_to_another_shift_before_the_lock_is_judged_against_the_new_shift(): void
     {
         [, $bill] = $this->guestBill('midtrans');
@@ -186,15 +233,19 @@ class PaymentWebhookLockTest extends TestCase
         $bill->refresh();
         $this->assertSame('paid', $bill->payment_status);
         $this->assertSame($current->id, $bill->cashier_shift_id);
-        $this->assertNull($bill->paid_after_close_at); // judged against the open shift it is in
-        $this->assertSame(0, $this->eventCount('payment.paid_after_close'));
+        // Business decision #469 BR-1 (plan §8 case 9 was wrong here): the payment is judged against the re-read shift for
+        // the recap, but the force close that booked this dine bill still owns the mark. shift_id = the closed shift, the
+        // money counts in the open one.
+        $this->assertNotNull($bill->paid_after_close_at);
+        $this->assertSame($stale->id, AuditLog::where('event', 'payment.paid_after_close')->sole()->meta['shift_id']);
         $this->assertSame(self::TOTAL, app(CashierShiftService::class)->calculateSummary($current)['non_cash_sales_total']);
         $this->assertSame(0, (int) $stale->fresh()->non_cash_sales_total); // the closed snapshot is untouched
         $this->assertSame(1, KitchenItem::where('transaction_id', $bill->id)->count());
 
-        // Two rounds: the shift of the first read, then the shift the bill turned out to be in.
+        // Two rounds (the shift of the first read, then the one the bill turned out to be in), then the helper's booking
+        // lookup (`forcedCloseThatBooked`), after the bill lock (#469).
         $shiftReads = collect($log)->filter(fn (array $q) => (bool) preg_match('/from [`"]cashier_shifts[`"]/', $q['query']));
-        $this->assertSame([$stale->id, $current->id], $shiftReads->pluck('bindings.0')->all());
+        $this->assertSame([$stale->id, $current->id, $stale->id], $shiftReads->pluck('bindings.0')->all());
     }
 
     public function test_a_bill_moved_to_a_closed_shift_before_the_lock_is_flagged(): void
@@ -583,6 +634,32 @@ class PaymentWebhookLockTest extends TestCase
     }
 
     #[DataProvider('gateways')]
+    public function test_paid_after_close_stores_the_late_amount(string $gateway): void
+    {
+        [, $bill] = $this->guestBill($gateway);
+        $this->closeShiftOf($bill);
+        $this->notify($gateway, "{$bill->invoice}-r1", 'paid')->assertOk();
+        $bill->refresh();
+        // Midtrans sends the gross as a string ("25000.00"): the money column takes the number, not the text.
+        $this->assertSame(self::TOTAL, $bill->paid_after_close_amount);
+    }
+
+    public function test_a_webhook_without_an_amount_leaves_the_amount_null(): void
+    {
+        [, $bill] = $this->guestBill('xendit');
+        $this->closeShiftOf($bill);
+        // A Xendit callback with no paid_amount: paid and flagged, but what arrived is unknown, so the report counts it as
+        // an estimate from its sale total (BR-2, TC-6).
+        $this->withHeader('X-CALLBACK-TOKEN', 'callback-token')->postJson(route('webhooks.xendit'), [
+            'external_id' => "{$bill->invoice}-r1", 'status' => 'PAID', 'id' => 'xnd-no-amount',
+        ])->assertOk();
+        $bill->refresh();
+        $this->assertSame('paid', $bill->payment_status);
+        $this->assertNotNull($bill->paid_after_close_at);
+        $this->assertNull($bill->paid_after_close_amount);
+    }
+
+    #[DataProvider('gateways')]
     public function test_paid_before_the_owning_shift_closes_lands_in_the_snapshot_without_a_flag(string $gateway): void
     {
         [, $bill] = $this->guestBill($gateway);
@@ -842,6 +919,18 @@ class PaymentWebhookLockTest extends TestCase
 
         $migration->up();
         $this->assertTrue(Schema::hasColumn('transactions', 'paid_after_close_at'));
+    }
+
+    public function test_paid_after_close_amount_migration_rolls_back(): void
+    {
+        $migration = require database_path('migrations/2026_12_29_600001_add_paid_after_close_amount_to_transactions_table.php');
+        $this->assertTrue(Schema::hasColumn('transactions', 'paid_after_close_amount'));
+
+        $migration->down();
+        $this->assertFalse(Schema::hasColumn('transactions', 'paid_after_close_amount'));
+
+        $migration->up();
+        $this->assertTrue(Schema::hasColumn('transactions', 'paid_after_close_amount'));
     }
 
     public function test_the_closed_recap_rule(): void

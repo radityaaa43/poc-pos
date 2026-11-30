@@ -173,7 +173,9 @@ Logika domain yang dipakai lebih dari satu tempat ada di sini dan di-inject lewa
 | | `ReorderService` | Produk di bawah reorder point → draft PO |
 | Purchasing | `PurchaseOrderService`, `GoodsReceivingService`, `SupplierReturnService` | Rantai PO → penerimaan barang → hutang → retur |
 | Finance | `ReceivableService`, `PayableAgingService` | Aging piutang/hutang, statement |
-| | `CustomerCreditService` | Batas piutang pelanggan vs pemakaian di semua outlet; `lockedStanding()` mengunci baris pelanggan untuk keputusan kredit |
+| | `CustomerCreditService` | Batas piutang pelanggan vs pemakaian di semua outlet; `lock()` mengunci baris pelanggan (checkout kredit memanggilnya tepat setelah lock shift, sebelum baca biasa) dan `lockedStanding()` memutuskan di bawah lock itu; `guard()` menolak bayar belakangan yang melewati batas atau saat ada piutang lewat jatuh tempo (`CreditRefusedException`) |
+| | `CreditApprovalService` | Pengecualian kredit: menahan keranjang yang ditolak, lalu setuju (checkout sekali atas nama kasir) atau tolak; urutan lock shift, pelanggan, pengajuan, keranjang |
+| | `CreditExceptionReportService` | Laporan pengecualian kredit (baca-saja): pengecualian `approved` per outlet dan bulan dari `credit_approval_requests`, tanpa `payload`; jumlahnya adalah metrik REQ-007 |
 | CRM | `CustomerSegmentationService`, `CrmAutomationService` | Segmen otomatis/manual, campaign, reminder, share invoice |
 | Dine-in | `DineOrderService` | Accept (potong stok, lock row) / reject pesanan meja |
 | Integrasi | `Payments/PaymentGatewayManager` (+ `MidtransGateway`, `XenditGateway`), `WhatsAppService`, `ThermalPrintService` | Dispatch gateway & QRIS, HTTP ke WA service, teks ESC/POS |
@@ -225,7 +227,7 @@ Halaman kasir disusun dari komponen di `Components/POS/`: `SearchBar` + `Barcode
 
 ### 5.4 Sidebar & Modul (urutan menu)
 
-Overview → Master Data (kategori, produk, customer, supplier) → Penjualan (transaksi, riwayat, retur, piutang, aging) → Approval diskon → Inventory (opname, mutasi, transfer) → Pengadaan (PO, penerimaan, retur supplier, hutang) → CRM & Harga (member, promo, voucher, segmen, campaign, reminder) → Dine-in (area, meja, pesanan) → Laporan (penjualan, laba, insights) → Operasional (shift kasir, audit log) → User Management → Pengaturan (payment gateway, profil toko, rekening bank, loyalty, target, price list, gudang, satuan, WhatsApp).
+Overview → Master Data (kategori, produk, customer, supplier) → Penjualan (transaksi, riwayat, retur, piutang, aging, pengecualian kredit) → Approval diskon → Inventory (opname, mutasi, transfer) → Pengadaan (PO, penerimaan, retur supplier, hutang) → CRM & Harga (member, promo, voucher, segmen, campaign, reminder) → Dine-in (area, meja, pesanan) → Laporan (penjualan, laba, insights) → Operasional (shift kasir, audit log) → User Management → Pengaturan (payment gateway, profil toko, rekening bank, loyalty, target, price list, gudang, satuan, WhatsApp).
 
 ### 5.5 i18n, Theme, Tour
 

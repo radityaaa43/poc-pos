@@ -3,17 +3,23 @@
 namespace App\Services;
 
 use App\Jobs\ExpireSupersededGatewayCharge;
+use App\Models\BillSplit;
 use App\Models\CashierShift;
 use App\Models\DineOrder;
 use App\Models\KitchenItem;
+use App\Models\ModifierOption;
+use App\Models\Outlet;
+use App\Models\Product;
 use App\Models\ProductBatch;
 use App\Models\ProductWarehouse;
 use App\Models\Transaction;
 use App\Models\User;
+use App\Services\Modifiers\ModifierSelection;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use RuntimeException;
 
 class DineOrderService
 {
@@ -24,7 +30,9 @@ class DineOrderService
         private CashierShiftService $cashierShiftService,
         private TransactionSettlementService $settlementService,
         private KitchenItemService $kitchenItemService,
+        private ComponentStockService $componentStock,
         private AddOnOrderService $addOnOrderService,
+        private BillTotalService $billTotals,
     ) {}
 
     public function accept(DineOrder $order): void
@@ -62,6 +70,33 @@ class DineOrderService
             }
 
             $userId = $cashierId;
+            $outlet = $order->table?->area?->outlet;
+
+            // withTrashed: an option deleted since submit still gives the recipe its snapshot row was priced with.
+            $recipes = ModifierOption::withTrashed()->with('components')
+                ->findMany($order->items->flatMap(fn ($item) => (array) ($item->getAttribute('modifier_option_ids') ?? []))->all())
+                ->keyBy('id');
+
+            // Take every stock row this accept touches in product_id order first, so it never deadlocks with a sale sharing an ingredient.
+            $lockIds = collect();
+            foreach ($order->items as $item) {
+                $lockedProduct = $item->getRelationValue('product');
+                if ($lockedProduct instanceof Product) {
+                    $lockIds = $lockIds->merge($lockedProduct->is_composite ? $lockedProduct->components->modelKeys() : [$lockedProduct->id]);
+                }
+            }
+            $this->componentStock->lock($lockIds->merge($recipes->flatMap->components->pluck('id')), $warehouseId);
+
+            // The same builder the POS uses (decision 12): a dine bill is taxed like the same sale at the counter.
+            $outlet = $order->table?->area?->outlet;
+            $bill = $this->computeBill($order, $outlet ?? $shift->warehouse->outlet);
+
+            // No discount and no shipping on a dine bill; the part of the PPN inside an inclusive price is already in the
+            // items (#576). A total that does not add up means the shared builder changed.
+            $addedTax = $bill['tax_total'] - $bill['tax_included'];
+            if ($bill['grand_total'] !== (int) $order->subtotal + $bill['service_charge'] + $addedTax) {
+                throw new RuntimeException('Dine bill total does not add up.');
+            }
 
             // ponytail: accepting a dine order is a sale — record a Transaction so revenue, profit, stock ledger and stock mutations all stay in sync with the POS path
             $transaction = Transaction::create([
@@ -74,7 +109,15 @@ class DineOrderService
                 'cash' => 0,
                 'change' => 0,
                 'discount' => 0,
-                'grand_total' => (int) $order->subtotal,
+                'grand_total' => $bill['grand_total'],
+                'service_charge' => $bill['service_charge'],
+                'service_charge_rate' => $bill['service_charge_rate'],
+                'tax_kind' => $bill['tax_kind'],
+                'tax_rate' => $bill['tax_rate'],
+                'tax_total' => $bill['tax_total'],
+                'tax_included' => $bill['tax_included'],
+                'tax_included_rate' => $bill['tax_included_rate'],
+                'tax_base' => $bill['tax_base'],
                 'payment_method' => Transaction::METHOD_OPEN_BILL, // chosen by the cashier when the bill is settled
                 'payment_status' => 'unpaid',
                 'is_pay_later' => $order->payment_option === DineOrder::PAY_LATER, // no receivable: the guest settles at the counter
@@ -89,6 +132,20 @@ class DineOrderService
             foreach ($order->items as $item) {
                 $product = $item->product;
                 $lineTotal = (int) $item->price * (int) $item->qty;
+                // The sale column is 100 wide: an order pending from before the submit cap could still carry more.
+                $note = $item->getAttribute('note');
+
+                // A line written before this ticket (or before its menu had groups) carries no options: accept writes none.
+                $itemOptionIds = $item->getAttribute('modifier_option_ids');
+                if ($itemOptionIds === null) {
+                    $options = [];
+                } else {
+                    // Re-check availability at the latest data (BR-3): an option gone or switched off refuses the accept.
+                    // Prices stay as shown to the guest: the stored snapshot, never a fresh catalog price.
+                    $resolved = ModifierSelection::resolve($product, (array) $itemOptionIds, $outlet, $warehouseId);
+                    $options = (array) ($item->getAttribute('modifier_snapshot') ?? $resolved['options']);
+                }
+                $modifierTotal = (int) array_sum(array_column($options, 'price_delta'));
 
                 // Frozen HPP: read the warehouse average before the stock decrement below (REQ-002 §6.6).
                 $costTotal = $this->inventoryCostService->lineCost($product, $warehouseId, (int) $item->qty, (float) ($item->conversion_factor ?? 1));
@@ -105,46 +162,39 @@ class DineOrderService
                     'discount_total' => 0,
                     'cost_total' => $costTotal,
                     'needs_preparation' => $product->needs_preparation, // the bill is paid later: freeze the flag at accept
+                    // Frozen like the flag: a later product edit never changes what this line was charged (#582).
+                    'tax_type' => $product->tax_type,
+                    'tax_rate' => $product->tax_rate,
+                    'note' => $note === null ? null : mb_substr($note, 0, 100),
+                    'modifier_total' => $modifierTotal,
                 ]);
+
+                if ($options !== []) {
+                    $detail->modifiers()->createMany(ModifierSelection::snapshot($options, $recipes));
+
+                    // Frozen HPP includes the option recipes exactly as the POS checkout snapshots them (REQ-008 decision 3).
+                    // Read from $detail->qty so the accept's $item->qty accesses (and the Larastan baseline) stay unchanged.
+                    $costTotal += $this->inventoryCostService->recipeCost(
+                        collect($options)->flatMap(fn (array $option) => $recipes[$option['id']]->components),
+                        $warehouseId,
+                        (int) $detail->qty,
+                    );
+                    $detail->update(['cost_total' => $costTotal]);
+                }
 
                 $transaction->profits()->create([
                     'transaction_id' => $transaction->id,
                     'total' => $lineTotal - $costTotal,
                 ]);
 
+                // Option recipes come out of the same warehouse and transaction as the menu (BR-2); a missing ingredient refuses the accept.
+                foreach ($options as $option) {
+                    $refusal = __('messages.modifiers.option_sold_out', ['menu' => $product->title, 'option' => $option['name']]);
+                    $this->componentStock->deduct($transaction, $recipes[$option['id']]->components, 1, (int) $detail->qty, $warehouseId, "opsi {$option['name']} {$product->title}", $userId, $refusal);
+                }
+
                 if ($product->is_composite) {
-                    foreach ($product->components as $component) {
-                        $componentQty = (int) round((float) $component->pivot->qty * (int) $item->qty);
-
-                        $pw = ProductWarehouse::where('product_id', $component->id)
-                            ->where('warehouse_id', $warehouseId)
-                            ->lockForUpdate()
-                            ->first();
-
-                        $available = $pw ? (int) $pw->stock : (int) $component->stock;
-
-                        if ($available < $componentQty) {
-                            throw ValidationException::withMessages([
-                                'stock' => "Stok komponen {$component->title} tidak mencukupi (tersedia: {$available}).",
-                            ]);
-                        }
-
-                        $pw?->decrement('stock', $componentQty);
-                        $component->decrement('stock', $componentQty);
-
-                        $this->stockMutationService->recordMutation(
-                            product: $component,
-                            warehouseId: $warehouseId,
-                            referenceType: 'dine_order',
-                            referenceId: $order->id,
-                            mutationType: 'out',
-                            qty: $componentQty,
-                            stockBefore: $available,
-                            stockAfter: $available - $componentQty,
-                            notes: "Pesanan dine-in #{$order->id} (komponen komposit {$product->title})",
-                            userId: $userId,
-                        );
-                    }
+                    $this->componentStock->deduct($transaction, $product->components, 1, (int) $item->qty, $warehouseId, "komponen komposit {$product->title}", $userId);
                 } else {
                     $baseQty = $item->baseQuantity();
 
@@ -235,6 +285,80 @@ class DineOrderService
     }
 
     /**
+     * The guest-facing bill (REQ-010): the stored sale once accepted, an estimate before, null when there is no bill.
+     * A bill is never recomputed, so a later settings change cannot move an accepted total (BR-2).
+     *
+     * @return array{subtotal: int, service_charge: int, tax_kind: ?string, tax_rate: ?float, tax_total: int, tax_included: int, tax_included_rate: ?float, grand_total: int, estimated: bool}|null
+     */
+    public function billLines(DineOrder $order, bool $estimate = true): ?array
+    {
+        if ($order->transaction_id) {
+            $sale = $order->transaction;
+
+            return [
+                'subtotal' => (int) $order->subtotal,
+                'service_charge' => (int) $sale->service_charge,
+                'tax_kind' => $sale->tax_kind,
+                // The rate the tax row is labelled with on the guest page (PB1 10%, PPN 11%).
+                'tax_rate' => $sale->tax_rate === null ? null : (float) $sale->tax_rate,
+                'tax_total' => (int) $sale->tax_total,
+                'tax_included' => (int) $sale->tax_included,
+                'tax_included_rate' => $sale->tax_included_rate === null ? null : (float) $sale->tax_included_rate,
+                'grand_total' => (int) $sale->grand_total,
+                'estimated' => false,
+            ];
+        }
+
+        // The poll asks for no estimate: it runs every 5 s and the page load already showed one.
+        if (! $estimate || $order->status !== DineOrder::STATUS_SUBMITTED) {
+            return null;
+        }
+
+        // No outlet to read the bill settings from on the estimate path: show no estimate rather than a wrong one.
+        if ($order->table?->area?->outlet === null) {
+            return null;
+        }
+
+        $bill = $this->computeBill($order);
+
+        return [
+            'subtotal' => (int) $order->subtotal,
+            'service_charge' => $bill['service_charge'],
+            'tax_kind' => $bill['tax_kind'],
+            'tax_rate' => $bill['tax_rate'] === null ? null : (float) $bill['tax_rate'],
+            'tax_total' => $bill['tax_total'],
+            'tax_included' => $bill['tax_included'],
+            'tax_included_rate' => $bill['tax_included_rate'],
+            'grand_total' => $bill['grand_total'],
+            'estimated' => true,
+        ];
+    }
+
+    /** The order's item total through the POS builder: dine-in, no discount, no shipping, nothing written. */
+    private function computeBill(DineOrder $order, ?Outlet $outlet = null): array
+    {
+        $outlet ??= $order->table?->area?->outlet;
+
+        $lines = [];
+        foreach ($order->items as $item) {
+            // only(): the relation is untyped, so its models expose no property types to the analyser.
+            $line = $item->only(['product_id', 'price', 'qty']);
+            $lines[] = [
+                'product_id' => (int) $line['product_id'],
+                'line_total' => (int) $line['price'] * (int) $line['qty'],
+            ];
+        }
+
+        return $this->billTotals->compute(
+            $outlet,
+            $this->billTotals->taxLines($lines, $outlet),
+            (int) $order->subtotal,
+            0,
+            true,
+        );
+    }
+
+    /**
      * Settle the open bill of an accepted order. Stock was taken at accept, so only the payment is
      * recorded: on the paying cashier's shift, which is the drawer the money goes into.
      * A gateway tender (QRIS, Midtrans, Xendit) charges against the same transaction and leaves the
@@ -264,6 +388,14 @@ class DineOrderService
                 ]);
             }
 
+            // A1: a whole-bill pay on a bill in an open split is refused, or the remaining parts would overpay it. A
+            // locking read after the bill lock: a plain read would use the view fixed before it (REPEATABLE READ).
+            if (BillSplit::openFor($transaction->id, locking: true) !== null) {
+                throw ValidationException::withMessages([
+                    'order' => 'Tagihan ini sedang di-split — bayar per bagian atau batalkan split',
+                ]);
+            }
+
             // The guest's online charge does not hold the bill: the cashier can always take the money (takeover below).
             $takeover = $transaction->isAwaitingGuestPayment();
 
@@ -281,7 +413,7 @@ class DineOrderService
                 ]);
             }
 
-            if (! Transaction::whereKey($transaction->id)->notFullyReturned()->exists() || $transaction->remainingTotal() < 1) {
+            if (! Transaction::whereKey($transaction->id)->notFullyReturned()->exists() || $transaction->owedTotal() < 1) {
                 throw ValidationException::withMessages(['order' => 'Penjualan ini sudah diretur penuh, tidak ada yang perlu dibayar.']);
             }
 
@@ -291,7 +423,7 @@ class DineOrderService
             // claim() moves the attempt counter, so the guest's charge is superseded in the same transaction as the payment.
             // Invalid input rolls everything back. The cashier's gateway call comes after the commit: if it fails, the
             // guest's charge stays superseded and the bill is failed and payable.
-            $claim = $this->settlementService->claim($transaction, $cashier, $shift, $outlet, $tenderInput, $transaction->remainingTotal());
+            $claim = $this->settlementService->claim($transaction, $cashier, $shift, $outlet, $tenderInput, $transaction->owedTotal());
 
             if ($takeover) {
                 // After this commit, and whatever becomes of the cashier's own charge.

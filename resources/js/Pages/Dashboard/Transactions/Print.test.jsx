@@ -44,6 +44,21 @@ describe("Print page", () => {
         asked.forEach((label) => expect(label.nextElementSibling).toHaveTextContent(/Rp\s*20\.000/));
     });
 
+    // #507 review: the server's can_confirm_transfer decides; an unpaid transfer it says no to hides the confirm.
+    it("offers no confirm for an unpaid transfer the server says cannot be confirmed", () => {
+        const sale = { ...transaction, payment_method: "bank_transfer", payment_status: "unpaid", can_confirm_transfer: false };
+        render(<Print transaction={sale} />);
+
+        expect(screen.queryByRole("button", { name: "Konfirmasi Bayar" })).not.toBeInTheDocument();
+    });
+
+    it("offers the confirm for a denied single-method transfer the server says can be confirmed", () => {
+        const sale = { ...transaction, payment_method: "bank_transfer", payment_status: "unpaid", can_confirm_transfer: true, transfer_due: 25000 };
+        render(<Print transaction={sale} />);
+
+        expect(screen.getByRole("button", { name: "Konfirmasi Bayar" })).toBeInTheDocument();
+    });
+
     // #441 BR-1: the server sends the due date as an ISO timestamp.
     it("shows a credit sale's due date as dd/mm/yyyy, never the raw ISO value", () => {
         const credit = (due_date) => ({ ...transaction, payment_method: "pay_later", payment_status: "unpaid", receivable: { id: 1, due_date } });
@@ -53,6 +68,26 @@ describe("Print page", () => {
 
         rerender(<Print transaction={credit(null)} />);
         expect(screen.getByText(/Jatuh tempo:/)).toHaveTextContent(/^Jatuh tempo: -$/);
+    });
+
+    // REQ-009 AC-20 (#445): the invoice view, both thermal previews and the printer bytes.
+    it("shows the order name on every receipt, and no line without one", async () => {
+        printReceipt.mockResolvedValue();
+        vi.spyOn(window, "open").mockReturnValue(null);
+        window.matchMedia = () => ({ matches: false });
+        const { unmount } = render(<Print transaction={{ ...transaction, order_name: "Budi 7" }} />);
+
+        expect(screen.getByText("Nama pesanan: Budi 7")).toBeInTheDocument();
+        await userEvent.click(screen.getByRole("button", { name: "Struk 80mm" }));
+        expect(screen.getByText("Nama pesanan: Budi 7")).toBeInTheDocument();
+        await userEvent.click(screen.getByRole("button", { name: "Struk 58mm" }));
+        expect(screen.getByText("Nama pesanan: Budi 7")).toBeInTheDocument();
+        await userEvent.click(screen.getByRole("button", { name: "Thermal" }));
+        expect(printReceipt.mock.calls.at(-1)[0].order_name_line).toBe("Nama pesanan: Budi 7");
+
+        unmount();
+        render(<Print transaction={transaction} />);
+        expect(screen.queryByText(/Nama pesanan/)).not.toBeInTheDocument();
     });
 
     // #130: the page has no layout, so it has to render its own Toaster.

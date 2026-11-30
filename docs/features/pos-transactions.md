@@ -21,6 +21,7 @@ Menyediakan alur kasir cepat untuk pencarian produk, pengelolaan cart, checkout,
 
 - cari produk via barcode / pencarian
 - cart multi-item
+- menu dengan modifier: panel opsi dan catatan per baris, harga dan stok opsi dihitung server ([`modifiers.md`](modifiers.md))
 - update qty cart
 - hold transaction
 - resume held cart
@@ -28,7 +29,9 @@ Menyediakan alur kasir cepat untuk pencarian produk, pengelolaan cart, checkout,
 - checkout tunai, split payment (maksimal dua tender), bank transfer, Midtrans, Xendit, pay later
 - transfer tunggal dan bagian transfer pada split payment menunggu konfirmasi: transaksi tetap `pending` ("Menunggu") sampai user dengan izin `transactions-confirm-payment` mengonfirmasi; konfirmasi menandai tender transfer dan transaksi `paid`, dan transfer tunggal baru masuk rekap non-cash shiftnya saat itu (selama menunggu ia dihitung Rp 0; shift yang sudah ditutup memakai rekap tersimpannya). Bagian tunai langsung tercatat dan masuk ke kas laci shift
 - print invoice / receipt / shipping label
+- **Nama pesanan** / "Order name": optional, max 20 characters (a customer or buzzer number), typed under the order type at checkout (web, mobile API and offline sync, field `order_name`; blank is stored empty). The unpaid-bills list (**Belum Lunas**) leads the row with it. It prints on the receipts ("Nama pesanan: X": invoice view, 58/80 mm preview and PDF, printer and thermal browser preview; not on the A4 PDF invoice, the public invoice or the customer portal) and is the number on the kitchen card and ticket. It is set once at checkout, is cleared whenever the cart empties (so a held cart does not keep it), and table orders keep the table name
 - share invoice publik
+- pelanggan berbatas piutang yang ditolak: dialog bayar sekarang atau minta pengecualian persetujuan (lihat `receivables.md`)
 - add customer langsung dari POS
 - penjualan walk-in: tunai, QRIS, dan transfer selesai tanpa memilih pelanggan; pelanggan wajib hanya untuk memakai poin, voucher, atau harga member; pay later (Bayar Belakangan) tidak lagi butuh pelanggan: tamu cukup mengisi catatan minimal 2 karakter
 - Bill settings (**Tagihan**: service charge, PPN or PB1, cash rounding) are set per outlet; see [tax management](tax-management.md#bill-settings-tagihan-per-outlet). The service charge and the tax type change the total ([how](tax-management.md#how-a-bill-is-computed)); cash rounding does not yet.
@@ -48,7 +51,9 @@ Menyediakan alur kasir cepat untuk pencarian produk, pengelolaan cart, checkout,
 - `transactions.held`
 - `transactions.store`
 - `transactions.print`
+- `transactions.tables` and `transactions.table-orders.store` (table orders: `docs/features/dine-in.md` "Pesanan meja dari POS")
 - `transactions.public`
+- `transactions.sync`, `transactions.offline-discard` (antrean offline: `docs/features/offline-mode.md`)
 
 ## Permission
 
@@ -61,9 +66,9 @@ Operasi transaksional tertentu juga mewajibkan middleware `active_shift`.
 1. kasir membuka halaman transaksi
 2. jika shift aktif, kasir dapat cari produk dan membangun cart
 3. cart dapat di-hold lalu di-resume
-4. checkout membuat transaksi, detail, profit, dan pengurangan stok
-5. jika `pay_later`: hanya tersedia bila outlet mengaktifkan **Bayar Belakangan** (Pengaturan → Outlet, izin `outlets-update`, tercatat di audit log) dan POS online; checkout ditolak bila setting mati. Transaksi tetap `unpaid` (`is_pay_later`) dan langsung masuk dapur. Receivable dibuat hanya untuk pelanggan dengan flag *Boleh piutang* (wajib tanggal jatuh tempo); tamu atau pelanggan tanpa flag tidak punya receivable, dan tamu wajib mengisi catatan. Antrean offline lama yang berisi pay later ditolak saat sinkronisasi
-6. tagihan Bayar Belakangan tanpa piutang (tamu atau pelanggan tanpa flag) muncul di bagian **Belum Lunas** POS dengan label (catatan atau nama pelanggan), jumlah, dan umur. Kasir dengan `transactions-access` dan shift aktif di outlet tagihan melunasinya penuh dengan metode apa pun (`POST /dashboard/transactions/{transaction}/settle`); setelah retur sebagian jumlahnya sisa total, tagihan yang diretur penuh tidak tampil, dan bila dua kasir melunasi bersamaan yang pertama menang. Pelunasan dihitung di shift yang menerimanya dan tidak membuat item dapur kedua. A gateway method is charged after the payment commits, exactly as for a dine-in bill (`dine-in.md`, "Pembayaran tagihan belum lunas"): a failed charge leaves the bill payable, and one left without an answer for 120 s can be paid again
+4. checkout membuat transaksi, detail, profit (harga baris setelah semua diskon dan PPN yang termasuk di dalamnya, dikurangi HPP), dan pengurangan stok
+5. jika `pay_later`: hanya tersedia bila outlet mengaktifkan **Bayar Belakangan** (Pengaturan → Outlet, izin `outlets-update`, tercatat di audit log) dan POS online; checkout ditolak bila setting mati. Transaksi tetap `unpaid` (`is_pay_later`) dan langsung masuk dapur. Receivable dibuat hanya untuk pelanggan dengan flag *Boleh piutang* (wajib tanggal jatuh tempo); tamu atau pelanggan tanpa flag tidak punya receivable, dan tamu wajib mengisi catatan. Antrean offline lama yang berisi pay later ditolak saat sinkronisasi. Pelanggan yang punya batas piutang ditolak bila melewati batas atau punya piutang lewat jatuh tempo; kasir menerima pembayaran sekarang (`receivables.md` → Batas Piutang)
+6. tagihan Bayar Belakangan tanpa piutang (tamu atau pelanggan tanpa flag) muncul di bagian **Belum Lunas** POS dengan label (catatan atau nama pelanggan), jumlah, dan umur. Kasir dengan `transactions-access` dan shift aktif di outlet tagihan melunasinya penuh dengan metode apa pun (`POST /dashboard/transactions/{transaction}/settle`); setelah retur sebagian jumlahnya sisa total, tagihan yang diretur penuh tidak tampil, dan bila dua kasir melunasi bersamaan yang pertama menang. Pelunasan dihitung di shift yang menerimanya dan tidak membuat item dapur kedua. A gateway method is charged after the payment commits, exactly as for a dine-in bill (`dine-in.md`, "Pembayaran tagihan belum lunas"): a failed charge leaves the bill payable, and one left without an answer for 120 s can be paid again. Transactions History offers the same **Bayar** for such a sale whose gateway claim was abandoned; a live claim still shows **Lihat QR**.
 7. user diarahkan ke dokumen print / invoice
 
 ## Retry a failed payment
@@ -79,8 +84,8 @@ recovers the sale from its receipt (`transactions.print`) instead of cancelling 
   is booked as the payment only when the sale is not paid, no pending or paid tender holds it and the amount is what is still owed (audit
   `payment.late_after_failed`); otherwise it sets `late_superseded_payment_at`, writes the audit entry `payment.late_superseded`
   (or `payment.late_after_failed` with `booked: false`) and shows "Bayar ganda — refund manual" in the transactions history
-  (filter "Perlu refund"); the refund itself is manual. History also marks a gateway sale that was paid after its shift closed
-  with "Dibayar setelah shift ditutup" (filter chip of the same name). A sale that was restocked is never booked late. A failed sale of attempt 0 takes the late path when it has a gateway charge of its own (#380): a gateway tender row, a single-method
+  (filter "Perlu refund"); the refund itself is manual. History also marks a sale of any method that was paid after its shift closed — a gateway sale, a dine-in bill paid at the till, or a
+  pay-later sale retried in cash — with "Dibayar setelah shift ditutup" (filter chip of the same name). A sale that was restocked is never booked late. A failed sale of attempt 0 takes the late path when it has a gateway charge of its own (#380): a gateway tender row, a single-method
   QRIS, Midtrans or Xendit sale (the web POS writes no tender rows for it), or a credit sale charged through the customer portal (a receivable;
   its late payment settles the receivable, and the amount it must match is what the receivable still owes, so a partly paid one can be booked). A gateway payment on a credit sale the cashier already paid in full through the receivable is flagged (a second payment), and so is any part of a gateway payment beyond the receivable's balance: the balance is booked, the rest is flagged "Bayar ganda — refund manual" (audit `payment.late_superseded`, `excess`). A settlement that arrives later is booked when the sale is not paid, no pending or paid tender holds
   it, nothing was restocked and the amount equals the remaining total; otherwise it is flagged "Bayar ganda — refund manual" (audit
@@ -97,7 +102,8 @@ recovers the sale from its receipt (`transactions.print`) instead of cancelling 
   cannot be retried; the cashier is told to make a new sale.
 - A retried sale expires by the age of its last retry (`updated_at`), not of the sale, so a retry late in a long shift is not restocked minutes later.
 - A retry moves the sale to the retrying cashier's shift (`cashier_shift_id`) but keeps `cashier_id`: that is who made the sale.
-- A split sale that already has a paid part is not retried (a retry replaces every tender).
+- A split sale that already has a paid part is not retried: its rest is collected instead (next paragraph).
+- **Collecting the rest of a split** (#530): a pay-now split sale with a paid part whose other part failed or expired, or whose discount was denied, offers the rest on its receipt (**Bayar dengan cara lain**), and the POS **Belum Lunas** list links it with **Bayar sisa**. The rest is a new tender of the same sale, equal to `unpaidAmount()` computed on the server under the lock; the paid tenders and the sale's own shift are kept. Any open shift of the outlet may take it (the tender stores `cashier_shift_id` when it is not the sale's shift) and the recap counts each tender in the shift that took it, while the sale and its transaction count stay with its own shift; if the sale's shift is already closed the payment is marked "Dibayar setelah shift ditutup". A rest taken in another shift is marked against that taking shift when it has closed, not the sale's own open shift: the money is that shift's and its stored recap lacks it (#552). A pending transfer part is never replaced: the cashier is told to confirm it first (Jumlah diterima) and collect whatever is still owed afterwards. Every collection bumps `payment_attempt`, and the replaced tenders are kept in the audit `transaction.split_rest_collected`, so a late callback of the replaced part is booked only when the sale still owes it and nothing holds it, and is otherwise flagged "Bayar ganda — refund manual" (BR-2).
 - A retry asks what the sale still owes after returns (`Transaction::remainingTotal()`), not its total, and a fully
   returned sale is refused.
 - A credit sale (it has a receivable) is never retried: the receipt offers neither **Coba lagi** nor **Bayar dengan cara
@@ -105,15 +111,19 @@ recovers the sale from its receipt (`transactions.print`) instead of cancelling 
   receivable, so it is charged once and for what it still owes (#441).
 - When returns put an unpaid or pending sale below its total, the amount to ask (`Transaction::amountDue()`, the rule the
   shift recap counts by) is shown as *Sisa tagihan* on the print page, Riwayat (rows and the transfer confirmation), the
-  public invoice page, thermal receipts, the PDF invoice and receipts and the shipping label. Confirming a transfer takes
-  no amount: it only marks the sale paid. The mobile API still returns `grand_total` only.
+  public invoice page, thermal receipts, the PDF invoice and receipts and the shipping label. The mobile API still returns
+  `grand_total` only. Confirming a transfer records *Jumlah diterima* / *Amount received* (its own dialog component,
+  default the amount due): the tender becomes `paid` with that amount, the sale's status follows
+  `aggregateStatus`, and what is still owed is collected as the rest (#507). A pending transfer on a sale that a denied
+  discount made `unpaid` is confirmed the same way (BR-5).
 - **Paid more than owed after a return** (#444): when a waiting gateway charge or bank transfer makes a sale paid for more
   than `Transaction::owedAfterReturns()` (total less the completed returns that refunded nothing), the sale is paid, the
   excess goes to `overpaid_amount`, "Bayar ganda — refund manual" is set, the sale page names the amount and one audit
   entry `payment.overpaid_after_return` is written. What was paid is the sum of the paid tenders; without tenders the
-  gateway notification's amount (none in it: nothing is flagged), or for a transfer what it asked: the total at checkout,
-  the amount of the last retry (kept in the `transaction.payment_retried` audit entry; a retry made before this change
-  kept none and is not flagged). A credit sale is left to its receivable. The refund itself is manual.
+  gateway notification's amount (none in it: nothing is flagged), or for a transfer the *Jumlah diterima* recorded on the
+  confirm (`transactions.transfer_received_amount`, #507; a sale confirmed before this change falls back to what it asked:
+  the total at checkout, the amount of the last retry in `transaction.payment_retried`). A credit sale is left to its
+  receivable. The refund itself is manual.
   The cash part of an excess (`Transaction::cashExcess()`: a split's excess beyond its **paid** non-cash tenders, kept
   as `meta.cash_excess`) gets its own line on the sale page, picked by `meta.shift_open`, the sale's shift when the
   excess was flagged: flagged with the shift open, hand it back from the drawer without recording a cash out (the line

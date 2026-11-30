@@ -15,6 +15,7 @@ import {
 import ThermalReceipt, {
     ThermalReceipt58mm,
 } from "@/Components/Receipt/ThermalReceipt";
+import LineModifiers, { modifierLines } from "@/Components/Modifiers/LineModifiers";
 import ShippingLabel from "@/Components/Receipt/ShippingLabel";
 import ReceiptTotalsRows from "@/Components/Receipt/ReceiptTotalsRows";
 import { billSubtotal, receiptBillData } from "@/Utils/billTotals";
@@ -23,6 +24,8 @@ import RetryPaymentPanel from "@/Components/POS/RetryPaymentPanel";
 import AddOnButton, { InvoiceNumber } from "@/Components/POS/AddOnButton";
 import { LateRefundNotice } from "./LateRefundBadge";
 import InvoiceTotal from "./InvoiceTotal";
+import ConfirmPaymentModal from "@/Components/Transactions/ConfirmPaymentModal";
+import OrderNameLine, { ORDER_TYPE_LABELS, useOrderNameLine } from "@/Components/Receipt/OrderName";
 import { useAuthorization } from "@/Utils/authorization";
 import { hasCachedPrinter, kickDrawer, printReceipt } from "@/Utils/escpos";
 import toast, { Toaster } from "react-hot-toast";
@@ -33,7 +36,6 @@ export default function Print({ transaction, retryable, bankAccounts, paymentGat
     const { t } = useTranslation();
     const [printMode, setPrintMode] = useState("invoice"); // 'invoice' | 'thermal80' | 'thermal58'
     const [showConfirmModal, setShowConfirmModal] = useState(false);
-    const [isConfirming, setIsConfirming] = useState(false);
     const [liveStatus, setLiveStatus] = useState(
         transaction?.payment_status || "pending"
     );
@@ -175,12 +177,8 @@ export default function Print({ transaction, retryable, bankAccounts, paymentGat
     const isNonCash = paymentMethodKey !== "cash";
     const showPaymentLink = isNonCash && transaction.payment_url;
 
+    const orderNameLine = useOrderNameLine(transaction.order_name);
     const receiptData = useMemo(() => {
-        const orderTypeLabels = {
-            in_store: "Di Tempat",
-            takeaway: "Bawa Pulang",
-            delivery: "Diantar",
-        };
         const discountTotal =
             Number(transaction.discount || 0) +
             promoDiscountTotal +
@@ -196,16 +194,17 @@ export default function Print({ transaction, retryable, bankAccounts, paymentGat
             cashier: transaction.cashier?.name,
             customer_name: transaction.customer?.name,
             order_type_label:
-                orderTypeLabels[transaction.order_type] ?? transaction.order_type,
+                ORDER_TYPE_LABELS[transaction.order_type] ?? transaction.order_type,
+            order_name_line: orderNameLine,
             items: items.map((item) => ({
                 qty: Number(item.qty),
                 name: item.product?.title ?? item.product?.name ?? "Item",
+                extras: modifierLines(item),
                 price: Number(item.price),
             })),
             money: formatPrice,
             subtotal: baseSubtotal,
             discount_total: discountTotal,
-            tax_total: Number(transaction.tax_total || 0),
             ...receiptBillData(transaction, t),
             shipping_cost: Number(transaction.shipping_cost || 0),
             grand_total: Number(transaction.grand_total || 0),
@@ -227,6 +226,7 @@ export default function Print({ transaction, retryable, bankAccounts, paymentGat
         voucherDiscountTotal,
         paymentMethodLabel,
         isNonCash,
+        orderNameLine,
     ]);
 
     const openThermalFallback = async (popup) => {
@@ -295,10 +295,6 @@ export default function Print({ transaction, retryable, bankAccounts, paymentGat
         })();
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [transaction?.id, printerSettings?.autoPrint, receiptData]);
-
-    const handlePrint = () => {
-        window.print();
-    };
 
     const SimpleBarcode = ({ value }) => {
         const bars = useMemo(() => {
@@ -457,8 +453,9 @@ export default function Print({ transaction, retryable, bankAccounts, paymentGat
                             </button>
 
                             {/* Confirm Payment Button - Only for pending bank_transfer */}
-                            {hasTransfer &&
-                                paymentStatusKey === "pending" &&
+                            {/* The server's flag decides; the pending fallback is only for a payload without it. */}
+                            {(transaction?.can_confirm_transfer ??
+                                (hasTransfer && paymentStatusKey === "pending")) &&
                                 canConfirmPayment && (
                                     <button
                                         onClick={() =>
@@ -610,6 +607,7 @@ export default function Print({ transaction, retryable, bankAccounts, paymentGat
                                                 </span>
                                             </div>
                                             <InvoiceNumber transaction={transaction} />
+                                            <OrderNameLine name={transaction.order_name} className="text-sm font-semibold print:hidden" />
                                             <p className="text-xs sm:text-sm opacity-80 print:opacity-100 mt-1">
                                                 {formatDateTime(
                                                     transaction.created_at
@@ -664,7 +662,7 @@ export default function Print({ transaction, retryable, bankAccounts, paymentGat
                                             )}
                                             {transaction.order_type && (
                                                 <span className="inline-flex items-center px-3 py-1 text-xs font-semibold rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
-                                                    {{ in_store: "Di Tempat", takeaway: "Bawa Pulang", delivery: "Diantar" }[transaction.order_type] ?? transaction.order_type}
+                                                    {ORDER_TYPE_LABELS[transaction.order_type] ?? transaction.order_type}
                                                 </span>
                                             )}
                                             {transaction.payment_method ===
@@ -765,11 +763,9 @@ export default function Print({ transaction, retryable, bankAccounts, paymentGat
                                                     >
                                                         <td className="py-3">
                                                             <p className="font-medium text-slate-900 dark:text-white">
-                                                                {
-                                                                    item.product
-                                                                        ?.title
-                                                                }
+                                                                {item.product?.title}
                                                             </p>
+                                                            <LineModifiers item={item} />
                                                             {hasPromo && (
                                                                 <p className="text-xs font-medium text-rose-500 dark:text-rose-400">
                                                                     {item.pricing_group_label ||
@@ -896,147 +892,9 @@ export default function Print({ transaction, retryable, bankAccounts, paymentGat
                 </div>
             </div>
 
-            {/* Confirmation Modal */}
+            {/* Confirmation Modal: the same component as History, with Jumlah diterima (#507). */}
             {showConfirmModal && canConfirmPayment && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 print:hidden">
-                    {/* Backdrop */}
-                    <div
-                        className="absolute inset-0 bg-black/50 backdrop-blur-sm"
-                        onClick={() =>
-                            !isConfirming && setShowConfirmModal(false)
-                        }
-                    />
-
-                    {/* Modal */}
-                    <div className="relative bg-white dark:bg-slate-900 rounded-2xl shadow-2xl w-full max-w-md overflow-hidden animate-in fade-in zoom-in duration-200">
-                        {/* Header */}
-                        <div className="bg-gradient-to-r from-primary-500 to-primary-600 px-6 py-5 text-white">
-                            <div className="flex items-center gap-3">
-                                <div className="w-12 h-12 rounded-full bg-white/20 flex items-center justify-center">
-                                    <IconBuildingBank size={24} />
-                                </div>
-                                <div>
-                                    <h3 className="text-lg font-bold">
-                                        Konfirmasi Pembayaran
-                                    </h3>
-                                    <p className="text-sm opacity-90">
-                                        Transfer Bank
-                                    </p>
-                                </div>
-                            </div>
-                        </div>
-
-                        {/* Content */}
-                        <div className="p-6 space-y-4">
-                            {/* Invoice Info */}
-                            <div className="bg-slate-50 dark:bg-slate-800 rounded-xl p-4">
-                                <div className="flex justify-between items-center mb-2">
-                                    <span className="text-sm text-slate-500 dark:text-slate-400">
-                                        Invoice
-                                    </span>
-                                    <span className="text-sm font-bold text-slate-900 dark:text-white">
-                                        {transaction.invoice}
-                                    </span>
-                                </div>
-                                <div className="flex justify-between items-center mb-2">
-                                    <span className="text-sm text-slate-500 dark:text-slate-400">
-                                        Pelanggan
-                                    </span>
-                                    <span className="text-sm font-medium text-slate-700 dark:text-slate-300">
-                                        {transaction.customer?.name ?? "Umum"}
-                                    </span>
-                                </div>
-                                <div className="flex justify-between items-center">
-                                    <span className="text-sm text-slate-500 dark:text-slate-400">
-                                        {transaction.amount_due != null ? "Sisa tagihan" : "Total"}
-                                    </span>
-                                    <span className="text-lg font-bold text-primary-600 dark:text-primary-400">
-                                        {formatPrice(
-                                            transaction.amount_due ?? transaction.grand_total ?? 0
-                                        )}
-                                    </span>
-                                </div>
-                            </div>
-
-                            {/* Confirmation Message */}
-                            <div className="flex items-start gap-3 p-4 bg-warning-50 dark:bg-warning-900/20 rounded-xl border border-warning-200 dark:border-warning-800">
-                                <IconAlertCircle
-                                    size={20}
-                                    className="text-warning-600 dark:text-warning-400 flex-shrink-0 mt-0.5"
-                                />
-                                <p className="text-sm text-warning-800 dark:text-warning-300">
-                                    Pastikan dana sudah diterima sebelum
-                                    mengkonfirmasi pembayaran ini. Tindakan ini
-                                    tidak dapat dibatalkan.
-                                </p>
-                            </div>
-                        </div>
-
-                        {/* Actions */}
-                        <div className="px-6 pb-6 flex gap-3">
-                            <button
-                                onClick={() => setShowConfirmModal(false)}
-                                disabled={isConfirming}
-                                className="flex-1 px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 font-medium hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors disabled:opacity-50"
-                            >
-                                Batal
-                            </button>
-                            <button
-                                onClick={() => {
-                                    setIsConfirming(true);
-                                    router.patch(
-                                        route(
-                                            "transactions.confirm-payment",
-                                            transaction.id
-                                        ),
-                                        {},
-                                        {
-                                            onSuccess: () => {
-                                                setShowConfirmModal(false);
-                                                setIsConfirming(false);
-                                            },
-                                            onError: () => {
-                                                setIsConfirming(false);
-                                            },
-                                        }
-                                    );
-                                }}
-                                disabled={isConfirming}
-                                className="flex-1 px-4 py-3 rounded-xl bg-success-500 hover:bg-success-600 text-white font-medium transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
-                            >
-                                {isConfirming ? (
-                                    <>
-                                        <svg
-                                            className="animate-spin h-4 w-4"
-                                            viewBox="0 0 24 24"
-                                        >
-                                            <circle
-                                                className="opacity-25"
-                                                cx="12"
-                                                cy="12"
-                                                r="10"
-                                                stroke="currentColor"
-                                                strokeWidth="4"
-                                                fill="none"
-                                            />
-                                            <path
-                                                className="opacity-75"
-                                                fill="currentColor"
-                                                d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                                            />
-                                        </svg>
-                                        Memproses...
-                                    </>
-                                ) : (
-                                    <>
-                                        <IconCheck size={18} />
-                                        Konfirmasi Lunas
-                                    </>
-                                )}
-                            </button>
-                        </div>
-                    </div>
-                </div>
+                <ConfirmPaymentModal transaction={transaction} onClose={() => setShowConfirmModal(false)} />
             )}
         </>
     );

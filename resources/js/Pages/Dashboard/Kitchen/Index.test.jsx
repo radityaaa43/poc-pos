@@ -80,6 +80,19 @@ describe("Kitchen/Index", () => {
         expect(within(cards[1]).getByText("Bawa pulang")).toBeInTheDocument();
     });
 
+    it("shows the invoice under a number that is not the invoice", () => {
+        const named = [
+            { ...orders[0], number: "Budi 7", invoice: "INV-0007" },
+            { ...orders[1], invoice: "INV-0009" },
+        ];
+        render(<Index orders={named} outlet={outlet} />);
+
+        const [first, second] = screen.getAllByRole("article");
+        expect(within(first).getByRole("heading", { name: "Budi 7" })).toBeInTheDocument();
+        expect(within(first).getByText("INV-0007")).toBeInTheDocument();
+        expect(within(second).getAllByText("INV-0009")).toHaveLength(1);
+    });
+
     it("marks only the unpaid order", () => {
         render(<Index orders={orders} outlet={outlet} />);
 
@@ -264,7 +277,7 @@ describe("Kitchen/Index steps", () => {
         act(() => lastOptions().onFinish());
 
         await user.click(within(first).getByRole("button", { name: "Semua siap" }));
-        expect(router.post).toHaveBeenLastCalledWith("/kitchen.orders.all-ready", {}, expect.objectContaining({ preserveScroll: true }));
+        expect(router.post).toHaveBeenLastCalledWith("/kitchen.orders.all-ready", { sale_ids: [7] }, expect.objectContaining({ preserveScroll: true }));
     });
 
     it("disables the tapped button while its request runs and frees it afterwards", async () => {
@@ -548,13 +561,24 @@ describe("Kitchen/Index stations", () => {
         const allReadyBody = () => router.post.mock.calls.at(-1)[1];
         const allReadyButton = (card) => within(card).queryByRole("button", { name: "Semua siap" });
 
-        it("posts an empty body on Semua stasiun", async () => {
+        it("posts the visible sale ids on Semua stasiun (#540)", async () => {
             const user = setup();
             renderIndex();
 
             await user.click(allReadyButton(cards()[0]));
 
-            expect(router.post).toHaveBeenLastCalledWith("/kitchen.orders.all-ready", {}, expect.anything());
+            expect(router.post).toHaveBeenLastCalledWith("/kitchen.orders.all-ready", { sale_ids: [21] }, expect.anything());
+        });
+
+        it("posts the visible sale ids of a grouped card, the original and its add-on (#540)", async () => {
+            const user = setup();
+            const add_on = { id: 11, since: minutesAgo(1), unpaid: false };
+            const items = [...orders[1].items, { id: 99, title: "Es Jeruk", qty: 1, status: "accepted", add_on }];
+            render(<Index orders={[{ ...orders[1], items }]} outlet={outlet} />);
+
+            await user.click(allReadyButton(cards()[0]));
+
+            expect(allReadyBody()).toEqual({ sale_ids: [9, 11] });
         });
 
         it("posts the chosen station ids when the display is filtered", async () => {
@@ -565,7 +589,7 @@ describe("Kitchen/Index stations", () => {
             await user.click(chip("Bar"));
             await user.click(allReadyButton(cards()[0]));
 
-            expect(allReadyBody()).toEqual({ station_ids: [1, 2] });
+            expect(allReadyBody()).toEqual({ station_ids: [1, 2], sale_ids: [21] });
         });
 
         it("hides when every shown item is ready, even if the order has other unfinished items", async () => {
@@ -886,6 +910,23 @@ describe("Kitchen/Index: printer status and Belum tercetak (REQ-004 K2)", () => 
             expect(screen.queryByText("Belum tercetak")).not.toBeInTheDocument();
         });
 
+        it("matches a split shop's ticket key t<order.id>-s<station> (#345)", () => {
+            use({ unprinted: [{ key: "t9-s2", since: secondsAgo(31), state: "queued" }] });
+            render(<Index orders={orders} outlet={outlet} />);
+
+            expect(within(cards()[1]).getByText("Belum tercetak")).toBeInTheDocument();
+        });
+
+        it("marks the grouped card for an add-on's own unprinted ticket (#251)", () => {
+            const add_on = { id: 11, since: secondsAgo(60), unpaid: false };
+            const items = [...orders[0].items, { id: 99, title: "Es Jeruk", qty: 1, status: "accepted", add_on }];
+            use({ unprinted: [entry(11)] });
+            render(<Index orders={[{ ...orders[0], items }]} outlet={outlet} />);
+
+            expect(screen.getByText("Belum tercetak")).toBeInTheDocument();
+            expect(screen.getByRole("button", { name: "Coba lagi" })).toBeInTheDocument();
+        });
+
         it("says Not printed in English", async () => {
             await i18n.changeLanguage("en");
             use({ unprinted: [entry(7)] });
@@ -915,6 +956,44 @@ describe("Kitchen/Index: printer status and Belum tercetak (REQ-004 K2)", () => 
             expect(hook.reprint).not.toHaveBeenCalled();
         });
 
+        it("hides Cetak ulang with the producer's split-shop key t<id>-s<station> (#540, #345)", () => {
+            // The real producer emits `t<id>-s<station>` for a station ticket (KitchenTicketService); Number() on it
+            // would be NaN, so the queued Bar ticket would no longer hide the button.
+            const hook = use({ printedIds: [1, 2, 3], unprinted: [entry(orders[1].id, { key: `t${orders[1].id}-s3` })] });
+            render(<Index orders={orders} outlet={outlet} />);
+
+            const card = cards()[1];
+            expect(reprintIn(card)).not.toBeInTheDocument();
+            expect(within(card).getByRole("button", { name: "Coba lagi" })).toBeInTheDocument();
+            expect(hook.reprint).not.toHaveBeenCalled();
+        });
+
+        it("keeps Cetak ulang for the printed original on a grouped card with auto-print off (#540)", async () => {
+            const add_on = { id: 11, since: secondsAgo(60), unpaid: false };
+            const items = [...orders[1].items, { id: 99, title: "Es Jeruk", qty: 1, status: "accepted", add_on }];
+            const hook = use({ autoPrint: false, printedIds: [1, 2, 3] });
+            render(<Index orders={[{ ...orders[1], items }]} outlet={outlet} />);
+
+            const card = cards()[0];
+            expect(within(card).queryByRole("button", { name: "Coba lagi" })).not.toBeInTheDocument();
+            await user().click(within(card).getByRole("button", { name: "Cetak ulang" }));
+
+            expect(hook.reprint).toHaveBeenCalledTimes(1);
+            expect(hook.reprint).toHaveBeenCalledWith(expect.objectContaining({ id: orders[1].id }));
+        });
+
+        it("reprints only what it offers: a sale the queue still holds is left out of the reprint on a grouped card (#540)", async () => {
+            const add_on = { id: 11, since: secondsAgo(60), unpaid: false };
+            const items = [...orders[1].items, { id: 99, title: "Es Jeruk", qty: 1, status: "accepted", add_on }];
+            // The add-on printed here too, but its ticket is queued again: the button keeps the original alone.
+            const hook = use({ printedIds: [1, 2, 3, 99], unprinted: [entry(11)] });
+            render(<Index orders={[{ ...orders[1], items }]} outlet={outlet} />);
+
+            await user().click(reprintIn(cards()[0]));
+
+            expect(hook.reprint.mock.calls.map(([sale]) => sale.id)).toEqual([orders[1].id]);
+        });
+
         it("a printed card offers Cetak ulang, 44 px tall, which reprints that order", async () => {
             const hook = use();
             render(<Index orders={orders} outlet={outlet} />);
@@ -924,7 +1003,62 @@ describe("Kitchen/Index: printer status and Belum tercetak (REQ-004 K2)", () => 
             await user().click(reprint);
 
             expect(hook.reprint).toHaveBeenCalledTimes(1);
-            expect(hook.reprint).toHaveBeenCalledWith(orders[1]);
+            expect(hook.reprint).toHaveBeenCalledWith(
+                expect.objectContaining({ id: orders[1].id, kind: "order", items: orders[1].items })
+            );
+        });
+
+        it("reprints one ticket per sale on a grouped add-on card (#314)", async () => {
+            const add_on = { id: 11, since: secondsAgo(60), unpaid: false };
+            const items = [...orders[1].items, { id: 99, title: "Es Jeruk", qty: 1, status: "ready", add_on }];
+            const hook = use({ printedIds: [1, 2, 3, 99] });
+            render(<Index orders={[{ ...orders[1], items }]} outlet={outlet} />);
+
+            await user().click(reprintIn(cards()[0]));
+
+            expect(hook.reprint).toHaveBeenCalledTimes(2);
+            expect(hook.reprint.mock.calls.map(([sale]) => [sale.id, sale.kind])).toEqual([
+                [orders[1].id, "order"],
+                [11, "addon"],
+            ]);
+        });
+
+        it("keeps Cetak ulang for the printed original when an unprinted add-on joins, and reprints only it (#540)", async () => {
+            const add_on = { id: 11, since: secondsAgo(60), unpaid: false };
+            const items = [...orders[1].items, { id: 99, title: "Es Jeruk", qty: 1, status: "accepted", add_on }];
+            const hook = use({ printedIds: [1, 2, 3], unprinted: [entry(11)] });
+            render(<Index orders={[{ ...orders[1], items }]} outlet={outlet} />);
+
+            const card = cards()[0];
+            // The add-on's own ticket still waits: Coba lagi stays, and the printed original stays reprintable.
+            expect(within(card).getByRole("button", { name: "Coba lagi" })).toBeInTheDocument();
+            await user().click(within(card).getByRole("button", { name: "Cetak ulang" }));
+
+            expect(hook.reprint).toHaveBeenCalledTimes(1);
+            expect(hook.reprint).toHaveBeenCalledWith(expect.objectContaining({ id: orders[1].id }));
+        });
+
+        it("reprints only the add-on when the original has no line left (#314)", async () => {
+            const add_on = { id: 11, since: secondsAgo(60), unpaid: false };
+            const items = [{ id: 99, title: "Es Jeruk", qty: 1, status: "ready", add_on }];
+            const hook = use({ printedIds: [99] });
+            render(<Index orders={[{ ...orders[1], items }]} outlet={outlet} />);
+
+            await user().click(reprintIn(cards()[0]));
+
+            // No blank ticket for the empty original: only the add-on's sale is reprinted.
+            expect(hook.reprint).toHaveBeenCalledTimes(1);
+            expect(hook.reprint).toHaveBeenCalledWith(expect.objectContaining({ id: 11, kind: "addon" }));
+        });
+
+        it("shows the reprint error when an add-on's reprint fails on a grouped card (#314)", () => {
+            const add_on = { id: 11, since: secondsAgo(60), unpaid: false };
+            const items = [...orders[1].items, { id: 99, title: "Es Jeruk", qty: 1, status: "ready", add_on }];
+            use({ printedIds: [1, 2, 3, 99], reprintFailed: 11 });
+            render(<Index orders={[{ ...orders[1], items }]} outlet={outlet} />);
+
+            // The failure is stored under the add-on's sale id; the card must still show it.
+            expect(screen.getByText("Gagal mencetak ulang")).toBeInTheDocument();
         });
 
         it.each([
@@ -932,7 +1066,7 @@ describe("Kitchen/Index: printer status and Belum tercetak (REQ-004 K2)", () => 
             ["auto-print off", { autoPrint: false }, true],
             ["a tab that is not the printing one", { otherTab: true }, false],
         ])("offers Cetak ulang only for an order this device printed, where it can print (%s)", (_case, over, offered) => {
-            use({ ...over, printedIds: [1, 3] }); // order 7 has an item this device never printed
+            use({ ...over, printedIds: [3] }); // order 7 has no line this device printed
             render(<Index orders={orders} outlet={outlet} />);
 
             expect(reprintIn(cards()[0])).not.toBeInTheDocument();
@@ -952,17 +1086,36 @@ describe("Kitchen/Index: printer status and Belum tercetak (REQ-004 K2)", () => 
             expect(reprintIn(cards()[1])).not.toBeInTheDocument();
         });
 
-        it("reprints the whole order when the station filter hides some of its lines", async () => {
+        it("reprints the printed lines per station, titled, whatever the station filter hides (#345)", async () => {
             localStorage.setItem("kitchenStations", "[1]");
             const stations = [{ id: 1, name: "Dapur", is_default: true }, { id: 2, name: "Bar", is_default: false }];
-            const mixed = [{ ...orders[0], items: orders[0].items.map((item, i) => ({ ...item, station_id: i + 1 })) }];
+            const mixed = [{ ...orders[0], items: orders[0].items.map((item, i) => ({ ...item, station_id: i + 1, station: i === 0 ? "Dapur" : "Bar" })) }];
             const hook = use();
             render(<Index orders={mixed} outlet={outlet} stations={stations} />);
             expect(screen.queryByText(/Es Teh/)).not.toBeInTheDocument();
 
             await user().click(reprintIn(cards()[0]));
 
-            expect(hook.reprint).toHaveBeenCalledWith(mixed[0]);
+            // One titled ticket per station, whatever the filter hides (#345).
+            expect(hook.reprint.mock.calls.map(([ticket]) => [ticket.station, ticket.items.map((item) => item.id)])).toEqual([
+                ["Dapur", [1]],
+                ["Bar", [2]],
+            ]);
+        });
+
+        it("offers Cetak ulang when this station device printed only its own line, and reprints that line titled (#345)", async () => {
+            const stations = [{ id: 1, name: "Dapur", is_default: true }, { id: 2, name: "Bar", is_default: false }];
+            const items = [
+                { id: 3, title: "Kopi", qty: 1, note: null, status: "accepted", station_id: 2, station: "Bar" },
+                { id: 4, title: "Nasi", qty: 1, note: null, status: "accepted", station_id: 1, station: "Dapur" },
+            ];
+            const hook = use({ printedIds: [3] });
+            render(<Index orders={[{ ...orders[1], items }]} outlet={outlet} stations={stations} />);
+
+            await user().click(reprintIn(cards()[0]));
+
+            expect(hook.reprint).toHaveBeenCalledTimes(1);
+            expect(hook.reprint).toHaveBeenCalledWith(expect.objectContaining({ station: "Bar", items: [items[0]] }));
         });
 
         it("a ticket still queued and young has no button yet", () => {
@@ -1006,5 +1159,28 @@ describe("Kitchen/Index: printer status and Belum tercetak (REQ-004 K2)", () => 
             expect(within(cards()[0]).queryByText("Gagal mencetak ulang")).not.toBeInTheDocument();
             expect(screen.queryByRole("alert")).not.toBeInTheDocument();
         });
+    });
+});
+
+describe("add-on orders (#251)", () => {
+    it("shows an add-on's items under one Tambahan heading inside the original order, with its own unpaid mark", () => {
+        const add_on = { id: 11, since: minutesAgo(1), unpaid: true };
+        const items = [
+            { id: 3, title: "Mie Ayam", qty: 1, status: "accepted" },
+            { id: 4, title: "Es Jeruk", qty: 1, status: "ready", add_on },
+            { id: 5, title: "Kopi", qty: 1, status: "accepted", add_on },
+        ];
+
+        render(<Index orders={[{ ...orders[1], items }]} outlet={outlet} />);
+
+        expect(screen.getAllByRole("article")).toHaveLength(1);
+        const [mie, part, jeruk, kopi] = screen.getAllByRole("listitem");
+        expect(mie).toHaveTextContent("Mie Ayam");
+        expect(within(part).getByRole("heading", { name: "Tambahan" })).toBeInTheDocument();
+        expect(part).toHaveTextContent("Belum lunas");
+        expect(part).toHaveTextContent("1 menit");
+        expect(jeruk).toHaveTextContent("Es Jeruk");
+        expect(kopi).toHaveTextContent("Kopi");
+        expect(screen.getAllByText("Belum lunas")).toHaveLength(1);
     });
 });

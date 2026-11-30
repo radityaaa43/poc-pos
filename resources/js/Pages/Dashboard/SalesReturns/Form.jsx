@@ -6,6 +6,7 @@ import Table from "@/Components/Dashboard/Table";
 import { IconArrowLeft, IconCheck, IconDeviceFloppy } from "@tabler/icons-react";
 import toast from "react-hot-toast";
 import { useTranslation } from "react-i18next";
+import LineModifiers from "@/Components/Modifiers/LineModifiers";
 
 // Matches the server's restock_default: items already being made are not restocked by default.
 const inKitchen = (item) => ["preparing", "ready"].includes(item.kitchen_status);
@@ -74,6 +75,13 @@ export default function SalesReturnForm({
         const itemMap = new Map(
             form.data.items.map((item) => [item.transaction_detail_id, item])
         );
+        const storedItems = new Map(
+            (salesReturn?.items ?? []).map((item) => [
+                item.transaction_detail_id,
+                item,
+            ])
+        );
+        const completed = salesReturn?.status === "completed";
 
         return transaction.details.map((detail) => {
             const current = itemMap.get(detail.id) ?? {
@@ -86,8 +94,12 @@ export default function SalesReturnForm({
             const share = (units) =>
                 Math.round((Number(detail.price || 0) * units) / Math.max(1, detail.qty));
             const returnedBefore = Number(detail.returned_completed_qty || 0);
+            const storedItem = storedItems.get(detail.id);
+            // A completed return shows the items and shares stored at completion, not a live recomputation.
             const subtotal =
-                share(returnedBefore + qtyReturn) - share(returnedBefore);
+                completed && storedItem
+                    ? Number(storedItem.subtotal || 0)
+                    : share(returnedBefore + qtyReturn) - share(returnedBefore);
 
             return {
                 ...detail,
@@ -97,7 +109,7 @@ export default function SalesReturnForm({
                 subtotal,
             };
         });
-    }, [form.data.items, transaction.details]);
+    }, [form.data.items, transaction.details, salesReturn]);
 
     const summary = useMemo(() => {
         const selectedItems = itemStates.filter((item) => item.qty_return > 0);
@@ -105,7 +117,7 @@ export default function SalesReturnForm({
             (carry, item) => carry + item.qty_return,
             0
         );
-        const totalAmount = selectedItems.reduce(
+        const computedAmount = selectedItems.reduce(
             (carry, item) => carry + item.subtotal,
             0
         );
@@ -115,23 +127,108 @@ export default function SalesReturnForm({
             0
         );
 
+        // A completed return shows the amounts stored at completion, not a share recomputed from the sale today.
+        const isCompleted = salesReturn?.status === "completed";
+        const totalAmount = isCompleted
+            ? Number(salesReturn.total_return_amount || 0) -
+              Number(salesReturn.service_refunded || 0) -
+              Number(salesReturn.tax_refunded || 0)
+            : computedAmount;
+
+        // Shares the sale's discount, service charge and tax like ReturnBillShareService: cumulative round-half-up,
+        // so the returns of one sale add up to what it charged. Null bill_share (an older server payload) shows no rows.
+        const billShare = transaction.bill_share ?? null;
+        const base = Number(billShare?.base || 0);
+        const returnedValue = Number(billShare?.returned_value || 0);
+
+        let serviceShare = 0;
+        let taxShare = 0;
+        let discountShare = 0;
+        let pointsRestored = 0;
+        let pointsReversed = 0;
+        if (isCompleted) {
+            serviceShare = Number(salesReturn.service_refunded || 0);
+            taxShare = Number(salesReturn.tax_refunded || 0);
+            discountShare = Number(salesReturn.discount_deducted || 0);
+            pointsRestored = Number(salesReturn.points_restored || 0);
+            pointsReversed = Number(salesReturn.points_reversed || 0);
+        } else if (billShare) {
+            const returnedBefore = Math.min(base, returnedValue);
+            const cumulative = Math.min(base, returnedBefore + totalAmount);
+            const shareOf = (total, at, of = base) =>
+                of > 0 ? Math.floor((2 * total * at + of) / (2 * of)) : 0;
+            // Items refund their net share: the gross price less the discount that share carries (#545).
+            const netShare =
+                shareOf(Number(billShare.net_base || 0), cumulative) -
+                shareOf(Number(billShare.net_base || 0), returnedBefore);
+            discountShare = Math.max(0, totalAmount - netShare);
+            serviceShare =
+                shareOf(Number(billShare.service_charge || 0), cumulative) -
+                shareOf(Number(billShare.service_charge || 0), returnedBefore);
+            // PPN on the exclusive lines follows their value; PPN on the service charge follows the service share
+            // (#576), never spread over an inclusive line's price.
+            const exclusiveSelected = selectedItems.reduce(
+                (carry, item) => carry + (item.exclusive ? item.subtotal : 0),
+                0
+            );
+            const exclusiveBase = Number(billShare.exclusive_base || 0);
+            const exclusiveBefore = Math.min(
+                exclusiveBase,
+                Number(billShare.returned_exclusive_value || 0)
+            );
+            const exclusiveCumulative = Math.min(
+                exclusiveBase,
+                exclusiveBefore + exclusiveSelected
+            );
+            const lineTax =
+                shareOf(
+                    Number(billShare.refundable_line_tax || 0),
+                    exclusiveCumulative,
+                    exclusiveBase
+                ) -
+                shareOf(
+                    Number(billShare.refundable_line_tax || 0),
+                    exclusiveBefore,
+                    exclusiveBase
+                );
+            const serviceTax =
+                shareOf(Number(billShare.service_tax || 0), cumulative) -
+                shareOf(Number(billShare.service_tax || 0), returnedBefore);
+            taxShare = lineTax + serviceTax;
+            pointsRestored =
+                shareOf(Number(billShare.points_redeemed || 0), cumulative) -
+                shareOf(Number(billShare.points_redeemed || 0), returnedBefore);
+            pointsReversed =
+                shareOf(Number(billShare.points_earned || 0), cumulative) -
+                shareOf(Number(billShare.points_earned || 0), returnedBefore);
+        }
+        // A completed return shows its stored total; a draft, the net share plus service and tax.
+        const grossAmount = isCompleted
+            ? Number(salesReturn.total_return_amount || 0)
+            : totalAmount - discountShare + serviceShare + taxShare;
+
         let receivableAfter = null;
         let settlementAmount = 0;
 
-        if (
+        if (isCompleted) {
+            // The stored return already lowered the receivable; show its current total, do not subtract again.
+            receivableAfter = transaction.receivable
+                ? Number(transaction.receivable.total || 0)
+                : null;
+        } else if (
             transaction.payment_method === "pay_later" &&
             transaction.receivable
         ) {
             receivableAfter = Math.max(
                 0,
-                Number(transaction.receivable.total || 0) - totalAmount
+                Number(transaction.receivable.total || 0) - grossAmount
             );
             settlementAmount = Math.max(
                 0,
                 Number(transaction.receivable.paid || 0) - receivableAfter
             );
         } else if (transaction.payment_status === "paid") {
-            settlementAmount = totalAmount;
+            settlementAmount = grossAmount;
         }
 
         const effectiveReturnType =
@@ -143,12 +240,29 @@ export default function SalesReturnForm({
             selectedItemsCount: selectedItems.length,
             totalItems,
             totalAmount,
+            serviceShare,
+            taxShare,
+            discountShare,
+            pointsRestored,
+            pointsReversed,
+            grossAmount,
+            hasDiscount: discountShare > 0,
+            hasPoints: pointsRestored > 0 || pointsReversed > 0,
+            hasBillShare: isCompleted
+                ? serviceShare !== 0 || taxShare !== 0
+                : Boolean(billShare) && (serviceShare !== 0 || taxShare !== 0),
             restockQty,
             receivableAfter,
-            refundAmount:
-                effectiveReturnType === "refund_cash" ? settlementAmount : 0,
-            creditedAmount:
-                effectiveReturnType === "store_credit" ? settlementAmount : 0,
+            refundAmount: isCompleted
+                ? Number(salesReturn.refund_amount || 0)
+                : effectiveReturnType === "refund_cash"
+                  ? settlementAmount
+                  : 0,
+            creditedAmount: isCompleted
+                ? Number(salesReturn.credited_amount || 0)
+                : effectiveReturnType === "store_credit"
+                  ? settlementAmount
+                  : 0,
             hasSelectedItems: selectedItems.length > 0,
         };
     }, [
@@ -158,6 +272,8 @@ export default function SalesReturnForm({
         transaction.payment_method,
         transaction.payment_status,
         transaction.receivable,
+        transaction.bill_share,
+        salesReturn,
     ]);
 
     const updateItem = (transactionDetailId, key, value) => {
@@ -264,7 +380,7 @@ export default function SalesReturnForm({
                     />
                     <InfoCard
                         label="Nominal Retur"
-                        value={formatCurrency(summary.totalAmount)}
+                        value={formatCurrency(summary.grossAmount)}
                     />
                 </div>
 
@@ -305,10 +421,12 @@ export default function SalesReturnForm({
                                 {itemStates.map((item) => (
                                     <tr key={item.id}>
                                         <Table.Td>
-                                            <div>
+                                            {/* The cell never wraps, so a long note would push the settlement panel off screen. */}
+                                            <div className="min-w-36 max-w-xs whitespace-normal [overflow-wrap:anywhere]">
                                                 <p className="font-medium text-slate-800 dark:text-slate-100">
                                                     {item.product?.title || "-"}
                                                 </p>
+                                                <LineModifiers item={item} />
                                                 <p className="text-xs text-slate-500 dark:text-slate-400">
                                                     {item.product?.barcode ||
                                                         item.product?.sku ||
@@ -477,6 +595,47 @@ export default function SalesReturnForm({
                                     label="Stok kembali"
                                     value={`${summary.restockQty} item`}
                                 />
+                                {summary.hasDiscount && (
+                                    <PreviewRow
+                                        label={t("salesReturns.discountDeduction")}
+                                        value={formatCurrency(-summary.discountShare)}
+                                    />
+                                )}
+                                {summary.hasPoints && (
+                                    <>
+                                        {summary.pointsRestored > 0 && (
+                                            <PreviewRow
+                                                label={t("salesReturns.pointsRestored")}
+                                                value={`${summary.pointsRestored} ${t("salesReturns.pointsUnit")}`}
+                                            />
+                                        )}
+                                        {summary.pointsReversed > 0 && (
+                                            <PreviewRow
+                                                label={t("salesReturns.pointsReversed")}
+                                                value={`${summary.pointsReversed} ${t("salesReturns.pointsUnit")}`}
+                                            />
+                                        )}
+                                        <p className="text-xs text-slate-400 dark:text-slate-500">
+                                            {t("salesReturns.pointsNote")}
+                                        </p>
+                                    </>
+                                )}
+                                {summary.hasBillShare && (
+                                    <>
+                                        <PreviewRow
+                                            label={t("salesReturns.serviceRefund")}
+                                            value={formatCurrency(
+                                                summary.serviceShare
+                                            )}
+                                        />
+                                        <PreviewRow
+                                            label={t("salesReturns.taxRefund")}
+                                            value={formatCurrency(
+                                                summary.taxShare
+                                            )}
+                                        />
+                                    </>
+                                )}
                                 <PreviewRow
                                     label="Refund"
                                     value={formatCurrency(summary.refundAmount)}
@@ -505,9 +664,14 @@ export default function SalesReturnForm({
                                 )}
                                 <PreviewRow
                                     label="Nominal retur"
-                                    value={formatCurrency(summary.totalAmount)}
+                                    value={formatCurrency(summary.grossAmount)}
                                     strong
                                 />
+                                {summary.hasBillShare && (
+                                    <p className="text-xs text-slate-400 dark:text-slate-500">
+                                        {t("salesReturns.roundingNotRefunded")}
+                                    </p>
+                                )}
                             </div>
 
                             {canComplete && (

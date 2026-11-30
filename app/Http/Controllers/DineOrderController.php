@@ -8,8 +8,13 @@ use App\Models\Product;
 use App\Models\Setting;
 use App\Services\AddOnOrderService;
 use App\Services\DineOrderOnlinePaymentService;
+use App\Services\DineOrderService;
+use App\Services\Modifiers\ModifierSelection;
+use App\Services\OutletAccessService;
 use App\Services\PricingService;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -19,12 +24,15 @@ class DineOrderController extends Controller
     public function __construct(
         private PricingService $pricingService,
         private DineOrderOnlinePaymentService $onlinePayment,
+        private OutletAccessService $outletAccessService,
         private AddOnOrderService $addOnOrder,
+        private DineOrderService $dineOrders,
     ) {}
 
     public function store(Request $request, string $token)
     {
-        $table = DiningTable::where('token', $token)->where('is_active', true)->firstOrFail();
+        // Not filtered by is_active: the locked check below refuses a retired table with the message (422), not a 404.
+        $table = DiningTable::where('token', $token)->firstOrFail();
         $outlet = $table->area?->outlet;
 
         // Same global setting the menu page reads; the page only hides the button.
@@ -37,7 +45,9 @@ class DineOrderController extends Controller
             'items.*.product_id' => ['required', 'exists:products,id'],
             'items.*.qty' => ['required', 'integer', 'min:1'],
             'items.*.unit_id' => ['nullable', 'exists:units,id'],
-            'items.*.note' => ['nullable', 'string', 'max:255'],
+            'items.*.note' => ['nullable', 'string', 'max:100'],
+            'items.*.modifier_option_ids' => ['nullable', 'array', 'max:50'],
+            'items.*.modifier_option_ids.*' => ['integer'],
             'notes' => ['nullable', 'string', 'max:500'],
             // Payment is never taken at submit: the guest can pay online only after staff accept (POST dine-order.pay).
             // So the only options here are the counter and pay later (the outlet's choice, checked below).
@@ -64,6 +74,8 @@ class DineOrderController extends Controller
             ->keyBy('id');
 
         $previews = $this->pricingService->previewProducts($productModels, null, null, $outlet);
+        // Options are checked for the outlet's own warehouse at submit; accept re-resolves against the shift's warehouse.
+        $warehouseId = $this->outletAccessService->outletWarehouseId($outlet);
 
         $subtotal = 0;
         $orderItems = [];
@@ -81,7 +93,7 @@ class DineOrderController extends Controller
             $baseQty = (int) round($item['qty'] * (float) $conversionFactor);
 
             // Public orders are routed to the outlet's warehouse when accepted.
-            $available = $this->availableStock($product, $outlet);
+            $available = $product->stockAtOutlet($outlet);
 
             if ($available < $baseQty) {
                 // A flash would read as success to Inertia (and the public page renders none); an error reaches onError.
@@ -91,7 +103,16 @@ class DineOrderController extends Controller
             }
 
             $preview = $previews->get($product->id);
-            $price = (int) ($preview['effective_unit_price'] ?? $product->sell_price);
+            $selection = ModifierSelection::resolve($product, $item['modifier_option_ids'] ?? [], $outlet, $warehouseId);
+            $optionIds = collect($selection['options'])->pluck('id')->sort()->values()->all();
+            // The shown snapshot (name + price) is kept so accept cannot re-price an option the guest was offered (AC-15).
+            $snapshot = $selection['has_groups']
+                ? array_map(
+                    fn (array $option) => ['id' => $option['id'], 'group_name' => $option['group_name'], 'name' => $option['name'], 'price_delta' => $option['price_delta']],
+                    $selection['options'],
+                )
+                : null;
+            $price = (int) ($preview['effective_unit_price'] ?? $product->sell_price) + $selection['unit_total'];
             $subtotal += $price * $item['qty'];
             $orderItems[] = [
                 'product_id' => $item['product_id'],
@@ -100,61 +121,58 @@ class DineOrderController extends Controller
                 'qty' => $item['qty'],
                 'price' => $price,
                 'note' => $item['note'] ?? null,
+                'modifier_option_ids' => $selection['has_groups'] ? $optionIds : null,
+                'modifier_snapshot' => $snapshot,
             ];
         }
 
-        $order = DineOrder::create([
-            'dine_table_id' => $table->id,
-            'access_token' => (string) Str::uuid(),
-            'status' => DineOrder::STATUS_SUBMITTED,
-            'submitted_at' => now(),
-            'payment_option' => $validated['payment_option'],
-            'notes' => $validated['notes'] ?? null,
-            'subtotal' => $subtotal,
-            'item_count' => $items->sum('qty'),
-            'cashier_id' => null,
-            'add_on_to_dine_order_id' => $original?->id,
-        ]);
+        // #426 plan §5 wanted the table row lock here, but the guest submit must take NO lock: the POS checkout and
+        // pay() take the shift first, so a guest submit locking the table deadlocks with them (see AddOnQrTest). A
+        // non-locking re-read still refuses a table retired between the lookup above and this insert with the message.
+        $order = DB::transaction(function () use ($table, $validated, $subtotal, $items, $original, $orderItems) {
+            $fresh = DiningTable::whereKey($table->id)->firstOrFail();
+            if (! $fresh->is_active) {
+                throw ValidationException::withMessages(['order' => __('messages.pos_table_order.table_unavailable')]);
+            }
 
-        foreach ($orderItems as $item) {
-            $order->items()->create($item);
-        }
+            try {
+                $order = DineOrder::create([
+                    'dine_table_id' => $fresh->id,
+                    'access_token' => (string) Str::uuid(),
+                    'status' => DineOrder::STATUS_SUBMITTED,
+                    'submitted_at' => now(),
+                    'payment_option' => $validated['payment_option'],
+                    'notes' => $validated['notes'] ?? null,
+                    'subtotal' => $subtotal,
+                    'item_count' => $items->sum('qty'),
+                    'cashier_id' => null,
+                    'add_on_to_dine_order_id' => $original?->id,
+                ]);
+
+                foreach ($orderItems as $item) {
+                    $order->items()->create($item);
+                }
+            } catch (QueryException $e) {
+                // A table deleted between the re-read and the insert breaks the foreign key (SQLSTATE 23000); refuse it
+                // with the table-unavailable message instead of a 500. Rethrow anything that is not an integrity error.
+                if ((string) $e->getCode() === '23000') {
+                    throw ValidationException::withMessages(['order' => __('messages.pos_table_order.table_unavailable')]);
+                }
+
+                throw $e;
+            }
+
+            return $order;
+        });
 
         return redirect()
             ->route('dine-order.status', $order->access_token)
             ->with('success', 'Pesanan berhasil dikirim.');
     }
 
-    private function availableStock(Product $product, $outlet): int
-    {
-        if (! $outlet) {
-            return $product->compositeStock();
-        }
-
-        if (! $product->is_composite) {
-            return (int) $product->warehouses()
-                ->where('outlet_id', $outlet->id)
-                ->where('warehouses.is_active', true)
-                ->sum('product_warehouse.stock');
-        }
-
-        $stock = null;
-        foreach ($product->components as $component) {
-            $componentStock = (int) $component->warehouses()
-                ->where('outlet_id', $outlet->id)
-                ->where('warehouses.is_active', true)
-                ->sum('product_warehouse.stock');
-            $stock = $stock === null
-                ? (int) floor($componentStock / max(1, (float) $component->pivot->qty))
-                : min($stock, (int) floor($componentStock / max(1, (float) $component->pivot->qty)));
-        }
-
-        return $stock ?? 0;
-    }
-
     public function status(string $accessToken)
     {
-        $order = DineOrder::with(['table.area', 'items.product', 'transaction:id,payment_status'])
+        $order = DineOrder::with(['table.area.outlet', 'items.product', 'transaction:id,payment_status,service_charge,tax_kind,tax_rate,tax_total,tax_included,tax_included_rate,grand_total'])
             ->where('access_token', $accessToken)
             ->firstOrFail();
 
@@ -165,6 +183,7 @@ class DineOrderController extends Controller
         $storeName = Setting::getForOutlet('store_name', $order->table?->area?->outlet, 'Restoran');
         $order->setAttribute('is_paid', $order->isPaid());
         $order->setAttribute('add_on_open', $this->addOnOrder->wouldLink($order));
+        $bill = $this->dineOrders->billLines($order);
         $order->makeHidden('transaction');
 
         return Inertia::render('Public/DineOrderStatus', [
@@ -176,12 +195,14 @@ class DineOrderController extends Controller
             ],
             'storeName' => $storeName,
             'payment' => $this->onlinePayment->state($order),
+            'bill' => $bill,
         ]);
     }
 
     public function statusCheck(string $accessToken)
     {
-        $order = DineOrder::where('access_token', $accessToken)
+        $order = DineOrder::with('transaction:id,payment_status,service_charge,tax_kind,tax_rate,tax_total,tax_included,tax_included_rate,grand_total')
+            ->where('access_token', $accessToken)
             ->first(['id', 'transaction_id', 'status', 'payment_option', 'payment_status', 'subtotal', 'item_count', 'updated_at']);
 
         if (! $order) {
@@ -199,7 +220,13 @@ class DineOrderController extends Controller
 
         // No QR here: the page already holds it, and the poll stays light.
         $payment = $this->onlinePayment->state($order, withQr: false);
+        // No estimate on the poll either: the page load showed one, and this runs every 5 s.
+        $bill = $this->dineOrders->billLines($order, estimate: false);
 
-        return response()->json(['order' => $order->makeHidden(['transaction_id', 'transaction']), 'payment' => $payment]);
+        return response()->json([
+            'order' => $order->makeHidden(['transaction_id', 'transaction']),
+            'payment' => $payment,
+            'bill' => $bill,
+        ]);
     }
 }

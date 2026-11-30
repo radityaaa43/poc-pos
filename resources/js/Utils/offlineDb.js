@@ -1,7 +1,8 @@
 import { openDB } from "idb";
 
 const DB_NAME = "pos-offline";
-const DB_VERSION = 2;
+// v3 adds `modifier_groups` (#418). The upgrade only creates stores that are missing, so a v2 queue row survives.
+const DB_VERSION = 3;
 
 /**
  * Queue record shape (v2):
@@ -10,13 +11,15 @@ const DB_VERSION = 2;
  *   data,                     // canonical offline transaction payload
  *   client_uuid,              // stable UUID for idempotency
  *   scope_key,                // user + active warehouse isolation key
- *   status,                   // pending | syncing | synced | duplicate | conflict | failed
+ *   status,                   // pending | syncing | synced | duplicate | conflict | failed | discarding
  *   attempts,                 // flush attempts so far
  *   last_error,               // server reason on last failure
  *   last_attempt_at,          // ISO timestamp of last sync attempt
  *   synced_at,                // ISO timestamp of confirmed sync
  *   created_at,               // ISO timestamp queued
  *   needs_kitchen,            // POS sale with a line the kitchen has to make
+ *   product_titles,           // { product_id: title } at queue time, for the stuck-sales panel
+ *   discard_from,             // status a discarding row had before its removal began
  * }
  *
  * v1 records (no metadata) are normalized lazily on read/write so an
@@ -47,6 +50,10 @@ const dbPromise = openDB(DB_NAME, DB_VERSION, {
         }
         if (!db.objectStoreNames.contains("pricing")) {
             db.createObjectStore("pricing", { keyPath: "id" });
+        }
+        // #418: the modifier groups as the last online load saw them, so an offline sale can still pick options.
+        if (!db.objectStoreNames.contains("modifier_groups")) {
+            db.createObjectStore("modifier_groups", { keyPath: "id" });
         }
         if (!db.objectStoreNames.contains("pending_transactions")) {
             db.createObjectStore("pending_transactions", {
@@ -85,6 +92,21 @@ export async function getCachedCustomers() {
     return db.getAll("customers");
 }
 
+/** The modifier groups with each option's last known price and availability (#418, BR-2). */
+export async function cacheModifierGroups(groups) {
+    const db = await dbPromise;
+    const tx = db.transaction("modifier_groups", "readwrite");
+    for (const group of groups) {
+        await tx.store.put(group);
+    }
+    await tx.done;
+}
+
+export async function getCachedModifierGroups() {
+    const db = await dbPromise;
+    return db.getAll("modifier_groups");
+}
+
 export async function queueTransaction(transactionData, scopeKey = null, meta = {}) {
     const db = await dbPromise;
     return db.add(
@@ -98,25 +120,46 @@ export async function queueTransaction(transactionData, scopeKey = null, meta = 
     );
 }
 
+// A sync that never answered (the page closed mid-flush) counts as failed, so the row is sent again.
+function expireStaleSync(row) {
+    const lastAttempt = Date.parse(row.last_attempt_at || "");
+
+    return row.status === "syncing" &&
+        Number.isFinite(lastAttempt) &&
+        lastAttempt < Date.now() - 5 * 60 * 1000
+        ? { ...row, status: "failed", last_error: "Sync sebelumnya terhenti." }
+        : row;
+}
+
 export async function getPendingTransactions(scopeKey = null) {
     const db = await dbPromise;
     const rows = await db.getAll("pending_transactions");
-    const staleSyncCutoff = Date.now() - 5 * 60 * 1000;
 
     return rows
         .map(normalizeQueueRecord)
-        .map((row) => {
-            const lastAttempt = Date.parse(row.last_attempt_at || "");
-
-            return row.status === "syncing" &&
-                Number.isFinite(lastAttempt) &&
-                lastAttempt < staleSyncCutoff
-                ? { ...row, status: "failed", last_error: "Sync sebelumnya terhenti." }
-                : row;
-        })
+        .map(expireStaleSync)
         // Null scope is a legacy v1 row. Keep it visible so an upgrade cannot
         // strand a sale; all newly queued rows are strictly scoped.
         .filter((row) => row.scope_key === null || row.scope_key === scopeKey);
+}
+
+/**
+ * Changes a row only while its status is one of `from`, reading and writing in one IndexedDB transaction so the
+ * flush and a removal can't both take the same row. Resolves with the row as it was, or null when not taken.
+ */
+export async function claimPendingTransaction(id, from, changes) {
+    const db = await dbPromise;
+    const tx = db.transaction("pending_transactions", "readwrite");
+    const current = await tx.store.get(id);
+    const row = current && expireStaleSync(normalizeQueueRecord(current));
+    const taken = Boolean(row) && from.includes(row.status);
+
+    if (taken) {
+        await tx.store.put({ ...row, ...changes(row) });
+    }
+
+    await tx.done;
+    return taken ? row : null;
 }
 
 export async function getPendingCount(scopeKey = null) {
@@ -152,9 +195,9 @@ export async function pruneExpiredPendingTransactions(maxAgeDays = 30) {
     while (cursor) {
         const row = normalizeQueueRecord(cursor.value);
         const createdAt = Date.parse(row.created_at);
-        const terminal = ["failed", "conflict"].includes(row.status);
-
-        if (terminal && Number.isFinite(createdAt) && createdAt < cutoff) {
+        // Never a failed row: that sale is missing from the books until the cashier retries or removes it
+        // (audited). A conflict row's sale is already on the server.
+        if (row.status === "conflict" && Number.isFinite(createdAt) && createdAt < cutoff) {
             await cursor.delete();
         }
 

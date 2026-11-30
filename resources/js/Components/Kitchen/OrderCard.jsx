@@ -4,7 +4,7 @@ import { IconClock } from "@tabler/icons-react";
 
 // One order on the kitchen display, used by the working grid and the pickup list; all state stays on the page.
 export default function OrderCard({
-    order, orders, now, multi, showAll, chosen, activeIds, canPrepare, canHandOver, stepButton, notPrinted, hasPrinter, printAction,
+    order, orders, now, multi, showAll, chosen, activeIds, canPrepare, canHandOver, stepButton, notPrinted, hasPrinter, printAction, saleIdsFor,
 }) {
     const { t } = useTranslation();
 
@@ -14,7 +14,12 @@ export default function OrderCard({
         >
             <header className="border-b border-slate-100 p-4 dark:border-slate-800">
                 <div className="flex items-start justify-between gap-3">
-                    <h2 className="text-2xl font-bold text-slate-900 dark:text-white">{order.number}</h2>
+                    <div className="min-w-0">
+                        <h2 className="break-words text-2xl font-bold text-slate-900 dark:text-white">{order.number}</h2>
+                        {order.invoice && order.invoice !== order.number && (
+                            <p className="text-xs text-slate-500 dark:text-slate-400">{order.invoice}</p>
+                        )}
+                    </div>
                     <span className="inline-flex shrink-0 items-center gap-1 text-sm font-medium text-slate-600 dark:text-slate-300">
                         <IconClock size={16} aria-hidden="true" />
                         {t("kitchen.minutes", {
@@ -47,12 +52,41 @@ export default function OrderCard({
                 </div>
             </header>
             <ul className="divide-y divide-slate-100 dark:divide-slate-800">
-                {order.items.map((item) => (
-                    <li key={item.id} className="flex min-h-[44px] flex-wrap items-center justify-between gap-3 px-4 py-2">
+                {order.items.map((item, index) => {
+                    const addOn = item.add_on;
+                    // An add-on's lines sit under a Tambahan label with their own age and unpaid mark (#314).
+                    const startsAddOn = addOn && addOn.id !== order.items[index - 1]?.add_on?.id;
+
+                    return (
+                        <React.Fragment key={item.id}>
+                            {startsAddOn && (
+                                <li className="flex min-h-[36px] flex-wrap items-center justify-between gap-3 bg-slate-50 px-4 py-2 dark:bg-slate-800/50">
+                                    <h3 className="text-sm font-bold uppercase tracking-wide text-slate-700 dark:text-slate-200">
+                                        {t("addOn.label")}
+                                    </h3>
+                                    <span className="flex flex-wrap items-center gap-2">
+                                        {addOn.unpaid && (
+                                            <span className="rounded-full bg-danger-100 px-2 py-0.5 text-xs font-medium text-danger-700 dark:bg-danger-900/50 dark:text-danger-400">
+                                                {t("kitchen.unpaid")}
+                                            </span>
+                                        )}
+                                        <span className="inline-flex items-center gap-1 text-sm font-medium text-slate-600 dark:text-slate-300">
+                                            <IconClock size={14} aria-hidden="true" />
+                                            {t("kitchen.minutes", {
+                                                count: Math.max(0, Math.floor((now - Date.parse(addOn.since)) / 60000)),
+                                            })}
+                                        </span>
+                                    </span>
+                                </li>
+                            )}
+                            <li key={item.id} className="flex min-h-[44px] flex-wrap items-center justify-between gap-3 px-4 py-2">
                         <div>
                             <p className={`font-medium ${item.status === "cancelled" ? "text-slate-500 line-through dark:text-slate-400" : "text-slate-900 dark:text-white"}`}>
                                 {item.qty} × {item.title}
                             </p>
+                            {(item.modifiers ?? []).map((option, index) => (
+                                <p key={index} className="text-sm text-slate-600 dark:text-slate-300">+ {option}</p>
+                            ))}
                             {item.note && (
                                 <p className="text-sm italic text-slate-600 dark:text-slate-300">{item.note}</p>
                             )}
@@ -75,12 +109,14 @@ export default function OrderCard({
                         {canHandOver && item.status === "ready" &&
                             stepButton(`hand-over-${item.id}`, "kitchen.items.hand-over", item.id, t("kitchen.actions.handOver"), "bg-primary-500 hover:bg-primary-600 focus-visible:ring-primary-500")}
                     </li>
-                ))}
+                        </React.Fragment>
+                    );
+                })}
             </ul>
             {/* empty:hidden drops the footer when no button applies */}
             <footer className="flex flex-col gap-3 border-t border-slate-100 p-4 empty:hidden dark:border-slate-800">
                 {canPrepare && order.items.some((item) => item.status === "accepted" || item.status === "preparing") &&
-                    stepButton(`all-${order.id}`, "kitchen.orders.all-ready", order.id, t("kitchen.actions.allReady"), "w-full bg-success-600 hover:bg-success-700 focus-visible:ring-success-600", showAll ? {} : { station_ids: chosen })}
+                    stepButton(`all-${order.id}`, "kitchen.orders.all-ready", order.id, t("kitchen.actions.allReady"), "w-full bg-success-600 hover:bg-success-700 focus-visible:ring-success-600", { ...(showAll ? {} : { station_ids: chosen }), sale_ids: saleIdsFor(order) })}
                 {canHandOver && order.items.some((item) => item.status === "ready") &&
                     stepButton(`hand-over-all-${order.id}`, "kitchen.orders.hand-over-all", order.id, t("kitchen.actions.handOverAll"), "w-full bg-primary-500 hover:bg-primary-600 focus-visible:ring-primary-500", showAll ? {} : { station_ids: chosen })}
             </footer>

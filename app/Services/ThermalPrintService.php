@@ -2,10 +2,13 @@
 
 namespace App\Services;
 
+use App\Models\BillPayment;
+use App\Models\BillSplitPart;
 use App\Models\CashierShift;
 use App\Models\Setting;
 use App\Models\ShiftCashMovement;
 use App\Models\Transaction;
+use Illuminate\Support\Carbon;
 
 class ThermalPrintService
 {
@@ -28,6 +31,9 @@ class ThermalPrintService
         }
         $lines[] = $this->line($maxWidth);
         $lines[] = $this->left('No: '.($transaction->invoice ?? ''), $maxWidth);
+        if (filled($transaction->order_name)) {
+            $lines[] = $this->left(__('pdf/labels.receipt.order_name').': '.$transaction->order_name, $maxWidth);
+        }
         $lines[] = $this->left('Tgl: '.($transaction->created_at?->format('d/m/Y H:i') ?? ''), $maxWidth);
         $lines[] = $this->left('Kasir: '.($transaction->cashier?->name ?? '-'), $maxWidth);
         $lines[] = $this->left('Pelanggan: '.($transaction->customer?->name ?? 'Umum'), $maxWidth);
@@ -37,16 +43,23 @@ class ThermalPrintService
         }
         $lines[] = $this->line($maxWidth);
 
-        foreach ($transaction->details as $detail) {
+        foreach ($transaction->details->loadMissing('modifiers') as $detail) {
             $title = mb_substr($detail->product?->title ?? 'Produk', 0, $maxWidth - 10);
             $linePrice = number_format((int) $detail->price, 0, ',', '.');
             $lineTotal = "{$detail->qty}x @ ".number_format((int) ($detail->unit_price ?: $detail->price / max(1, $detail->qty)), 0, ',', '.');
             $lines[] = $this->left($title, $maxWidth);
             $lines[] = $this->leftRight($lineTotal, $linePrice, $maxWidth);
+            foreach ($detail->receiptExtras() as $extra) {
+                foreach (explode("\n", wordwrap($extra, $maxWidth - 2, "\n", true)) as $part) {
+                    $lines[] = $this->left('  '.$part, $maxWidth);
+                }
+            }
         }
 
         $lines[] = $this->line($maxWidth);
-        $subtotal = ($transaction->grand_total ?? 0) + ($transaction->discount ?? 0) - ($transaction->shipping_cost ?? 0) - ($transaction->tax_total ?? 0) - ($transaction->service_charge ?? 0);
+        // Only the PPN added on top stands in the total; the included part is already in the line prices (#576).
+        $addedTax = (int) ($transaction->tax_total ?? 0) - (int) ($transaction->tax_included ?? 0);
+        $subtotal = ($transaction->grand_total ?? 0) + ($transaction->discount ?? 0) - ($transaction->shipping_cost ?? 0) - $addedTax - ($transaction->service_charge ?? 0);
         $lines[] = $this->leftRight('Subtotal', number_format($subtotal, 0, ',', '.'), $maxWidth);
         if (($transaction->discount ?? 0) > 0) {
             $lines[] = $this->leftRight('Diskon', '-'.number_format((int) $transaction->discount, 0, ',', '.'), $maxWidth);
@@ -54,8 +67,11 @@ class ThermalPrintService
         if ($transaction->service_charge > 0) {
             $lines[] = $this->leftRight(__('pdf/labels.receipt.service_charge'), number_format($transaction->service_charge, 0, ',', '.'), $maxWidth);
         }
-        if (($transaction->tax_total ?? 0) > 0) {
-            $lines[] = $this->leftRight($transaction->pb1Label() ?? 'PPN', number_format((int) $transaction->tax_total, 0, ',', '.'), $maxWidth);
+        if ($addedTax > 0) {
+            $lines[] = $this->leftRight($transaction->pb1Label() ?? 'PPN', number_format($addedTax, 0, ',', '.'), $maxWidth);
+        }
+        if (($includedTax = (int) ($transaction->tax_included ?? 0)) > 0) {
+            $lines[] = $this->leftRight($this->includedTaxLabel($transaction), number_format($includedTax, 0, ',', '.'), $maxWidth);
         }
         if (($transaction->shipping_cost ?? 0) > 0) {
             $lines[] = $this->leftRight('Ongkir', number_format((int) $transaction->shipping_cost, 0, ',', '.'), $maxWidth);
@@ -112,6 +128,46 @@ class ThermalPrintService
         $text = $this->generateReceiptText($transaction, '80mm');
 
         return '<pre style="font-family:monospace;font-size:12px;line-height:1.4;width:80mm;margin:0;padding:4mm;">'.e($text).'</pre>';
+    }
+
+    /** The receipt for one paid split part: table, "Bagian k dari N", amount, method, change, time and cashier (AC-09). */
+    public function generatePartReceiptText(BillSplitPart $part, BillPayment $payment, string $paperSize = '80mm'): string
+    {
+        $outlet = $payment->outlet ?? $payment->cashierShift?->warehouse?->outlet;
+        $storeName = Setting::getForOutlet('store_name', $outlet, 'Toko Anda');
+        $storeAddress = Setting::getForOutlet('store_address', $outlet, '');
+        $maxWidth = $paperSize === '58mm' ? 32 : 48;
+        $split = $part->billSplit;
+        $paidAt = $payment->paid_at ? Carbon::parse($payment->paid_at)->format('d/m/Y H:i') : '';
+        $methodLabel = $payment->method === 'cash'
+            ? 'Tunai'
+            : ucfirst(str_replace('_', ' ', (string) $payment->method));
+
+        $lines = [];
+        $lines[] = '';
+        $lines[] = $this->center(strtoupper($storeName ?? 'TOKO ANDA'), $maxWidth);
+        if ($storeAddress) {
+            $lines[] = $this->center($storeAddress, $maxWidth);
+        }
+        $lines[] = $this->line($maxWidth);
+        $lines[] = $this->left('Meja: '.$split->dineTable->name, $maxWidth);
+        $lines[] = $this->left("Bagian {$part->position} dari {$split->parts_count}", $maxWidth);
+        $lines[] = $this->left('Waktu: '.$paidAt, $maxWidth);
+        $lines[] = $this->left('Kasir: '.$payment->cashier->name, $maxWidth);
+        $lines[] = $this->line($maxWidth);
+        // An equal split has portions, not items; an item split (#428) prints its items instead.
+        $lines[] = $this->leftRight('Porsi', number_format((int) $payment->amount, 0, ',', '.'), $maxWidth);
+        $lines[] = $this->leftRight($methodLabel, number_format((int) $payment->amount, 0, ',', '.'), $maxWidth);
+        if (($payment->change ?? 0) > 0) {
+            $lines[] = $this->leftRight('Kembali', number_format((int) $payment->change, 0, ',', '.'), $maxWidth);
+        }
+        $lines[] = $this->line($maxWidth);
+        $lines[] = $this->leftRight('TOTAL', number_format((int) $payment->amount, 0, ',', '.'), $maxWidth);
+        $lines[] = $this->center('Terima kasih', $maxWidth);
+        $lines[] = '';
+        $lines[] = '';
+
+        return implode("\n", $lines);
     }
 
     public function generateShiftReportText(CashierShift $shift, string $paperSize = '80mm', string $reportType = 'X'): string
@@ -233,5 +289,15 @@ class ThermalPrintService
     private function line(int $width): string
     {
         return str_repeat('-', $width);
+    }
+
+    /** "Termasuk PPN 11%" for the PPN inside the prices; no rate when the inclusive lines had more than one (#576). */
+    private function includedTaxLabel(Transaction $transaction): string
+    {
+        $rate = (float) ($transaction->tax_included_rate ?? 0);
+
+        return $rate > 0
+            ? 'Termasuk PPN '.rtrim(rtrim(number_format($rate, 2, ',', ''), '0'), ',').'%'
+            : 'Termasuk PPN';
     }
 }

@@ -113,6 +113,8 @@ return [
         'already_paid' => 'Transaksi sudah dibayar.',
         'share_success' => 'Transaksi berhasil dishare.',
         'print_success' => 'Struk siap dicetak.',
+        // BR-6 (#507): a transfer receipt below what it asked is refused with this, in both languages.
+        'received_below_ask' => 'Jumlah diterima kurang dari tagihan transfer (Rp :amount). Biarkan menunggu sampai kekurangannya masuk.',
     ],
 
     /*
@@ -410,6 +412,17 @@ return [
         'name_taken' => 'Stasiun dapur dengan nama ini sudah ada.',
         'default_locked' => 'Dapur tidak bisa dihapus.',
     ],
+    'dine_tables' => [
+        'in_use_order' => 'Meja ini masih punya pesanan #:order. Selesaikan atau batalkan dulu.',
+        'in_use_reservation' => 'Meja ini dipesan (reservasi #:reservation, :time). Tandai atau batalkan dulu.',
+    ],
+    'pos_table_order' => [
+        'sent' => 'Pesanan terkirim ke :table',
+        'table_unavailable' => 'Meja ini tidak tersedia.',
+        'pay_later_off' => 'Bayar Belakangan tidak tersedia di outlet ini. Pilih Bayar di kasir.',
+        'cart_empty' => 'Keranjang kosong. Tambahkan item dulu.',
+        'raw_material' => ':product adalah bahan baku dan tidak dapat dijual.',
+    ],
     'modifiers' => [
         'field_required' => 'Wajib diisi.',
         'whole_number' => 'Isi dengan angka bulat.',
@@ -430,6 +443,13 @@ return [
         'qty_below_one' => 'Jumlah bahan minimal 1.',
         'raw_material' => 'Bahan baku tidak bisa diberi modifier.',
         'ingredient_in_use' => 'Produk ini bahan opsi ":option" di grup modifier ":group". Lepas dulu dari opsi itu.',
+        'option_unavailable' => 'Opsi :option untuk :menu tidak tersedia lagi.',
+        'option_sold_out' => 'Opsi :option untuk :menu habis.',
+        'group_min' => 'Grup :group untuk :menu belum lengkap (pilih minimal :min).',
+        'group_max' => 'Grup :group untuk :menu maksimal :max pilihan.',
+        'group_unavailable' => ':menu tidak bisa dipesan di outlet ini: opsi grup :group di sini kurang dari minimum.',
+        'note_line' => 'Catatan: :note',
+        'default_unavailable' => ':menu: pilih :group tidak tersedia.',
     ],
     'outlet_bill' => [
         'service_charge_rate' => 'Service charge harus 0 sampai 100, paling banyak 2 angka desimal.',
@@ -464,6 +484,39 @@ return [
         'movement' => 'Waste stok #:id.',
         'audit_recorded' => 'Waste #:id tercatat.',
         'audit_pending' => 'Waste #:id menunggu persetujuan.',
+        'rejected' => 'Waste ditolak.',
+        'cancelled' => 'Waste dibatalkan dan stok dikembalikan.',
+        'own_record' => 'Anda tidak bisa menyetujui catatan waste sendiri; approver lain harus menyetujuinya.',
+        'already_handled' => 'Sudah diproses oleh :name; tidak ada yang berubah.',
+        'approver' => 'approver lain',
+        'audit_approved' => 'Waste #:id disetujui dan stok dipotong.',
+        'audit_rejected' => 'Waste #:id ditolak.',
+        'audit_cancelled' => 'Waste #:id dibatalkan dan stok dikembalikan.',
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Customer credit: refusals and the manager exception
+    |--------------------------------------------------------------------------
+    */
+    'credit' => [
+        'credit_limit_exceeded' => 'Melebihi batas piutang — sisa :remaining',
+        'credit_overdue' => 'Lunasi piutang yang lewat jatuh tempo dulu',
+        'awaiting' => 'Menunggu persetujuan kredit',
+        'reason_required' => 'Alasan wajib diisi, minimal 3 karakter.',
+        'approved' => 'Disetujui',
+        'denied' => 'Ditolak',
+        'already_approved' => 'Sudah disetujui',
+        'already_denied' => 'Sudah ditolak',
+        'shift_closed' => 'Shift kasir sudah ditutup.',
+        'credit_revoked' => 'Pelanggan tidak lagi boleh piutang.',
+        'pay_later_off' => 'Bayar Belakangan sudah dinonaktifkan di outlet ini',
+        'cart_gone' => 'Keranjang sudah tidak ada.',
+        'total_changed' => 'Total berubah sejak diajukan. Tolak, lalu minta kasir mengajukan ulang.',
+    ],
+
+    'loyalty' => [
+        'points_short' => 'Poin pelanggan tidak cukup lagi (tersisa :n). Ulangi tanpa penukaran poin atau dengan poin lebih sedikit.',
     ],
 
     /*

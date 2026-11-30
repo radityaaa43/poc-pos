@@ -51,9 +51,61 @@ Aturan:
 Tagihan belum lunas (*Belum Lunas*) bukan piutang: tidak ada `Receivable`, tidak ada tenggat. Kasir bebas memilih
 metode pembayaran saat membayar; `payment_method` transaksi bernilai netral `open_bill` sampai saat itu.
 
+## Service charge dan pajak
+
+Sejak REQ-010 (keputusan 12), tagihan QR dan dine-in dikenai service charge dan PPN/PB1 outlet seperti penjualan POS
+dari item yang sama. `DineOrderService::accept` memanggil `BillTotalService` (dine-in, tanpa diskon, tanpa pengiriman)
+dan menyimpan `service_charge`, `service_charge_rate`, `tax_kind`, `tax_rate`, `tax_total`, `tax_included`, `tax_base`
+dan `grand_total` pada transaksinya. Sebelum staf menerima, halaman status tamu menampilkan **perkiraan** dengan
+catatan bahwa total akhir ditetapkan saat diterima; sesudahnya angka tersimpan, dan tagihan yang sudah diterima tidak
+pernah dihitung ulang — tagihan yang diterima sebelum rilis ini tetap tanpa pajak (`tax_kind` null). PPN yang sudah
+termasuk dalam harga produk tidak ditambahkan lagi: baris "Termasuk PPN 11%" hanya melaporkannya. Pembayaran online
+tamu menagih `grand_total` bertax itu, dikurangi retur.
+
 ## Add-on orders
 
-While an accepted order is not completed, or the server would still link to it (an add-on of it is open), its status page offers **Tambah pesanan** (#251). The link opens the table menu with that order's access token (`?add_on_to=`), and the submit stores the order it was made from (`dine_orders.add_on_to_dine_order_id`). The server refuses (422) a token that is unknown, of another table or of an order staff have not accepted, and a cancelled one: "Pesanan asal sudah dibatalkan — buat pesanan baru" (order cancelled or rejected, or every line returned; a `failed` or `expired` payment is not a cancellation, the bill can still be paid). A new order without that link is never merged, even at the same table. At accept the original is checked again under a lock: cancelled means the accept is refused and nothing is written (staff reject the add-on); finished (the original and every non-cancelled add-on paid, nothing left in the kitchen) means a plain new order; otherwise the new sale gets `transactions.parent_transaction_id` = the root sale; the kitchen display still shows it as its own card. Payment, stock and shift are those of any accepted order.
+While an accepted order is not completed, or the server would still link to it (an add-on of it is open), its status page offers **Tambah pesanan** (#251). The link opens the table menu with that order's access token (`?add_on_to=`), and the submit stores the order it was made from (`dine_orders.add_on_to_dine_order_id`). The server refuses (422) a token that is unknown, of another table or of an order staff have not accepted, and a cancelled one: "Pesanan asal sudah dibatalkan — buat pesanan baru" (order cancelled or rejected, or every line returned; a `failed` or `expired` payment is not a cancellation, the bill can still be paid). A new order without that link is never merged, even at the same table. At accept the original is checked again under a lock: cancelled means the accept is refused and nothing is written (staff reject the add-on); finished (the original and every non-cancelled add-on paid, nothing left in the kitchen) means a plain new order; otherwise the new sale gets `transactions.parent_transaction_id` = the root sale; the kitchen display shows it inside the original's card under **Tambahan** (the tickets stay one per sale). Payment, stock and shift are those of any accepted order.
+
+## Pesanan meja dari POS
+
+A cashier or waiter takes a table's order on the POS (REQ-009 J1): **Pesanan meja** above the payment panel, hidden at an outlet without active tables. Pick a table, choose **Pesanan baru** or **Tambah ke pesanan #id** when the table has a running order, choose **Bayar di kasir** or **Bayar Belakangan** (only when the outlet has it on), then **Kirim pesanan**.
+
+- The items are the cashier's server cart (not a held one), priced like the POS preview. A table bill takes no customer, manual discount, voucher, shipping or tax, like a QR bill.
+- The order is a dine order with `source = pos`, created and accepted in one transaction by the same `DineOrderService::accept` as a QR order (`PosTableOrderService`): stock, the Belum Lunas bill, the shift and outlet checks and the pay-later kitchen intake are the same. A pay-at-counter order reaches the kitchen once paid.
+- Any refusal (no stock, empty cart, table inactive or of another outlet, pay later off, a raw material in the cart, an order that cannot be added to) leaves no order and keeps the cart.
+- Adding to a running order follows "Add-on orders" above. The choices are one per running bill: an order and its add-ons share one.
+- It needs a connection: offline the POS refuses with a message and queues nothing. Both routes need `transactions-access`; sending also needs an open shift. The table list never carries a table's QR token.
+- Audit: `dine_order.created_from_pos`.
+
+## Status meja
+
+Each active table is **Kosong**, **Terisi** or **Dipesan**, with its number of Belum Lunas bills, on the POS table list and the Tables page. Nothing is stored: `TableStatusService` reads it from the orders.
+
+- **Terisi:** the table has an order that is `submitted`, `accepted`, `preparing`, `ready` or `served`. Completing, rejecting or cancelling the last one frees the table by itself.
+- **Dipesan:** a booked reservation is at or within 30 minutes of its time and the table is not Terisi; it keeps showing until staff marks it Datang, Tidak datang or Batal. The guest's name shows on the reservation's own outlet; on a shared table another outlet's reservation is named by its outlet and time, never the guest. `TableStatusService::reservations()` is the one hook for it.
+- Using a Dipesan table anyway — a POS table order, or accepting a QR order — shows a warning ("Meja ini direservasi atas nama … pada …. Pastikan meja kosong sebelum tamu reservasi datang.") but is allowed.
+- The bill count is the dine half of the POS "Belum Lunas" list (a table shared by several outlets counts every outlet's bills).
+- A table that is Terisi or Dipesan cannot be switched off or deleted, on the web or the API; the message names the order (`#id`) or the reservation. Its other fields stay editable. The check runs under the table row lock a POS table order takes.
+
+## Pesanan meja dari POS
+
+A cashier or waiter takes a table's order on the POS (REQ-009 J1): **Pesanan meja** above the payment panel, hidden at an outlet without active tables. Pick a table, choose **Pesanan baru** or **Tambah ke pesanan #id** when the table has a running order, choose **Bayar di kasir** or **Bayar Belakangan** (only when the outlet has it on), then **Kirim pesanan**.
+
+- The items are the cashier's server cart (not a held one), priced like the POS preview. A table bill takes no customer, manual discount, voucher, shipping or tax, like a QR bill.
+- The order is a dine order with `source = pos`, created and accepted in one transaction by the same `DineOrderService::accept` as a QR order (`PosTableOrderService`): stock, the Belum Lunas bill, the shift and outlet checks and the pay-later kitchen intake are the same. A pay-at-counter order reaches the kitchen once paid.
+- Any refusal (no stock, empty cart, table inactive or of another outlet, pay later off, a raw material in the cart, an order that cannot be added to) leaves no order and keeps the cart.
+- Adding to a running order follows "Add-on orders" above. The choices are one per running bill: an order and its add-ons share one.
+- It needs a connection: offline the POS refuses with a message and queues nothing. Both routes need `transactions-access`; sending also needs an open shift. The table list never carries a table's QR token.
+- Audit: `dine_order.created_from_pos`.
+
+## Status meja
+
+Each active table is **Kosong**, **Terisi** or **Dipesan**, with its number of Belum Lunas bills, on the POS table list and the Tables page. Nothing is stored: `TableStatusService` reads it from the orders.
+
+- **Terisi:** the table has an order that is `submitted`, `accepted`, `preparing`, `ready` or `served`. Completing, rejecting or cancelling the last one frees the table by itself.
+- **Dipesan:** a reservation starts within 30 minutes and the table is not Terisi. `TableStatusService::reservations()` is the one hook for it and returns nothing until #443 connects the reservations.
+- The bill count is the dine half of the POS "Belum Lunas" list (a table shared by several outlets counts every outlet's bills).
+- A table that is Terisi or Dipesan cannot be switched off or deleted, on the web or the API; the message names the order (`#id`) or the reservation. Its other fields stay editable. The check runs under the table row lock a POS table order takes.
 
 ## Database
 
@@ -89,6 +141,7 @@ Header pesanan pelanggan.
 | `customer_id` | foreignId | (nullable) |
 | `access_token` | uuid | Token unik untuk halaman status |
 | `status` | string | submitted/accepted/preparing/ready/served/completed, plus rejected/cancelled. Sumber kebenaran siklus pesanan; `completed` = served dan transaksi lunas |
+| `source` | string(8) | `qr` (guest, the default) or `pos` (taken by a cashier) |
 | `notes` | text | Catatan pesanan |
 | `payment_option` | enum | pay_at_counter / pay_later (pay_online ditolak) |
 | `payment_method` | string | midtrans/xendit (nullable) |
@@ -160,6 +213,8 @@ Dikontrol via `Setting` table:
 | POST | `/dashboard/dine-orders/{order}/serve` | permission:dine-orders-handover |
 | POST | `/dashboard/dine-orders/{order}/pay` | permission:dine-orders-process, active_shift |
 | POST | `/dashboard/dine-orders/{order}/reject` | permission:dine-orders-process |
+| GET | `/dashboard/transactions/tables` | permission:transactions-access (JSON: the POS table list) |
+| POST | `/dashboard/transactions/table-orders` | permission:transactions-access (the open shift is checked by the service, so a refusal is a validation error) |
 | GET | `/dashboard/dine-reservations?date=Y-m-d` | permission:dine-reservations-manage |
 | POST | `/dashboard/dine-reservations` | permission:dine-reservations-manage |
 | PATCH | `/dashboard/dine-reservations/{reservation}` | permission:dine-reservations-manage |
@@ -239,6 +294,7 @@ Page **Reservasi** (`/dashboard/dine-reservations`, permission `dine-reservation
 - The list is per outlet and date. Today's list also shows unmarked bookings of earlier days, so they can be released.
 - The phone number is only on this page: `DineReservation` hides it from serialisation, no print path or guest page reads a reservation, and the audit log (`dine_reservation.created`, `.updated`, `.marked`, module `dine_reservations`) records neither the number nor the guest's name, only the flags `phone_changed` and `guest_name_changed`. Old reservations keep their number: there is no retention rule yet.
 - Set `APP_TIMEZONE` to the outlet's zone (`Asia/Jakarta` for WIB) before the first booking: dates and times are stored and compared as wall time in it.
+- **Ringkasan bulanan:** the page shows a card for the month of the shown date: Datang, Batal, Tidak datang, Belum ditandai (still open) and Tingkat tidak datang = Tidak datang / (Datang + Tidak datang), one decimal. Batal and still-open reservations are counted but not in the rate; with nobody arrived or away the rate is "—", never 0%. The month is the booking day (`reserved_at`), the same cut as the list and WIB when `APP_TIMEZONE=Asia/Jakarta`. The card holds counts and the month only: no guest name, phone or id.
 - Not built yet (waits for the table status of #426): a table showing **Dipesan** and the warning when it is used. The seam is `DineReservation::bookedSoon()` / `bookedSoonByTable()` (booked, from 30 minutes before until marked). Refusing to remove a table with an open order is also still open (#426); the reservation half above is done.
 
 ## Pembayaran
@@ -271,7 +327,7 @@ satu metode per tagihan:
   kedua); POS dan Riwayat menampilkan "Lihat QR" ke struk. Pengecualian: tagihan yang `pending` karena charge online tamu
   (tanpa tender) diambil alih kasir (takeover, lihat "Guest online payment").
   Another exception: a gateway tender with no reference after 120 s belongs to a request that died before storing its charge.
-  The POS "Belum Lunas" row then offers **Bayar** again and paying replaces it (Riwayat Transaksi still shows "Lihat QR").
+  The POS "Belum Lunas" row and Transactions History then offer **Bayar** again, with the same flow, and paying replaces it.
 
 Saat dibayar, dalam satu `DB::transaction` dengan `lockForUpdate()` pada pesanan dan transaksi:
 
@@ -377,7 +433,7 @@ Xendit is ready (Settings → Payment). Paying never happens at submit (`pay_onl
   fails, or no queue worker runs (README, "Queue worker"), the late-payment flag is the safety net. A cashier's own charge is
   never expired. A Midtrans page with no method picked is unknown to the Core API (404): the job then cancels the Snap session
   by the token in the page's URL, and retries any answer it does not know. Not yet verified on a sandbox.
-- **Paid after the shift closed**: a gateway payment that settles a bill whose owning shift is closed (or force-closed) sets
+- **Paid after the shift closed**: a payment of any method that settles a bill whose owning shift is closed (or force-closed) sets
   `paid_after_close_at` and audit `payment.paid_after_close`; the closed recap, a stored snapshot, is never changed. It applies when the
   closed recap did not hold the money (`CashierShiftService::countedInClosedRecap`: an unpaid bill (Belum Lunas), a gateway sale unpaid at close,
   an unpaid pay-later sale without a receivable or the unreceived part of a split sale; see `cashier-shifts.md`).
@@ -389,9 +445,10 @@ Xendit is ready (Settings → Payment). Paying never happens at submit (`pay_onl
   The section refreshes itself every 10 seconds (paused while the tab is hidden, the last list kept when the request fails) from
   `GET /dashboard/transactions/open-bills` (`transactions.open-bills`, permission `transactions-access`, the rows and outlet scope of the
   POS page). Transactions History marks a sale paid after its shift closed with the badge **Dibayar setelah shift ditutup** and has a
-  chip with the same name (`paid_after_close=1`); the sales report shows count and total of those sales for the period as a line under
-  the summary cards (`summary.paid_after_close_count`, `summary.paid_after_close_total`; the web page and `/api/v1/reports/sales`), inside
-  the period's totals, by the sale's own date.
+  chip with the same name (`paid_after_close=1`); the sales report shows the money received after those shifts closed for the
+  period as a line under the summary cards (`summary.paid_after_close_count`, `summary.paid_after_close_total`, and
+  `summary.paid_after_close_estimated_count` for older rows counted at their sale total; the web page and
+  `/api/v1/reports/sales`), inside the period's totals, by the sale's own date.
 - A guest charge never writes `cashier_id` or `cashier_shift_id`: the payment stays in the shift that accepted the order.
 - It creates no tender rows. Therefore a **pending bill that has tender rows is the cashier's own** gateway charge or
   transfer, and a bill with money already taken in a split: the guest cannot start a second charge (state `counter`).
@@ -405,6 +462,30 @@ Xendit is ready (Settings → Payment). Paying never happens at submit (`pay_onl
 - `payment` on the status page props and on the `/check` response: `{state, amount, attempt, payment_url, qr, pay_later}`, or `null` while there is nothing to show.
   `state` is `can_pay`, `pending`, `failed`, `expired`, `gateway_error`, `counter` (pay at the counter) or `paid`. `qr` (an SVG data URI) is
   only on the page, never on the poll. It holds no invoice, bill id, customer, outlet or gateway reference.
+
+### Split bill (REQ-009, #427)
+
+Satu meja bisa punya beberapa tagihan Belum Lunas (QR, POS, dan tambahan). Halaman **Tagihan meja**
+(`/dashboard/dine/tables/{table}/bill`, permission `dine-orders-process`) mendaftar semua tagihannya dengan
+jumlah terutang dan total, serta menawarkan **Bayar penuh** per tagihan dan **Bagi rata** untuk seluruh meja.
+
+- **Bagi rata** membagi total menjadi N bagian (2–20) dalam rupiah; sisanya ke bagian terakhir sehingga jumlah
+  bagian = total. Angka pratinjau dihitung server (`GET .../bill/preview`, tanpa menulis); split dibuat oleh
+  `POST /dashboard/dine/tables/{table}/splits` (`BillSplitService`) dan butuh shift aktif di outlet meja.
+- **Bagian** (`bill_split_parts`) berstatus `unpaid`, `paid`, atau `cancelled`. Tiap bagian dibayar dengan
+  **satu** metode; di v1 hanya tunai (transfer dan pembayaran online menyusul di #429) dan tidak bisa dijadikan piutang.
+  Pembayaran masuk ke `bill_payments` lalu dialokasikan berurutan (waterfall) ke tagihan berdasarkan id;
+  sebuah tagihan menjadi `paid` dengan `payment_method = bill_split` saat terutangnya 0. Pembayar pertama
+  menang: pembayaran kedua atas bagian yang sama ditolak ("Bagian ini sudah dibayar").
+- **Struk bagian** menampilkan meja, "Bagian k dari N", porsi, tunai/kembalian, kasir, waktu, dan total
+  (`ThermalPrintService::generatePartReceiptText`); split rata mencetak "Porsi", bukan item.
+- **Batalkan split** membatalkan bagian yang belum dibayar saja. Bagian yang sudah dibayar beserta alokasinya
+  tetap; bila ada bagian terbayar, tagihan tetap terutang sisanya dan dilunasi lewat **Bayar penuh** (yang
+  menagih `Transaction::owedTotal()`, bukan total penjualan). Split tanpa bagian terbayar menjadi `cancelled`.
+- **Penjagaan:** split ditolak saat ada pembayaran online tamu yang masih `pending` atau tagihan sudah ada di
+  split terbuka. Selama split terbuka, pembayaran penuh tagihan dan pembayaran online tamu ditolak, dan retur
+  penjualan ditolak sampai bagian yang belum dibayar dibatalkan (BR-3). Rekap shift menghitung setiap
+  pembayaran sekali di shift yang menerimanya; lihat `cashier-shifts.md`.
 
 ## Catatan Teknis
 

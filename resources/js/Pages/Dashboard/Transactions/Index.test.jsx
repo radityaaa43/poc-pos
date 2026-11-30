@@ -1,7 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, fireEvent, act } from "@testing-library/react";
+import { render, fireEvent, act, waitFor } from "@testing-library/react";
 import { router } from "@inertiajs/react";
 import toast from "react-hot-toast";
+import i18n from "@/i18n";
 import Index from "./Index";
 
 const page = vi.hoisted(() => ({ props: {} }));
@@ -14,7 +15,12 @@ vi.mock("@inertiajs/react", () => ({
 }));
 vi.mock("react-hot-toast", () => ({ default: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }) }));
 vi.mock("axios", () => ({ default: { post: vi.fn(() => Promise.resolve({ data: {} })) } }));
-vi.mock("@/Utils/offlineDb", () => ({ getPendingTransactions: async () => [], getPendingCount: async () => 0 }));
+vi.mock("@/Utils/offlineDb", () => ({
+    getPendingTransactions: async () => [],
+    getPendingCount: async () => 0,
+    cacheModifierGroups: async () => {},
+    getCachedModifierGroups: async () => [],
+}));
 vi.mock("@/Layouts/POSLayout", () => ({ default: () => null }));
 vi.mock("@/Components/POS/ProductGrid", () => ({ default: () => null }));
 vi.mock("@/Components/POS/CustomerSelect", () => ({ default: () => null }));
@@ -75,5 +81,36 @@ describe("POS checkout toast", () => {
 
         expect(toast.error).toHaveBeenCalledExactlyOnceWith("Gagal menyimpan transaksi");
         expect(toast.success).not.toHaveBeenCalled();
+    });
+
+    // #612 BR-2: the points-short refusal is the server's wording, shown as-is.
+    it("shows the points-short refusal word for word, and no success", async () => {
+        const wording = "Poin pelanggan tidak cukup lagi (tersisa 10). Ulangi tanpa penukaran poin atau dengan poin lebih sedikit.";
+        (await checkout()).onError({ redeem_points: wording });
+
+        expect(toast.error).toHaveBeenCalledExactlyOnceWith(wording);
+        expect(toast.success).not.toHaveBeenCalled();
+    });
+});
+
+describe("POS barcode scan", () => {
+    // BR-4: every new text is in both languages; the sold-out toast must not stay Indonesian in the English UI.
+    it("toasts Sold out in English for a scanned product with no stock", async () => {
+        await i18n.changeLanguage("en");
+        try {
+            render(
+                <Index
+                    carts={[]}
+                    initialPricingPreview={pricing}
+                    products={[{ id: 9, title: "Kopi", barcode: "111", stock: 0 }]}
+                />
+            );
+            for (const key of "111") fireEvent.keyDown(window, { key });
+            fireEvent.keyDown(window, { key: "Enter" });
+
+            await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Kopi Sold out"));
+        } finally {
+            await i18n.changeLanguage("id");
+        }
     });
 });

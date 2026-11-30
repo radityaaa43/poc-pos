@@ -1,5 +1,6 @@
 {
     "common": {
+        "soldOut": "Sold out",
         "buttons": {
             "add": "Add",
             "edit": "Edit",
@@ -43,7 +44,6 @@
             "inactive": "Inactive",
             "all": "All",
             "yes": "Yes",
-            "no": "No",
             "required": "Required",
             "optional": "Optional",
             "search": "Search...",
@@ -270,6 +270,7 @@
             "salesReturns": "Sales Returns",
             "receivables": "Receivables",
             "agingReminders": "Aging & Reminders",
+            "creditExceptions": "Credit exceptions",
             "discountApproval": "Discount Approval",
             "stockOpname": "Stock Opname",
             "stockMutations": "Stock Mutations",
@@ -292,6 +293,7 @@
             "profitReport": "Profit Report",
             "advancedInsights": "Advanced Insights",
             "kitchenSpeedReport": "Kitchen Speed Report",
+            "modifierSalesReport": "Sales per Option",
             "cashierShifts": "Cashier Shifts",
             "auditLogs": "Audit Logs",
             "permissions": "Permissions",
@@ -311,8 +313,13 @@
             "kitchenStations": "Kitchen stations",
             "whatsApp": "WhatsApp",
             "modifiers": "Modifier",
+            "kitchenUnprinted": "Unprinted Kitchen Tickets",
+            "wasteReport": "Waste Report",
             "dineReservations": "Reservations",
-            "stockWaste": "Waste"
+            "stockWaste": "Waste",
+            "qrPaymentReport": "QR Online Payment",
+            "doublePpnReport": "Double PPN Report",
+            "taxReport": "Tax Report"
         },
         "menu": {
             "overview": "Overview",
@@ -350,6 +357,7 @@
             "reports": "Reports",
             "salesReport": "Sales Report",
             "profitReport": "Profit Report",
+            "wasteReport": "Waste Report",
             "operations": "Operations",
             "cashierShifts": "Cashier Shifts",
             "auditLogs": "Audit Logs",
@@ -488,6 +496,7 @@
         "holdTransactions": "Held Transactions",
         "addToCart": "Add to Cart",
         "checkout": "Checkout",
+        "receivedAmount": "Amount received",
         "hold": "Hold",
         "resume": "Resume",
         "clearHold": "Clear Hold",
@@ -534,7 +543,9 @@
         },
         "paidAfterClose": {
             "badge": "Paid after shift closed",
-            "filter": "Paid after shift closed"
+            "filter": "Paid after shift closed",
+            "line": "Paid after shift closed: {{count}} transactions · {{amount}}",
+            "estimatedNote": "Includes {{count}} older transactions counted at their sale total (estimate)."
         }
     },
     "receivables": {
@@ -576,7 +587,15 @@
         "exchangeItem": "Exchange Item",
         "cashRefund": "Cash Refund",
         "storeCredit": "Store Credit",
-        "restockKitchenHint": "Already being made in the kitchen: not restocked by default"
+        "restockKitchenHint": "Already being made in the kitchen: not restocked by default",
+        "serviceRefund": "Service charge refunded",
+        "taxRefund": "Tax refunded",
+        "roundingNotRefunded": "Cash rounding is not refunded.",
+        "discountDeduction": "Discount deducted",
+        "pointsRestored": "Points back to the customer",
+        "pointsReversed": "Points taken back",
+        "pointsUnit": "pts",
+        "pointsNote": "Points are applied when the return is completed."
     },
     "cashierShifts": {
         "title": "Cashier Shifts",
@@ -598,14 +617,34 @@
             "item": "Not handed over",
             "bill": "Unpaid",
             "syncFirst": "Sync offline transactions first",
-            "split": "Split payment not fully paid — {{amount}} still owed"
+            "split": "Split payment not fully paid — {{amount}} still owed",
+            "discount": "Discount awaiting approval — {{amount}}",
+            "approve": "Approve",
+            "deny": "Deny",
+            "decideFailed": "Could not save the decision."
         },
         "forced": {
             "submit": "Force close",
             "note": "Force-close note",
             "warning": "Items not handed over are marked not collected, and unpaid bills go into the cash difference.",
             "unpaidBooked": "Unpaid bills booked",
-            "splitNote": "Split payments not fully paid stay payable."
+            "splitNote": "Split payments not fully paid stay payable.",
+            "discountNote": "Discounts still waiting for approval stay pending."
+        },
+        "monthSummary": {
+            "title": "Force-close summary",
+            "outlet": "Outlet",
+            "month": "Month",
+            "apply": "Apply",
+            "closed": "Shifts closed",
+            "forceClosed": "Force-closed",
+            "overHold": "Force-closed over a hold",
+            "empty": "No shifts closed this month",
+            "noHeld": "No shift was force-closed over a hold",
+            "cashier": "Cashier",
+            "closedAt": "Closed",
+            "note": "Note",
+            "viewShift": "View shift #{{id}}"
         }
     },
     "stock": {
@@ -933,7 +972,131 @@
             "station": "Station",
             "allStations": "All stations",
             "stationDeleted": "(deleted)",
-            "handoverAllStations": "All orders from all stations"
+            "handoverAllStations": "All orders from all stations",
+            "completenessTitle": "Data completeness",
+            "completenessSummary": "{{complete}} of {{items}} kitchen items have times up to ready",
+            "completenessBelow": "Below the 95% target",
+            "completenessHint": "Open items still count; this share rises as they finish."
+        },
+        "modifiers": {
+            "title": "Sales per Option",
+            "startDate": "Start date",
+            "endDate": "End date",
+            "apply": "Apply",
+            "group": "Group",
+            "option": "Option",
+            "qty": "Sold",
+            "revenue": "Option revenue (before discounts)",
+            "empty": "No options sold in this period.",
+            "metrics": {
+                "usageTitle": "Modifier usage",
+                "usage": "Usage",
+                "usageValue": "{{p}}% ({{n}} of {{total}} lines)",
+                "valueTitle": "Line value",
+                "month": "Month",
+                "empty": "No modifier menu sales yet",
+                "menu": "Menu",
+                "before": "30 days before",
+                "after": "30 days after",
+                "change": "Change",
+                "total": "Total",
+                "footnote": "Compared from when modifiers were set up on this menu"
+            }
+        },
+        "kitchenUnprinted": {
+            "title": "Unprinted Kitchen Tickets",
+            "note": "A ticket is listed when no print device of the outlet recorded it as printed after 30 seconds.",
+            "outlet": "Outlet",
+            "startDate": "Start date",
+            "endDate": "End date",
+            "apply": "Apply",
+            "total": "Unprinted tickets",
+            "allPrinted": "Every ticket in this period printed",
+            "truncated": "Showing the newest {{shown}} of {{total}} tickets",
+            "perDay": "Count per day",
+            "date": "Date",
+            "count": "Count",
+            "tickets": "Unprinted tickets",
+            "time": "Time",
+            "number": "Order",
+            "station": "Station",
+            "device": "Print device",
+            "items": "Items",
+            "onTimeTitle": "Tickets printed within 10 seconds",
+            "onTimeSummary": "{{onTime}} of {{tickets}} tickets",
+            "onTimeBelow": "Below the 95% target",
+            "onTimeNone": "No tickets were due in this period",
+            "onTimeNote": "Measured when the server learns of the print, up to 5 seconds after the paper.",
+            "onTimePerDay": "Tickets on time per day",
+            "onTimeDue": "Tickets due",
+            "onTimeWithin": "Within 10 seconds",
+            "onTimeNever": "Never printed",
+            "onTimeShare": "Share"
+        },
+        "qrPayment": {
+            "title": "QR Online Payment",
+            "outlet": "Outlet",
+            "month": "Month",
+            "apply": "Apply",
+            "cardTitle": "Table QR online payment",
+            "paid": "QR bills paid",
+            "paidOnline": "Paid online",
+            "onlineShare": "Online share",
+            "median": "Until it reached the kitchen",
+            "fromBills": "{{count}} bills",
+            "empty": "No paid QR bills this month"
+        },
+        "doublePpn": {
+            "title": "Double PPN Report",
+            "outlet": "Outlet",
+            "startDate": "Start date",
+            "endDate": "End date",
+            "apply": "Apply",
+            "explanation": "PPN was charged on top of a price that already included it; recorded sales are not changed and refunds are outside this page.",
+            "limit": "Computed with today's product tax settings; 'Needs checking' rows have no exact amount.",
+            "affectedSales": "Affected sales",
+            "totalOvercharge": "Total overcharge",
+            "needsChecking": "Needs checking",
+            "summary": "Per outlet and month",
+            "outletColumn": "Outlet",
+            "month": "Month",
+            "salesCount": "Sales",
+            "salesTable": "Affected sales",
+            "date": "Date",
+            "invoice": "Invoice",
+            "customer": "Customer",
+            "charged": "Charged",
+            "shouldHaveBeen": "Should have been",
+            "overcharge": "Overcharge",
+            "status": "Status",
+            "returned": "Returned",
+            "needsCheckingBadge": "Needs checking",
+            "empty": "No sale was charged PPN twice in this period"
+        },
+        "tax": {
+            "title": "Tax Report",
+            "outlet": "Outlet",
+            "month": "Month",
+            "apply": "Apply",
+            "kind": "Kind",
+            "bills": "Bills",
+            "base": "Tax base",
+            "service": "Service charge",
+            "taxCollected": "Tax collected",
+            "returnedBase": "Returned base",
+            "returnedService": "Returned service",
+            "returnedTax": "Returned tax",
+            "netBase": "Net base",
+            "netService": "Net service",
+            "netTax": "Net tax",
+            "ppn": "PPN",
+            "preRelease": "Before release (recalculated base)",
+            "pb1": "PB1",
+            "total": "Total",
+            "caption": "Tax base, service charge and tax per kind",
+            "empty": "No paid sales in this month",
+            "inclusiveReturnsWarning": "This period has returns of tax-inclusive items: their PPN is not yet deducted in this report.",
+            "note": "Only paid sales, dated by the sale in Asia/Jakarta (WIB); a return reduces the month it is completed in."
         }
     },
     "auditLogs": {
@@ -1162,7 +1325,10 @@
             "wakeLockOff": "The screen may sleep — keep the device awake",
             "reprint": "REPRINT",
             "reprintButton": "Reprint",
-            "reprintFailed": "Reprint failed"
+            "reprintFailed": "Reprint failed",
+            "addon": "ADD-ON",
+            "stations": "Stations this device prints",
+            "stationsHelper": "Leave all unchecked to print every station."
         },
         "actions": {
             "start": "Start",
@@ -1186,6 +1352,26 @@
         }
     },
     "pos": {
+        "tableOrder": {
+            "button": "Table order",
+            "loading": "Loading tables...",
+            "loadFailed": "The table list could not be loaded.",
+            "retry": "Try again",
+            "empty": "No active tables.",
+            "offline": "Table orders need an internet connection.",
+            "capacity": "Seats: {{total}}",
+            "cartEmpty": "The cart is empty. Add items first.",
+            "total": "Bill total",
+            "order": "Order",
+            "newOrder": "New order",
+            "addTo": "Add to order #{{order}} (items: {{total}})",
+            "payment": "Payment",
+            "payAtCounter": "Pay at the counter",
+            "cancel": "Cancel",
+            "submit": "Send order",
+            "sending": "Sending...",
+            "failed": "The order was not sent. Your cart is kept."
+        },
         "retryPayment": {
             "failed": "Payment failed",
             "expired": "Expired",
@@ -1198,13 +1384,16 @@
             "change": "Change",
             "bankAccount": "Destination account",
             "pay": "Pay",
-            "due": "Amount due"
+            "due": "Amount due",
+            "splitRest": "The rest of this split payment is still owed.",
+            "difference": "Pay the difference"
         },
         "bill": {
             "serviceCharge": "Service charge",
             "taxPpn": "PPN",
             "taxPb1": "PB1 {{rate}}%",
-            "offlineOrderTypeLocked": "The order type can't be changed offline at this outlet"
+            "taxIncluded": "Includes {{rate}}% PPN",
+            "taxIncludedNoRate": "Includes PPN"
         },
         "payLater": {
             "label": "Bayar Belakangan",
@@ -1218,11 +1407,14 @@
         "unpaidBills": {
             "title": "Unpaid",
             "pay": "Pay",
+            "payRest": "Pay the rest",
+            "payDifference": "Pay the difference",
             "ageMinutes": "{{count}} min",
             "ageHours": "{{count}} h",
             "awaitingOnline": "Waiting for online payment",
             "takeoverNotice": "The guest is paying online. Ask whether they have already paid. If you take payment now, the guest's online payment won't count and must be refunded by hand.",
-            "billGone": "This bill is no longer in the Unpaid list (it was paid or cancelled). Close this window and check Transaction History."
+            "billGone": "This bill is no longer in the Unpaid list (it was paid or cancelled). Close this window and check Transaction History.",
+            "tableBill": "Table bill"
         },
         "offlineKitchen": {
             "notice": "The kitchen has not received this order. Tell the kitchen directly.",
@@ -1236,13 +1428,64 @@
             "noLimit": "No limit",
             "overdue": "Overdue receivable exists",
             "loadError": "Could not load the credit limit",
-            "retry": "Try again"
+            "retry": "Try again",
+            "payNow": "Pay now",
+            "requestException": "Request an exception",
+            "cancel": "Cancel",
+            "awaiting": "Awaiting credit approval",
+            "denied": "Credit exception denied",
+            "cancelled": "Shift closed"
+        },
+        "orderName": {
+            "label": "Order name",
+            "placeholder": "Name / buzzer number (optional)",
+            "limit": "Max 20 characters"
+        },
+        "offlineQueue": {
+            "button": "Pending offline sales ({{count}})",
+            "retryNow": "Retry now",
+            "remove": "Remove",
+            "confirm": "Remove this offline sale from the device? The removal is recorded in the audit log.",
+            "confirmFailed": "This sale is not recorded on the server yet. Ring it up again online first, then remove it here.",
+            "conflict": "This sale is already recorded on the server.",
+            "onlineOnly": "Removing works only while online.",
+            "changed": "The status changed, try again.",
+            "empty": "No pending offline sales.",
+            "product": "Product #{{id}}",
+            "loadError": "Could not read the queue on this device.",
+            "retryError": "Could not sync. Try again.",
+            "removeError": "Could not remove it. The sale is still on this device.",
+            "status": {
+                "pending": "Waiting to send",
+                "syncing": "Sending",
+                "failed": "Failed",
+                "conflict": "Conflict",
+                "discarding": "Being removed"
+            }
+        },
+        "modifiers": {
+            "required": "Required",
+            "optional": "Optional",
+            "range": "Pick {{min}}–{{max}}",
+            "soldOut": "Sold out",
+            "note": "Note",
+            "noteCount": "{{count}}/100",
+            "portionPrice": "Portion price",
+            "add": "Add",
+            "cancel": "Cancel",
+            "incomplete": "Complete your choices: {{group}}",
+            "noteLine": "Note: {{note}}",
+            "offline": "A sale with options or notes cannot be saved offline yet"
         }
     },
     "outlets": {
         "payLater": {
             "label": "Bayar Belakangan",
             "hint": "Let the POS of this outlet sell now and collect payment later."
+        },
+        "wasteLimit": {
+            "label": "Waste approval limit (Rp)",
+            "hint": "Waste above this value waits for approval"
         },
         "bill": {
             "title": "Bill",
@@ -1273,6 +1516,18 @@
             "button": "Order — Pay later",
             "helper": "Your order goes straight to the kitchen. Pay at the counter before you leave.",
             "helperOnline": "Your order goes straight to the kitchen. Pay at the counter, or online from the order page, before you leave."
+        },
+        "modifiers": {
+            "required": "Required",
+            "optional": "Optional",
+            "range": "Pick {{min}}–{{max}}",
+            "soldOut": "Sold out",
+            "note": "Note",
+            "noteCount": "{{count}}/100",
+            "portionPrice": "Portion price",
+            "add": "Add to order",
+            "cancel": "Cancel",
+            "incomplete": "Complete your choices: {{group}}"
         }
     },
     "kitchenStations": {
@@ -1293,6 +1548,7 @@
     },
     "addOn": {
         "add": "Add to order",
+        "label": "Add-on",
         "banner": "Add-on order for {{invoice}}",
         "receipt": "Add-on to {{invoice}}",
         "completed": "The previous order is finished. This starts a new order.",
@@ -1301,6 +1557,18 @@
         "cancel": "Cancel"
     },
     "dine": {
+        "reservationWarning": {
+            "own": "This table is reserved for {{name}} at {{time}}. Make sure it is free before the reservation arrives.",
+            "outlet": "This table is reserved by outlet {{outlet}} at {{time}}. Make sure it is free before the reservation arrives."
+        },
+        "tableStatus": {
+            "free": "Free",
+            "occupied": "Occupied",
+            "reserved": "Reserved",
+            "reservedFor": "for {{name}} at {{time}}",
+            "reservedByOutlet": "outlet {{outlet}} at {{time}}",
+            "openBills": "Unpaid bills: {{total}}"
+        },
         "pay": {
             "button": "Pay now",
             "paid": "Paid",
@@ -1325,6 +1593,49 @@
         "menu": {
             "submitOnline": "Order",
             "submitOnlineHint": "You can pay online after your order is accepted"
+        },
+        "tableBill": {
+            "title": "Table bill",
+            "table": "Table {{name}}",
+            "bills": "Unpaid bills",
+            "order": "Order",
+            "source": "Source",
+            "sourcePos": "POS",
+            "sourceQr": "QR",
+            "owed": "Amount owed",
+            "total": "Total",
+            "empty": "No unpaid bills",
+            "payFull": "Pay in full",
+            "equalSplit": "Split evenly",
+            "partsCount": "Number of parts",
+            "preview": "Split preview",
+            "split": "Split",
+            "parts": "Parts",
+            "part": "Part {{number}}",
+            "partUnpaid": "Unpaid",
+            "partPaid": "Paid",
+            "partCancelled": "Cancelled",
+            "pay": "Pay",
+            "payPartTitle": "Pay part {{number}}",
+            "cashReceived": "Cash received",
+            "change": "Change",
+            "cancel": "Cancel",
+            "cancelSplit": "Cancel split",
+            "confirmCancelSplit": "Cancel this split? Unpaid parts will be cancelled.",
+            "receipt": "Part receipt",
+            "print": "Print",
+            "close": "Close",
+            "payFailed": "Payment failed"
+        },
+        "bill": {
+            "subtotal": "Subtotal",
+            "serviceCharge": "Service charge",
+            "ppn": "PPN",
+            "pb1": "PB1",
+            "total": "Total",
+            "estimateNote": "Estimate. The final total is set when staff accept your order.",
+            "menuNote": "Service charge and tax, if any, are added to your bill.",
+            "includes": "Includes {{amounts}}"
         }
     },
     "modifiers": {
@@ -1372,6 +1683,16 @@
         "moveDown": "Move {{name}} down",
         "detach": "Detach {{name}}"
     },
+    "creditApprovals": {
+        "title": "Awaiting credit approval",
+        "customer": "Customer",
+        "cashier": "Cashier",
+        "amount": "Amount",
+        "reasonLabel": "Reason",
+        "approve": "Approve",
+        "deny": "Deny",
+        "empty": "No credit requests."
+    },
     "dineReservations": {
         "title": "Reservations",
         "add": "Add reservation",
@@ -1403,7 +1724,17 @@
         "markConfirm": "A mark cannot be changed afterwards.",
         "saved": "Reservation saved",
         "marked": "Reservation status changed",
-        "failed": "The reservation could not be saved"
+        "failed": "The reservation could not be saved",
+        "summary": {
+            "title": "{{month}} summary",
+            "made": "Reservations made",
+            "open": "Not marked",
+            "noShowRate": "No-show rate",
+            "noShowRateNone": "No guest has arrived or not shown up this month"
+        }
+    },
+    "receipt": {
+        "orderName": "Order name"
     },
     "waste": {
         "title": "Waste",
@@ -1436,6 +1767,21 @@
         "unitCost": "Unit cost",
         "value": "Value",
         "notTaken": "The stock has not been taken.",
+        "awaitingOther": "Waiting for another approver",
+        "actions": {
+            "approve": "Approve",
+            "reject": "Reject",
+            "cancel": "Cancel waste",
+            "confirmApprove": "Take the stock for this waste now?",
+            "approveFailed": "Could not approve the waste.",
+            "rejectFailed": "Could not save."
+        },
+        "reasonModal": {
+            "reject": "Reject waste",
+            "cancel": "Cancel waste",
+            "reason": "Reason",
+            "confirm": "Save"
+        },
         "takenAt": "Stock taken {{date}}",
         "statuses": {
             "pending": "Pending approval",
@@ -1450,5 +1796,89 @@
             "not_collected": "Not collected",
             "other": "Other"
         }
+    },
+    "profitReport": {
+        "waste": {
+            "cost": "Waste Cost",
+            "costDescription": "Not included in sales HPP",
+            "afterWaste": "Profit After Waste",
+            "afterWasteDescription": "Profit minus waste cost",
+            "hiddenNote": "Waste cost is hidden while an invoice, cashier or customer filter is active",
+            "link": "View waste report"
+        }
+    },
+    "wasteReport": {
+        "title": "Waste Report",
+        "outlet": "Outlet",
+        "startDate": "Start Date",
+        "endDate": "End Date",
+        "apply": "Apply",
+        "total": "Total waste cost",
+        "items": "Waste per Item",
+        "item": "Item",
+        "qty": "Quantity",
+        "value": "Value",
+        "menuTag": "Menu",
+        "reasons": "Waste per Reason",
+        "reason": "Reason",
+        "records": "Records",
+        "empty": "No waste in this period",
+        "date": "Date",
+        "recorderDays": "Waste per Recorder and Day",
+        "recorder": "Recorder",
+        "nearLimit": "At or near limit",
+        "limitNote": "Limit {{amount}} per record; near = within 10%",
+        "deletedUser": "Deleted user",
+        "wastePercent": "Waste as % of sales cost",
+        "noSalesCost": "No sales cost in this period"
+    },
+    "opnameVariance": {
+        "title": "Opname variance by month",
+        "description": "Average absolute variance of finalized stock opnames, before and after waste recording started.",
+        "month": "Month",
+        "phase": "Phase",
+        "before": "Before",
+        "after": "After",
+        "opnames": "Opnames",
+        "avgValue": "Avg variance value",
+        "avgItemsOff": "Avg items off",
+        "wasteStarted": "Waste recording started",
+        "empty": "No finalized stock opname in the last 12 months.",
+        "noWaste": "No waste recorded yet: every month counts as before.",
+        "startedIn": "Waste recording started in {{month}}",
+        "estimated": "Estimated",
+        "estimatedNote": "Estimated rows use today's average cost because the opname has no stored cost."
+    },
+    "overdueTrend": {
+        "title": "Overdue receivables trend",
+        "outlet": "Outlet",
+        "allOutlets": "All outlets",
+        "month": "Month",
+        "bills": "Bills",
+        "overdue": "Overdue",
+        "restated": "Past months can change when older sales are corrected.",
+        "empty": "No overdue receivables yet."
+    },
+    "creditExceptions": {
+        "title": "Credit exceptions",
+        "outlet": "Outlet",
+        "month": "Month",
+        "apply": "Apply",
+        "count": "{{total}} approved exceptions",
+        "date": "Date",
+        "customer": "Customer",
+        "amount": "Sale amount",
+        "remainingLimit": "Remaining limit then",
+        "limitStatus": "Limit status",
+        "overBy": "Over by {{value}}",
+        "overdue": "Overdue",
+        "approver": "Approver",
+        "cashier": "Cashier",
+        "reason": "Reason",
+        "empty": "No credit exceptions this month",
+        "caption": "Approved credit exceptions"
+    },
+    "cart": {
+        "shiftClosed": "Shift closed"
     }
 }

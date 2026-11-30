@@ -68,7 +68,28 @@ class ReceiptTotalsTest extends TestCase
         }
 
         $row = (new TransactionsExport(new Request))->map($sale);
-        $this->assertSame([20000, 0, 0, 1000, 'PB1', 2100, 23100], array_slice($row, 6));
+        $this->assertSame([20000, 0, 0, 1000, 'PB1', 2100, 0, 23100], array_slice($row, 6));
+    }
+
+    // #576: an inclusive price holds its PPN; documents show it apart and never add it to the subtotal.
+    public function test_inclusive_sale_shows_its_ppn_apart(): void
+    {
+        $this->app->setLocale('id');
+        // A 20.000 inclusive line at 11 %: 1.982 of PPN inside the price, nothing added.
+        $sale = $this->sale([
+            'tax_kind' => 'ppn', 'tax_rate' => 11, 'tax_total' => 1982, 'tax_included' => 1982,
+            'tax_included_rate' => 11, 'tax_base' => 18018, 'grand_total' => 20000,
+        ]);
+
+        foreach ($this->documents($sale) as $name => $text) {
+            $this->assertMatchesRegularExpression('/Subtotal (Rp )?20\.000/', $text, $name);
+            $this->assertMatchesRegularExpression('/Termasuk PPN 11%\s*(Rp )?1\.982/', $text, $name);
+            // The PPN is never added a second time.
+            $this->assertDoesNotMatchRegularExpression('/\+ ?(Rp )?1\.982/', $text, $name);
+        }
+
+        $row = (new TransactionsExport(new Request))->map($sale);
+        $this->assertSame([20000, 0, 0, 0, 'PPN', 1982, 1982, 20000], array_slice($row, 6));
     }
 
     public function test_old_sale_renders_as_before(): void
@@ -84,7 +105,7 @@ class ReceiptTotalsTest extends TestCase
         }
 
         $row = (new TransactionsExport(new Request))->map($sale);
-        $this->assertSame([20000, 0, 0, 0, 'PPN', 2200, 22200], array_slice($row, 6));
+        $this->assertSame([20000, 0, 0, 0, 'PPN', 2200, 0, 22200], array_slice($row, 6));
     }
 
     public function test_public_invoice_page_gets_the_bill_lines(): void

@@ -40,8 +40,6 @@ class HandleInertiaRequests extends Middleware
         $activeCashierShift = null;
         $securityWarnings = [];
         $stepUpFreshUntil = null;
-        $payableAgingSummary = null;
-        $receivableAgingSummary = null;
         $pendingApprovalCount = 0;
         $pendingDineOrdersCount = 0;
         $activeShift = null;
@@ -143,9 +141,6 @@ class HandleInertiaRequests extends Middleware
             $payableAgingService = new PayableAgingService;
             $receivableService = new ReceivableService;
 
-            $payableAgingSummary = $payableAgingService->getAgingSummary($warehouseIds);
-            $receivableAgingSummary = $receivableService->getAgingSummary($warehouseIds);
-
             $receivableNotifications = $receivableService->scopeQuery(Receivable::query(), $warehouseIds)
                 ->whereNot('status', 'paid')
                 ->whereNotNull('due_date')
@@ -198,9 +193,11 @@ class HandleInertiaRequests extends Middleware
 
             if ($activeShift) {
                 $activeCashierShift = app(CashierShiftService::class)->summarizeForDisplay($activeShift);
-                // The POS locks the order type offline at an outlet with a service charge (REQ-010 BR-5).
+                // The POS caches these to recompute an offline bill the way the server would (#418).
                 $billSettings = app(BillSettingsService::class)->get($activeShift->warehouse?->outlet);
                 $activeCashierShift['service_charge_rate'] = $billSettings['service_charge_rate'];
+                $activeCashierShift['tax_kind'] = $billSettings['tax_kind'];
+                $activeCashierShift['pb1_rate'] = $billSettings['pb1_rate'];
             }
 
             $securityWarnings = ProductionSecurityBaseline::issues();
@@ -260,6 +257,7 @@ class HandleInertiaRequests extends Middleware
             'flash' => fn () => [
                 'success' => $request->session()->get('success'),
                 'error' => $request->session()->get('error'),
+                'partReceipt' => $request->session()->get('partReceipt'),
             ],
             'auth' => [
                 'user' => $request->user(),
@@ -282,8 +280,6 @@ class HandleInertiaRequests extends Middleware
             'expiringBatchNotifications' => $expiringBatchNotifications,
             'receivableNotifications' => $receivableNotifications,
             'payableNotifications' => $payableNotifications,
-            'payableAgingSummary' => $payableAgingSummary,
-            'receivableAgingSummary' => $receivableAgingSummary,
             'activeCashierShift' => $activeCashierShift,
             'storeProfile' => $storeProfile,
             'printerSettings' => $printerSettings,

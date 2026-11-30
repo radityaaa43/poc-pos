@@ -28,7 +28,7 @@ class ModifierGroup extends Model
     /** @return BelongsToMany<Product, $this> */
     public function products(): BelongsToMany
     {
-        return $this->belongsToMany(Product::class, 'product_modifier_group')->withPivot('sort');
+        return $this->belongsToMany(Product::class, 'product_modifier_group')->withPivot('sort')->withTimestamps();
     }
 
     /**

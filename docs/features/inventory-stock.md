@@ -47,7 +47,7 @@ Menjaga akurasi stok melalui master produk, stock opname, dan histori mutasi sto
 
 - Hanya bahan baku dan menu resep. Menu memotong bahan resepnya: jumlah resep x jumlah menu, dibulatkan ke satuan stok (sama seperti penjualan); bahan yang jadi 0 dilewati.
 - Nilai = HPP rata-rata saat stok dipotong x jumlah. Stok yang tidak cukup ditolak.
-- Sampai batas outlet (`settings.waste_approval_limit`, default Rp 100.000) status *Tercatat* dan `product_warehouse.stock` serta `products.stock` dipotong dalam satu transaksi (mutasi `stock_waste`). Di atas batas status *Menunggu persetujuan* dan stok tidak berubah; belum ada layar persetujuan (#459).
+- Sampai batas outlet (`settings.waste_approval_limit`, default Rp 100.000) status *Tercatat* dan `product_warehouse.stock` serta `products.stock` dipotong dalam satu transaksi (mutasi `stock_waste`). Di atas batas status *Menunggu persetujuan* dan stok tidak berubah. Approver lain (bukan pencatat, `stock-waste-approve`) menyetujui (stok dipotong dengan HPP saat itu, status *Tercatat*), menolak dengan alasan (*Ditolak*, stok tetap), atau membatalkan catatan *Tercatat* dengan alasan (*Dibatalkan*, stok dan HPP-nya kembali).
 - Produk, gudang, atau outlet yang punya catatan waste tidak bisa dihapus.
 - Setelah deploy: `php artisan migrate`, lalu `db:seed --class=PermissionSeeder` dan `--class=RoleSeeder`.
 
@@ -79,3 +79,7 @@ Menjaga akurasi stok melalui master produk, stock opname, dan histori mutasi sto
 - `app/Http/Controllers/Apps/StockMutationController.php`
 - `app/Services/StockMutationService.php`
 - `app/Services/StockWasteService.php`
+
+## Selisih Opname per Bulan
+
+`StockOpnameVarianceService` menampilkan, untuk outlet aktif, 12 bulan terakhir rata-rata nilai selisih absolut dan rata-rata item selisih dari stock opname final, dengan penanda bulan mulai pencatatan waste. Nilai memakai biaya per unit yang disimpan saat opname difinalisasi; opname lama tanpa biaya tersimpan memakai HPP rata-rata hari ini dan ditandai estimasi.
