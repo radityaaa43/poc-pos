@@ -71,7 +71,8 @@ A cashier or waiter takes a table's order on the POS (REQ-009 J1): **Pesanan mej
 Each active table is **Kosong**, **Terisi** or **Dipesan**, with its number of Belum Lunas bills, on the POS table list and the Tables page. Nothing is stored: `TableStatusService` reads it from the orders.
 
 - **Terisi:** the table has an order that is `submitted`, `accepted`, `preparing`, `ready` or `served`. Completing, rejecting or cancelling the last one frees the table by itself.
-- **Dipesan:** a reservation starts within 30 minutes and the table is not Terisi. `TableStatusService::reservations()` is the one hook for it and returns nothing until #443 connects the reservations.
+- **Dipesan:** a booked reservation is at or within 30 minutes of its time and the table is not Terisi; it keeps showing until staff marks it Datang, Tidak datang or Batal. The guest's name shows on the reservation's own outlet; on a shared table another outlet's reservation is named by its outlet and time, never the guest. `TableStatusService::reservations()` is the one hook for it.
+- Using a Dipesan table anyway — a POS table order, or accepting a QR order — shows a warning ("Meja ini direservasi atas nama … pada …. Pastikan meja kosong sebelum tamu reservasi datang.") but is allowed.
 - The bill count is the dine half of the POS "Belum Lunas" list (a table shared by several outlets counts every outlet's bills).
 - A table that is Terisi or Dipesan cannot be switched off or deleted, on the web or the API; the message names the order (`#id`) or the reservation. Its other fields stay editable. The check runs under the table row lock a POS table order takes.
 

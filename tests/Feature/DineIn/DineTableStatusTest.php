@@ -3,6 +3,7 @@
 namespace Tests\Feature\DineIn;
 
 use App\Models\DineOrder;
+use App\Models\DineReservation;
 use App\Models\DiningTable;
 use App\Models\Outlet;
 use App\Models\Setting;
@@ -135,6 +136,39 @@ class DineTableStatusTest extends TestCase
 
         $this->actingAs($admin)->withSession(['active_outlet_id' => $this->outlet->id])->get(route('dine-tables.index'))
             ->assertInertia(fn (Assert $page) => $page->where('tables.0.status', 'occupied')->where('tables.0.open_bills', 1));
+    }
+
+    // TC-1 / AC-17: a booked table within the window is Dipesan, and the guest's name shows on its own outlet.
+    public function test_a_reservation_names_the_guest_on_its_own_outlet(): void
+    {
+        DineReservation::create([
+            'outlet_id' => $this->outlet->id, 'dine_table_id' => $this->table->id,
+            'guest_name' => 'Budi', 'phone' => '081200000000', 'party_size' => 2,
+            'reserved_at' => now()->addMinutes(10),
+        ]);
+
+        $state = $this->states($this->table)->first();
+
+        $this->assertSame('reserved', $state['status']);
+        $this->assertSame('Budi', $state['reservation']['name']);
+        $this->assertArrayNotHasKey('outlet', $state['reservation']);
+    }
+
+    // TC-4: another outlet's reservation is named by outlet, never its guest.
+    public function test_a_reservation_of_another_outlet_is_named_by_outlet_not_guest(): void
+    {
+        $other = Outlet::create(['code' => 'OUT-B', 'name' => 'Outlet B', 'is_active' => true]);
+        DineReservation::create([
+            'outlet_id' => $other->id, 'dine_table_id' => $this->table->id,
+            'guest_name' => 'Rahasia', 'phone' => '081200000001', 'party_size' => 2,
+            'reserved_at' => now()->addMinutes(10),
+        ]);
+
+        $state = $this->states($this->table)->first();
+
+        $this->assertSame('reserved', $state['status']);
+        $this->assertSame('Outlet B', $state['reservation']['outlet']);
+        $this->assertArrayNotHasKey('name', $state['reservation']);
     }
 
     private function submitted(DiningTable $table): DineOrder

@@ -8,6 +8,7 @@ use App\Models\KitchenItem;
 use App\Models\Outlet;
 use App\Services\DineOrderService;
 use App\Services\OutletAccessService;
+use App\Services\TableStatusService;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
@@ -16,6 +17,7 @@ class DineOrderController extends Controller
     public function __construct(
         protected DineOrderService $service,
         protected readonly OutletAccessService $outletAccessService,
+        protected readonly TableStatusService $tableStatus,
     ) {}
 
     public function index(Request $request)
@@ -44,6 +46,15 @@ class DineOrderController extends Controller
         // keeps Mulai Buat, Siap and Serahkan on this page, its only way to finish. One query for the page, not one per order.
         $tracked = KitchenItem::whereIn('transaction_id', $orders->pluck('transaction_id')->filter())->distinct()->pluck('transaction_id');
         $orders->each(fn (DineOrder $order) => $order->setAttribute('has_kitchen_items', $tracked->contains($order->transaction_id)));
+
+        // #443 AC-17: warn before using a reserved table. Carry the table's booked reservation (the guest on its own
+        // outlet, the outlet on a shared one) so accepting a QR order on a Dipesan table shows the warning.
+        $states = $this->tableStatus->forTables($orders->pluck('table')->filter()->unique('id')->values());
+        foreach ($orders as $order) {
+            if ($order->table) {
+                $order->table->setAttribute('reservation', $states[$order->table->id]['reservation'] ?? null);
+            }
+        }
 
         return Inertia::render('Dashboard/DineIn/Orders/Index', [
             'orders' => $orders,
