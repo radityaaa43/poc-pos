@@ -69,7 +69,7 @@ test.describe('POS checkout: confirm a transfer with the amount received', () =>
         await confirmWith(boss, undefined, /10000/);
         await expect(boss.getByText('Lunas', { exact: true })).toBeVisible();
 
-        expect(artisan(['tinker', '--execute', `$t=App\Models\Transaction::where('invoice', '${invoice}')->firstOrFail(); echo $t->payment_status.'|'.$t->transfer_received_amount;`]).trim()).toBe('paid|10000');
+        expect(artisan(['tinker', '--execute', `$t=App\\Models\\Transaction::where('invoice', '${invoice}')->firstOrFail(); echo $t->payment_status.'|'.$t->transfer_received_amount;`]).trim()).toBe('paid|10000');
     });
 
     test('a receipt below the transfer ask is refused with BR-6 wording', { tag: ['@BR-6'] }, async ({ arrange, uniq, browser, asRole }) => {
@@ -87,6 +87,6 @@ test.describe('POS checkout: confirm a transfer with the amount received', () =>
 
         // The wording business fixed, word for word, under the field; nothing is recorded.
         await expect(boss.getByRole('alert')).toContainText('Jumlah diterima kurang dari tagihan transfer (Rp 10.000). Biarkan menunggu sampai kekurangannya masuk.');
-        expect(artisan(['tinker', '--execute', `$t=App\Models\Transaction::where('invoice', '${invoice}')->firstOrFail(); echo $t->payment_status.'|'.($t->transfer_received_amount ?? 'null').'|'.$t->tenders()->where('method','bank_transfer')->value('payment_status');`]).trim()).toBe('pending|null|pending');
+        expect(artisan(['tinker', '--execute', `$t=App\\Models\\Transaction::where('invoice', '${invoice}')->firstOrFail(); echo $t->payment_status.'|'.($t->transfer_received_amount ?? 'null').'|'.$t->tenders()->where('method','bank_transfer')->value('payment_status');`]).trim()).toBe('pending|null|pending');
     });
 });
