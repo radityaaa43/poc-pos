@@ -81,7 +81,8 @@ class DineTableStatusTest extends TestCase
 
         app(TableStatusService::class)->forTables($tables);
 
-        $this->assertCount(1, DB::getQueryLog());
+        // One aggregate query plus the batched reservations hook (#443); constant, not one per table.
+        $this->assertCount(2, DB::getQueryLog());
     }
 
     public function test_existing_orders_default_to_qr(): void
@@ -102,7 +103,7 @@ class DineTableStatusTest extends TestCase
         $this->assertSame(['Teras', 'Meja 7'], array_column($response->json('tables'), 'name'));
         $this->assertSame(
             ['id' => $this->table->id, 'name' => 'Meja 7', 'area_name' => 'Area Meja 7', 'capacity' => 4, 'status' => 'occupied',
-                'open_bills' => 1, 'orders' => [['id' => $order->id, 'status' => 'accepted', 'item_count' => 2]]],
+                'open_bills' => 1, 'reservation' => null, 'orders' => [['id' => $order->id, 'status' => 'accepted', 'item_count' => 2]]],
             $response->json('tables.1'),
         );
         $this->assertSame([$shared->id, 'free', []], [$response->json('tables.0.id'), $response->json('tables.0.status'), $response->json('tables.0.orders')]);

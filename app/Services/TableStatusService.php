@@ -81,18 +81,17 @@ class TableStatusService
         });
     }
 
-    /** Refuses a Terisi or Dipesan table, naming the order or the reservation. Call it under the table's row lock. */
+    /** Refuses a Terisi table, naming the order. A Dipesan table is refused by the reservation guard inside the write (it names the guest, #431). Call it under the table's row lock. */
     public function assertCanRetire(DiningTable $table): void
     {
         $state = $this->forTables(collect([$table]))[$table->id];
 
-        if ($state['status'] === 'free') {
-            return;
+        // #443 wired reservations into the status; a Dipesan table is refused by DineReservationService in the write
+        // callback (both retire callers pass it), so only a running order is refused here — that keeps the guest-naming
+        // message #431's test asserts instead of this generic one.
+        if ($state['status'] === 'occupied') {
+            throw ValidationException::withMessages(['table' => __('messages.dine_tables.in_use_order', ['order' => $state['order_id']])]);
         }
-
-        throw ValidationException::withMessages(['table' => $state['status'] === 'occupied'
-            ? __('messages.dine_tables.in_use_order', ['order' => $state['order_id']])
-            : __('messages.dine_tables.in_use_reservation', ['reservation' => $state['reservation']['id'], 'time' => $state['reservation']['time']])]);
     }
 
     /**
