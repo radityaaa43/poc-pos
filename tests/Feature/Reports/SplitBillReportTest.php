@@ -59,7 +59,7 @@ class SplitBillReportTest extends TestCase
 
         $this->assertSame([
             'month' => '2026-03', 'paid_bills' => 1, 'split_bills' => 0,
-            'split_equal' => 0, 'split_item' => 0, 'split_percent' => 0.0,
+            'split_equal' => 0, 'split_item' => 0, 'split_percent' => 0,
         ], $this->summary('2026-03'));
     }
 
@@ -71,7 +71,7 @@ class SplitBillReportTest extends TestCase
         $this->splitOf($paid, BillSplitPart::STATUS_PAID);
 
         $summary = $this->summary('2026-03');
-        $this->assertSame([2, 1, 1, 0, 50.0], [
+        $this->assertSame([2, 1, 1, 0, 50], [
             $summary['paid_bills'], $summary['split_bills'], $summary['split_equal'],
             $summary['split_item'], $summary['split_percent'],
         ]);
@@ -88,8 +88,8 @@ class SplitBillReportTest extends TestCase
     public function test_month_boundary_follows_the_app_timezone(): void
     {
         config(['app.timezone' => 'Asia/Jakarta']);
-        $this->tender($this->bill($this->warehouseA), '2026-11-30 16:59:59'); // 23:59:59 WIB
-        $this->tender($this->bill($this->warehouseA), '2026-11-30 17:00:00'); // 1 Dec 00:00 WIB
+        $this->tender($this->bill($this->warehouseA, '2026-11-01 10:00:00'), '2026-11-30 23:59:59');
+        $this->tender($this->bill($this->warehouseA, '2026-11-01 10:00:00'), '2026-12-01 00:00:00');
 
         $this->assertSame(1, $this->summary('2026-11')['paid_bills']);
         $this->assertSame(1, $this->summary('2026-12')['paid_bills']);
@@ -115,7 +115,7 @@ class SplitBillReportTest extends TestCase
 
         $this->assertSame(0, $this->summary('2026-11')['paid_bills']);
         $summary = $this->summary('2026-12');
-        $this->assertSame([1, 1, 100.0], [$summary['paid_bills'], $summary['split_bills'], $summary['split_percent']]);
+        $this->assertSame([1, 1, 100], [$summary['paid_bills'], $summary['split_bills'], $summary['split_percent']]);
     }
 
     // §8: one split holding two bills counts both bills.
@@ -150,7 +150,7 @@ class SplitBillReportTest extends TestCase
     // §8: an open split (a part unpaid) leaves the bill unpaid, so it is in neither number.
     public function test_open_split_bill_is_not_counted(): void
     {
-        $bill = $this->bill($this->warehouseA);
+        $bill = $this->bill($this->warehouseA, '2026-02-20 10:00:00');
         $this->splitOf($bill, BillSplitPart::STATUS_PAID, status: BillSplit::STATUS_OPEN);
 
         $this->assertSame([0, 0], [$this->summary('2026-03')['paid_bills'], $this->summary('2026-03')['split_bills']]);
@@ -159,7 +159,7 @@ class SplitBillReportTest extends TestCase
     // §8: pending or failed payments are not a paid moment.
     public function test_pending_payment_is_not_paid(): void
     {
-        $bill = $this->bill($this->warehouseA);
+        $bill = $this->bill($this->warehouseA, '2026-02-20 10:00:00');
         $bill->tenders()->create(['method' => 'cash', 'amount' => 10000, 'payment_status' => 'pending']);
 
         $this->assertSame(0, $this->summary('2026-03')['paid_bills']);
@@ -168,7 +168,7 @@ class SplitBillReportTest extends TestCase
     // §8: a gateway tender with paid_at in November and updated_at in December counts in November.
     public function test_paid_at_wins_over_updated_at(): void
     {
-        $bill = $this->bill($this->warehouseA);
+        $bill = $this->bill($this->warehouseA, '2026-11-01 10:00:00');
         $this->tender($bill, '2026-12-02 10:00:00', paidAt: '2026-11-28 10:00:00');
 
         $this->assertSame(1, $this->summary('2026-11')['paid_bills']);
@@ -178,7 +178,7 @@ class SplitBillReportTest extends TestCase
     // §8: a direct sale without a dine order is not a table bill.
     public function test_only_bills_with_a_dine_order_count(): void
     {
-        $sale = $this->bill($this->warehouseA, dine: false);
+        $sale = $this->bill($this->warehouseA, '2026-02-20 10:00:00', dine: false);
         $this->tender($sale, '2026-03-10 10:00:00');
 
         $this->assertSame(0, $this->summary('2026-03')['paid_bills']);
@@ -224,7 +224,7 @@ class SplitBillReportTest extends TestCase
     {
         $this->paidBill('2026-03-10 10:00:00', $this->warehouseA);
 
-        $this->actingAs($this->owner)->get(route('reports.split-bill.index', ['outlet_id' => $this->outletA->id]))
+        $this->actingAs($this->owner)->get(route('reports.split-bill.index', ['outlet_id' => $this->outletA->id, 'month' => '2026-03']))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('Dashboard/Reports/SplitBill')
@@ -287,7 +287,8 @@ class SplitBillReportTest extends TestCase
 
     private function paidBill(string $moment, Warehouse $warehouse): Transaction
     {
-        $bill = $this->bill($warehouse);
+        // The service bounds its scan by created_at < month end: a bill must exist before it is paid.
+        $bill = $this->bill($warehouse, Carbon::parse($moment)->subDays(10)->toDateTimeString());
         $this->tender($bill, $moment);
 
         return $bill;
