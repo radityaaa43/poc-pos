@@ -153,21 +153,22 @@ class ReturnProfitTest extends TestCase
         $this->assertSame(0, (int) $sale->fresh()->profits()->sum('total'));
     }
 
-    // Known limit until #611: a return's base still carries the PPN inside an inclusive price, so a full return of
-    // such a sale leaves minus the included PPN. Pinned so #611 has to change it on purpose.
-    public function test_a_full_return_of_an_inclusive_ppn_sale_leaves_minus_the_included_ppn_until_611(): void
+    // BR-5 (#611): the return gives back the PPN inside the inclusive price too. The sale row records
+    // 111.000 - 11.000 PPN - 100.000 cost, and the return's row mirrors it, so a full return leaves 0.
+    // This is #605's pin test changed on purpose: it used to assert the -11.000 leftover.
+    public function test_a_full_return_of_an_inclusive_ppn_sale_leaves_zero_profit(): void
     {
         $user = $this->user();
         [$sale, $details] = $this->sale($user, [['price' => 111000, 'qty' => 1, 'cost' => 100000]]);
         $details[0]->product->update(['tax_type' => 'inclusive', 'tax_rate' => 11]);
+        $sale->update(['tax_kind' => 'ppn', 'tax_rate' => 11, 'tax_total' => 11000, 'tax_included' => 11000, 'tax_base' => 100000]);
         $sale->load('details.product');
         $this->realLedger($sale);
         $this->openShiftFor($user);
 
         $this->complete($user, $this->draft($user, $sale, [$this->item($details[0], 1)]));
 
-        // The sale row nets the 11.000 PPN out of 111.000; the return gives back the whole price, so 11.000 stays.
-        $this->assertSame(-11000, (int) $sale->fresh()->profits()->sum('total'));
+        $this->assertSame(0, (int) $sale->fresh()->profits()->sum('total'));
     }
 
     // BR-2: a 100 % discount leaves net 0, so the row hands the restocked cost back: +10.000.
