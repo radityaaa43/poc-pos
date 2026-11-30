@@ -233,7 +233,10 @@ class ReturnServiceAndTaxTest extends TestCase
         $service = app(ReturnBillShareService::class);
 
         // The inclusive item refunds its price only; the exclusive one also refunds the PPN added on top.
-        $this->assertSame(['service_refunded' => 0, 'tax_refunded' => 0], $service->forReturn($sale, 111000, exclusiveValue: 0));
+        $this->assertSame(
+            ['discount_deducted' => 0, 'service_refunded' => 0, 'tax_refunded' => 0, 'points_restored' => 0, 'points_reversed' => 0],
+            $service->forReturn($sale, 111000, exclusiveValue: 0)
+        );
         $exclusiveShare = $service->forReturn($sale, 100000, exclusiveValue: 100000);
         $this->assertSame(11000, $exclusiveShare['tax_refunded']);
 
@@ -318,8 +321,8 @@ class ReturnServiceAndTaxTest extends TestCase
     {
         $user = $this->user();
         $this->openShiftFor($user);
-        // PB1: line 100.000, voucher 10.000 -> service 4.500, tax 9.450, paid 103.950. Items alone refund 100.000;
-        // the shares are capped at what is left: 103.950 - 100.000 = 3.950 (not the 13.950 charged).
+        // PB1: line 100.000, voucher 10.000 -> service 4.500, tax 9.450, paid 103.950. The items refund their net
+        // share (90.000), so the full return equals what was paid: 90.000 + 4.500 + 9.450 (#545).
         [$sale, $details] = $this->makeSale($user, [['price' => 100000, 'qty' => 1]], [
             'discount' => 10000,
             'service_charge' => 4500, 'tax_kind' => 'pb1', 'tax_rate' => 10, 'tax_total' => 9450, 'grand_total' => 103950,
@@ -327,7 +330,8 @@ class ReturnServiceAndTaxTest extends TestCase
 
         $return = $this->complete($user, $this->draft($user, $sale, [$this->item($details[0], 1)]));
 
-        $this->assertSame(3950, $return->service_refunded + $return->tax_refunded);
+        $this->assertSame(10000, $return->discount_deducted);
+        $this->assertSame(13950, $return->service_refunded + $return->tax_refunded);
         $this->assertSame(103950, $return->total_return_amount);
         $this->assertSame(103950, $return->refund_amount);
         $this->assertSame(0, $sale->fresh()->remainingTotal());
@@ -346,9 +350,9 @@ class ReturnServiceAndTaxTest extends TestCase
         $first = $this->complete($user, $this->draft($user, $sale, [$this->item($details[0], 1)]));
         $second = $this->complete($user, $this->draft($user, $sale, [$this->item($details[0], 1)]));
 
-        // The first return takes its proportional share; the second is capped so the two never exceed what was paid.
-        $this->assertSame(57595, $first->total_return_amount);
-        $this->assertSame(55595, $second->total_return_amount);
+        // Each half takes its net share; the second closes the remainder so the two equal what was paid.
+        $this->assertSame(56595, $first->total_return_amount);
+        $this->assertSame(56595, $second->total_return_amount);
         $this->assertSame(113190, $first->total_return_amount + $second->total_return_amount);
         $this->assertSame(0, $sale->fresh()->remainingTotal());
     }
@@ -551,10 +555,11 @@ class ReturnServiceAndTaxTest extends TestCase
             'service_charge' => 500, 'tax_kind' => 'ppn', 'tax_rate' => 11, 'tax_total' => 55, 'grand_total' => 555,
         ]);
 
-        $this->assertSame(
-            ['service_refunded' => 0, 'tax_refunded' => 0],
-            app(ReturnBillShareService::class)->forReturn($sale, 1000),
-        );
+        $share = app(ReturnBillShareService::class)->forReturn($sale, 1000);
+
+        $this->assertSame(0, $share['service_refunded']);
+        $this->assertSame(0, $share['tax_refunded']);
+        $this->assertSame(0, $share['discount_deducted']);
     }
 
     private function user(): User
@@ -614,6 +619,9 @@ class ReturnServiceAndTaxTest extends TestCase
             'shipping_cost' => $bill['shipping_cost'] ?? 0,
             'service_charge' => $bill['service_charge'] ?? 0,
             'tax_total' => $bill['tax_total'] ?? 0,
+            'tax_included' => $bill['tax_included'] ?? 0,
+            'tax_included_rate' => $bill['tax_included_rate'] ?? null,
+            'tax_base' => $bill['tax_base'] ?? null,
             'tax_rate' => $bill['tax_rate'] ?? null,
             'tax_kind' => $bill['tax_kind'] ?? null,
             'grand_total' => $grand,
