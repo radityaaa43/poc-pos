@@ -387,16 +387,17 @@ The Tech Lead does the only review of each PR in the Review column (maintainer, 
      (`GLOSSARY.md` → Retired terms), no test skipped or loosened;
    - the developer's business checklist (2b), each row against the REQ text, the plan and the code;
    - the e2e coverage per test-plan row (§13): each test is tagged with its criterion, asserts the REQ
-     wording, covers the main and the failure path, and passed in CI's E2E job on the head commit;
+     wording, and covers the main and the failure path;
    - the code against the plan and the standards.
+   The review runs on the draft, before CI: the E2E result itself is checked by the status script below.
    On a ticket that touches money, stock, locking, a webhook or existing data, it also checks lock
    order, idempotency and redelivery, partial failure and rollback, and the plan's TCs against the diff.
-2. **VERIFIED.** The Tech Lead posts the verdict comment (below), runs
-   `dev-tools/verifier-status.py --approve <n>`, which posts the `Verifier` commit status, and wakes
-   the developer with `verified <PR URL>`.
+2. **VERIFIED.** The Tech Lead posts the verdict comment (below) and wakes the developer with
+   `verified <PR URL>`. It doesn't post the status itself: the draft head hasn't run CI yet.
 3. **Merge (GitHub).** The developer marks the PR ready (`gh pr ready <n>`) and arms auto-merge
-   (`gh pr merge <n> --auto --squash`). GitHub merges once every required check is green on the head
-   commit. A `Backlog: none` PR has no business rows in the checklist.
+   (`gh pr merge <n> --auto --squash`). CI runs once. `dev-tools/verifier-status.py --auto-approve`
+   (run every 5 minutes by the quota job) posts the `Verifier` status when CI is green on that head, and
+   GitHub merges once every required check is green. A `Backlog: none` PR has no business rows in the checklist.
    - **Merge-together.** Under a merge-together rule, the second PR's auto-merge is armed only after
      the first has merged.
 4. **Done.** The board's *Item closed* workflow moves the card when the merged PR's `Closes #n` closes the
@@ -414,8 +415,8 @@ with the same checklist, and posts the status. A red `main` is fixed first by th
 merged PR that touched the failing test.
 
 **The `Verifier` status.** `main` still requires a `Verifier` commit status (GitHub ruleset 27731300, added
-2026-11-28). It is posted with `dev-tools/verifier-status.py --approve <n>` only after a **VERIFIED**
-verdict comment that names the PR's head commit. The check keeps its name; no session of that name
+2026-11-28). It is posted by `dev-tools/verifier-status.py --auto-approve` (the quota job, every 5 minutes) only when a
+**VERIFIED** verdict comment names the PR's head commit and CI is green on that head. The check keeps its name; no session of that name
 exists any more.
 
 The Tech Lead's verdict is a **Requirement & AC checklist** comment on the PR

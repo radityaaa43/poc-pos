@@ -119,9 +119,10 @@ these checks must pass: **PR checklist**, **Standards approval**, **PR size**, *
 **Backend**, **Frontend**, **E2E** and **Verifier**. No approving review is required, so the maintainer can merge their own PR once the
 checks are green.
 
-**Verifier** is a commit status, not a workflow (ruleset 27731300). The Tech Lead (for a Tech Lead PR,
-the developer who reviews it) posts it with `dev-tools/verifier-status.py --approve <n>` only after a
-`VERIFIED` checklist comment that names the PR's head commit
+**Verifier** is a commit status, not a workflow (ruleset 27731300). A scheduled script
+(`dev-tools/verifier-status.py --auto-approve`, run every 5 minutes by the quota job) posts it only when a
+`VERIFIED` checklist comment names the PR's head commit and CI is green on that head; the Tech Lead (for a
+Tech Lead PR, the developer who reviews it) writes that comment
 ([`docs/agents/handoff.md` → 3](docs/agents/handoff.md#3-review-tech-lead-review-then-auto-merge)).
 The `verifier` and `verifier2` sessions are retired (maintainer, 2026-11-30); the check keeps its name.
 A push after the status needs the Tech Lead's re-check and a new status.
