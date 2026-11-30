@@ -191,11 +191,17 @@ class ModifierMetricsReportTest extends ModifierSaleTestCase
         Carbon::setTestNow('2026-04-20 10:00:00');
         $this->line('2026-04-02', 5000);
 
+        // Only the queries the report itself runs: middleware and session statements vary with fixtures on MySQL
+        // and are not what this criterion fixes.
         $count = function (): int {
             DB::flushQueryLog();
             DB::enableQueryLog();
             $this->get(route('reports.modifiers.index'))->assertOk();
-            $queries = count(DB::getQueryLog());
+            $queries = collect(DB::getQueryLog())->filter(
+                fn (array $entry) => str_contains($entry['query'], 'transaction_details')
+                    || str_contains($entry['query'], 'product_modifier_group')
+                    || str_contains($entry['query'], 'transaction_detail_modifiers')
+            )->count();
             DB::disableQueryLog();
 
             return $queries;
