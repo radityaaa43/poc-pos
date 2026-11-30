@@ -81,8 +81,10 @@ test.describe('92-split-bill', () => {
 
         // AC-10: each rupiah once: 6.666 by part + 3.334 + 10.000 by the two bills; 100.000 opening + 20.000.
         await page.goto(`/dashboard/cashier-shifts/${shift_id}`);
-        await expect(page.locator('p', { hasText: 'Penjualan Tunai' }).locator('xpath=following-sibling::p')).toHaveText(/^Rp\s*20\.000$/);
-        await expect(page.locator('p', { hasText: 'Expected Cash' }).locator('xpath=following-sibling::p')).toHaveText(/^Rp\s*120\.000$/);
-        await expect(page.locator('p', { hasText: 'Total Transaksi' }).locator('xpath=following-sibling::p')).toHaveText('2');
+        // The tiles print their title in a span above the value; the transaction count is a plain label paragraph.
+        const tile = (title) => page.getByText(title, { exact: true }).locator('xpath=../../p');
+        await expect(tile('Penjualan Tunai')).toHaveText(/^Rp\s*20\.000$/);
+        await expect(tile('Expected Cash')).toHaveText(/^Rp\s*120\.000$/);
+        await expect(page.getByText('Total Transaksi', { exact: true }).locator('xpath=following-sibling::p')).toHaveText('2');
     });
 });
