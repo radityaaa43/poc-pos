@@ -110,3 +110,15 @@ Total:        Rp 10.000 + Rp 1.100
 - Shipping cost juga dikenakan PPN dengan rate yang sama
 - Jika `tax_rate = 0`, PPN tidak dihitung
 - Setting NPWP/NIB tidak wajib — bisa dikosongkan
+
+## Sales charged PPN twice
+
+A read-only report at `/dashboard/reports/double-ppn` (permission `reports-access`) lists the sales recorded before the fix that were charged their PPN on top of a tax-inclusive price. It cannot change or refund them: the owner settles those outside the app.
+
+For each paid sale with `tax_total > 0`, `tax_included = 0`, a `tax_kind` of PPN (or null) and made before the first sale with `tax_included > 0` (the cutoff), it rebuilds the PPN from the lines with today's `products.tax_type` / `products.tax_rate` through `TaxService::calculateLineItem`, plus the shipping and service-charge PPN at the sale's stored `tax_rate`. It then compares the result with the stored `tax_total`:
+
+- equal, with at least one inclusive line: **confirmed**; the overcharge is the inclusive lines' PPN, exact to the rupiah, and "should have been" is `grand_total - overcharge`.
+- not equal, and a line is inclusive today or the stored `tax_total` is below the all-exclusive figure: **needs checking**; no amount is asserted and the sale is left out of every total.
+- otherwise: not listed.
+
+Limits: a product whose type or rate changed after the sale lands in "needs checking" (there is no tax-setting history, so the owner judges it by hand); a change that offsets exactly would pass as confirmed; not listed are PB1 sales, `tax_total = 0` sales (including accepted dine-in bills), unpaid sales and sales made by the fixed code. Months are the app timezone. A completed return is marked, not netted.

@@ -35,26 +35,31 @@ class StockWaste extends Model
         ];
     }
 
+    /** @return BelongsTo<Warehouse, $this> */
     public function warehouse(): BelongsTo
     {
         return $this->belongsTo(Warehouse::class);
     }
 
+    /** @return HasMany<StockWasteLine, $this> */
     public function lines(): HasMany
     {
         return $this->hasMany(StockWasteLine::class);
     }
 
+    /** @return HasMany<StockWasteMove, $this> */
     public function moves(): HasMany
     {
         return $this->hasMany(StockWasteMove::class);
     }
 
+    /** @return BelongsTo<User, $this> */
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
     }
 
+    /** @return BelongsTo<User, $this> */
     public function approver(): BelongsTo
     {
         return $this->belongsTo(User::class, 'approved_by');

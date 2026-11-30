@@ -87,8 +87,11 @@ const isOpenBill = (transaction) =>
 // its receipt link, which shows the QR, until the webhook marks it paid; an abandoned claim has no QR, so it offers
 // Bayar like the POS list does.
 const OpenBillStatus = ({ transaction, canPay, onPay }) => {
+    const { t } = useTranslation();
     const isDine = Boolean(transaction.dine_order);
     const isSplit = Boolean(transaction.partly_paid_split);
+    // A denied discount leaves the money already received in the recap and its rest is collected with Bayar selisih (#509).
+    const denied = transaction.discount_approval_status === "denied";
     const showQr = transaction.payment_status === "pending" && !abandoned(transaction);
     // A POS bill settles with transactions-access, which this page already requires; a dine bill needs its own permission.
     const canPayHere = isDine ? canPay : true;
@@ -105,7 +108,7 @@ const OpenBillStatus = ({ transaction, canPay, onPay }) => {
                     href={route("transactions.print", transaction.invoice)}
                     className="inline-flex items-center px-3 py-1 text-xs font-semibold bg-primary-500 text-white rounded-full hover:bg-primary-600 transition-colors"
                 >
-                    Bayar
+                    {denied ? t("pos.unpaidBills.payDifference") : "Bayar"}
                 </Link>
             ) : showQr ? (
                 <Link

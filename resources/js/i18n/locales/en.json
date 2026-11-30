@@ -1,4 +1,14 @@
 {
+    "overdueTrend": {
+        "title": "Overdue receivables trend",
+        "outlet": "Outlet",
+        "allOutlets": "All outlets",
+        "month": "Month",
+        "bills": "Bills",
+        "overdue": "Overdue",
+        "restated": "Past months can change when older sales are corrected.",
+        "empty": "No overdue receivables yet."
+    },
     "common": {
         "soldOut": "Sold out",
         "buttons": {
@@ -271,6 +281,7 @@
             "salesReturns": "Sales Returns",
             "receivables": "Receivables",
             "agingReminders": "Aging & Reminders",
+            "creditExceptions": "Credit exceptions",
             "discountApproval": "Discount Approval",
             "stockOpname": "Stock Opname",
             "stockMutations": "Stock Mutations",
@@ -316,7 +327,8 @@
             "whatsApp": "WhatsApp",
             "modifiers": "Modifier",
             "dineReservations": "Reservations",
-            "stockWaste": "Waste"
+            "stockWaste": "Waste",
+            "doublePpnReport": "Double PPN Report"
         },
         "menu": {
             "overview": "Overview",
@@ -1016,6 +1028,33 @@
             "onTimeWithin": "Within 10 seconds",
             "onTimeNever": "Never printed",
             "onTimeShare": "Share"
+        },
+        "doublePpn": {
+            "title": "Double PPN Report",
+            "outlet": "Outlet",
+            "startDate": "Start date",
+            "endDate": "End date",
+            "apply": "Apply",
+            "explanation": "PPN was charged on top of a price that already included it; recorded sales are not changed and refunds are outside this page.",
+            "limit": "Computed with today's product tax settings; 'Needs checking' rows have no exact amount.",
+            "affectedSales": "Affected sales",
+            "totalOvercharge": "Total overcharge",
+            "needsChecking": "Needs checking",
+            "summary": "Per outlet and month",
+            "outletColumn": "Outlet",
+            "month": "Month",
+            "salesCount": "Sales",
+            "salesTable": "Affected sales",
+            "date": "Date",
+            "invoice": "Invoice",
+            "customer": "Customer",
+            "charged": "Charged",
+            "shouldHaveBeen": "Should have been",
+            "overcharge": "Overcharge",
+            "status": "Status",
+            "returned": "Returned",
+            "needsCheckingBadge": "Needs checking",
+            "empty": "No sale was charged PPN twice in this period"
         }
     },
     "auditLogs": {
@@ -1271,6 +1310,26 @@
         }
     },
     "pos": {
+        "tableOrder": {
+            "button": "Table order",
+            "loading": "Loading tables...",
+            "loadFailed": "The table list could not be loaded.",
+            "retry": "Try again",
+            "empty": "No active tables.",
+            "offline": "Table orders need an internet connection.",
+            "capacity": "Seats: {{total}}",
+            "cartEmpty": "The cart is empty. Add items first.",
+            "total": "Bill total",
+            "order": "Order",
+            "newOrder": "New order",
+            "addTo": "Add to order #{{order}} (items: {{total}})",
+            "payment": "Payment",
+            "payAtCounter": "Pay at the counter",
+            "cancel": "Cancel",
+            "submit": "Send order",
+            "sending": "Sending...",
+            "failed": "The order was not sent. Your cart is kept."
+        },
         "retryPayment": {
             "failed": "Payment failed",
             "expired": "Expired",
@@ -1284,7 +1343,8 @@
             "bankAccount": "Destination account",
             "pay": "Pay",
             "due": "Amount due",
-            "splitRest": "The rest of this split payment is still owed."
+            "splitRest": "The rest of this split payment is still owed.",
+            "difference": "Pay the difference"
         },
         "bill": {
             "serviceCharge": "Service charge",
@@ -1305,6 +1365,7 @@
             "title": "Unpaid",
             "pay": "Pay",
             "payRest": "Pay the rest",
+            "payDifference": "Pay the difference",
             "ageMinutes": "{{count}} min",
             "ageHours": "{{count}} h",
             "awaitingOnline": "Waiting for online payment",
@@ -1356,12 +1417,30 @@
                 "conflict": "Conflict",
                 "discarding": "Being removed"
             }
+        },
+        "modifiers": {
+            "required": "Required",
+            "optional": "Optional",
+            "range": "Pick {{min}}–{{max}}",
+            "soldOut": "Sold out",
+            "note": "Note",
+            "noteCount": "{{count}}/100",
+            "portionPrice": "Portion price",
+            "add": "Add",
+            "cancel": "Cancel",
+            "incomplete": "Complete your choices: {{group}}",
+            "noteLine": "Note: {{note}}",
+            "offline": "A sale with options or notes cannot be saved offline yet"
         }
     },
     "outlets": {
         "payLater": {
             "label": "Bayar Belakangan",
             "hint": "Let the POS of this outlet sell now and collect payment later."
+        },
+        "wasteLimit": {
+            "label": "Waste approval limit (Rp)",
+            "hint": "Waste above this value waits for approval"
         },
         "bill": {
             "title": "Bill",
@@ -1392,6 +1471,18 @@
             "button": "Order — Pay later",
             "helper": "Your order goes straight to the kitchen. Pay at the counter before you leave.",
             "helperOnline": "Your order goes straight to the kitchen. Pay at the counter, or online from the order page, before you leave."
+        },
+        "modifiers": {
+            "required": "Required",
+            "optional": "Optional",
+            "range": "Pick {{min}}–{{max}}",
+            "soldOut": "Sold out",
+            "note": "Note",
+            "noteCount": "{{count}}/100",
+            "portionPrice": "Portion price",
+            "add": "Add to order",
+            "cancel": "Cancel",
+            "incomplete": "Complete your choices: {{group}}"
         }
     },
     "kitchenStations": {
@@ -1421,6 +1512,12 @@
         "cancel": "Cancel"
     },
     "dine": {
+        "tableStatus": {
+            "free": "Free",
+            "occupied": "Occupied",
+            "reserved": "Reserved",
+            "openBills": "Unpaid bills: {{total}}"
+        },
         "pay": {
             "button": "Pay now",
             "paid": "Paid",
@@ -1512,6 +1609,25 @@
         "deny": "Deny",
         "empty": "No credit requests."
     },
+    "creditExceptions": {
+        "title": "Credit exceptions",
+        "outlet": "Outlet",
+        "month": "Month",
+        "apply": "Apply",
+        "count": "{{total}} approved exceptions",
+        "date": "Date",
+        "customer": "Customer",
+        "amount": "Sale amount",
+        "remainingLimit": "Remaining limit then",
+        "limitStatus": "Limit status",
+        "overBy": "Over by {{value}}",
+        "overdue": "Overdue",
+        "approver": "Approver",
+        "cashier": "Cashier",
+        "reason": "Reason",
+        "empty": "No credit exceptions this month",
+        "caption": "Approved credit exceptions"
+    },
     "dineReservations": {
         "title": "Reservations",
         "add": "Add reservation",
@@ -1586,6 +1702,21 @@
         "unitCost": "Unit cost",
         "value": "Value",
         "notTaken": "The stock has not been taken.",
+        "awaitingOther": "Waiting for another approver",
+        "actions": {
+            "approve": "Approve",
+            "reject": "Reject",
+            "cancel": "Cancel waste",
+            "confirmApprove": "Take the stock for this waste now?",
+            "approveFailed": "Could not approve the waste.",
+            "rejectFailed": "Could not save."
+        },
+        "reasonModal": {
+            "reject": "Reject waste",
+            "cancel": "Cancel waste",
+            "reason": "Reason",
+            "confirm": "Save"
+        },
         "takenAt": "Stock taken {{date}}",
         "statuses": {
             "pending": "Pending approval",

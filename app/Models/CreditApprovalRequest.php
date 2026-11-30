@@ -45,6 +45,12 @@ class CreditApprovalRequest extends Model
         return $this->belongsTo(Warehouse::class);
     }
 
+    /** @return BelongsTo<User, $this> */
+    public function decider(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'decided_by');
+    }
+
     /** @throws ValidationException while an approver is still deciding on this held basket */
     public static function assertHoldIsFree(?string $holdId): void
     {

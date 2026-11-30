@@ -21,6 +21,7 @@ Menyediakan alur kasir cepat untuk pencarian produk, pengelolaan cart, checkout,
 
 - cari produk via barcode / pencarian
 - cart multi-item
+- menu dengan modifier: panel opsi dan catatan per baris, harga dan stok opsi dihitung server ([`modifiers.md`](modifiers.md))
 - update qty cart
 - hold transaction
 - resume held cart
@@ -50,6 +51,7 @@ Menyediakan alur kasir cepat untuk pencarian produk, pengelolaan cart, checkout,
 - `transactions.held`
 - `transactions.store`
 - `transactions.print`
+- `transactions.tables` and `transactions.table-orders.store` (table orders: `docs/features/dine-in.md` "Pesanan meja dari POS")
 - `transactions.public`
 - `transactions.sync`, `transactions.offline-discard` (antrean offline: `docs/features/offline-mode.md`)
 

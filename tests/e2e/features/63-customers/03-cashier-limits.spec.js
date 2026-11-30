@@ -11,7 +11,7 @@ test.describe('customers: role differences', () => {
         await cashier.goto('/dashboard/customers');
         await searchCustomers(cashier, name);
         await expect(cashier.getByRole('link', { name: 'Tambah Pelanggan' }).first()).toBeVisible();
-        await expect(cashier.getByRole('link', { name: 'Edit' })).toHaveCount(0);
+        await expect(cashier.getByRole('link', { name: 'Edit', exact: true })).toHaveCount(0);
         await expect(cashier.getByRole('button', { name: 'Hapus' })).toHaveCount(0);
 
         expect((await cashier.goto(`/dashboard/customers/${customer_id}/edit`)).status()).toBe(403);
@@ -19,7 +19,7 @@ test.describe('customers: role differences', () => {
         const manager = await asRole(roleOf(roles, 'manager'));
         await manager.goto('/dashboard/customers');
         await searchCustomers(manager, name);
-        await expect(manager.getByRole('link', { name: 'Edit' })).toBeVisible();
+        await expect(manager.getByRole('link', { name: 'Edit', exact: true })).toBeVisible();
         await expect(manager.getByRole('button', { name: 'Hapus' })).toBeVisible();
     });
 });
