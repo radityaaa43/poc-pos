@@ -8,6 +8,7 @@ use App\Models\SalesReturn;
 use App\Models\Transaction;
 use App\Models\User;
 use App\Services\CashierShiftService;
+use App\Services\TransactionPaymentRetryService;
 use App\Services\TransactionTenderService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
@@ -98,6 +99,31 @@ class RecapWaitingTransferTest extends TestCase
         $this->assertSame($this->shift->id, AuditLog::where('event', 'payment.paid_after_close')->sole()->meta['shift_id']);
         // BR-2: the closed recap keeps the totals it closed with.
         $this->assertSame(0, (int) $this->shift->fresh()->non_cash_sales_total);
+    }
+
+    // A failed transfer that never arrived was counted by an old release; its shift closes, and the cashier retries it
+    // in cash on the next shift. The retry pays it, so the closed recap lacks it: flagged for its amount (#529 TC-3).
+    public function test_a_failed_transfer_retried_in_cash_after_the_close_is_flagged_and_counts_in_the_paying_shift(): void
+    {
+        $sale = $this->sale($this->shift, 'bank_transfer', 'failed', 20000);
+        $this->completedReturn($sale, 0); // keeps the close from cancelling it as an unpaid pay-now sale
+        app(CashierShiftService::class)->closeShift($this->shift, $this->cashier, 100000);
+
+        $paying = $this->openShiftFor($this->cashier);
+        app(TransactionPaymentRetryService::class)->retry($sale->fresh(), $this->cashier, [
+            'payment_method' => 'cash',
+            'cash_amount' => 20000,
+        ]);
+
+        $sale->refresh();
+        $this->assertSame('paid', $sale->payment_status);
+        $this->assertSame($paying->id, $sale->cashier_shift_id);
+        $this->assertNotNull($sale->paid_after_close_at);
+        $this->assertSame(20000, (int) $sale->paid_after_close_amount);
+        $this->assertSame($this->shift->id, AuditLog::where('event', 'payment.paid_after_close')->sole()->meta['shift_id']);
+        // The closed recap is the snapshot it closed with, and the cash counts in the shift that took it.
+        $this->assertSame(0, (int) $this->shift->fresh()->non_cash_sales_total);
+        $this->assertSame(20000, app(CashierShiftService::class)->calculateSummary($paying)['cash_sales_total']);
     }
 
     public function test_another_shifts_waiting_transfer_is_not_in_this_recap(): void
