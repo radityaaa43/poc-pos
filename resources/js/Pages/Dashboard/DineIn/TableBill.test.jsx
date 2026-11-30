@@ -65,6 +65,12 @@ describe("TableBill part receipt", () => {
 
         expect(screen.getByTestId("part-receipt")).toHaveTextContent("Bagian 1 dari 2");
     });
+
+    it("shows the receipt after paying several tables together", () => {
+        render(<TableBill table={table} total={0} flash={{ togetherReceipt: "Bayar bersama\nMeja 7 · INV-1" }} />);
+
+        expect(screen.getByTestId("part-receipt")).toHaveTextContent("Bayar bersama");
+    });
 });
 
 describe("TableBill parts", () => {
