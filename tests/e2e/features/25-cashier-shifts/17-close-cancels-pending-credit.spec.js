@@ -35,7 +35,7 @@ test.describe('25-cashier-shifts', () => {
         const manager = await asRole(roleOf(roles, 'manager'));
         await confirmPassword(manager);
         await manager.goto(`/dashboard/cashier-shifts/${shift_id}`);
-        await field(manager, 'Kas Fisik Aktual').fill('100000');
+        await manager.getByLabel('Kas Fisik Aktual').fill('100000');
         await manager.getByRole('button', { name: 'Finalisasi Closing' }).click();
         await expect(manager.getByText('Shift Closed', { exact: true })).toBeVisible();
 
