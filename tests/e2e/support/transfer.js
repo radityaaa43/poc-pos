@@ -23,9 +23,8 @@ export async function confirmTransfer(boss, { url, prefill, amount } = {}) {
         if (!(await stepUp.isVisible())) {
             // A refusal keeps the dialog open with its alert; a success closes it. Settle only on one of those, or the
             // caller's next click lands on the still-open overlay while the request finishes.
-            const alert = boss.getByRole('alert');
-            const dialog = boss.getByRole('dialog');
-            await expect.poll(async () => (await alert.isVisible()) || !(await dialog.isVisible())).toBe(true);
+            const dialog = boss.getByRole('dialog', { name: 'Konfirmasi Pembayaran' });
+            await expect.poll(async () => (await dialog.getByRole('alert').isVisible()) || !(await dialog.isVisible())).toBe(true);
 
             return received;
         }

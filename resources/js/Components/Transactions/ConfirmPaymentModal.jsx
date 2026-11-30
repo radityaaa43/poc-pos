@@ -26,7 +26,12 @@ export default function ConfirmPaymentModal({ transaction, onClose }) {
             />
 
             {/* Modal */}
-            <div className="relative bg-white dark:bg-slate-900 rounded-2xl shadow-2xl w-full max-w-md overflow-hidden animate-in fade-in zoom-in duration-200">
+            <div
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="confirm-payment-title"
+                className="relative bg-white dark:bg-slate-900 rounded-2xl shadow-2xl w-full max-w-md overflow-hidden animate-in fade-in zoom-in duration-200"
+            >
                 {/* Header */}
                 <div className="bg-gradient-to-r from-primary-500 to-primary-600 px-6 py-5 text-white">
                     <div className="flex items-center gap-3">
@@ -34,7 +39,7 @@ export default function ConfirmPaymentModal({ transaction, onClose }) {
                             <IconBuildingBank size={24} />
                         </div>
                         <div>
-                            <h3 className="text-lg font-bold">
+                            <h3 id="confirm-payment-title" className="text-lg font-bold">
                                 Konfirmasi Pembayaran
                             </h3>
                             <p className="text-sm opacity-90">
