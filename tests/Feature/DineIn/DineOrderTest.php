@@ -126,6 +126,19 @@ class DineOrderTest extends TestCase
         ]);
     }
 
+    // #426: a retired table refuses the QR submit with the POS wording and writes nothing, not a 500.
+    public function test_store_refuses_a_retired_table_with_the_unavailable_message(): void
+    {
+        $product = $this->createProduct(10);
+        $this->table->update(['is_active' => false]);
+
+        $this->post(route('dine-order.store', $this->table->token), $this->orderPayload([
+            ['product_id' => $product->id, 'qty' => 1],
+        ]))->assertStatus(302)->assertSessionHasErrors(['order' => __('messages.pos_table_order.table_unavailable')]);
+
+        $this->assertDatabaseCount('dine_orders', 0);
+    }
+
     public function test_store_is_refused_when_self_order_is_disabled(): void
     {
         Setting::set('dine_in_self_order_enabled', '0');
