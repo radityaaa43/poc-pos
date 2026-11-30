@@ -1,0 +1,125 @@
+<?php
+
+namespace Tests\Feature\DineIn;
+
+use App\Models\BillPayment;
+use App\Models\BillSplit;
+use App\Models\BillSplitPart;
+use App\Services\BillSplitService;
+use Database\Seeders\PermissionSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
+use Tests\Feature\DineIn\Concerns\MakesDineBills;
+use Tests\TestCase;
+
+/** #429: a split part charged through the payment gateway (REQ-009 AC-09, AC-12, BR-1, BR-2). */
+class TableBillGatewayPartTest extends TestCase
+{
+    use MakesDineBills, RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->withoutVite();
+        $this->setUpDineBill();
+        $this->seed(PermissionSeeder::class);
+        $this->cashier->givePermissionTo(['dine-orders-process', 'dine-orders-access', 'transactions-access']);
+    }
+
+    private function split(): BillSplit
+    {
+        $this->acceptedOrder();
+
+        return app(BillSplitService::class)->create($this->table, 2, $this->cashier);
+    }
+
+    /** @param  array<int, array<string, mixed>>  $tenders */
+    private function payPart(BillSplit $split, BillSplitPart $part, array $tenders)
+    {
+        return $this->actingAs($this->cashier)->post(
+            route('dine.table-bill.pay-part', ['split' => $split->id, 'part' => $part->id]),
+            ['tenders' => $tenders],
+        );
+    }
+
+    private function firstPart(BillSplit $split): BillSplitPart
+    {
+        return $split->parts()->where('position', 1)->firstOrFail();
+    }
+
+    public function test_a_qris_part_is_charged_its_own_amount_and_books_on_paid(): void
+    {
+        $this->useGateway('midtrans');
+        $split = $this->split();
+        $part = $this->firstPart($split);
+
+        $this->payPart($split, $part, [['method' => 'qris', 'amount' => $part->amount]])
+            ->assertSessionHasNoErrors();
+
+        $payment = BillPayment::latest('id')->firstOrFail();
+        $this->assertSame('pending', $payment->status);
+        $this->assertSame('qris', $payment->method);
+        $this->assertSame($part->id, $payment->bill_split_part_id);
+        $this->assertSame((int) $part->amount, (int) $payment->amount);
+        $this->assertSame('unpaid', $part->fresh()->status);
+
+        Http::assertSent(fn ($request) => str_contains((string) $request->url(), 'midtrans')
+            && ($request['transaction_details']['order_id'] ?? null) === 'BP'.$payment->id
+            && (int) ($request['transaction_details']['gross_amount'] ?? 0) === (int) $part->amount);
+
+        $this->notify('midtrans', 'BP'.$payment->id, 'paid', (int) $part->amount)->assertOk();
+
+        $this->assertSame('paid', $payment->fresh()->status);
+        $this->assertSame('paid', $part->fresh()->status);
+        $this->assertSame($payment->id, $part->fresh()->bill_payment_id);
+    }
+
+    public function test_a_failed_notification_leaves_the_part_unpaid_and_payable(): void
+    {
+        $this->useGateway('midtrans');
+        $split = $this->split();
+        $part = $this->firstPart($split);
+
+        $this->payPart($split, $part, [['method' => 'qris', 'amount' => $part->amount]])->assertSessionHasNoErrors();
+        $payment = BillPayment::latest('id')->firstOrFail();
+
+        $this->notify('midtrans', 'BP'.$payment->id, 'failed', (int) $part->amount)->assertOk();
+
+        $this->assertSame('failed', $payment->fresh()->status);
+        $this->assertSame('unpaid', $part->fresh()->status);
+
+        // The part is payable again by cash (BR-2).
+        $this->payPart($split, $part, [['method' => 'cash', 'amount' => $part->amount, 'cash_received' => (int) $part->amount]])
+            ->assertSessionHasNoErrors();
+        $this->assertSame('paid', $part->fresh()->status);
+    }
+
+    public function test_a_live_charge_blocks_cancelling_the_split(): void
+    {
+        $this->useGateway('midtrans');
+        $split = $this->split();
+        $part = $this->firstPart($split);
+
+        $this->payPart($split, $part, [['method' => 'qris', 'amount' => $part->amount]])->assertSessionHasNoErrors();
+
+        $this->actingAs($this->cashier)->delete(route('dine.table-bill.cancel', $split))
+            ->assertSessionHasErrors();
+
+        $this->assertSame(BillSplit::STATUS_OPEN, $split->fresh()->status);
+        $this->assertSame('unpaid', $part->fresh()->status);
+    }
+
+    public function test_a_live_charge_blocks_paying_the_part_another_way(): void
+    {
+        $this->useGateway('midtrans');
+        $split = $this->split();
+        $part = $this->firstPart($split);
+
+        $this->payPart($split, $part, [['method' => 'qris', 'amount' => $part->amount]])->assertSessionHasNoErrors();
+
+        $this->payPart($split, $part, [['method' => 'cash', 'amount' => $part->amount, 'cash_received' => (int) $part->amount]])
+            ->assertSessionHasErrors(['part' => 'Bagian ini sedang menunggu pembayaran gateway.']);
+
+        $this->assertSame('unpaid', $part->fresh()->status);
+    }
+}

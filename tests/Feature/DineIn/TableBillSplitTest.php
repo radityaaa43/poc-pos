@@ -667,16 +667,18 @@ class TableBillSplitTest extends TestCase
         $this->assertSame(0, BillPayment::count());
     }
 
-    public function test_gateway_parts_arrive_with_429(): void
+    public function test_a_gateway_method_needs_a_configured_gateway_and_transfer_a_bank_account(): void
     {
         $this->acceptedBill(25000);
         $split = $this->createSplit(2);
         $part = $this->partAt($split, 1);
 
-        $this->payPart($split, $part, [['method' => 'bank_transfer', 'amount' => 12500]])
-            ->assertSessionHasErrors(['tenders' => 'Pembayaran transfer dan online untuk bagian split hadir di #429.']);
+        // #429: with no gateway configured, QRIS is refused before any charge exists.
         $this->payPart($split, $part, [['method' => 'qris', 'amount' => 12500]])
-            ->assertSessionHasErrors(['tenders' => 'Pembayaran transfer dan online untuk bagian split hadir di #429.']);
+            ->assertSessionHasErrors();
+        // A bank transfer needs a destination account.
+        $this->payPart($split, $part, [['method' => 'bank_transfer', 'amount' => 12500]])
+            ->assertSessionHasErrors(['tenders.0.bank_account_id' => 'Rekening tujuan transfer wajib dipilih.']);
         $this->assertSame(0, BillPayment::count());
     }
 
