@@ -67,7 +67,9 @@ describe("Split bill report page", () => {
 
     it("shows the outlet select only with more than one outlet and sends the query", async () => {
         renderPage();
-        expect(screen.getByRole("combobox")).toBeInTheDocument();
+        const select = screen.getByRole("combobox");
+        expect(select).toBeInTheDocument();
+        expect(select).not.toHaveTextContent("Semua outlet");
 
         await userEvent.click(screen.getByRole("button", { name: "Terapkan" }));
         expect(router.get).toHaveBeenCalledWith(

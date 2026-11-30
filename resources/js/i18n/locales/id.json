@@ -1087,7 +1087,6 @@
         "splitBill": {
             "title": "Laporan Split Bill",
             "outlet": "Outlet",
-            "allOutlets": "Semua outlet",
             "month": "Bulan",
             "apply": "Terapkan",
             "summary": "Ringkasan {{month}}",

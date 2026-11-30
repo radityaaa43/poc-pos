@@ -1087,7 +1087,6 @@
         "splitBill": {
             "title": "Split Bill Report",
             "outlet": "Outlet",
-            "allOutlets": "All outlets",
             "month": "Month",
             "apply": "Apply",
             "summary": "{{month}} summary",

@@ -129,8 +129,8 @@ class SplitBillReportTest extends TestCase
         $this->assertSame([2, 2], [$summary['paid_bills'], $summary['split_bills']]);
     }
 
-    // A1: a split cancelled after one paid part still counts the bill as split.
-    public function test_cancelled_split_after_a_paid_part_still_counts(): void
+    // A1: #427 marks a cancelled split with a paid part `completed` and keeps that part paid; it still counts.
+    public function test_a_split_marked_completed_by_a_cancel_still_counts(): void
     {
         $bill = $this->paidBill('2026-03-10 10:00:00', $this->warehouseA);
         $this->splitOf($bill, BillSplitPart::STATUS_PAID, status: BillSplit::STATUS_COMPLETED);

@@ -18,6 +18,7 @@ const SplitBill = ({ filters, outlets = [], summary, errors = {} }) => {
 
     const apply = (event) => {
         event.preventDefault();
+        // One outlet at a time (the plan): the page always sends the outlet it shows.
         const query = Object.fromEntries(Object.entries(form).filter(([, value]) => value !== ""));
         router.get(route("reports.split-bill.index"), query, { preserveState: true, preserveScroll: true });
     };
@@ -52,7 +53,6 @@ const SplitBill = ({ filters, outlets = [], summary, errors = {} }) => {
                                 onChange={(e) => setForm((prev) => ({ ...prev, outlet_id: e.target.value }))}
                                 errors={errors.outlet_id}
                             >
-                                <option value="">{t("reports.splitBill.allOutlets")}</option>
                                 {outlets.map((outlet) => (
                                     <option key={outlet.id} value={outlet.id}>
                                         {outlet.code} - {outlet.name}
