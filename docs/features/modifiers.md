@@ -72,6 +72,22 @@ grup kurang dari minimumnya (pemanggil memblokir menu). Stok tidak diperiksa. `c
 - Dikelompokkan per opsi dan nama grup serta opsi saat terjual: opsi terhapus tetap tampil, opsi yang diganti nama
   tampil dua baris (nama lama dan baru).
 
+## Metrik keberhasilan modifier
+
+Dua kartu di atas tabel opsi pada halaman yang sama (REQ-008, #609). Keduanya memakai aturan penjualan yang sama
+dengan tabel opsi: outlet aktif, `paid` dan tempo, retur `completed` mengurangi, `failed`/`expired` dan non-tempo
+belum lunas tidak dihitung.
+
+- **Pemakaian modifier**: per bulan penuh (tanggal filter; tanpa filter bulan ini dan lima bulan sebelumnya), dari
+  baris penjualan menu yang **punya grup modifier saat dijual**, berapa yang membawa opsi berbayar
+  (`transaction_details.modifier_total > 0`). Tampil "{p}% ({n} dari {total} baris)". Baris menu dengan grup
+  bertanggal null (tautan dari sebelum rilis ini) ikut dihitung bila menunya masih punya tautan hari ini.
+- **Nilai baris**: rata-rata nilai baris (`transaction_details.price`, sudah termasuk harga opsi, sebelum diskon
+  bill) per menu, 30 hari penuh sebelum dan sesudah hari modifier pertama dipasang pada menu itu, dengan perubahan
+  rupiah dan persen. Hari pasang = `MIN(product_modifier_group.created_at)`; tautan tanpa tanggal dilewati.
+- Batas: menu yang tautannya dilepas lalu dipasang ulang memakai tanggal tautan tertua yang ada; melepas semua
+  tautan menghilangkan tanggalnya (baris itu keluar dari Nilai baris). Tidak ada riwayat tanggal selain ini.
+
 ## QR menu meja (tamu, J3)
 
 - Menu bergrup di QR memakai katalog, panel dan resolver yang sama dengan POS; opsi yang dimatikan di outlet itu tidak

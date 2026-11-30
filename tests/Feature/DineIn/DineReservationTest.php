@@ -408,6 +408,21 @@ class DineReservationTest extends TestCase
         }
     }
 
+    // #443 AC-17/TC-2: the fulfillment queue carries the table's booked reservation, so accepting a QR order on a
+    // Dipesan table can warn; the guest's name shows on its own outlet (TC-4's other-outlet case is in DineTableStatusTest).
+    public function test_the_dine_queue_carries_the_table_reservation_for_the_accept_warning(): void
+    {
+        $this->reservation(['reserved_at' => '2026-12-10 10:15:00']); // within 30 min of the frozen 10:00
+        DineOrder::create(['dine_table_id' => $this->table->id, 'status' => DineOrder::STATUS_SUBMITTED, 'payment_option' => 'pay_at_counter', 'subtotal' => 0, 'item_count' => 0, 'submitted_at' => now()]);
+        $staff = $this->userAt($this->outlet, ['dine-orders-access']);
+
+        $this->actingAs($staff)->get(route('dine-orders.index'))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('orders.0.table.reservation.name', 'Budi')
+                ->where('orders.0.table.reservation.time', '10:15')
+                ->missing('orders.0.table.reservation.outlet'));
+    }
+
     public function test_create_change_and_mark_are_audited_once_each(): void
     {
         $this->book()->assertSessionHasNoErrors();

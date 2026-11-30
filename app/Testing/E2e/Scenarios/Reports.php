@@ -201,9 +201,11 @@ class Reports
                 ]);
                 $return->forceFill(['completed_at' => "{$month}-20 12:00:00"])->save();
 
-                // BR-3 (--arg=inclusive=1): a return of a tax-inclusive PPN line, which the report does not net yet
-                // and must warn about. Kept optional so the other steps' exact totals stay untouched.
-                if (($options['inclusive'] ?? '') === '1') {
+                // #613: an inclusive sale and its full return. `inclusive=1` is an old return (no tax_included_refunded):
+                // the report cannot net its PPN and warns. `inclusive=netted` is a return recorded after #611: the PPN
+                // sits in tax_included_refunded, so the report nets it to 0 and shows no warning.
+                $inclusive = $options['inclusive'] ?? '';
+                if ($inclusive === '1' || $inclusive === 'netted') {
                     $included = $make("{$month}-15 10:00:00", $warehouseA, [
                         'grand' => 111000, 'tax' => 11000, 'base' => 100000, 'kind' => 'ppn', 'included' => 11000,
                     ]);
@@ -214,7 +216,8 @@ class Reports
                         'status' => 'completed',
                         'total_return_amount' => 111000,
                         'service_refunded' => 0,
-                        'tax_refunded' => 11000,
+                        'tax_refunded' => 0,
+                        'tax_included_refunded' => $inclusive === 'netted' ? 11000 : null,
                     ]);
                     $includedReturn->forceFill(['completed_at' => "{$month}-21 12:00:00"])->save();
                 }
