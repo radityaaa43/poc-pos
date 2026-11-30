@@ -111,9 +111,9 @@ class TableStatusService
 
         // The table's own outlet decides own-vs-other (TC-4): another outlet's booking is named by outlet, never its guest.
         $ownOutlets = DiningTable::query()
-            ->whereIn('dining_tables.id', $booked->keys())
-            ->join('dine_areas', 'dine_areas.id', '=', 'dining_tables.dine_area_id')
-            ->pluck('dine_areas.outlet_id', 'dining_tables.id');
+            ->whereIn('dine_tables.id', $booked->keys())
+            ->join('dine_areas', 'dine_areas.id', '=', 'dine_tables.dine_area_id')
+            ->pluck('dine_areas.outlet_id', 'dine_tables.id');
         $outletNames = Outlet::whereIn('id', $booked->pluck('outlet_id')->filter()->unique())->pluck('name', 'id');
 
         return $booked->map(function (DineReservation $reservation) use ($ownOutlets, $outletNames): array {
