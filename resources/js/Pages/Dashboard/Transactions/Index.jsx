@@ -347,6 +347,7 @@ export default function Index({
     }, [online, outletId, activeCashierShift]);
 
     // Offline, the order type still drives the total: recompute it from the last bill_basis and the cached settings.
+    // Shipping is read live: it is what the queued sale sends, so the total must follow it too.
     useEffect(() => {
         if (online) return;
 
@@ -359,10 +360,10 @@ export default function Index({
 
             return {
                 ...previous,
-                summary: { ...previous.summary, ...computeBill(basis, settings, orderType === "in_store") },
+                summary: { ...previous.summary, ...computeBill({ ...basis, shipping }, settings, orderType === "in_store") },
             };
         });
-    }, [online, outletId, orderType]);
+    }, [online, outletId, orderType, shipping]);
 
     useEffect(() => {
         if (!selectedCustomer?.is_loyalty_member) {
