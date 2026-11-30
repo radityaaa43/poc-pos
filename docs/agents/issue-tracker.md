@@ -90,7 +90,7 @@ it on the issue.
 |---|---|
 | **Maintainer** (`@radityaaa43`) | Makes business decisions (through Business/PM), is the Standards owner, can overrule any role or card |
 | **Business / PM** | Analyses requests and interviews the maintainer, writes `backlog/REQ-*`, the PRD issue and its tickets as sub-issues, answers business questions raised on PRs, fills in *Delivered by* ([`handoff.md` → 4](handoff.md#4-business-track-business--pm)) |
-| **Tech Lead** | Writes the technical plan (architecture, database and migrations, backend, frontend, risks), sets Effort, picks the developer, keeps parallel work from colliding, reviews every developer PR in full (the only review) and posts the `Verifier` status on VERIFIED, keeps the board and its limits, is the only session that polls GitHub, writes the daily flow report ([`handoff.md` → 5](handoff.md#5-flow-track-tech-lead)) |
+| **Tech Lead** | Writes the technical plan (architecture, database and migrations, backend, frontend, risks), sets Effort, picks the developer, keeps parallel work from colliding, reviews every developer PR in full (the only review) and posts the `Tech Lead review` status on VERIFIED, keeps the board and its limits, is the only session that polls GitHub, writes the daily flow report ([`handoff.md` → 5](handoff.md#5-flow-track-tech-lead)) |
 | **Developer** | Builds a planned ticket test-first, does the business check on the PR, opens it as a draft, fixes review findings and arms auto-merge once VERIFIED |
 
 | Status | Owner | A card moves on when | Moved by |
@@ -99,7 +99,7 @@ it on the issue.
 | **Planning** | Tech Lead | The plan is a comment on the issue, Effort is set, the plan names the developer, and `ready-for-agent` (or `ready-for-human`) is set | Tech Lead → Todo |
 | **Todo** | Developer | The developer starts on a branch | Developer → In progress |
 | **In progress** | Developer | A draft PR with `Closes #<n>` is open, with its Evidence and the developer's business checklist | Developer → Review |
-| **Review** | Tech Lead | The Tech Lead reviews in full in one Requirement & AC checklist, each criterion read against its tagged e2e test; the `Verifier` status is posted on the head commit and CI is green. On a failed check the card goes back to In progress | GitHub auto-merge, armed by the developer |
+| **Review** | Tech Lead | The Tech Lead reviews in full in one Requirement & AC checklist, each criterion read against its tagged e2e test; the `Tech Lead review` status is posted on the head commit and CI is green. On a failed check the card goes back to In progress | GitHub auto-merge, armed by the developer |
 | **Done** | Tech Lead | — | The *Item closed* workflow; the Tech Lead checks it, once the review passed and the PR is merged ([`handoff.md`](handoff.md) → 3) |
 
 New issues land in Backlog. Dependencies stay as `Blocked by #<n>` and sub-issues; there is no

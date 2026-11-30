@@ -34,7 +34,7 @@ For a `ready-for-agent` issue, `/ship-issue <n>` runs steps 3–7 in order.
 
 Four roles carry an issue across the project board (Backlog → Planning → Todo → In progress →
 Review → Done): **Business / PM** (steps 1–2), **Tech Lead** (step 2b, the only review of every
-developer PR, high risk included, and the `Verifier` status on VERIFIED; runs the board), **Developer**
+developer PR, high risk included, and the `Tech Lead review` status on VERIFIED; runs the board), **Developer**
 (steps 3–7, including the business check on the PR and arming auto-merge) and the
 **maintainer** (decides, owns the Standards, overrules). There is no verifier role since 2026-11-30. The board is the channel between them: a card move is the hand-off.
 Columns, Definition of Ready and Effort: [`docs/agents/issue-tracker.md` → Board and roles](docs/agents/issue-tracker.md#board-and-roles).

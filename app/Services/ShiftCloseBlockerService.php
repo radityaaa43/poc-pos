@@ -34,13 +34,14 @@ class ShiftCloseBlockerService
             ->orderBy('id')
             ->get();
 
-        // #396: a Bayar sekarang split sale with only part of its money in.
+        // #396: a Bayar sekarang split sale with only part of its money in. A denied discount is not held: its received
+        // money is counted and the rest is collected later in the paying shift (#509 BR-1, TC-2), so the close proceeds.
         $splits = Transaction::query()
             ->partlyPaidSplit()
             ->where('cashier_shift_id', $shift->id)
             ->orderBy('id')
             ->get()
-            ->filter(fn (Transaction $sale) => $sale->unpaidAmount() > 0)
+            ->filter(fn (Transaction $sale) => $sale->discount_approval_status !== 'denied' && $sale->unpaidAmount() > 0)
             ->values();
 
         // #542: a sale of this shift whose manual discount still waits for approval, so its final value is open. A
