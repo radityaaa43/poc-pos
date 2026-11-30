@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Cart;
+use App\Models\Customer;
 use App\Models\DiscountApprovalLog;
 use App\Models\ModifierOption;
 use App\Models\Product;
@@ -16,6 +17,7 @@ use App\Support\Checkout\CheckoutContext;
 use App\Support\Checkout\CheckoutResult;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -35,6 +37,7 @@ class CheckoutService
         private readonly CustomerCreditService $customerCredit,
         private readonly AddOnOrderService $addOnOrderService,
         private readonly ProfitLedgerService $profitLedger,
+        private readonly AuditLogService $auditLog,
     ) {}
 
     public function execute(CheckoutContext $ctx): CheckoutResult
@@ -50,9 +53,7 @@ class CheckoutService
 
             // The customer row is locked before the first plain read, so a loyalty write or a credit read sees it current,
             // and every checkout and credit approval for the same customer takes the same order (shift, customer, stock).
-            if ($ctx->customer) {
-                $this->customerCredit->lock($ctx->customer->id);
-            }
+            $lockedCustomer = $ctx->customer ? $this->customerCredit->lock($ctx->customer->id) : null;
 
             // The add-on parent is locked, after the customer lock (#494: no plain read before it), so a cancellation of
             // that sale cannot land between this check and the new sale.
@@ -70,6 +71,13 @@ class CheckoutService
 
             $selections = ModifierSelection::forCheckout($carts, $ctx->outlet, $activeShift->warehouse_id);
 
+            // A cap (API, offline sync) asks the preview for at most the balance the lock holds, so the whole bill
+            // (tax, manual discount, earned points) is computed from the capped redemption. A refusal is decided below.
+            $askedRedeem = $ctx->requestedRedeemPoints;
+            $redeemRequest = $lockedCustomer && $ctx->pointsShortfall !== 'refuse'
+                ? max(0, min($askedRedeem, (int) $lockedCustomer->loyalty_points))
+                : $askedRedeem;
+
             $pricingPreview = $this->pricingService->previewCart($carts, $ctx->customer, null, $ctx->outlet);
             $checkoutPreview = $this->loyaltyService->previewCheckout(
                 $pricingPreview,
@@ -77,13 +85,16 @@ class CheckoutService
                 [
                     'manual_discount' => $ctx->manualDiscount,
                     'shipping_cost' => $ctx->shippingCost,
-                    'redeem_points' => $ctx->requestedRedeemPoints,
+                    'redeem_points' => $redeemRequest,
                     'voucher' => $ctx->voucher,
                     'order_type' => $ctx->orderType,
                 ],
                 null,
                 $ctx->outlet,
             );
+
+            // #612: compares what the sale would redeem with the balance read under the customer lock.
+            $this->assertPointsHeld($lockedCustomer, (int) data_get($checkoutPreview, 'summary.applied_redeem_points', 0), $askedRedeem, $ctx->pointsShortfall);
 
             $grandTotal = (int) data_get($checkoutPreview, 'summary.grand_total', 0);
             $appliedManualDiscount = (int) data_get($checkoutPreview, 'summary.manual_discount_total', 0);
@@ -383,5 +394,39 @@ class CheckoutService
 
         // One builder for checkout and a denied discount (BR-6); cumulative shares keep the rows exact to the rupiah.
         $this->profitLedger->writeRows($transaction, $profitLines);
+    }
+
+    /**
+     * #612 BR-1..BR-5: what the sale redeems against the balance the customer lock holds. `refuse` (POS web) throws
+     * BR-2's wording before any write; `cap_audit` (offline sync) leaves one audit row; `cap` (the token API) was
+     * already clamped before the preview. Called under the lock, before Transaction::create.
+     */
+    private function assertPointsHeld(?Customer $locked, int $appliedRedeem, int $askedRedeem, string $pointsShortfall): void
+    {
+        if (! $locked) {
+            return;
+        }
+
+        $pointsLeft = (int) $locked->loyalty_points;
+
+        if ($pointsShortfall === 'refuse' && $askedRedeem > $pointsLeft) {
+            // Ids and counts only: no customer name in the log.
+            Log::info('loyalty.points_refused', ['customer_id' => $locked->id, 'wanted' => $askedRedeem, 'left' => $pointsLeft]);
+
+            // Before any write: the throw rolls the transaction back, so the cart stays and nothing is booked.
+            throw ValidationException::withMessages([
+                'redeem_points' => __('messages.loyalty.points_short', ['n' => $pointsLeft], request()->is('api/*') ? 'id' : null),
+            ]);
+        }
+
+        if ($pointsShortfall === 'cap_audit' && $askedRedeem > $pointsLeft) {
+            $this->auditLog->log(
+                event: 'loyalty.redeem_short_on_sync',
+                module: 'loyalty',
+                auditable: $locked,
+                description: 'Poin pelanggan kurang saat sinkronisasi; penukaran dibatasi ke saldo tersisa.',
+                meta: ['asked' => $askedRedeem, 'applied' => $appliedRedeem, 'balance' => $pointsLeft],
+            );
+        }
     }
 }
