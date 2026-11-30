@@ -193,9 +193,11 @@ class HandleInertiaRequests extends Middleware
 
             if ($activeShift) {
                 $activeCashierShift = app(CashierShiftService::class)->summarizeForDisplay($activeShift);
-                // The POS locks the order type offline at an outlet with a service charge (REQ-010 BR-5).
+                // The POS caches these to recompute an offline bill the way the server would (#418).
                 $billSettings = app(BillSettingsService::class)->get($activeShift->warehouse?->outlet);
                 $activeCashierShift['service_charge_rate'] = $billSettings['service_charge_rate'];
+                $activeCashierShift['tax_kind'] = $billSettings['tax_kind'];
+                $activeCashierShift['pb1_rate'] = $billSettings['pb1_rate'];
             }
 
             $securityWarnings = ProductionSecurityBaseline::issues();
