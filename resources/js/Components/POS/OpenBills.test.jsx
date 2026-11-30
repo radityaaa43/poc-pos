@@ -10,6 +10,7 @@ import OpenBills from "./OpenBills";
 vi.mock("@inertiajs/react", () => ({
     router: { post: vi.fn() },
     Link: ({ children, href }) => <a href={href}>{children}</a>,
+    usePage: () => ({ props: {} }),
 }));
 vi.mock("axios", () => ({ default: { get: vi.fn() } }));
 vi.mock("react-hot-toast", () => ({

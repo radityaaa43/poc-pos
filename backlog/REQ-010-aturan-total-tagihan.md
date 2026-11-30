@@ -193,3 +193,5 @@ n/a — tidak ada status baru; aturan ini hanya mengubah cara total dihitung.
 ## Delivered by
 
 <!-- Issues and PRs, filled in as work ships. -->
+
+- #452 — pembulatan tunai di kasir (AC-08, AC-09 bagian pembulatan, AC-12): server menghitung per pembayaran tunai, struk dan rekap shift menampilkan selisihnya terpisah dari nilai penjualan, dan rekap shift tertutup menyimpan snapshot pembulatan.

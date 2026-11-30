@@ -9,6 +9,7 @@ use App\Models\Outlet;
 use App\Models\Product;
 use App\Models\Receivable;
 use App\Models\SalesReturn;
+use App\Models\Setting;
 use App\Models\Transaction;
 use App\Models\TransactionTender;
 use App\Models\User;
@@ -99,9 +100,18 @@ class CashierShiftTest extends TestCase
             'cashier-shifts-access',
         ]);
 
+        // REQ-010: the POS reads the outlet's rounding unit from this shared prop.
+        $outlet = Outlet::create(['code' => 'MAL', 'name' => 'Outlet Mall', 'is_sales_enabled' => true]);
+        Setting::setForOutlet('cash_rounding_unit', '500', $outlet);
+        $warehouse = Warehouse::create([
+            'code' => 'WH-MAL', 'name' => 'Gudang Mall', 'type' => 'branch',
+            'is_active' => true, 'sort_order' => 0, 'outlet_id' => $outlet->id,
+        ]);
+
         $shift = CashierShift::create([
             'user_id' => $cashier->id,
             'opened_by' => $cashier->id,
+            'warehouse_id' => $warehouse->id,
             'opened_at' => now(),
             'opening_cash' => 90000,
             'expected_cash' => 90000,
@@ -115,7 +125,9 @@ class CashierShiftTest extends TestCase
         $response->assertInertia(fn (Assert $page) => $page
             ->component('Dashboard/Transactions/Index')
             ->where('activeCashierShift.id', $shift->id)
-            ->where('activeCashierShift.opening_cash', 90000));
+            ->where('activeCashierShift.opening_cash', 90000)
+            ->where('activeCashierShift.cash_rounding_unit', 500)
+            ->where('activeCashierShift.cash_rounding_total', 0));
     }
 
     public function test_closing_shift_calculates_expected_cash_and_difference(): void

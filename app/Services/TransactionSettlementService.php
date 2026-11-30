@@ -232,6 +232,7 @@ class TransactionSettlementService
             'cashier_shift_id' => $keepPaid ? $transaction->cashier_shift_id : $shift->id,
             'cash' => (int) collect($all)->sum('cash_received'),
             'change' => (int) collect($all)->sum('change'),
+            'cash_rounding' => (int) collect($all)->sum('rounding'),
             'payment_method' => $keepPaid ? $transaction->payment_method : (count($tenders) > 1 ? 'split' : $tenders[0]['method']),
             'payment_status' => $this->tenderService->aggregateStatus($all),
             'bank_account_id' => collect($tenders)->firstWhere('bank_account_id', '!==', null)['bank_account_id'] ?? null,

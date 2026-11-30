@@ -97,6 +97,8 @@ return [
         'card_payment' => 'Card',
         'amount_tendered' => 'Tendered',
         'change_col' => 'Change',
+        'cash_due' => 'Cash total',
+        'cash_rounding' => 'Rounding',
         'points_earned' => 'Points Earned',
         'points_redeemed' => 'Points Redeemed',
         'voucher_used' => 'Voucher',

@@ -145,6 +145,14 @@ describe("Shift close", () => {
         expect(screen.getByText(/Selisih closing: Rp\s*0/)).toBeInTheDocument();
     });
 
+    // REQ-010 AC-12: the recap shows the shift's cash rounding, in the summary and the cash closing.
+    it("shows the shift's cash rounding as a signed total in the summary and the cash closing", () => {
+        renderShow({ cashierShift: { cash_rounding_total: 250 } });
+
+        expect(screen.getAllByText("Pembulatan tunai")).toHaveLength(2);
+        expect(screen.getAllByText(/\+Rp\s*250/)).toHaveLength(2);
+    });
+
     it("shows the unpaid bills booked on the recap only when there are any", () => {
         const { unmount } = renderShow({ cashierShift: { status: "force_closed" } });
         expect(screen.queryByText("Tagihan belum lunas dibukukan")).not.toBeInTheDocument();

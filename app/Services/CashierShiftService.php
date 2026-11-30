@@ -14,6 +14,7 @@ use App\Models\ShiftCashMovement;
 use App\Models\Transaction;
 use App\Models\TransactionTender;
 use App\Models\User;
+use App\Support\CashRounding;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Collection;
@@ -169,6 +170,13 @@ class CashierShiftService
 
         $cashSalesTotal += (int) (clone $splitTenders)->where('method', TransactionTender::METHOD_CASH)->sum('amount');
 
+        // REQ-010: the rounding of every cash payment the shift took, from the same two sources as the cash it rounded.
+        $cashRoundingTotal = (int) (clone $transactions)
+            ->where('payment_method', 'cash')
+            ->whereIn('payment_status', ['paid', 'pending_approval'])
+            ->sum('cash_rounding');
+        $cashRoundingTotal += (int) (clone $splitTenders)->where('method', TransactionTender::METHOD_CASH)->sum('rounding');
+
         // Only money received counts: an unpaid bill (Belum Lunas) has taken none yet, and a gateway sale counts once it is paid (see countedInClosedRecap).
         $nonCashSales = (clone $transactions)
             ->whereNotIn('payment_method', ['cash', 'split', Transaction::METHOD_OPEN_BILL])
@@ -265,11 +273,13 @@ class CashierShiftService
             ->where('type', ShiftCashMovement::TYPE_OUT)
             ->sum('amount');
 
-        $expectedCash = (int) $shift->opening_cash + $cashSalesTotal - $cashRefundTotal + $cashInTotal - $cashOutTotal;
+        // Rounding is real money in the drawer (it is never refunded): it moves the expected cash, never the sale value.
+        $expectedCash = (int) $shift->opening_cash + $cashSalesTotal - $cashRefundTotal + $cashInTotal - $cashOutTotal + $cashRoundingTotal;
 
         return [
             'cash_sales_total' => $cashSalesTotal,
             'non_cash_sales_total' => $nonCashSalesTotal,
+            'cash_rounding_total' => $cashRoundingTotal,
             'cash_refund_total' => $cashRefundTotal,
             'non_cash_refund_total' => $nonCashRefundTotal,
             'cash_in_total' => $cashInTotal,
@@ -412,6 +422,7 @@ class CashierShiftService
                 'non_cash_sales_total' => $summary['non_cash_sales_total'],
                 'cash_refund_total' => $summary['cash_refund_total'],
                 'non_cash_refund_total' => $summary['non_cash_refund_total'],
+                'cash_rounding_total' => $summary['cash_rounding_total'],
                 'transactions_count' => $summary['transactions_count'],
                 'sales_returns_count' => $summary['sales_returns_count'],
                 'cash_difference' => $cashDifference,
@@ -522,6 +533,8 @@ class CashierShiftService
                 'name' => $shift->user->name,
             ] : null,
             ...$summary,
+            // The POS page rounds the cash due with the shift's outlet unit (REQ-010).
+            'cash_rounding_unit' => CashRounding::unitFor($shift->warehouse?->outlet),
         ];
     }
 

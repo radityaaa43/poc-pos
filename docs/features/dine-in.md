@@ -313,6 +313,8 @@ Saat dibayar, dalam satu `DB::transaction` dengan `lockForUpdate()` pada pesanan
 - `payment_method`, `cash`, `change`, `bank_account_id` dan tender dicatat.
 - `cashier_id` dan `cashier_shift_id` pindah ke kasir yang menerima uang dan **shift aktifnya**. Kas yang diharapkan shift
   (`expected_cash`) hanya bertambah saat tunai benar-benar `paid`; tagihan belum lunas tidak dihitung sama sekali.
+  Pembayaran tunai memakai uang tunai setelah pembulatan outlet (`cash_rounding`), dan `expected_cash` ikut memuat
+  selisih pembulatan itu (lihat `cashier-shifts.md`).
 - Stok tidak dipotong lagi (sudah dipotong saat accept).
 - Membayar ulang tagihan yang sudah lunas ditolak (`order` error), jadi tidak ada pembayaran ganda.
 - Kasir harus punya shift aktif di outlet yang sama dengan transaksi.

@@ -18,6 +18,7 @@ import ThermalReceipt, {
 import LineModifiers, { modifierLines } from "@/Components/Modifiers/LineModifiers";
 import ShippingLabel from "@/Components/Receipt/ShippingLabel";
 import ReceiptTotalsRows from "@/Components/Receipt/ReceiptTotalsRows";
+import CashPaymentLines from "@/Components/Transactions/CashPaymentLines";
 import { billSubtotal, receiptBillData } from "@/Utils/billTotals";
 import { useTranslation } from "react-i18next";
 import RetryPaymentPanel from "@/Components/POS/RetryPaymentPanel";
@@ -138,14 +139,6 @@ export default function Print({ transaction, retryable, bankAccounts, paymentGat
     const hasTransfer =
         paymentMethodKey === "bank_transfer" ||
         transaction?.tenders?.some((tender) => tender.method === "bank_transfer");
-    const tenderLabels = {
-        cash: "Tunai",
-        bank_transfer: "Transfer Bank",
-        midtrans: "Midtrans",
-        xendit: "Xendit",
-        qris: "QRIS",
-    };
-
     const paymentStatuses = {
         paid: "Lunas",
         pending: transaction?.payment_method === "pay_later" ? "Belum Lunas" : "Menunggu",
@@ -212,6 +205,10 @@ export default function Print({ transaction, retryable, bankAccounts, paymentGat
             payment_method_label: paymentMethodLabel,
             cash_received: isNonCash ? null : Number(transaction.cash || 0),
             change: Number(transaction.change || 0),
+            cash_rounding: Number(transaction.cash_rounding || 0),
+            cash_due: Number(transaction.grand_total || 0) + Number(transaction.cash_rounding || 0),
+            cash_rounding_label: t("pos.cashRounding.rounding"),
+            cash_due_label: t("pos.cashRounding.cashDue"),
             note: transaction.note,
             footer: "Terima kasih!",
         };
@@ -845,36 +842,7 @@ export default function Print({ transaction, retryable, bankAccounts, paymentGat
                                     </div>
                                     <ReceiptTotalsRows transaction={transaction} format={formatPrice} />
                                     <InvoiceTotal transaction={transaction} />
-                                    {paymentMethodKey === "cash" && (
-                                        <>
-                                            <div className="flex justify-between text-slate-600 dark:text-slate-400 pt-2">
-                                                <span>Tunai</span>
-                                                <span>
-                                                    {formatPrice(
-                                                        transaction.cash
-                                                    )}
-                                                </span>
-                                            </div>
-                                            <div className="flex justify-between text-success-600 dark:text-success-400 font-medium">
-                                                <span>Kembali</span>
-                                                <span>
-                                                    {formatPrice(
-                                                        transaction.change
-                                                    )}
-                                                </span>
-                                            </div>
-                                        </>
-                                    )}
-                                    {transaction.tenders?.length > 0 && (
-                                        <div className="mt-3 space-y-1 border-t border-slate-200 pt-3 dark:border-slate-700">
-                                            {transaction.tenders.map((tender) => (
-                                                <div key={tender.id} className="flex justify-between text-slate-600 dark:text-slate-400">
-                                                    <span>{tenderLabels[tender.method] ?? tender.method}</span>
-                                                    <span>{formatPrice(tender.amount)}</span>
-                                                </div>
-                                            ))}
-                                        </div>
-                                    )}
+                                    <CashPaymentLines transaction={transaction} format={formatPrice} />
                                 </div>
                             </div>
 

@@ -167,6 +167,16 @@
     <pre style="margin:3px 0;">{{ $dash }}</pre>
 
     <div class="section">
+        @if((int) $transaction->cash_rounding !== 0)
+            <div style="display:flex; justify-content:space-between;">
+                <span>Total tunai</span>
+                <span>{{ $formatPrice($cash - $change) }}</span>
+            </div>
+            <div style="display:flex; justify-content:space-between;">
+                <span>Pembulatan</span>
+                <span>{{ $transaction->cash_rounding > 0 ? '+' : '-' }}{{ $formatPrice(abs((int) $transaction->cash_rounding)) }}</span>
+            </div>
+        @endif
         <div style="display:flex; justify-content:space-between;">
             <span>Bayar ({{ $paymentMethod }})</span>
             <span>{{ $formatPrice($cash) }}</span>

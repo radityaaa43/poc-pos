@@ -653,7 +653,8 @@
             "closedAt": "Ditutup",
             "note": "Catatan",
             "viewShift": "Lihat shift #{{id}}"
-        }
+        },
+        "cashRoundingTotal": "Pembulatan tunai"
     },
     "stock": {
         "opname": {
@@ -1445,6 +1446,10 @@
             "incomplete": "Lengkapi pilihan: {{group}}",
             "noteLine": "Catatan: {{note}}",
             "offline": "Penjualan dengan opsi atau catatan belum bisa disimpan saat offline"
+        },
+        "cashRounding": {
+            "rounding": "Pembulatan",
+            "cashDue": "Total tunai"
         }
     },
     "outlets": {

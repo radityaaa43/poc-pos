@@ -75,6 +75,46 @@ describe("Print page", () => {
         expect(screen.queryByText(/Nama pesanan/)).not.toBeInTheDocument();
     });
 
+    // REQ-010: the rounding line in both languages, with the cash due.
+    it("shows the rounding line and the cash due on a rounded cash receipt, in both languages", async () => {
+        const rounded = { ...transaction, grand_total: 47250, cash: 47500, change: 250, cash_rounding: 250 };
+        const { unmount } = render(<Print transaction={rounded} />);
+
+        expect(screen.getByText("Pembulatan").nextElementSibling).toHaveTextContent(/\+Rp\s*250/);
+        expect(screen.getByText("Total tunai").nextElementSibling).toHaveTextContent(/47\.500/);
+        unmount();
+
+        await i18n.changeLanguage("en");
+        try {
+            render(<Print transaction={rounded} />);
+            expect(screen.getByText("Rounding").nextElementSibling).toHaveTextContent(/\+Rp\s*250/);
+            expect(screen.getByText("Cash total").nextElementSibling).toHaveTextContent(/47\.500/);
+        } finally {
+            await i18n.changeLanguage("id");
+        }
+    });
+
+    // REQ-010 AC-09: each split tender on its own row, a cash tender with its own rounding.
+    it("shows each split tender, with a cash tender's rounding", () => {
+        const split = {
+            ...transaction,
+            payment_method: "split",
+            grand_total: 47250,
+            cash: 0,
+            change: 0,
+            cash_rounding: -30,
+            tenders: [
+                { id: 1, method: "cash", amount: 25130, rounding: -30 },
+                { id: 2, method: "bank_transfer", amount: 22120, rounding: 0 },
+            ],
+        };
+        render(<Print transaction={split} />);
+
+        expect(screen.getByText("Tunai").nextElementSibling).toHaveTextContent(/25\.130/);
+        expect(screen.getByText("Tunai").nextElementSibling).toHaveTextContent(/-Rp\s*30/);
+        expect(screen.getByText("Transfer Bank").nextElementSibling).toHaveTextContent(/22\.120/);
+    });
+
     // #130: the page has no layout, so it has to render its own Toaster.
     it("shows the toast when thermal printing fails", async () => {
         printReceipt.mockRejectedValue(new Error("Printer belum terhubung."));

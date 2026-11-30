@@ -11,6 +11,7 @@ use App\Models\PaymentSetting;
 use App\Models\Receivable;
 use App\Models\Transaction;
 use App\Models\TransactionTender;
+use App\Support\CashRounding;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
@@ -86,19 +87,22 @@ class TransactionTenderService
 
             $cashReceived = null;
             $change = 0;
+            $rounding = 0;
 
             if ($method === TransactionTender::METHOD_CASH) {
+                // REQ-010: the cash due is the nearest 100 or 500 (half up); the tender's amount stays the sale value.
+                $rounding = CashRounding::adjustment($amount, CashRounding::unitFor($outlet));
                 $cashReceived = isset($tender['cash_received'])
                     ? max(0, (int) $tender['cash_received'])
-                    : $amount;
+                    : $amount + $rounding;
 
-                if ($cashReceived < $amount) {
+                if ($cashReceived < $amount + $rounding) {
                     throw ValidationException::withMessages([
                         "tenders.{$index}.cash_received" => 'Uang tunai kurang dari nominal tender.',
                     ]);
                 }
 
-                $change = $cashReceived - $amount;
+                $change = $cashReceived - $amount - $rounding;
             } elseif (isset($tender['cash_received']) && (int) $tender['cash_received'] > 0) {
                 throw ValidationException::withMessages([
                     "tenders.{$index}.cash_received" => 'Uang diterima hanya berlaku untuk pembayaran tunai.',
@@ -128,6 +132,7 @@ class TransactionTenderService
                 'amount' => $amount,
                 'cash_received' => $cashReceived,
                 'change' => $change,
+                'rounding' => $rounding,
                 'bank_account_id' => $bankAccountId,
                 // A transfer waits for a user to confirm it (see confirmTransfer), like a single transfer.
                 'payment_status' => $method === TransactionTender::METHOD_CASH

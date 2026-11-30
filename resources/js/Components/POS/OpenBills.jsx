@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import axios from "axios";
-import { Link } from "@inertiajs/react";
+import { Link, usePage } from "@inertiajs/react";
 import { useTranslation } from "react-i18next";
 import { IconChevronDown, IconChevronUp, IconClock } from "@tabler/icons-react";
 import OpenBillPayModal from "./OpenBillPayModal";
@@ -30,6 +30,7 @@ const billAge = (createdAt, t) => {
 
 export default function OpenBills({ openBills: initialBills = NO_BILLS, bankAccounts = [], paymentGateways = [] }) {
     const { t } = useTranslation();
+    const cashRoundingUnit = usePage().props.activeCashierShift?.cash_rounding_unit ?? 0;
     const [openBills, setOpenBills] = useState(initialBills);
     const [isExpanded, setIsExpanded] = useState(false);
     const [payingBill, setPayingBill] = useState(null);
@@ -85,6 +86,7 @@ export default function OpenBills({ openBills: initialBills = NO_BILLS, bankAcco
             gone={!liveBill}
             bankAccounts={bankAccounts}
             paymentGateways={paymentGateways}
+            cashRoundingUnit={cashRoundingUnit}
             onClose={() => setPayingBill(null)}
         />
     );

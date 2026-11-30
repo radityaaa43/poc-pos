@@ -97,6 +97,8 @@ return [
         'card_payment' => 'Kartu',
         'amount_tendered' => 'Bayar',
         'change_col' => 'Kembali',
+        'cash_due' => 'Total tunai',
+        'cash_rounding' => 'Pembulatan',
         'points_earned' => 'Poin Didapat',
         'points_redeemed' => 'Poin Ditukar',
         'voucher_used' => 'Voucher',

@@ -76,6 +76,31 @@ describe("OpenBillPayModal", () => {
         expect(screen.getByRole("button", { name: "Bayar" })).toBeDisabled();
     });
 
+    // REQ-010: the open bill collects the rounded cash due; the tender amount stays the bill total.
+    it("asks the rounded cash due and keeps the bill total as the tender amount", async () => {
+        const user = userEvent.setup();
+        render(<OpenBillPayModal bill={{ ...posBill, amount: 47250, grand_total: 47250 }} cashRoundingUnit={500} onClose={() => {}} />);
+
+        expect(screen.getByText("Total tagihan").nextElementSibling).toHaveTextContent(/47\.500/);
+        await payCash(user, 47500);
+
+        expect(router.post).toHaveBeenCalledWith(
+            "/transactions.settle/9",
+            { tenders: [{ method: "cash", amount: 47250, cash_received: 47500, bank_account_id: null }] },
+            expect.any(Object)
+        );
+    });
+
+    it("refuses cash below the rounded due", async () => {
+        const user = userEvent.setup();
+        render(<OpenBillPayModal bill={{ ...posBill, amount: 47250, grand_total: 47250 }} cashRoundingUnit={500} onClose={() => {}} />);
+
+        await payCash(user, 47250);
+
+        expect(toast.error).toHaveBeenCalledWith("Uang tunai kurang dari total tagihan");
+        expect(router.post).not.toHaveBeenCalled();
+    });
+
     // REQ-010 AC-05/AC-06/AC-07: the cashier sees what the bill total already includes.
     it("names the service charge and PPN the total already includes", () => {
         render(<OpenBillPayModal bill={{ ...dineBill, service_charge: 1000, tax_kind: "ppn", tax_total: 2310, amount: 23310 }} onClose={() => {}} />);

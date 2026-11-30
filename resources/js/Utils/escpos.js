@@ -72,6 +72,10 @@ function buildReceiptBytes(data, paperSize = "80mm") {
     emphasize(true);
     leftRight("TOTAL", data.money(data.grand_total));
     if (data.amount_due != null) leftRight("Sisa tagihan", data.money(data.amount_due));
+    if (data.cash_rounding) {
+        leftRight(data.cash_rounding_label ?? "Pembulatan", `${data.cash_rounding > 0 ? "+" : ""}${data.money(data.cash_rounding)}`);
+        leftRight(data.cash_due_label ?? "Total tunai", data.money(data.cash_due));
+    }
     emphasize(false);
     line();
     if (data.payment_method_label) leftRight("Bayar", data.payment_method_label);
