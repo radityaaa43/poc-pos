@@ -21,8 +21,8 @@ test.describe('39-dine-orders-roles', () => {
         await expect(page.getByRole('button', { name: 'Tolak' })).toHaveCount(0);
     });
 
-    test('a user who may only view tables cannot add, edit or delete, but can open the QR', async ({ page, arrange, uniq }) => {
-        const { table_name } = arrange('dine.table', { area: uniq('Area'), name: uniq('M') });
+    test('a user who may only view tables cannot add, edit or delete, but can open the QR', { tag: ['@TC-3'] }, async ({ page, arrange, uniq }) => {
+        const { table_name, area_name } = arrange('dine.table', { area: uniq('Area'), name: uniq('M') });
         const { email } = arrange('dine.user', { email: `${uniq('viewer')}@e2e.test`, permissions: 'dine-tables-access' });
 
         await login(page, email);
@@ -35,10 +35,14 @@ test.describe('39-dine-orders-roles', () => {
         await expect(page.getByRole('button', { name: `Hapus ${table_name}` })).toHaveCount(0);
         await expect(page.getByRole('button', { name: `Buka QR ${table_name}` })).toBeVisible();
 
-        // Areas page: the list opens, but "Tambah Area" is for dine-tables-create only.
+        // Areas page: the list opens, but each write button follows its own permission.
         await page.goto('/dashboard/dine-areas');
         await expect(page.getByText(/area terdaftar/)).toBeVisible();
         await expect(page.getByRole('button', { name: 'Tambah Area' })).toHaveCount(0);
+        const areaRow = page.getByRole('row').filter({ hasText: area_name });
+        await expect(areaRow).toBeVisible();
+        await expect(areaRow.getByRole('button', { name: `Edit ${area_name}` })).toHaveCount(0);
+        await expect(areaRow.getByRole('button', { name: `Hapus ${area_name}` })).toHaveCount(0);
     });
 
     test('orders of another outlet are hidden from a manager of this outlet, but not from the super admin', async ({ asRole, arrange, uniq }) => {
