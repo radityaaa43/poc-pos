@@ -270,33 +270,41 @@ class PaymentWebhookController extends Controller
      * One gateway notification, decided on current data.
      *
      * Lock order, the same as DineOrderService::pay and closeShift where they overlap, and the receivable controllers
-     * (receivable first, then its bill): the owning shift (shared, so a close and a settlement are ordered: the closed
-     * recap holds the payment or the payment is flagged, never neither), the dine order (its completion runs inside the
+     * (receivable first, then its bill): every shift whose recap the settlement may change (shared, ascending id, so a
+     * close and a settlement are ordered: the closed recap holds the payment or the payment is flagged, never neither),
+     * the dine order (its completion runs inside the
      * bill's update), the receivable (a gateway payment of a pay-later sale settles it inside the bill's update), then the
      * bill. The bill is re-read under its lock, so a cashier payment
      * or a new guest charge that committed after the caller's read is seen. No network call runs in here.
      *
-     * The shift is known before the bill is locked, so a takeover or a retry can move the bill to another shift in
-     * between. The bill's shift is then re-checked under its lock; on a mismatch the transaction ends (nothing written, so
-     * no lock on a second shift is ever taken while the bill is locked) and runs once more with the new shift. A second
+     * The shift ids are known before the bill is locked, so a takeover, a retry or a rest collected in another shift can
+     * change the set in between. It is re-read under the bill's lock; on a new id the transaction ends (nothing written,
+     * so no lock on a second shift is ever taken while the bill is locked) and runs once more with the full set. A second
      * mismatch fails closed: nothing is booked, the gateway gets a 500 and redelivers, and the decision is idempotent.
      */
     private function applyNotification(Transaction $transaction, string $gateway, string $providerId, string $newStatus, bool $expired, ?string $reference, mixed $amount): void
     {
-        $shiftId = $transaction->cashier_shift_id;
+        // Read before the transaction: a plain read inside it would fix MySQL's snapshot before the rows are locked.
+        $shiftIds = $this->shiftIdsOf($transaction);
 
         for ($round = 1; $round <= 2; $round++) {
-            $settled = DB::transaction(function () use ($transaction, $gateway, $providerId, $newStatus, $expired, $reference, $amount, &$shiftId) {
-                $shift = $shiftId ? CashierShift::whereKey($shiftId)->sharedLock()->first() : null;
+            $settled = DB::transaction(function () use ($transaction, $gateway, $providerId, $newStatus, $expired, $reference, $amount, &$shiftIds) {
+                $locked = CashierShift::whereIn('id', $shiftIds)->orderBy('id')->sharedLock()->get()->keyBy('id');
                 DineOrder::where('transaction_id', $transaction->id)->lockForUpdate()->value('id');
                 Receivable::where('transaction_id', $transaction->id)->lockForUpdate()->value('id'); // no row is fine
                 $bill = Transaction::whereKey($transaction->id)->lockForUpdate()->firstOrFail();
 
-                if ($bill->cashier_shift_id !== $shiftId) {
-                    $shiftId = $bill->cashier_shift_id;
+                // A shift that appeared between the read and the lock (or the sale moved) is not held: end this round with
+                // nothing written and run again with the new set.
+                $wanted = $this->shiftIdsOf($bill);
+
+                if (array_diff($wanted, $shiftIds) !== []) {
+                    $shiftIds = $wanted;
 
                     return false;
                 }
+
+                $shift = $locked->get($bill->cashier_shift_id);
 
                 $attempt = $this->attemptOf($providerId);
                 $outcome = $this->decide($bill, $attempt, $newStatus === 'paid', $reference);
@@ -333,6 +341,22 @@ class PaymentWebhookController extends Controller
         ]);
 
         throw new \RuntimeException('The bill moved to another shift while the notification was being applied; try again.');
+    }
+
+    /** Every shift whose recap the settling tenders of this sale may change, ascending (#552). */
+    private function shiftIdsOf(Transaction $bill): array
+    {
+        return $bill->tenders()
+            ->where('payment_status', '!=', TransactionTender::STATUS_PAID)
+            ->whereNotNull('cashier_shift_id')
+            ->pluck('cashier_shift_id')
+            ->push($bill->cashier_shift_id)
+            ->filter()
+            ->map(fn ($id) => (int) $id)
+            ->unique()
+            ->sort()
+            ->values()
+            ->all();
     }
 
     /**
@@ -674,7 +698,7 @@ class PaymentWebhookController extends Controller
                 $tender->update([
                     'payment_status' => $newStatus,
                     'payment_reference' => $reference ?: $tender->payment_reference,
-                    'paid_at' => $newStatus === 'paid' ? now() : $tender->paid_at,
+                    'paid_at' => $newStatus === 'paid' ? $tender->paid_at ?? now() : $tender->paid_at,
                 ]);
             }
 
@@ -706,9 +730,10 @@ class PaymentWebhookController extends Controller
 
         // The owning shift closed first: its recap is a stored snapshot and stays as it was; the payment is only flagged.
         // A bill settled at the till has moved to an open shift: the forced close that booked it still counts. Called
-        // before the payment_method rewrite below, which needs the method as it was (#469).
+        // before the payment_method rewrite below, which needs the method as it was (#469). The shift that took the
+        // settled tender owns the mark when it is closed (#552); the sale's shift is the fallback for an unstamped one.
         $closedShift = app(TransactionTenderService::class)->flagPaidAfterClose(
-            $bill, $shift, $values['payment_status'], (int) $amount, $bill->payment_method,
+            $bill, app(TransactionTenderService::class)->closedShiftOf($tenders) ?? $shift, $values['payment_status'], (int) $amount, $bill->payment_method,
             ['source' => 'webhook', 'gateway' => $gateway, 'order_id' => $providerId],
         );
 

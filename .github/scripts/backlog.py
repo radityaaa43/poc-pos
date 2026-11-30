@@ -32,8 +32,10 @@ def issue_problem(body: str, cfg: dict | None = None) -> str | None:
         return None
     done = gc.section(body, "Business acceptance criteria") or gc.section(body, "Done when") or ""
     if not re.search(r"\[[^\]]*" + b["ac_regex"] + r"[^\]]*\]", done, re.I) and not acs.search(done):
-        return (f"Backlog names {value}: tag each Done-when item with the acceptance criterion it "
-                f"covers, e.g. `- [ ] [AC-01] ...`. See {b['see']}.")
+        return (f"Backlog names {value}: tag each item under `## Business acceptance criteria` (or "
+                f"`## Done when`) with the acceptance criterion it covers, e.g. `- [ ] [AC-01] ...`. Work "
+                f"that builds no AC (a success metric, a follow-up) says `Backlog: none — <reason>`. "
+                f"See {b['see']}.")
     return None
 
 
@@ -45,6 +47,11 @@ def pr_problem(body: str, cfg: dict | None = None) -> str | None:
     value = gc.line_value(body, "Backlog")
     if value is not None and NONE.match(value):
         return None
+    if value is not None and ids.search(value) and b.get("require_ac") and not acs.search(value):
+        # 2026-11-28: success-metric PRs copied "REQ-n success metric" from their issue and failed.
+        return (f"Backlog names {value} but no acceptance criterion: write `<ID> AC-01, AC-02` for the "
+                f"criteria this PR covers, or, for work that builds no AC (a success metric, a follow-up), "
+                f"`Backlog: none — <reason>`. See {b['see']}.")
     if value is None or not ids.search(value) or (b.get("require_ac") and not acs.search(value)):
         what = "the IDs and acceptance criteria" if b.get("require_ac") else "the backlog IDs"
         return (f"Fill the Backlog line with {what} this PR covers, or `Backlog: none — <reason>`. "

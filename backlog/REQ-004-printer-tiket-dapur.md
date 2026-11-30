@@ -245,6 +245,7 @@ stateDiagram-v2
 - **Antrean cetak:** tiket dicetak berurutan. Tiket yang gagal tetap di antrean dengan pesan **Gagal
   mencetak — coba lagi**, lalu dicoba lagi pada pembaruan berikutnya atau lewat tombol. Tiket tidak
   pernah hilang dan tidak pernah tercetak dua kali.
+- **Keputusan saat build (Business/PM, 2026-11-29):** metrik diukur di aplikasi: laporan tiket yang tidak pernah tercetak (#555) dan persentase tiket tercetak ≤ 10 detik (#579).
 
 ## Non-functional requirements
 

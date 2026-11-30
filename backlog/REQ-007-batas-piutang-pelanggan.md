@@ -214,6 +214,7 @@ dibaca dari jatuh tempo, sehingga tidak perlu diagram state baru.
 - **Keputusan saat build (Business/PM, 2026-11-28):** batas di bawah pemakaian diterima saat disimpan (#348); penolakan kredit barunya dibangun di #349 (BR-9).
 - **Keputusan saat build (Business/PM, 2026-11-28, lanjutan):** penolakan kredit (#483, PR #481) boleh dirilis sebelum pengecualian manajer (#349), karena pelanggan Tanpa batas tidak pernah ditolak (keputusan 5); sampai pengecualian ada, kasir menagih sekarang atau manajer mengubah batas.
 - **Keputusan saat build (Business/PM, 2026-11-28, malam):** menutup shift membatalkan permintaan kredit yang masih menunggu dan membuka keranjang (#495); persetujuan setelah Bayar Belakangan dimatikan ditolak (#349 BR-12).
+- **Keputusan saat build (Business/PM, 2026-11-29):** piutang terlambat berarti jatuh tempo sebelum hari ini, di semua tempat termasuk laporan aging (#558); tren bulanan piutang terlambat (#558) dan daftar pengecualian kredit (#543) untuk metrik keberhasilan.
 
 ## Non-functional requirements
 

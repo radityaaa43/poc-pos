@@ -53,9 +53,9 @@ def verdict(lines: int, labels: list, cfg: dict = CFG) -> tuple[str, str]:
                         f"(`/to-tickets`), or a module Owner adds `{ps['large_label']}` after "
                         "agreeing to review it whole.")
     if lines > int(ps["warn"]):
-        return "warn", (f"{lines} counted changed lines is over {ps['warn']}: this PR needs an "
-                        "approving review from someone other than its author before it merges. "
-                        f"Aim for under {ps['target']}.")
+        # Maintainer, 2026-11-29: "bypass lines over 2000, do merge"; this is a warning, not a hold.
+        return "warn", (f"{lines} counted changed lines is over {ps['warn']}: it may still merge, but "
+                        f"aim for under {ps['target']} and split the next one.")
     return "ok", f"{lines} counted changed lines."
 
 
