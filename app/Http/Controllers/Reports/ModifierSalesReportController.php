@@ -64,7 +64,7 @@ class ModifierSalesReportController extends SalesReportController
                 ->orWhere(fn ($credit) => $credit->whereHas('receivable')->whereNotIn('payment_status', ['failed', 'expired']))),
             $withDates ? $filters : [],
             $this->scopedWarehouseIds($request, $outletAccessService)
-        );
+        )->select('id'); // one column: it is also a subquery in every metric and the option table
     }
 
     /**
