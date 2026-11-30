@@ -412,6 +412,17 @@ return [
         'name_taken' => 'Stasiun dapur dengan nama ini sudah ada.',
         'default_locked' => 'Dapur tidak bisa dihapus.',
     ],
+    'dine_tables' => [
+        'in_use_order' => 'Meja ini masih punya pesanan #:order. Selesaikan atau batalkan dulu.',
+        'in_use_reservation' => 'Meja ini dipesan (reservasi #:reservation, :time). Tandai atau batalkan dulu.',
+    ],
+    'pos_table_order' => [
+        'sent' => 'Pesanan terkirim ke :table',
+        'table_unavailable' => 'Meja ini tidak tersedia.',
+        'pay_later_off' => 'Bayar Belakangan tidak tersedia di outlet ini. Pilih Bayar di kasir.',
+        'cart_empty' => 'Keranjang kosong. Tambahkan item dulu.',
+        'raw_material' => ':product adalah bahan baku dan tidak dapat dijual.',
+    ],
     'modifiers' => [
         'field_required' => 'Wajib diisi.',
         'whole_number' => 'Isi dengan angka bulat.',
@@ -472,6 +483,14 @@ return [
         'movement' => 'Waste stok #:id.',
         'audit_recorded' => 'Waste #:id tercatat.',
         'audit_pending' => 'Waste #:id menunggu persetujuan.',
+        'rejected' => 'Waste ditolak.',
+        'cancelled' => 'Waste dibatalkan dan stok dikembalikan.',
+        'own_record' => 'Anda tidak bisa menyetujui catatan waste sendiri; approver lain harus menyetujuinya.',
+        'already_handled' => 'Sudah diproses oleh :name; tidak ada yang berubah.',
+        'approver' => 'approver lain',
+        'audit_approved' => 'Waste #:id disetujui dan stok dipotong.',
+        'audit_rejected' => 'Waste #:id ditolak.',
+        'audit_cancelled' => 'Waste #:id dibatalkan dan stok dikembalikan.',
     ],
 
     /*
@@ -493,6 +512,10 @@ return [
         'pay_later_off' => 'Bayar Belakangan sudah dinonaktifkan di outlet ini',
         'cart_gone' => 'Keranjang sudah tidak ada.',
         'total_changed' => 'Total berubah sejak diajukan. Tolak, lalu minta kasir mengajukan ulang.',
+    ],
+
+    'loyalty' => [
+        'points_short' => 'Poin pelanggan tidak cukup lagi (tersisa :n). Ulangi tanpa penukaran poin atau dengan poin lebih sedikit.',
     ],
 
     /*

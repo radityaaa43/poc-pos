@@ -29,6 +29,8 @@ class TransactionDetail extends Model
         'discount_total',
         'cost_total',
         'needs_preparation',
+        'tax_type',
+        'tax_rate',
         'product_batch_id',
         'pricing_rule_id',
         'pricing_rule_name',
@@ -50,8 +52,21 @@ class TransactionDetail extends Model
         'pricing_rule_id' => 'integer',
         'pricing_rule_kind' => 'string',
         'conversion_factor' => 'decimal:4',
+        'tax_rate' => 'decimal:2',
         'modifier_total' => 'integer',
     ];
+
+    /** The tax type this line was charged with: frozen at sale time, else (a line from before the snapshot) the product's now. */
+    public function chargedTaxType(): string
+    {
+        return $this->tax_type ?? optional($this->product)->tax_type ?? 'exclusive';
+    }
+
+    /** The rate this line was charged with, on the same terms as chargedTaxType(). */
+    public function chargedTaxRate(): float
+    {
+        return (float) ($this->tax_rate ?? optional($this->product)->tax_rate ?? 0);
+    }
 
     /**
      * Whether this line is made in the kitchen: the flag frozen at sale time, else (a line written before the
@@ -99,18 +114,12 @@ class TransactionDetail extends Model
     }
 
     /**
-     * Profit to reverse when $qtyReturned units of this line come back:
-     * (unit sell price - cost_total / qty) x qty returned, rounded once.
+     * Whole-rupiah cost of $units of a line whose $qty units cost $costTotal, rounded on the running share:
+     * all returns of a line add up to its cost exactly, with no rupiah lost to per-return rounding.
      */
-    public function returnMargin(int $qtyReturned): int
+    public static function costOfUnits(int $costTotal, int $qty, int $units): int
     {
-        $qty = max(1, (int) $this->qty);
-
-        // Legacy lines have no frozen cost_total: use the product's current buy_price, as before.
-        $costTotal = $this->cost_total
-            ?? (int) round((int) ($this->product?->buy_price ?? 0) * (float) ($this->conversion_factor ?? 1)) * $qty;
-
-        return (int) round(((int) $this->price - $costTotal) * $qtyReturned / $qty);
+        return (int) round($costTotal * $units / max(1, $qty));
     }
 
     public function transaction()

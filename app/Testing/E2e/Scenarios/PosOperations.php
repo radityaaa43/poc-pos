@@ -7,8 +7,10 @@ use App\Models\CashierShift;
 use App\Models\Customer;
 use App\Models\DiscountApprovalLog;
 use App\Models\Receivable;
+use App\Models\ReceivablePayment;
 use App\Models\Setting;
 use App\Models\Transaction;
+use App\Models\TransactionTender;
 use App\Models\User;
 use App\Models\Warehouse;
 use App\Testing\E2e\Scenarios;
@@ -117,7 +119,7 @@ class PosOperations
                     'price' => $total,
                     'cost_total' => $qty * 5000,
                 ]);
-                $transaction->profits()->create(['total' => $qty * 5000]);
+                $transaction->profits()->create(['total' => $total - $discount - $qty * 5000]);
 
                 $receivable = $payLater && ! $guest ? Receivable::create([
                     'customer_id' => $customer->id,
@@ -141,27 +143,35 @@ class PosOperations
 
             // A cash sale of --arg=total (default 20000) waiting for discount approval: --arg=discount
             // (default 5000) is already taken off the total, as checkout does. --arg=shift_id puts it in that shift (#542),
-            // --arg=note is the hold row's label.
+            // --arg=note is the hold row's label. --arg=method=bank_transfer|qris makes it an already-paid non-cash sale
+            // (a paid tender) whose discount still waits, for BR-2 of #509.
             'posops.pending-discount' => function (array $options): array {
                 $cashier = self::user($options['cashier'] ?? 'cashier@e2e.test');
                 $discount = (int) ($options['discount'] ?? 5000);
                 $grandTotal = (int) ($options['total'] ?? 20000) - $discount;
+                $method = $options['method'] ?? 'cash';
 
                 $transaction = Transaction::create([
                     'cashier_id' => $cashier->id,
                     'cashier_shift_id' => isset($options['shift_id']) ? (int) $options['shift_id'] : null,
                     'warehouse_id' => self::warehouse()->id,
                     'invoice' => 'TRX-E2E'.Str::upper(Str::random(8)),
-                    'cash' => $grandTotal,
+                    'cash' => $method === 'cash' ? $grandTotal : 0,
                     'change' => 0,
                     'discount' => $discount,
                     'shipping_cost' => 0,
                     'grand_total' => $grandTotal,
-                    'payment_method' => 'cash',
-                    'payment_status' => 'pending_approval',
+                    'payment_method' => $method,
+                    'payment_status' => $method === 'cash' ? 'pending_approval' : 'paid',
                     'discount_approval_status' => 'pending',
                     'note' => $options['note'] ?? null,
                 ]);
+                if ($method !== 'cash') {
+                    $transaction->tenders()->create([
+                        'method' => $method, 'amount' => $grandTotal, 'payment_status' => TransactionTender::STATUS_PAID,
+                        'cashier_shift_id' => $transaction->cashier_shift_id,
+                    ]);
+                }
                 DiscountApprovalLog::create([
                     'transaction_id' => $transaction->id,
                     'cashier_id' => $cashier->id,
@@ -185,11 +195,16 @@ class PosOperations
             },
 
             // A pay-later sale with its receivable: --arg=total (default 100000), --arg=paid (default 0),
-            // --arg=due_days from today (negative = overdue, default 14), --arg=customer=<name> (a new
-            // customer) or --arg=customer_id=<id> (an existing one).
+            // --arg=due_days from today (negative = overdue, default 14), --arg=created_days_ago (backdate
+            // the sale and the receivable, for month-end reports), --arg=customer=<name> (a new
+            // customer) or --arg=customer_id=<id> (an existing one). --arg=payment_amount records a payment
+            // (paid is raised by it), dated --arg=paid_at=<Y-m-d> or --arg=payment_days_ago from today.
             'posops.receivable' => function (array $options): array {
                 $total = (int) ($options['total'] ?? 100000);
                 $paid = (int) ($options['paid'] ?? 0);
+                $paymentAmount = (int) ($options['payment_amount'] ?? 0);
+                $paidTotal = $paid + $paymentAmount;
+                $createdAgo = (int) ($options['created_days_ago'] ?? 0);
                 $customer = isset($options['customer_id'])
                     ? Customer::findOrFail($options['customer_id'])
                     : self::customer($options['customer'] ?? 'Pelanggan '.Str::upper(Str::random(5)));
@@ -212,10 +227,23 @@ class PosOperations
                     'transaction_id' => $transaction->id,
                     'invoice' => $transaction->invoice,
                     'total' => $total,
-                    'paid' => $paid,
+                    'paid' => $paidTotal,
                     'due_date' => now()->addDays((int) ($options['due_days'] ?? 14)),
-                    'status' => $paid > 0 ? 'partial' : 'unpaid',
+                    'status' => $paidTotal <= 0 ? 'unpaid' : ($paidTotal >= $total ? 'paid' : 'partial'),
                 ]);
+                if ($createdAgo > 0) {
+                    $at = now()->subDays($createdAgo);
+                    $transaction->forceFill(['created_at' => $at, 'updated_at' => $at])->save();
+                    $receivable->forceFill(['created_at' => $at, 'updated_at' => $at])->save();
+                }
+                if ($paymentAmount > 0) {
+                    ReceivablePayment::create([
+                        'receivable_id' => $receivable->id,
+                        'paid_at' => $options['paid_at'] ?? now()->subDays((int) ($options['payment_days_ago'] ?? 0))->toDateString(),
+                        'amount' => $paymentAmount,
+                        'method' => 'transfer',
+                    ]);
+                }
 
                 return [
                     'receivable_id' => $receivable->id,
