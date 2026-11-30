@@ -25,8 +25,11 @@ test.describe('POS checkout: a denied split settles', () => {
         // The cash part is still unpaid: the sale stays Belum Lunas.
         await expect(boss.getByText('Belum Lunas')).toBeVisible();
 
+        // The retry panel opens its form only after "Bayar dengan cara lain"; the method defaults to Tunai.
+        await boss.getByRole('button', { name: 'Bayar dengan cara lain' }).click();
+        await expect(boss.getByRole('combobox', { name: 'Metode pembayaran' })).toHaveValue('cash');
+
         // Bayar selisih: short of what is owed is refused with the cash_amount rule's message, the exact rest settles it.
-        await boss.getByRole('combobox', { name: 'Metode pembayaran' }).selectOption('cash');
         await boss.getByLabel('Uang diterima').fill('500');
         await boss.getByRole('button', { name: 'Bayar', exact: true }).click();
         await expect(boss.getByRole('alert')).toContainText('cash amount field must be at least 5000');
