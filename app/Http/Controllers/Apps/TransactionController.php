@@ -786,9 +786,8 @@ class TransactionController extends Controller
             ->when($filters['paid_after_close'], fn (Builder $builder) => $builder->whereNotNull('paid_after_close_at'));
 
         $transactions = $query->paginate($this->perPage())->withQueryString();
-        $tenderService = app(TransactionTenderService::class);
-        $confirmableTransfer = $tenderService->confirmableTransferIds($transactions->pluck('id'));
-        $transactions->through(function (Transaction $transaction) use ($salesReturnTablesReady, $confirmableTransfer, $tenderService) {
+        $confirmableTransfer = app(TransactionTenderService::class)->confirmableTransferIds($transactions->pluck('id'));
+        $transactions->through(function (Transaction $transaction) use ($salesReturnTablesReady, $confirmableTransfer) {
             $canCreateSalesReturn = false;
 
             if ($salesReturnTablesReady) {
@@ -810,11 +809,8 @@ class TransactionController extends Controller
 
             return [
                 ...$transaction->toArray(),
-                // The ask is read only for the rows that can confirm: a row that cannot has no dialog to fill (#507).
-                'can_create_sales_return' => $canCreateSalesReturn, 'partly_paid_split' => $transaction->isPartlyPaidSplit(),
-                'can_confirm_transfer' => $confirmableTransfer[$transaction->id] ?? false,
-                'transfer_due' => ($confirmableTransfer[$transaction->id] ?? false) ? $tenderService->transferDue($transaction) : null,
-                // what the dialogs ask: after returns, not the grand total
+                // what the dialogs ask: after returns, not the grand total; the ask only for a row that can confirm
+                'can_create_sales_return' => $canCreateSalesReturn, 'partly_paid_split' => $transaction->isPartlyPaidSplit(), 'can_confirm_transfer' => $confirmableTransfer[$transaction->id] ?? false, 'transfer_due' => ($confirmableTransfer[$transaction->id] ?? false) ? app(TransactionTenderService::class)->transferDue($transaction) : null,
                 ...($salesReturnTablesReady ? $transaction->screenAmounts() : ['owed_total' => (int) $transaction->grand_total]),
             ];
         });
