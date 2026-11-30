@@ -176,6 +176,7 @@ class Reports
                         'service_charge' => $sale['service'] ?? 0,
                         'tax_kind' => $sale['kind'],
                         'tax_base' => $sale['base'],
+                        'tax_included' => $sale['included'] ?? 0,
                     ]);
                     $transaction->forceFill(['created_at' => $dayTime, 'updated_at' => $dayTime])->save();
 
@@ -199,6 +200,24 @@ class Reports
                     'tax_refunded' => 10000,
                 ]);
                 $return->forceFill(['completed_at' => "{$month}-20 12:00:00"])->save();
+
+                // BR-3 (--arg=inclusive=1): a return of a tax-inclusive PPN line, which the report does not net yet
+                // and must warn about. Kept optional so the other steps' exact totals stay untouched.
+                if (($options['inclusive'] ?? '') === '1') {
+                    $included = $make("{$month}-15 10:00:00", $warehouseA, [
+                        'grand' => 111000, 'tax' => 11000, 'base' => 100000, 'kind' => 'ppn', 'included' => 11000,
+                    ]);
+                    $includedReturn = SalesReturn::create([
+                        'code' => 'SR-TAX-'.strtoupper(Str::random(8)),
+                        'transaction_id' => $included->id,
+                        'warehouse_id' => $warehouseA->id,
+                        'status' => 'completed',
+                        'total_return_amount' => 111000,
+                        'service_refunded' => 0,
+                        'tax_refunded' => 11000,
+                    ]);
+                    $includedReturn->forceFill(['completed_at' => "{$month}-21 12:00:00"])->save();
+                }
 
                 return ['month' => $month];
             },

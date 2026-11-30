@@ -44,6 +44,7 @@ class TaxReportController extends Controller
             'filters' => ['outlet_id' => $outlet?->id, 'month' => $month],
             'outlets' => $outlets->map(fn ($accessible) => $accessible->only(['id', 'code', 'name']))->values(),
             ...$report,
+            'inclusiveReturns' => $report['inclusive_returns'],
         ]);
     }
 }

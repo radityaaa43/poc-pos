@@ -1090,6 +1090,7 @@
             "total": "Total",
             "caption": "Dasar pajak, service charge dan pajak per jenis",
             "empty": "Belum ada penjualan lunas pada bulan ini",
+            "inclusiveReturnsWarning": "Ada retur barang dengan harga termasuk PPN di periode ini: PPN-nya belum dikurangi dari laporan ini.",
             "note": "Hanya penjualan lunas, menurut tanggal penjualan (Asia/Jakarta, WIB); retur mengurangi bulan saat diselesaikan."
         }
     },

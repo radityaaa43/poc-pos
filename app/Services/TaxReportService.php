@@ -22,7 +22,7 @@ class TaxReportService
 
     /**
      * @param  array<int, int>  $warehouseIds
-     * @return array{report: array<string, array<string, int>>, empty: bool}
+     * @return array{report: array<string, array<string, int>>, empty: bool, inclusive_returns: int}
      */
     public function build(array $warehouseIds, CarbonInterface $from, CarbonInterface $to): array
     {
@@ -52,17 +52,29 @@ class TaxReportService
             ->where('sales_returns.completed_at', '<', $to)
             ->selectRaw("COALESCE(transactions.tax_kind, 'ppn') as kind")
             ->selectRaw('CASE WHEN transactions.tax_base IS NULL THEN 1 ELSE 0 END as pre_release')
-            // #453 stores total_return_amount as items - discount_deducted + service_refunded + tax_refunded. A stored
-            // tax_base is pre-discount, so add the discount back for the stored-ppn row only (a PB1 base is
-            // after-discount + service; a pre-release base is derived after discount): otherwise a fully returned
-            // discounted sale leaves net_base = the discount with no sale left in the month.
-            ->selectRaw("SUM(sales_returns.total_return_amount - COALESCE(sales_returns.service_refunded, 0) - COALESCE(sales_returns.tax_refunded, 0)
+            // #453 stores total_return_amount as items - discount_deducted + service_refunded + tax_refunded. Service is
+            // subtracted only for pre-release rows (whose derived base is after service), because stored-PPN and PB1
+            // bases include the service. The discount is added back only for the stored-ppn row (its base is
+            // pre-discount), else a fully returned discounted sale leaves net_base = the discount.
+            ->selectRaw("SUM(sales_returns.total_return_amount - COALESCE(sales_returns.tax_refunded, 0)
+                - CASE WHEN transactions.tax_base IS NULL THEN COALESCE(sales_returns.service_refunded, 0) ELSE 0 END
                 + CASE WHEN transactions.tax_base IS NOT NULL AND COALESCE(transactions.tax_kind, 'ppn') = 'ppn'
                     THEN COALESCE(sales_returns.discount_deducted, 0) ELSE 0 END) as returned_base")
             ->selectRaw('SUM(COALESCE(sales_returns.service_refunded, 0)) as returned_service')
             ->selectRaw('SUM(COALESCE(sales_returns.tax_refunded, 0)) as returned_tax')
             ->groupByRaw("COALESCE(transactions.tax_kind, 'ppn'), CASE WHEN transactions.tax_base IS NULL THEN 1 ELSE 0 END")
             ->get();
+
+        // BR-3: inclusive-PPN returns are not netted yet; count them so the page can warn (no rows loaded).
+        $inclusiveReturns = SalesReturn::query()
+            ->join('transactions', 'transactions.id', '=', 'sales_returns.transaction_id')
+            ->whereIn('transactions.warehouse_id', $warehouseIds)
+            ->where('transactions.payment_status', 'paid')
+            ->where('sales_returns.status', 'completed')
+            ->where('sales_returns.completed_at', '>=', $from)
+            ->where('sales_returns.completed_at', '<', $to)
+            ->where('transactions.tax_included', '>', 0)
+            ->count();
 
         $rows = ['ppn' => $this->blank(), 'preRelease' => $this->blank(), 'pb1' => $this->blank()];
         foreach ($sales->toArray() as $sale) {
@@ -98,6 +110,7 @@ class TaxReportService
             'report' => $rows,
             'empty' => $total['bills'] === 0 && $total['returned_base'] === 0
                 && $total['returned_service'] === 0 && $total['returned_tax'] === 0,
+            'inclusive_returns' => $inclusiveReturns,
         ];
     }
 

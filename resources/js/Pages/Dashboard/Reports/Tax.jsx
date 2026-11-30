@@ -16,7 +16,7 @@ const tdClass = "px-4 py-4 text-right text-sm text-slate-600 dark:text-slate-400
 const rows = ["ppn", "preRelease", "pb1", "total"];
 const columns = ["base", "service", "taxCollected", "returnedBase", "returnedService", "returnedTax", "netBase", "netService", "netTax"];
 
-const Tax = ({ filters, outlets = [], report = {}, empty = false, errors = {} }) => {
+const Tax = ({ filters, outlets = [], report = {}, empty = false, errors = {}, inclusiveReturns = 0 }) => {
     const { t, i18n } = useTranslation();
     const [filterData, setFilterData] = useState({
         outlet_id: String(filters?.outlet_id ?? ""),
@@ -81,6 +81,15 @@ const Tax = ({ filters, outlets = [], report = {}, empty = false, errors = {} })
                         </button>
                     </div>
                 </form>
+
+                {inclusiveReturns > 0 && (
+                    <p
+                        role="note"
+                        className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-200"
+                    >
+                        {t("reports.tax.inclusiveReturnsWarning")}
+                    </p>
+                )}
 
                 {empty ? (
                     <div role="status" className={`${cardClass} flex flex-col items-center justify-center py-16`}>

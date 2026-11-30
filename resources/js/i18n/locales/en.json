@@ -1090,6 +1090,7 @@
             "total": "Total",
             "caption": "Tax base, service charge and tax per kind",
             "empty": "No paid sales in this month",
+            "inclusiveReturnsWarning": "This period has returns of tax-inclusive items: their PPN is not yet deducted in this report.",
             "note": "Only paid sales, dated by the sale in Asia/Jakarta (WIB); a return reduces the month it is completed in."
         }
     },

@@ -81,4 +81,26 @@ test.describe('tax report: month and outlet', () => {
         await expect(cells(page, 'Total').nth(0)).toHaveText('3');
         await expect(cells(page, 'PPN').nth(0)).toHaveText('1');
     });
+
+    test('warns that inclusive-PPN returns are not netted yet, and only when there are any', { tag: ['@BR-3'] }, async ({ asRole, arrange }) => {
+        const { month } = arrange('reports.tax', { inclusive: '1' });
+        const page = await asRole(manager);
+
+        await openReport(page, month);
+
+        const note = page.getByRole('note');
+        await expect(note).toBeVisible();
+        await expect(note).toHaveText(
+            'Ada retur barang dengan harga termasuk PPN di periode ini: PPN-nya belum dikurangi dari laporan ini.',
+        );
+        // Above the totals table.
+        const noteBox = await note.boundingBox();
+        const tableBox = await page.getByRole('table').boundingBox();
+        expect(noteBox.y).toBeLessThan(tableBox.y);
+
+        // A period with no inclusive-PPN return shows no note.
+        const { month: plainMonth } = arrange('reports.tax');
+        await openReport(page, plainMonth);
+        await expect(page.getByRole('note')).toHaveCount(0);
+    });
 });

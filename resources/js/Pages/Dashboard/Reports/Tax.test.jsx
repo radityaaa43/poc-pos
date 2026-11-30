@@ -94,6 +94,20 @@ describe("Tax report page", () => {
         expect(screen.queryByRole("table")).not.toBeInTheDocument();
     });
 
+    it("warns when the period has returns of tax-inclusive items", () => {
+        render(<Tax {...props({ inclusiveReturns: 2 })} />);
+
+        expect(screen.getByRole("note")).toHaveTextContent(
+            "Ada retur barang dengan harga termasuk PPN di periode ini: PPN-nya belum dikurangi dari laporan ini.",
+        );
+    });
+
+    it("shows no inclusive-PPN notice when the count is zero", () => {
+        render(<Tax {...props({ inclusiveReturns: 0 })} />);
+
+        expect(screen.queryByRole("note")).not.toBeInTheDocument();
+    });
+
     it("shows a month validation error next to its field", () => {
         render(<Tax {...props({ errors: { month: "The month field must match the format Y-m." } })} />);
 

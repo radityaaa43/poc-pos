@@ -191,9 +191,24 @@ class TaxReportTest extends TestCase
 
         $row = $this->page()['report']['ppn'];
 
-        $this->assertSame(95000, $row['returned_base']);
+        // A stored-ppn base includes the service, so the returned service stays in returned_base: 111000 - 11000.
+        $this->assertSame(100000, $row['returned_base']);
         $this->assertSame(5000, $row['returned_service']);
         $this->assertSame(11000, $row['returned_tax']);
+    }
+
+    public function test_a_service_sale_returned_in_full_nets_zero(): void
+    {
+        // The base includes items 100000 + service 5000 = 105000 and the tax is on top.
+        $sale = $this->sale(['created_at' => self::MONTH.'-10 10:00:00', 'grand_total' => 116000, 'tax_base' => 105000,
+            'tax_total' => 11000, 'service_charge' => 5000]);
+        $this->completedReturn($sale, ['total_return_amount' => 116000, 'service_refunded' => 5000, 'tax_refunded' => 11000]);
+
+        $row = $this->page()['report']['ppn'];
+
+        $this->assertSame(0, $row['net_base']);
+        $this->assertSame(0, $row['net_service']);
+        $this->assertSame(0, $row['net_tax']);
     }
 
     public function test_a_fully_returned_discounted_sale_leaves_no_discount_in_the_net_base(): void
@@ -308,7 +323,7 @@ class TaxReportTest extends TestCase
         $this->assertSame(0, $report['report']['total']['net_tax']);
     }
 
-    public function test_report_is_two_aggregate_queries_and_writes_nothing(): void
+    public function test_report_is_three_aggregate_queries_and_writes_nothing(): void
     {
         $this->sale();
         $this->sale(['created_at' => '2026-04-10 10:00:00']);
@@ -322,7 +337,7 @@ class TaxReportTest extends TestCase
         );
 
         $queries = array_map(fn ($query) => strtolower($query['query']), DB::getQueryLog());
-        $this->assertCount(2, $queries);
+        $this->assertCount(3, $queries);
         foreach ($queries as $sql) {
             $this->assertStringStartsWith('select', $sql);
         }
