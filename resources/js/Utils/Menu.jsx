@@ -149,6 +149,13 @@ export default function Menu() {
                     icon: <IconChartBar size={20} strokeWidth={1.5} />,
                     permissions: hasAnyPermission(["receivables-access"]),
                 },
+                {
+                    title: t("sidebar.items.creditExceptions"),
+                    href: route("credit-exceptions.index"),
+                    active: url.startsWith("/dashboard/credit-exceptions"),
+                    icon: <IconFileSearch size={20} strokeWidth={1.5} />,
+                    permissions: hasAnyPermission(["receivables-access"]),
+                },
             ],
         },
         {

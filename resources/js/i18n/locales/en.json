@@ -1,4 +1,14 @@
 {
+    "overdueTrend": {
+        "title": "Overdue receivables trend",
+        "outlet": "Outlet",
+        "allOutlets": "All outlets",
+        "month": "Month",
+        "bills": "Bills",
+        "overdue": "Overdue",
+        "restated": "Past months can change when older sales are corrected.",
+        "empty": "No overdue receivables yet."
+    },
     "common": {
         "soldOut": "Sold out",
         "buttons": {
@@ -271,6 +281,7 @@
             "salesReturns": "Sales Returns",
             "receivables": "Receivables",
             "agingReminders": "Aging & Reminders",
+            "creditExceptions": "Credit exceptions",
             "discountApproval": "Discount Approval",
             "stockOpname": "Stock Opname",
             "stockMutations": "Stock Mutations",
@@ -1299,6 +1310,26 @@
         }
     },
     "pos": {
+        "tableOrder": {
+            "button": "Table order",
+            "loading": "Loading tables...",
+            "loadFailed": "The table list could not be loaded.",
+            "retry": "Try again",
+            "empty": "No active tables.",
+            "offline": "Table orders need an internet connection.",
+            "capacity": "Seats: {{total}}",
+            "cartEmpty": "The cart is empty. Add items first.",
+            "total": "Bill total",
+            "order": "Order",
+            "newOrder": "New order",
+            "addTo": "Add to order #{{order}} (items: {{total}})",
+            "payment": "Payment",
+            "payAtCounter": "Pay at the counter",
+            "cancel": "Cancel",
+            "submit": "Send order",
+            "sending": "Sending...",
+            "failed": "The order was not sent. Your cart is kept."
+        },
         "retryPayment": {
             "failed": "Payment failed",
             "expired": "Expired",
@@ -1407,6 +1438,10 @@
             "label": "Bayar Belakangan",
             "hint": "Let the POS of this outlet sell now and collect payment later."
         },
+        "wasteLimit": {
+            "label": "Waste approval limit (Rp)",
+            "hint": "Waste above this value waits for approval"
+        },
         "bill": {
             "title": "Bill",
             "appliesToNew": "Applies to new bills only; bills already made do not change.",
@@ -1477,6 +1512,12 @@
         "cancel": "Cancel"
     },
     "dine": {
+        "tableStatus": {
+            "free": "Free",
+            "occupied": "Occupied",
+            "reserved": "Reserved",
+            "openBills": "Unpaid bills: {{total}}"
+        },
         "pay": {
             "button": "Pay now",
             "paid": "Paid",
@@ -1558,6 +1599,25 @@
         "deny": "Deny",
         "empty": "No credit requests."
     },
+    "creditExceptions": {
+        "title": "Credit exceptions",
+        "outlet": "Outlet",
+        "month": "Month",
+        "apply": "Apply",
+        "count": "{{total}} approved exceptions",
+        "date": "Date",
+        "customer": "Customer",
+        "amount": "Sale amount",
+        "remainingLimit": "Remaining limit then",
+        "limitStatus": "Limit status",
+        "overBy": "Over by {{value}}",
+        "overdue": "Overdue",
+        "approver": "Approver",
+        "cashier": "Cashier",
+        "reason": "Reason",
+        "empty": "No credit exceptions this month",
+        "caption": "Approved credit exceptions"
+    },
     "dineReservations": {
         "title": "Reservations",
         "add": "Add reservation",
@@ -1632,6 +1692,21 @@
         "unitCost": "Unit cost",
         "value": "Value",
         "notTaken": "The stock has not been taken.",
+        "awaitingOther": "Waiting for another approver",
+        "actions": {
+            "approve": "Approve",
+            "reject": "Reject",
+            "cancel": "Cancel waste",
+            "confirmApprove": "Take the stock for this waste now?",
+            "approveFailed": "Could not approve the waste.",
+            "rejectFailed": "Could not save."
+        },
+        "reasonModal": {
+            "reject": "Reject waste",
+            "cancel": "Cancel waste",
+            "reason": "Reason",
+            "confirm": "Save"
+        },
         "takenAt": "Stock taken {{date}}",
         "statuses": {
             "pending": "Pending approval",

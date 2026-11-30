@@ -77,6 +77,15 @@ describe("POS checkout toast", () => {
         expect(toast.error).toHaveBeenCalledExactlyOnceWith("Gagal menyimpan transaksi");
         expect(toast.success).not.toHaveBeenCalled();
     });
+
+    // #612 BR-2: the points-short refusal is the server's wording, shown as-is.
+    it("shows the points-short refusal word for word, and no success", async () => {
+        const wording = "Poin pelanggan tidak cukup lagi (tersisa 10). Ulangi tanpa penukaran poin atau dengan poin lebih sedikit.";
+        (await checkout()).onError({ redeem_points: wording });
+
+        expect(toast.error).toHaveBeenCalledExactlyOnceWith(wording);
+        expect(toast.success).not.toHaveBeenCalled();
+    });
 });
 
 describe("POS barcode scan", () => {

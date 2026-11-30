@@ -12,6 +12,8 @@ import POSLayout from "@/Layouts/POSLayout";
 import ProductGrid from "@/Components/POS/ProductGrid";
 import CustomerSelect from "@/Components/POS/CustomerSelect";
 import NumpadModal from "@/Components/POS/NumpadModal";
+import EmptyCart from "@/Components/POS/EmptyCart";
+import TableOrderModal from "@/Components/POS/TableOrderModal";
 import HeldTransactions, {
     HoldButton,
 } from "@/Components/POS/HeldTransactions";
@@ -705,7 +707,7 @@ export default function Index({
                 client_uuid: crypto.randomUUID(),
                 customer_id: selectedCustomer?.id ?? null,
                 discount,
-                redeem_points: Number(redeemPointsInput || 0),
+                redeem_points: Number(pricingPreview?.summary?.applied_redeem_points ?? redeemPointsInput ?? 0),
                 customer_voucher_id: selectedVoucherId || null,
                 shipping_cost: shipping,
                 grand_total: payable,
@@ -741,7 +743,7 @@ export default function Index({
         creditException.submit(withAddOn({
                 customer_id: selectedCustomer?.id ?? null,
                 discount,
-                redeem_points: Number(redeemPointsInput || 0),
+                redeem_points: Number(pricingPreview?.summary?.applied_redeem_points ?? redeemPointsInput ?? 0),
                 customer_voucher_id: selectedVoucherId || null,
                 shipping_cost: shipping,
                 grand_total: payable,
@@ -785,7 +787,7 @@ export default function Index({
                 onError: (errors) => {
                     setIsSubmitting(false);
                     // The credit refusal opens its dialog; the modifiers and every other gate answer with their own message.
-                    if (!errors?.credit) toast.error(errors?.modifiers || errors?.add_on_to || errors?.credit || errors?.pay_later || errors?.note || errors?.order_name || "Gagal menyimpan transaksi");
+                    if (!errors?.credit) toast.error(errors?.modifiers || errors?.add_on_to || errors?.redeem_points || errors?.credit || errors?.pay_later || errors?.note || errors?.order_name || "Gagal menyimpan transaksi");
                 },
             }
         );
@@ -1170,20 +1172,13 @@ export default function Index({
                                     ))}
                                 </div>
                             ) : (
-                                <div className="py-6 text-center">
-                                    <IconShoppingCart
-                                        size={32}
-                                        className="mx-auto text-slate-300 dark:text-slate-600 mb-2"
-                                    />
-                                    <p className="text-sm text-slate-400">
-                                        Keranjang kosong
-                                    </p>
-                                </div>
+                                <EmptyCart />
                             )}
                         </div>
 
                         {/* Payment Details - Scrollable */}
                         <div data-tour="pos-payment" className="p-3 space-y-4">
+                            <TableOrderModal carts={carts} />
                             <PayLaterOption
                                 enabled={payLaterEnabled}
                                 payLater={payLater}
