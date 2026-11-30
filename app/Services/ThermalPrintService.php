@@ -159,7 +159,7 @@ class ThermalPrintService
         $items = $part->partItems()->with('transactionDetail.product')->get();
         if ($items->isNotEmpty()) {
             foreach ($items as $item) {
-                $lines[] = $this->left($item->qty.'x '.($item->transactionDetail?->product?->title ?? '-'), $maxWidth);
+                $lines[] = $this->left($item->qty.'x '.(optional($item->transactionDetail->product)->title ?? '-'), $maxWidth);
             }
         } else {
             $lines[] = $this->leftRight('Porsi', number_format((int) $payment->amount, 0, ',', '.'), $maxWidth);
