@@ -203,9 +203,9 @@ class StockWasteApprovalTest extends TestCase
         $this->actingAs($this->approver)->post(route('stock-waste.cancel', $waste), ['reason' => 'Salah catat'])->assertRedirect();
 
         $this->assertSame(1000, $this->pivotStock());
-        // Each movement starts where the previous one of the same product ended, not at the original stock.
+        // Record took 3 then 4; the cancel gives them back, each movement starting where the previous one ended.
         $movements = StockMutation::orderBy('id')->get()->map(fn (StockMutation $m) => [(int) $m->stock_before, (int) $m->stock_after])->all();
-        $this->assertSame([[993, 996], [996, 1000]], $movements);
+        $this->assertSame([[1000, 997], [997, 993], [993, 996], [996, 1000]], $movements);
     }
 
     public function test_approval_uses_the_recipe_at_approval_time(): void
