@@ -88,7 +88,7 @@ class ProfitLedgerService
 
     /**
      * The frozen HPP of a line; a line from before the cost was frozen falls back to the product's current buy
-     * price, as its return margin does.
+     * price, the same fallback the return ledger takes for a line without a cost.
      */
     private function frozenCost(TransactionDetail $detail): int
     {
