@@ -8,6 +8,7 @@ use App\Models\CashierShift;
 use App\Models\Setting;
 use App\Models\ShiftCashMovement;
 use App\Models\Transaction;
+use Illuminate\Support\Carbon;
 
 class ThermalPrintService
 {
@@ -137,7 +138,7 @@ class ThermalPrintService
         $storeAddress = Setting::getForOutlet('store_address', $outlet, '');
         $maxWidth = $paperSize === '58mm' ? 32 : 48;
         $split = $part->billSplit;
-        $paidAt = $payment->paid_at ? \Illuminate\Support\Carbon::parse($payment->paid_at)->format('d/m/Y H:i') : '';
+        $paidAt = $payment->paid_at ? Carbon::parse($payment->paid_at)->format('d/m/Y H:i') : '';
         $methodLabel = $payment->method === 'cash'
             ? 'Tunai'
             : ucfirst(str_replace('_', ' ', (string) $payment->method));
