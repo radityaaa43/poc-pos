@@ -33,17 +33,12 @@ class TransactionDetailTaxSnapshotTest extends TestCase
         $this->assertSame(11.0, $line->chargedTaxRate());
     }
 
+    /** A line whose snapshot and product are both gone keeps the old default. MySQL forbids a dangling product_id, so
+     *  the "no product" case is the empty relation, as it is for a line whose product row was removed. */
     public function test_a_line_without_a_snapshot_or_a_product_reads_exclusive_and_zero(): void
     {
-        $sale = Transaction::create([
-            'cashier_id' => User::factory()->create()->id, 'invoice' => 'TRX-EMPTY',
-            'cash' => 0, 'change' => 0, 'discount' => 0, 'grand_total' => 0,
-            'payment_method' => 'cash', 'payment_status' => 'paid',
-        ]);
-        $line = $sale->details()->create([
-            'product_id' => 0, 'qty' => 1, 'conversion_factor' => 1, 'base_unit_price' => 0,
-            'unit_price' => 0, 'price' => 0, 'cost_total' => 0,
-        ]);
+        $line = $this->line([], productType: 'inclusive', productRate: '11.00');
+        $line->setRelation('product', null);
 
         $this->assertSame('exclusive', $line->chargedTaxType());
         $this->assertSame(0.0, $line->chargedTaxRate());
