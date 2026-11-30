@@ -451,6 +451,30 @@ Xendit is ready (Settings → Payment). Paying never happens at submit (`pay_onl
   `state` is `can_pay`, `pending`, `failed`, `expired`, `gateway_error`, `counter` (pay at the counter) or `paid`. `qr` (an SVG data URI) is
   only on the page, never on the poll. It holds no invoice, bill id, customer, outlet or gateway reference.
 
+### Split bill (REQ-009, #427)
+
+Satu meja bisa punya beberapa tagihan Belum Lunas (QR, POS, dan tambahan). Halaman **Tagihan meja**
+(`/dashboard/dine/tables/{table}/bill`, permission `dine-orders-process`) mendaftar semua tagihannya dengan
+jumlah terutang dan total, serta menawarkan **Bayar penuh** per tagihan dan **Bagi rata** untuk seluruh meja.
+
+- **Bagi rata** membagi total menjadi N bagian (2–20) dalam rupiah; sisanya ke bagian terakhir sehingga jumlah
+  bagian = total. Angka pratinjau dihitung server (`GET .../bill/preview`, tanpa menulis); split dibuat oleh
+  `POST /dashboard/dine/tables/{table}/splits` (`BillSplitService`) dan butuh shift aktif di outlet meja.
+- **Bagian** (`bill_split_parts`) berstatus `unpaid`, `paid`, atau `cancelled`. Tiap bagian dibayar dengan
+  **satu** metode; di v1 hanya tunai (transfer dan pembayaran online menyusul di #429) dan tidak bisa dijadikan piutang.
+  Pembayaran masuk ke `bill_payments` lalu dialokasikan berurutan (waterfall) ke tagihan berdasarkan id;
+  sebuah tagihan menjadi `paid` dengan `payment_method = bill_split` saat terutangnya 0. Pembayar pertama
+  menang: pembayaran kedua atas bagian yang sama ditolak ("Bagian ini sudah dibayar").
+- **Struk bagian** menampilkan meja, "Bagian k dari N", porsi, tunai/kembalian, kasir, waktu, dan total
+  (`ThermalPrintService::generatePartReceiptText`); split rata mencetak "Porsi", bukan item.
+- **Batalkan split** membatalkan bagian yang belum dibayar saja. Bagian yang sudah dibayar beserta alokasinya
+  tetap; bila ada bagian terbayar, tagihan tetap terutang sisanya dan dilunasi lewat **Bayar penuh** (yang
+  menagih `Transaction::owedTotal()`, bukan total penjualan). Split tanpa bagian terbayar menjadi `cancelled`.
+- **Penjagaan:** split ditolak saat ada pembayaran online tamu yang masih `pending` atau tagihan sudah ada di
+  split terbuka. Selama split terbuka, pembayaran penuh tagihan dan pembayaran online tamu ditolak, dan retur
+  penjualan ditolak sampai bagian yang belum dibayar dibatalkan (BR-3). Rekap shift menghitung setiap
+  pembayaran sekali di shift yang menerimanya; lihat `cashier-shifts.md`.
+
 ## Catatan Teknis
 
 - QR generator: `simplesoftwareio/simple-qrcode`
