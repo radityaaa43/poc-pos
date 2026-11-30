@@ -11,22 +11,16 @@ test.describe('92-split-bill', () => {
     test('a served table bill is opened from the POS Belum Lunas panel', { tag: ['@REQ-009-AC-06'] }, async ({ asRole, arrange, uniq }) => {
         const { table_id, table_name, token } = arrange('dine.table', { area: uniq('Area'), name: uniq('M') });
         const { product_id } = arrange('product', { title: uniq('Soto'), stock: 5 });
+        arrange('kitchen.flag', { product_id });
         const { access_token } = arrange('dine.order', { token, product_id, qty: 1, option: 'pay_later' });
         arrange('open-shift', { cashier: cashier.email, cash: 100000 });
 
         const page = await asRole(cashier);
 
-        // Accepted, made and served unpaid from the queue itself (no kitchen items): the order then leaves the queue,
-        // its bill stays on Belum Lunas.
-        await page.goto('/dashboard/dine-orders');
-        const card = page.getByTestId('dine-order-card').filter({ hasText: table_name });
-        page.once('dialog', (confirm) => confirm.accept());
-        await card.getByRole('button', { name: 'Terima' }).click();
-        await card.getByRole('button', { name: 'Mulai Buat' }).click();
-        await card.getByRole('button', { name: 'Siap' }).click();
-        await card.getByRole('button', { name: 'Serahkan' }).click();
-        const served = arrange('dine.order-state', { access_token });
-        expect(served).toMatchObject({ status: 'served', served: true, payment_status: 'unpaid' });
+        // Served and unpaid: the real pay-later path — Terima (accept), then the kitchen's Mulai Buat, Siap and
+        // Serahkan on the items — leaving the bill unpaid.
+        const served = arrange('dine.served-unpaid', { access_token, cashier: cashier.email });
+        expect(served).toMatchObject({ status: 'served', payment_status: 'unpaid' });
 
         // It is no longer in the Orders queue; the POS panel still lists it with a link to the table's bill.
         await page.goto('/dashboard/dine-orders');
