@@ -63,6 +63,10 @@ A sale stores `service_charge`, the `service_charge_rate` it was computed with (
 
 A **QR or dine-in bill** reaches the same service through `DineOrderService::accept` (REQ-010 decision 12), with `dine_in = true`, no discount and no shipping, and stores the same columns on the sale it creates. Its guest status page and the cashier's open-bill dialog show the same lines; the status page shows an estimate before staff accept and the stored figures after, and an accepted bill is never recomputed.
 
+### A sale line keeps the tax it was charged with (#582)
+
+Every line stores `tax_type` and `tax_rate` as they were at sale time (checkout, API, offline sync and dine accept all write them; nothing updates them). Returns and the double-PPN detection read those columns through `TransactionDetail::chargedTaxType()` / `chargedTaxRate()`, so editing a product after a sale can no longer change what that sale refunds. A line written before this change has `NULL` there and falls back to the product's current setting — the documented limit, which only covers sales made between #576's fix and this change, since a backed-out edit cannot be reconstructed exactly and nothing is backfilled.
+
 Denying a manual discount recomputes `service_charge`, `tax_total`, `tax_base` and `grand_total` on the restored base from the sale's own `tax_kind`, `tax_rate` and `service_charge_rate` (stored at checkout, 0 when not dine-in), never the current settings; PPN on lines and shipping stays. The receivable of a pay-later sale moves by the same amount, and a sale from before the bill rules only gets the discount back.
 
 ## Database
@@ -76,6 +80,9 @@ Denying a manual discount recomputes `service_charge`, `tax_total`, `tax_base` a
 - `tax_total` — total PPN dalam rupiah (yang ditambahkan di atas harga plus yang sudah termasuk di dalamnya)
 - `tax_included` — bagian PPN yang sudah termasuk dalam harga produk *inclusive*; tidak pernah ditambahkan lagi ke `grand_total`
 - `customer_npwp` — NPWP customer (opsional)
+
+### Transaction details
+- `tax_type`, `tax_rate` — the product's tax settings frozen at sale time (nullable on rows from before #582)
 
 ### Settings
 - `store_npwp` — NPWP toko

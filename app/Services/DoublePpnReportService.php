@@ -9,8 +9,9 @@ use Illuminate\Support\Collection;
 
 /**
  * Read-only double PPN report (#577): paid sales made before the fixed code that were charged PPN on top of a
- * tax-inclusive price. The PPN is reconstructed from the lines with today's product settings and reconciled
- * with the stored tax_total; a sale that does not reconcile is listed as "needs checking", never counted.
+ * tax-inclusive price. The PPN is reconstructed from the tax type frozen on each line (the product's own for a line
+ * from before the snapshot) and reconciled with the stored tax_total; a sale that does not reconcile is listed as
+ * "needs checking", never counted.
  */
 class DoublePpnReportService
 {
@@ -32,7 +33,7 @@ class DoublePpnReportService
             ->where('tax_included', 0)
             ->where(fn ($query) => $query->whereNull('tax_kind')->orWhere('tax_kind', '<>', 'pb1'))
             ->with([
-                'details:id,transaction_id,product_id,price',
+                'details:id,transaction_id,product_id,price,tax_type,tax_rate',
                 'details.product:id,tax_type,tax_rate',
                 'warehouse:id,outlet_id',
             ])
@@ -110,9 +111,9 @@ class DoublePpnReportService
             if ($price <= 0) {
                 continue;
             }
-            $product = $detail->product;
-            $type = $product->tax_type;
-            $lineRate = (float) $product->tax_rate;
+            // The line's own stamp wins (#582): a product edited after the sale cannot change what it was charged.
+            $type = $detail->chargedTaxType();
+            $lineRate = $detail->chargedTaxRate();
             $recomputed += (int) $this->taxService->calculateLineItem($price, $type, $lineRate)['tax_amount'];
             $allExclusive += (int) $this->taxService->calculateLineItem($price, 'exclusive', $lineRate)['tax_amount'];
             if ($type === 'inclusive') {
