@@ -30,7 +30,8 @@ test.describe('Reports: credit exceptions', () => {
         await decide(manager, denied.name, 'Tolak', 'Tidak disetujui');
 
         await manager.goto('/dashboard/credit-exceptions');
-        await expect(manager.getByRole('heading', { name: 'Pengecualian kredit' })).toBeVisible();
+        // The layout's banner carries the same title, so scope to the page's own heading.
+        await expect(manager.getByRole('main').getByRole('heading', { name: 'Pengecualian kredit' })).toBeVisible();
         await expect(manager.getByText('1 pengecualian disetujui')).toBeVisible();
 
         const row = manager.getByRole('row', { name: new RegExp(approved.name) });
