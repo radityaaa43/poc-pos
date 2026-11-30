@@ -504,6 +504,10 @@ return [
         'total_changed' => 'Total berubah sejak diajukan. Tolak, lalu minta kasir mengajukan ulang.',
     ],
 
+    'loyalty' => [
+        'points_short' => 'Poin pelanggan tidak cukup lagi (tersisa :n). Ulangi tanpa penukaran poin atau dengan poin lebih sedikit.',
+    ],
+
     /*
     |--------------------------------------------------------------------------
     | Validation Messages

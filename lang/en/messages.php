@@ -504,6 +504,10 @@ return [
         'total_changed' => 'The total changed since it was requested. Deny it and ask the cashier to request again.',
     ],
 
+    'loyalty' => [
+        'points_short' => "The customer's points are no longer enough (:n left). Try again without redeeming points, or with fewer points.",
+    ],
+
     /*
     |--------------------------------------------------------------------------
     | Validation Messages

@@ -10,16 +10,19 @@ use App\Models\CustomerCampaign;
 use App\Models\CustomerCampaignLog;
 use App\Models\CustomerSegment;
 use App\Models\CustomerVoucher;
+use App\Models\LoyaltyPointHistory;
 use App\Models\Outlet;
 use App\Models\PriceList;
 use App\Models\PricingRule;
 use App\Models\PricingRuleBuyGetItem;
 use App\Models\Product;
+use App\Models\Transaction;
 use App\Models\User;
 use App\Models\Warehouse;
 use App\Services\CashierShiftService;
 use App\Services\CustomerSegmentationService;
 use Database\Seeders\E2eSeeder;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -226,6 +229,27 @@ class PricingCrm
                 DB::table('indonesia_villages')->updateOrInsert(['code' => '1101012001'], ['district_code' => '110101', 'name' => 'KEUDE BAKONGAN', 'created_at' => $now, 'updated_at' => $now]);
 
                 return ['province' => 'ACEH', 'regency' => 'KAB. ACEH SELATAN', 'district' => 'BAKONGAN', 'village' => 'KEUDE BAKONGAN', 'village_code' => '1101012001'];
+            },
+
+            // #612 BR-5: drops --arg=customer_id's balance to --arg=to on its first retrieval inside the next checkout
+            // request (E2eServiceProvider's one-shot listener), so a lost race can be arranged from a UI.
+            'crm.points-race' => function (array $options): array {
+                $id = (int) $options['customer_id'];
+                $to = (int) $options['to'];
+                Cache::put("e2e:points-race:{$id}", $to, now()->addMinutes(10));
+
+                return ['customer_id' => $id, 'to' => $to];
+            },
+
+            // #612: what the server holds for a customer after a step: balance, sales and redemption history rows.
+            'crm.points-state' => function (array $options): array {
+                $id = (int) $options['customer_id'];
+
+                return [
+                    'points' => (int) Customer::whereKey($id)->value('loyalty_points'),
+                    'sales' => Transaction::where('customer_id', $id)->count(),
+                    'redeems' => LoyaltyPointHistory::where('customer_id', $id)->where('type', LoyaltyPointHistory::TYPE_REDEEM)->count(),
+                ];
             },
         ];
     }

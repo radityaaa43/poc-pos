@@ -2,7 +2,11 @@
 
 namespace App\Testing\E2e;
 
+use App\Models\Customer;
 use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\ServiceProvider;
@@ -16,6 +20,21 @@ class E2eServiceProvider extends ServiceProvider
     {
         // A running `npm run dev` writes public/hot; e2e always serves the built assets.
         Vite::useHotFile(storage_path('framework/e2e.hot'));
+
+        // #612: `crm.points-race` leaves a marker; the first retrieval of that customer inside a checkout request
+        // lowers the balance through the query builder, so the controller's model keeps the stale pre-lock value.
+        // That reproduces a lost race (balance read before the lock) from a browser; PHPUnit proves the real one.
+        Event::listen('eloquent.retrieved: '.Customer::class, function (Customer $customer): void {
+            if (app()->runningInConsole()
+                || ! request()->routeIs('transactions.store', 'transactions.sync', 'api.pos.checkout', 'api.pos.transactions.sync')) {
+                return;
+            }
+
+            $to = Cache::pull("e2e:points-race:{$customer->id}");
+            if ($to !== null) {
+                DB::table('customers')->where('id', $customer->id)->update(['loyalty_points' => (int) $to]);
+            }
+        });
 
         // Each request is a fresh PHP process under `artisan serve`, so faking in boot() is enough.
         // Http::preventStrayRequests() is deliberately not used: other outbound HTTP may be legitimate.

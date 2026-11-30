@@ -601,6 +601,8 @@ class TransactionController extends Controller
             bankAccountId: $request->input('bank_account_id'),
             orderName: $orderName,
             addOnTo: $request->validate(['add_on_to' => ['nullable', 'string']])['add_on_to'] ?? null,
+            // POS web: a redemption the balance under the lock no longer holds refuses the sale (#612 A1).
+            pointsShortfall: 'refuse',
         );
 
         // "Minta pengecualian" posts the refused sale again with credit_exception: it is then held for an approver.
