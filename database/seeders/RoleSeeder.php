@@ -93,6 +93,8 @@ class RoleSeeder extends Seeder
             'dine-orders-process',
             'dine-orders-prepare',
             'dine-orders-handover',
+            // #427 AC-06: the cashier opens a table's bill from the tables page; access only, never create or delete.
+            'dine-tables-access',
         ])->get();
         $cashierRole->syncPermissions($cashierPermissions);
 
