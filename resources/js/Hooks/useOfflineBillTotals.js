@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { computeBill } from "@/Utils/billTotals";
 import { useOnlineStatus } from "@/Context/OnlineStatusContext";
 
@@ -37,12 +37,21 @@ export default function useOfflineBillTotals({ outletId, activeCashierShift, ord
         }
     }, [online, outletId, activeCashierShift]);
 
+    // The totals the server last answered with are the truth while online. Offline, recompute only WHEN the order
+    // type or the shipping changes: the offline transition itself must never move a total the cashier has seen.
+    const lastAnswer = useRef({ orderType, shipping });
     useEffect(() => {
-        if (online) return;
+        if (online) {
+            lastAnswer.current = { orderType, shipping };
+            return;
+        }
+
+        if (lastAnswer.current.orderType === orderType && lastAnswer.current.shipping === shipping) return;
 
         const settings = readBillSettings(outletId);
         if (!settings) return;
 
+        lastAnswer.current = { orderType, shipping };
         setPricingPreview((previous) => {
             const basis = previous?.summary?.bill_basis;
             if (!basis) return previous;
