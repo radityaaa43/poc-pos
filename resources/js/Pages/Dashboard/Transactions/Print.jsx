@@ -15,6 +15,7 @@ import {
 import ThermalReceipt, {
     ThermalReceipt58mm,
 } from "@/Components/Receipt/ThermalReceipt";
+import LineModifiers, { modifierLines } from "@/Components/Modifiers/LineModifiers";
 import ShippingLabel from "@/Components/Receipt/ShippingLabel";
 import ReceiptTotalsRows from "@/Components/Receipt/ReceiptTotalsRows";
 import { billSubtotal, receiptBillData } from "@/Utils/billTotals";
@@ -198,12 +199,12 @@ export default function Print({ transaction, retryable, bankAccounts, paymentGat
             items: items.map((item) => ({
                 qty: Number(item.qty),
                 name: item.product?.title ?? item.product?.name ?? "Item",
+                extras: modifierLines(item),
                 price: Number(item.price),
             })),
             money: formatPrice,
             subtotal: baseSubtotal,
             discount_total: discountTotal,
-            tax_total: Number(transaction.tax_total || 0),
             ...receiptBillData(transaction, t),
             shipping_cost: Number(transaction.shipping_cost || 0),
             grand_total: Number(transaction.grand_total || 0),
@@ -765,11 +766,9 @@ export default function Print({ transaction, retryable, bankAccounts, paymentGat
                                                     >
                                                         <td className="py-3">
                                                             <p className="font-medium text-slate-900 dark:text-white">
-                                                                {
-                                                                    item.product
-                                                                        ?.title
-                                                                }
+                                                                {item.product?.title}
                                                             </p>
+                                                            <LineModifiers item={item} />
                                                             {hasPromo && (
                                                                 <p className="text-xs font-medium text-rose-500 dark:text-rose-400">
                                                                     {item.pricing_group_label ||

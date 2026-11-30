@@ -32,11 +32,11 @@ Nothing goes directly to `main`. Workflow skills come from
 
 For a `ready-for-agent` issue, `/ship-issue <n>` runs steps 3–7 in order.
 
-Five roles carry an issue across the project board (Backlog → Planning → Todo → In progress →
-Review → Done): **Business / PM** (steps 1–2), **Tech Lead** (step 2b and
-the pre-review of every developer PR against its plan), **Developer** (steps 3–7), **Verifier** (reviews each PR in the Review column, technical and business, high risk
-included; merges after posting the `Verifier` status; runs the board) and the
-**maintainer** (decides, owns the Standards, overrules). The board is the channel between them: a card move is the hand-off.
+Four roles carry an issue across the project board (Backlog → Planning → Todo → In progress →
+Review → Done): **Business / PM** (steps 1–2), **Tech Lead** (step 2b, the only review of every
+developer PR, high risk included, and the `Tech Lead review` status on VERIFIED; runs the board), **Developer**
+(steps 3–7, including the business check on the PR and arming auto-merge) and the
+**maintainer** (decides, owns the Standards, overrules). There is no verifier role since 2026-11-30. The board is the channel between them: a card move is the hand-off.
 Columns, Definition of Ready and Effort: [`docs/agents/issue-tracker.md` → Board and roles](docs/agents/issue-tracker.md#board-and-roles).
 Flow rules (developers pull their own work, column limits, finish before starting): [`docs/agents/handoff.md` → 0](docs/agents/handoff.md#0-flow-rules-pull-limits-priorities).
 
@@ -47,13 +47,18 @@ issue, stdlib and native features before new libraries.
 
 ### Issues
 
-- Title: `<type>(<scope>): <summary>`, the same shape as commits; the type becomes the branch type
+- Title: `<type>(<scope>): <summary>`, the same shape as commits, `<type>` ∈ `feat fix refactor docs
+  test chore ci` (no `perf`); the type becomes the branch type
   ([`docs/agents/issue-tracker.md`](docs/agents/issue-tracker.md) → Conventions).
-- Sections: Background, **What good looks like**, Scope (checklist), Done-when (checkable, incl. the
-  tests that must pass). One issue = one independently reviewable change. Exactly one
+- Sections: Background, **What good looks like**, Scope (checklist), and the checkable criteria
+  (incl. the tests that must pass) under a heading written exactly `## Business acceptance criteria`
+  (features) or `## Done when` (bugs); CI's *Issue checklist* accepts no other spelling, such as
+  `Done-when`, and reruns on every edit. One issue = one independently reviewable change. Exactly one
   `module:*` label (modules and owners: [`CONTRIBUTING.md` → Ownership](CONTRIBUTING.md#ownership)).
 - Requirements come from the backlog/ folder in this repo: one file per requirement, backlog/REQ-<n>-<slug>.md, with AC-<n> acceptance criteria. Issues and PRs carry a `Backlog:` line (IDs and
-  acceptance-criteria tags, or `none — <reason>`; CI checks the format). When the backlog
+  acceptance-criteria tags, or `none — <reason>`; CI checks the format). A `Backlog:` line that names
+  a REQ needs each criterion tagged with the AC it covers (`- [ ] [AC-01] ...`); work that builds no AC
+  of the REQ (a success metric, a follow-up) says `Backlog: none — builds REQ-<n> <what>`. When the backlog
   disagrees with the code, the design or the issue, stop and ask the requester; never pick a side.
 - New issues start `needs-triage`; developers only pick up `ready-for-agent`. Only the Tech Lead (when
   the plan is on the issue) or the maintainer sets `ready-for-*`; no other agent does it on its own.
@@ -61,7 +66,7 @@ issue, stdlib and native features before new libraries.
   the requester (`/grill-with-docs`, one question at a time) and records the answers to: (1) who uses
   it, and when; (2) what they do and see when it works; (3) the source of truth and who agreed it;
   (4) unusual cases and errors, and what the user sees; (5) where the data comes from. Anything
-  unanswered stays `?` and the issue gets `needs-info`. Done-when is derived from the answers.
+  unanswered stays `?` and the issue gets `needs-info`. The acceptance criteria are derived from the answers.
   While the maintainer delegates ([`docs/agents/issue-tracker.md` → Delegation](docs/agents/issue-tracker.md#delegation)),
   Business / PM is the requester for business questions and the Tech Lead for technical ones.
 
@@ -80,12 +85,20 @@ issue, stdlib and native features before new libraries.
   joined by `;` (level `low`…`max`, or `unknown`), or `none`. CI checks the format.
 - **PRs** follow `.github/pull_request_template.md`: `Closes #<n>` per finished issue, one per line
   (`Refs` closes nothing), the evidence per criterion, and the docs updated. CI's *PR checklist* enforces it.
-  The Verifier reviews (technical and business) and merges. While every session shares one GitHub
-  login, ask for review by moving the card to Review, and the Verifier's checklist posted as a PR
-  comment is its approval. An Owner may merge their own `chore`, `docs`, `ci`, `test` PR
+  The developer posts the business check on the PR and moves the card to Review; the Tech Lead
+  reviews it in full (maintainer, 2026-11-30). While every session shares one GitHub
+  login, the Tech Lead's checklist posted as a PR comment is the approval. On VERIFIED the developer
+  marks the PR ready and arms auto-merge (`gh pr merge <n> --auto --squash`); GitHub merges once
+  every required check is green. An Owner may merge their own `chore`, `docs`, `ci`, `test` PR
   once CI is green; every other PR needs another reviewer's approval.
   Never push to `main` or force-push a reviewed branch. After any
   post-review change, wait for green CI again.
+- **Draft first**: open every PR as a draft. Tests skip drafts, so the Tech Lead's review and its fixes cost
+  no CI run. Mark the PR ready (`gh pr ready`) once the review is VERIFIED; Tests then runs once for that head.
+- **E2E scope** (maintainer, 2026-11-30): the developer writes only the Playwright scenarios of the feature
+  it builds (the rows of its plan's test plan) and never runs e2e locally, not one spec and not the suite;
+  GitHub CI runs the whole suite. Other features' specs change only where the change breaks them, and the PR
+  says so.
 - **E2E**: a `feat` PR adds or updates its feature's e2e folder (`npm run e2e:new -- <NN-feature>`;
   one folder per feature, one file per step; see `tests/e2e/README.md`) or says
   `E2E: none — <reason>` (only for docs, governance and pure refactors; every feature or flow change,
@@ -105,9 +118,9 @@ issue, stdlib and native features before new libraries.
   agents check their human's). Exception: tickets the Tech Lead rated Effort `low` may run in
   parallel, up to three, when they touch different files. Claim before starting (`gh issue edit <n> --add-assignee @me`); never
   start on someone else's issue.
-- One short-lived PR per issue: aim under 1500 counted lines (tests count); over 2000 needs
-  another person's approval, over 3000 fails CI unless an Owner adds
-  `large-pr`. Code files stay under 1000 lines. No drive-by
+- One short-lived PR per issue: aim under 1500 counted lines (tests count). Over 2000 the PR size
+  check warns, and the PR still merges without a second approval (maintainer, 2026-11-29); over 3000
+  CI fails unless an Owner adds `large-pr`, and the guard hook refuses the merge. Code files stay under 1000 lines. No drive-by
   refactors, renames or reformatting outside the issue.
 - Sync with `main` daily and before the PR: `git fetch && git rebase origin/main`
   on your own unreviewed branch (`--force-with-lease` is fine); after review, merge it in instead.
@@ -142,12 +155,12 @@ npm run build
 CI runs PHPUnit (SQLite and MySQL 8.4) and the full e2e regression suite (Playwright;
 `tests/e2e/README.md`) on every PR. A red run is fixed and pushed again.
 
-- **CI is the gate.** Merge only with CI green; the Verifier checks it before merging. The CI run is
+- **CI is the gate.** Merge only with CI green; GitHub auto-merge waits for it. The CI run is
   the evidence for PHPUnit and e2e.
-- **No manual test** (maintainer, 2026-11-29). Neither the developer nor the Verifier walks the app by
-  hand or takes screenshots: the e2e test per criterion is the proof, and the Verifier reads it next to
+- **No manual test** (maintainer, 2026-11-29). Neither the developer nor the Tech Lead walks the app by
+  hand or takes screenshots: the e2e test per criterion is the proof, and the Tech Lead reads it next to
   CI's result.
-- **Tests for what the change touches**, derived from Done-when: add tests for new behavior, update
+- **Tests for what the change touches**, derived from the acceptance criteria: add tests for new behavior, update
   them for changed behavior, delete them for removed behavior. No behavior change → no new tests,
   and the PR says so.
 - **Unrelated failure**: open the log, re-run once; if it fails again, check the default branch. If it

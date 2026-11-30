@@ -9,10 +9,13 @@ use App\Models\DiscountApprovalLog;
 use App\Models\Outlet;
 use App\Models\Receivable;
 use App\Models\Transaction;
+use App\Models\TransactionTender;
 use App\Services\AuditLogService;
 use App\Services\BillTotalService;
+use App\Services\CreditApprovalService;
 use App\Services\LoyaltyService;
 use App\Services\OutletAccessService;
+use App\Services\ProfitLedgerService;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
@@ -23,8 +26,10 @@ class DiscountApprovalController extends Controller
         protected readonly OutletAccessService $outletAccessService
     ) {}
 
-    public function pending()
+    /** The approval queue: discounts and credit exceptions, each only for the viewer who may decide it (null: hidden). */
+    public function pending(CreditApprovalService $creditApprovals)
     {
+        $user = request()->user();
         $warehouseIds = $this->outletAccessService->warehousesFor(request()->user())->pluck('id');
         $includeLegacy = Outlet::active()->count() <= 1;
 
@@ -53,7 +58,8 @@ class DiscountApprovalController extends Controller
             ]);
 
         return Inertia::render('Dashboard/DiscountApprovals', [
-            'pendingTransactions' => $pending,
+            'pendingTransactions' => $user->can('discounts-approve') ? $pending : null,
+            'creditRequests' => $user->can('customers-credit-approve') ? $creditApprovals->pendingFor($user) : null,
         ]);
     }
 
@@ -130,6 +136,7 @@ class DiscountApprovalController extends Controller
                 if ($deniedDiscount > 0) {
                     $updates += app(BillTotalService::class)->restore($transaction, $deniedDiscount);
                 }
+                $updates += $this->keepReceivedMoney($transaction);
             } else {
                 $updates['payment_status'] = $paymentStatus;
             }
@@ -153,6 +160,11 @@ class DiscountApprovalController extends Controller
                 if ($loyaltyDelta > 0) {
                     app(LoyaltyService::class)->awardAfterDenial($transaction, $oldGrandTotal, (int) $updates['grand_total']);
                 }
+            }
+
+            // The customer never got that discount: rebuild the sale's recorded profit from the restored bill (#570 BR-6).
+            if ($status === 'denied') {
+                app(ProfitLedgerService::class)->rebuildFor($transaction);
             }
 
             DiscountApprovalLog::where('transaction_id', $transaction->id)
@@ -182,5 +194,57 @@ class DiscountApprovalController extends Controller
                 meta: ['customer_id' => $transaction->customer_id, 'difference' => $loyaltyDelta],
             );
         }
+    }
+
+    /**
+     * #509 (BR-1, BR-2): money already received stays in the recap under the method it came in after a denial. Record it
+     * as a paid tender in the sale's own shift when the sale has none, then count the sale by its tenders (the split rules
+     * of #530) instead of by a grand total it no longer matches, so the rest is collected with Bayar selisih. A credit or
+     * dine bill keeps its own collection flow.
+     *
+     * @return array<string, mixed>
+     */
+    private function keepReceivedMoney(Transaction $sale): array
+    {
+        if ($sale->is_pay_later || in_array($sale->payment_method, ['pay_later', Transaction::METHOD_OPEN_BILL], true)
+            || $sale->receivable()->exists() || $sale->dineOrder()->exists()) {
+            return [];
+        }
+
+        // Locking read: the denial holds the sale row, but the transaction's snapshot was fixed by the plain read
+        // above, so a transfer confirmed meanwhile must be read under the lock or it is mistaken for pending and
+        // recorded a second time (verifier finding 2, MySQL REPEATABLE READ).
+        $paidTenders = $sale->tenders()->where('payment_status', TransactionTender::STATUS_PAID)->lockForUpdate()->get();
+        $received = (int) $paidTenders->sum('amount');
+
+        // A sale from before tenders: a paid sale collected its total; a cash sale waiting for approval holds the cash
+        // taken. Cash beyond the bill was change, so it never counts as received.
+        if ($paidTenders->isEmpty()) {
+            $received = match (true) {
+                $sale->payment_method === 'split' => 0,
+                $sale->payment_status === 'paid' => (int) $sale->grand_total,
+                $sale->payment_method === 'cash' && $sale->payment_status === 'pending_approval' => max(0, min((int) $sale->grand_total, (int) $sale->cash - (int) $sale->change)),
+                default => 0,
+            };
+        }
+
+        if ($received < 1) {
+            return [];
+        }
+
+        if ($paidTenders->isEmpty() && $sale->payment_method !== 'split') {
+            $sale->tenders()->create([
+                'method' => $sale->payment_method,
+                'amount' => $received,
+                // The cash taken is in the drawer; the split's cash column sums the tenders (#530).
+                'cash_received' => $sale->payment_method === 'cash' ? $received : null,
+                'cashier_shift_id' => $sale->cashier_shift_id,
+                'payment_status' => TransactionTender::STATUS_PAID,
+                // No paid_at: checkout's own cash tenders carry none, and lateAmount() would count this money as
+                // arriving after a closed shift even though it was taken at the till (#531, verifier finding 1).
+            ]);
+        }
+
+        return $sale->payment_method === 'split' ? [] : ['payment_method' => 'split'];
     }
 }

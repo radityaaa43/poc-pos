@@ -1,6 +1,9 @@
 # REVIEW.md
 
-How PRs are reviewed, by bots, `/code-review`, other agents and humans alike. The point is the same
+How PRs are reviewed, by bots, `/code-review`, other agents and humans alike. The Tech Lead does the
+only review of a developer PR (maintainer, 2026-11-30); its verdict comment starts
+``**Tech Lead review: Requirement & AC checklist** (tech-lead, <date>, head `<sha>`)`` and says
+`**Verdict: VERIFIED**` or `**Verdict: CHANGES**`. The point is the same
 first-pass review on every PR, so the human reviewer can spend their time on judgment calls.
 
 ## Review against
@@ -17,12 +20,13 @@ first-pass review on every PR, so the human reviewer can spend their time on jud
 5. [`GLOSSARY.md`](GLOSSARY.md) for names. Decisions already in `docs/adr/` or settled in the issue
    are not re-litigated in review.
 
-6. **Business acceptance** (`feat` PRs, and any PR whose `Backlog:` line names criteria): in the
-   Review column, before the merge, the Verifier checks, through its tagged e2e test and CI's result (no manual test), that each
-   criterion on the `Backlog:` line behaves as the issue's *What good looks like* says, or names the criteria that don't. It is part
-   of the verdict; business acceptance stays with the Verifier (owner rule 2026-11-28).
+6. **Business acceptance** (`feat` PRs, and any PR whose `Backlog:` line names criteria): the
+   developer checks each criterion on the `Backlog:` line against the issue's *What good looks like*
+   through its tagged e2e test and posts the result as the business checklist on the PR (no manual
+   test). In the Review column, before the merge, the Tech Lead re-checks that checklist and names the
+   criteria that don't hold. It is part of the verdict (maintainer, 2026-11-30).
 7. **Evidence and the Requirement & AC checklist**: the PR's `## Evidence` table has a row with
-   proof for every Done-when line, every `Backlog:` criterion and every plan item. The Verifier's
+   proof for every Done-when line, every `Backlog:` criterion and every plan item. The Tech Lead's
    verdict ticks the owner's list (`[TC-n]`) against the Evidence, or, on tickets that predate the
    lists, re-checks each row against the REQ text, the plan and the code (format:
    [`docs/agents/handoff.md`](docs/agents/handoff.md) → 3). A missing row, a row

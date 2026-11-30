@@ -55,6 +55,10 @@ function buildReceiptBytes(data, paperSize = "80mm") {
     for (const item of data.items || []) {
         const name = `${item.qty}x ${item.name}`.slice(0, width);
         bytes.push(...textBytes(name + "\n"));
+        // Options and note of the line; typed by people, so printer commands are stripped.
+        for (const extra of item.extras || []) {
+            wrapLines(printable(extra), width - 2).forEach((part) => bytes.push(...textBytes(`  ${part}\n`)));
+        }
         leftRight("", data.money(item.price));
     }
 
@@ -62,7 +66,8 @@ function buildReceiptBytes(data, paperSize = "80mm") {
     leftRight("Subtotal", data.money(data.subtotal));
     if (data.discount_total > 0) leftRight("Diskon", `-${data.money(data.discount_total)}`);
     if (data.service_charge > 0) leftRight(data.service_charge_label ?? "Service charge", data.money(data.service_charge));
-    if (data.tax_total > 0) leftRight(data.tax_label ?? "PPN", data.money(data.tax_total));
+    if (data.tax_added > 0) leftRight(data.tax_label ?? "PPN", data.money(data.tax_added));
+    if (data.tax_included > 0) leftRight(data.tax_included_label ?? "Termasuk PPN", data.money(data.tax_included));
     if (data.shipping_cost > 0) leftRight("Ongkir", data.money(data.shipping_cost));
     emphasize(true);
     leftRight("TOTAL", data.money(data.grand_total));
@@ -154,6 +159,10 @@ function buildKitchenTicketBytes(ticket, paperSize = "80mm", labels = {}) {
 
     for (const item of ticket.items || []) {
         wrapLines(`${printable(item.qty)} x ${printable(item.title)}`, width).forEach(write);
+        // Options (free ones included) then the line's note, indented, never a price.
+        for (const option of item.modifiers || []) {
+            wrapLines(printable(`+ ${option}`), width - 2).forEach((l) => write(`  ${l}`));
+        }
         wrapLines(printable(item.note), width - 2).forEach((l) => write(`  ${l}`));
     }
 

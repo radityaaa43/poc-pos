@@ -30,7 +30,7 @@ const lines = (data, paper) =>
 
 describe("buildReceiptBytes", () => {
     it("prints the service charge and the tax label the caller translated", () => {
-        const text = render(baseData({ service_charge: 1000, service_charge_label: "Service charge", tax_total: 2100, tax_label: "PB1 10%" }));
+        const text = render(baseData({ service_charge: 1000, service_charge_label: "Service charge", tax_added: 2100, tax_label: "PB1 10%" }));
 
         expect(text).toMatch(/Service charge +1000/);
         expect(text).toMatch(/PB1 10% +2100/);
@@ -38,10 +38,24 @@ describe("buildReceiptBytes", () => {
     });
 
     it("keeps a sale without a service charge or a tax label as it was", () => {
-        const text = render(baseData({ service_charge: 0, tax_total: 2200 }));
+        const text = render(baseData({ service_charge: 0, tax_added: 2200 }));
 
         expect(text).toMatch(/PPN +2200/);
         expect(text).not.toContain("Service charge");
+    });
+
+    it("prints the PPN already inside the prices on its own line, never added again (#576)", () => {
+        const text = render(baseData({ tax_included: 16500, tax_included_label: "Termasuk PPN 11%" }));
+
+        expect(text).toMatch(/Termasuk PPN 11% +16500/);
+        expect(text).not.toMatch(/PPN +16500\n/);
+    });
+
+    it("prints both parts when a bill mixes inclusive and exclusive lines (#576)", () => {
+        const text = render(baseData({ tax_added: 2200, tax_label: "PPN", tax_included: 11000, tax_included_label: "Termasuk PPN 11%" }));
+
+        expect(text).toMatch(/PPN +2200/);
+        expect(text).toMatch(/Termasuk PPN 11% +11000/);
     });
 
     it("prints what a returned sale still owes, and nothing extra otherwise", () => {
@@ -104,14 +118,14 @@ describe("buildReceiptBytes", () => {
 
     it("shows Diskon, PPN, Ongkir and Kembali only when greater than zero", () => {
         const none = render(
-            baseData({ discount_total: 0, tax_total: 0, shipping_cost: 0, change: 0 })
+            baseData({ discount_total: 0, tax_added: 0, tax_included: 0, shipping_cost: 0, change: 0 })
         );
         for (const label of ["Diskon", "PPN", "Ongkir", "Kembali"]) {
             expect(none).not.toContain(label);
         }
 
         const all = render(
-            baseData({ discount_total: 10, tax_total: 20, shipping_cost: 30, change: 40 })
+            baseData({ discount_total: 10, tax_added: 20, shipping_cost: 30, change: 40 })
         );
         for (const label of ["Diskon", "PPN", "Ongkir", "Kembali"]) {
             expect(all).toContain(label);
@@ -414,6 +428,66 @@ describe("buildKitchenTicketBytes", () => {
         expect(i).toBeGreaterThan(-1);
         expect(lines[i + 1].trim()).toBe("tanpa pedas");
         expect(lines[i + 2]).toBe("1 x Es Teh");
+    });
+
+    it("prints each chosen option as + name, free ones included, before the note and with no price", () => {
+        const t = ticket({ items: [{ title: "Kopi", qty: 1, modifiers: ["Large", "Jelly"], note: "tanpa gula" }] });
+        const text = kitchenLines(t);
+
+        const i = text.indexOf("1 x Kopi");
+        expect(i).toBeGreaterThan(-1);
+        expect(text[i + 1].trim()).toBe("+ Large");
+        expect(text[i + 2].trim()).toBe("+ Jelly");
+        expect(text[i + 3].trim()).toBe("tanpa gula");
+        expect(textOf(t)).not.toMatch(/Rp|5000|5\.000|price/i);
+    });
+
+    it("prints the chosen options on a DIBATALKAN ticket too", () => {
+        const text = textOf(
+            ticket({ kind: "cancel", items: [{ title: "Kopi", qty: 1, modifiers: ["Large"], note: null }] }),
+            "80mm",
+            { type: "Dine in", unpaid: "UNPAID", cancelled: "DIBATALKAN" }
+        );
+        expect(text).toContain("DIBATALKAN");
+        expect(text).toContain("+ Large");
+    });
+
+    // REQ-008 AC-18 / TC-4: TAMBAHAN, DIBATALKAN and CETAK ULANG tickets carry the options and the note too.
+    it.each([
+        ["58mm", { kind: "addon" }],
+        ["80mm", { kind: "addon" }],
+        ["58mm", { kind: "cancel" }],
+        ["80mm", { kind: "cancel" }],
+        ["58mm", { reprint: true }],
+        ["80mm", { reprint: true }],
+    ])("prints the chosen option then the note, and no price, on a %s TAMBAHAN, DIBATALKAN or CETAK ULANG ticket", (paper, overrides) => {
+        const all = { ...labels, addon: "TAMBAHAN", cancelled: "DIBATALKAN", reprint: "CETAK ULANG" };
+        const t = ticket({ ...overrides, items: [{ title: "Kopi", qty: 1, modifiers: ["Large"], note: "panas", price: 25000 }] });
+        const lines = kitchenLines(t, paper, all);
+        const i = lines.indexOf("1 x Kopi");
+
+        expect(i).toBeGreaterThan(-1);
+        expect(lines[i + 1].trim()).toBe("+ Large");
+        expect(lines[i + 2].trim()).toBe("panas");
+        expect(textOf(t, paper, all)).not.toMatch(/Rp|25000|25\.000|total/i);
+    });
+
+    it("wraps a long option to the paper width, 32 on 58mm and 48 on 80mm", () => {
+        const long = "Ekstra".repeat(12); // 72 characters
+        const option = `+ ${long}`;
+
+        for (const [paper, width] of [["58mm", 32], ["80mm", 48]]) {
+            const lines = kitchenLines(ticket({ items: [{ title: "Kopi", qty: 1, modifiers: [long] }] }), paper);
+            const start = lines.indexOf("1 x Kopi") + 1;
+            const block = [];
+            for (let i = start; i < lines.length && lines[i].startsWith("  "); i += 1) {
+                block.push(lines[i].trim());
+            }
+
+            expect(block.length).toBeGreaterThan(1);
+            block.forEach((line) => expect(line.length).toBeLessThanOrEqual(width - 2));
+            expect(block.join("").replace(/\s/g, "")).toBe(option.replace(/\s/g, ""));
+        }
     });
 
     it("never prints a price", () => {

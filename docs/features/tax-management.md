@@ -59,7 +59,7 @@ Example, dine-in with a 5 % service charge: 2 x Rp 10,000 of a product with 11 %
 | PPN | 1,000 | 2,200 + 110 = 2,310 | 23,310 |
 | PB1 10 % | 1,000 | 10 % x 21,000 = 2,100 | 23,100 |
 
-A sale stores `service_charge`, the `service_charge_rate` it was computed with (0 when not dine-in), `tax_kind`, `tax_rate` (the PB1 rate, or the effective PPN rate), `tax_total`, `tax_base` (what the tax was computed on) and `grand_total`. Older sales keep `0` / `null`, read as PPN, and are never recomputed. Every receipt, the invoice, the public page and the sales export take the service charge out of the subtotal and name the tax from `tax_kind`. Loyalty points keep their base (total minus shipping), so the service charge counts like the tax.
+A sale stores `service_charge`, the `service_charge_rate` it was computed with (0 when not dine-in), `tax_kind`, `tax_rate` (the PB1 rate, or the effective PPN rate), `tax_total`, `tax_included`, `tax_base` (what the tax was computed on) and `grand_total`. A **tax-inclusive** product's price already carries its PPN: that part is counted in `tax_total` and reported apart in `tax_included`, and it is never added to `grand_total` (#576); an exclusive price, the shipping and the service charge still get their PPN on top. Older sales keep `0` / `null` (`tax_included` 0), read as PPN, and are never recomputed — a sale already charged twice keeps its figures. Every receipt, the invoice, the public page and the sales export take the service charge out of the subtotal and name the tax from `tax_kind`; the PPN a price already includes gets its own line ("Termasuk PPN 11%"), while PPN charged on top keeps the `+` line, and the subtotal equals the items. Loyalty points keep their base (total minus shipping), so the service charge counts like the tax.
 
 Denying a manual discount recomputes `service_charge`, `tax_total`, `tax_base` and `grand_total` on the restored base from the sale's own `tax_kind`, `tax_rate` and `service_charge_rate` (stored at checkout, 0 when not dine-in), never the current settings; PPN on lines and shipping stays. The receivable of a pay-later sale moves by the same amount, and a sale from before the bill rules only gets the discount back.
 
@@ -71,7 +71,8 @@ Denying a manual discount recomputes `service_charge`, `tax_total`, `tax_base` a
 
 ### Transactions
 - `tax_rate` — tarif yang dipakai (nullable)
-- `tax_total` — total PPN dalam rupiah
+- `tax_total` — total PPN dalam rupiah (yang ditambahkan di atas harga plus yang sudah termasuk di dalamnya)
+- `tax_included` — bagian PPN yang sudah termasuk dalam harga produk *inclusive*; tidak pernah ditambahkan lagi ke `grand_total`
 - `customer_npwp` — NPWP customer (opsional)
 
 ### Settings
@@ -107,3 +108,15 @@ Total:        Rp 10.000 + Rp 1.100
 - Shipping cost juga dikenakan PPN dengan rate yang sama
 - Jika `tax_rate = 0`, PPN tidak dihitung
 - Setting NPWP/NIB tidak wajib — bisa dikosongkan
+
+## Sales charged PPN twice
+
+A read-only report at `/dashboard/reports/double-ppn` (permission `reports-access`) lists the sales recorded before the fix that were charged their PPN on top of a tax-inclusive price. It cannot change or refund them: the owner settles those outside the app.
+
+For each paid sale with `tax_total > 0`, `tax_included = 0`, a `tax_kind` of PPN (or null) and made before the first sale with `tax_included > 0` (the cutoff), it rebuilds the PPN from the lines with today's `products.tax_type` / `products.tax_rate` through `TaxService::calculateLineItem`, plus the shipping and service-charge PPN at the sale's stored `tax_rate`. It then compares the result with the stored `tax_total`:
+
+- equal, with at least one inclusive line: **confirmed**; the overcharge is the inclusive lines' PPN, exact to the rupiah, and "should have been" is `grand_total - overcharge`.
+- not equal, and a line is inclusive today or the stored `tax_total` is below the all-exclusive figure: **needs checking**; no amount is asserted and the sale is left out of every total.
+- otherwise: not listed.
+
+Limits: a product whose type or rate changed after the sale lands in "needs checking" (there is no tax-setting history, so the owner judges it by hand); a change that offsets exactly would pass as confirmed; not listed are PB1 sales, `tax_total = 0` sales (including accepted dine-in bills), unpaid sales and sales made by the fixed code. Months are the app timezone. A completed return is marked, not netted.

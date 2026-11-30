@@ -295,6 +295,7 @@
             "kitchenSpeedReport": "Kitchen Speed Report",
             "kitchenUnprinted": "Unprinted Kitchen Tickets",
             "wasteReport": "Waste Report",
+            "qrPaymentReport": "QR Online Payment",
             "cashierShifts": "Cashier Shifts",
             "auditLogs": "Audit Logs",
             "permissions": "Permissions",
@@ -315,7 +316,8 @@
             "whatsApp": "WhatsApp",
             "modifiers": "Modifier",
             "dineReservations": "Reservations",
-            "stockWaste": "Waste"
+            "stockWaste": "Waste",
+            "doublePpnReport": "Double PPN Report"
         },
         "menu": {
             "overview": "Overview",
@@ -538,7 +540,9 @@
         },
         "paidAfterClose": {
             "badge": "Paid after shift closed",
-            "filter": "Paid after shift closed"
+            "filter": "Paid after shift closed",
+            "line": "Paid after shift closed: {{count}} transactions · {{amount}}",
+            "estimatedNote": "Includes {{count}} older transactions counted at their sale total (estimate)."
         }
     },
     "receivables": {
@@ -583,7 +587,12 @@
         "restockKitchenHint": "Already being made in the kitchen: not restocked by default",
         "serviceRefund": "Service charge refunded",
         "taxRefund": "Tax refunded",
-        "roundingNotRefunded": "Cash rounding is not refunded."
+        "roundingNotRefunded": "Cash rounding is not refunded.",
+        "discountDeduction": "Discount deducted",
+        "pointsRestored": "Points back to the customer",
+        "pointsReversed": "Points taken back",
+        "pointsUnit": "pts",
+        "pointsNote": "Points are applied when the return is completed."
     },
     "cashierShifts": {
         "title": "Cashier Shifts",
@@ -904,6 +913,19 @@
         }
     },
     "reports": {
+        "qrPayment": {
+            "title": "QR Online Payment",
+            "outlet": "Outlet",
+            "month": "Month",
+            "apply": "Apply",
+            "cardTitle": "Table QR online payment",
+            "paid": "QR bills paid",
+            "paidOnline": "Paid online",
+            "onlineShare": "Online share",
+            "median": "Until it reached the kitchen",
+            "fromBills": "{{count}} bills",
+            "empty": "No paid QR bills this month"
+        },
         "title": "Reports",
         "sales": {
             "title": "Sales Report",
@@ -984,7 +1006,44 @@
             "number": "Order",
             "station": "Station",
             "device": "Print device",
-            "items": "Items"
+            "items": "Items",
+            "onTimeTitle": "Tickets printed within 10 seconds",
+            "onTimeSummary": "{{onTime}} of {{tickets}} tickets",
+            "onTimeBelow": "Below the 95% target",
+            "onTimeNone": "No tickets were due in this period",
+            "onTimeNote": "Measured when the server learns of the print, up to 5 seconds after the paper.",
+            "onTimePerDay": "Tickets on time per day",
+            "onTimeDue": "Tickets due",
+            "onTimeWithin": "Within 10 seconds",
+            "onTimeNever": "Never printed",
+            "onTimeShare": "Share"
+        },
+        "doublePpn": {
+            "title": "Double PPN Report",
+            "outlet": "Outlet",
+            "startDate": "Start date",
+            "endDate": "End date",
+            "apply": "Apply",
+            "explanation": "PPN was charged on top of a price that already included it; recorded sales are not changed and refunds are outside this page.",
+            "limit": "Computed with today's product tax settings; 'Needs checking' rows have no exact amount.",
+            "affectedSales": "Affected sales",
+            "totalOvercharge": "Total overcharge",
+            "needsChecking": "Needs checking",
+            "summary": "Per outlet and month",
+            "outletColumn": "Outlet",
+            "month": "Month",
+            "salesCount": "Sales",
+            "salesTable": "Affected sales",
+            "date": "Date",
+            "invoice": "Invoice",
+            "customer": "Customer",
+            "charged": "Charged",
+            "shouldHaveBeen": "Should have been",
+            "overcharge": "Overcharge",
+            "status": "Status",
+            "returned": "Returned",
+            "needsCheckingBadge": "Needs checking",
+            "empty": "No sale was charged PPN twice in this period"
         }
     },
     "auditLogs": {
@@ -1253,13 +1312,14 @@
             "bankAccount": "Destination account",
             "pay": "Pay",
             "due": "Amount due",
-            "splitRest": "The rest of this split payment is still owed."
+            "splitRest": "The rest of this split payment is still owed.",
+            "difference": "Pay the difference"
         },
         "bill": {
             "serviceCharge": "Service charge",
             "taxPpn": "PPN",
             "taxPb1": "PB1 {{rate}}%",
-            "offlineOrderTypeLocked": "The order type can't be changed offline at this outlet"
+            "taxIncluded": "Includes {{rate}}% PPN", "taxIncludedNoRate": "Includes PPN", "offlineOrderTypeLocked": "The order type can't be changed offline at this outlet"
         },
         "payLater": {
             "label": "Bayar Belakangan",
@@ -1274,6 +1334,7 @@
             "title": "Unpaid",
             "pay": "Pay",
             "payRest": "Pay the rest",
+            "payDifference": "Pay the difference",
             "ageMinutes": "{{count}} min",
             "ageHours": "{{count}} h",
             "awaitingOnline": "Waiting for online payment",
@@ -1292,7 +1353,12 @@
             "noLimit": "No limit",
             "overdue": "Overdue receivable exists",
             "loadError": "Could not load the credit limit",
-            "retry": "Try again"
+            "retry": "Try again",
+            "payNow": "Pay now",
+            "requestException": "Request an exception",
+            "cancel": "Cancel",
+            "awaiting": "Awaiting credit approval",
+            "denied": "Credit exception denied"
         },
         "orderName": {
             "label": "Order name",
@@ -1320,6 +1386,20 @@
                 "conflict": "Conflict",
                 "discarding": "Being removed"
             }
+        },
+        "modifiers": {
+            "required": "Required",
+            "optional": "Optional",
+            "range": "Pick {{min}}–{{max}}",
+            "soldOut": "Sold out",
+            "note": "Note",
+            "noteCount": "{{count}}/100",
+            "portionPrice": "Portion price",
+            "add": "Add",
+            "cancel": "Cancel",
+            "incomplete": "Complete your choices: {{group}}",
+            "noteLine": "Note: {{note}}",
+            "offline": "A sale with options or notes cannot be saved offline yet"
         }
     },
     "outlets": {
@@ -1356,6 +1436,18 @@
             "button": "Order — Pay later",
             "helper": "Your order goes straight to the kitchen. Pay at the counter before you leave.",
             "helperOnline": "Your order goes straight to the kitchen. Pay at the counter, or online from the order page, before you leave."
+        },
+        "modifiers": {
+            "required": "Required",
+            "optional": "Optional",
+            "range": "Pick {{min}}–{{max}}",
+            "soldOut": "Sold out",
+            "note": "Note",
+            "noteCount": "{{count}}/100",
+            "portionPrice": "Portion price",
+            "add": "Add to order",
+            "cancel": "Cancel",
+            "incomplete": "Complete your choices: {{group}}"
         }
     },
     "kitchenStations": {
@@ -1455,6 +1547,16 @@
         "moveUp": "Move {{name}} up",
         "moveDown": "Move {{name}} down",
         "detach": "Detach {{name}}"
+    },
+    "creditApprovals": {
+        "title": "Awaiting credit approval",
+        "customer": "Customer",
+        "cashier": "Cashier",
+        "amount": "Amount",
+        "reasonLabel": "Reason",
+        "approve": "Approve",
+        "deny": "Deny",
+        "empty": "No credit requests."
     },
     "dineReservations": {
         "title": "Reservations",
