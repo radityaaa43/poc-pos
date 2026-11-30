@@ -76,6 +76,7 @@ class ApiAbilityAlignmentTest extends TestCase
 
     public function test_every_allowlist_entry_carries_a_reason(): void
     {
+        $this->assertIsArray(self::allowlist());
         foreach (self::allowlist() as $route => $reason) {
             $this->assertNotSame('', trim($reason), $route.' needs a reason in the allowlist');
         }

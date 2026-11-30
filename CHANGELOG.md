@@ -11,8 +11,12 @@ All notable application releases are listed here. Git tags using the same
 - `docs/demo-data.md` — single reference for the demo dataset, credentials, reset steps, and production-safety guidance. Linked from `README.md`, `docs/README.md`, and `docs/getting-started.md`.
 - Demo seeder now seeds the full settings surface: store NPWP/NIB, default tax rate, printer, WhatsApp, discount-approval thresholds, and loyalty earn/redeem + tier thresholds.
 - **Double PPN report**: a read-only page at `/dashboard/reports/double-ppn` lists the sales recorded before #576 that were charged PPN on top of a tax-inclusive price, with the exact overcharge when today's product tax settings reconcile with the stored `tax_total` and a "needs checking" mark for the rest. Nothing is refunded or changed. `#577`.
-- **Move a dine-in order to another table** (#430): **Pindah meja** moves an order and its add-ons to another table (the bill, kitchen card and ticket, and the guest status page follow; every move is audited). The new `dine-orders-move` permission hides the button and answers 403 without it. `DineOrderMoveService`.
+- **A served table's bill is reachable from the POS Belum Lunas panel**: a dine bill row with a table gets a **Tagihan meja** link (with `dine-orders-process`) to that table's bill, so the cashier can split or pay per part after the order has left the Orders queue. `#626`.
 
+### Added
+
+- **Split Bill report**: a read-only page at `/dashboard/reports/split-bill` gives the share of table bills paid with a split, per outlet and month (WIB): paid table bills, how many were split (Bagi rata, per item) and the percent, counting each bill once in the month of its last payment and a bill as split when any split part was paid. `SplitBillReportService`, `#557`.
+- **Move a dine-in order to another table** (#430): **Pindah meja** moves an order and its add-ons to another table (the bill, kitchen card and ticket, and the guest status page follow; every move is audited). The new `dine-orders-move` permission hides the button and answers 403 without it. `DineOrderMoveService`.
 ### Changed
 
 - **A return of a tax-inclusive line gives back the PPN inside its price**: the return records the included PPN in the new `sales_returns.tax_included_refunded` (proportional to the units returned, at the line's frozen rate) and the profit reversal nets it, so a full return of an inclusive sale leaves 0 profit, as an exclusive one does. The refund amount is unchanged. Exclusive lines, PB1 and returns completed before this release keep their figures and read NULL. `ReturnBillShareService::includedTax`, `#611`.

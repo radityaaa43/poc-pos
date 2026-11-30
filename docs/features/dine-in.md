@@ -517,3 +517,5 @@ atau nomor HP), lalu `POST .../move` dengan `{table_id, from_table_id}` (`DineOr
 - Stok dipotong saat `accept` — bukan saat submit
 - Core POS (`CheckoutService`) tidak dimodifikasi; `TransactionController` hanya menambah data Belum Lunas (POS) dan relasi pesanan di Riwayat
 - Cart tetap berbasis `cashier_id` — tidak terpengaruh oleh dine-in
+
+Split bill: the share of table bills paid with a split is a report — see `docs/features/reports-documents.md` → Split Bill Report.

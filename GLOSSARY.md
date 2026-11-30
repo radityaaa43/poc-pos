@@ -102,6 +102,8 @@ two words compete for one concept, pick one here and use it everywhere. `/grill-
 | Pemakaian modifier | Usage: of the sale lines of a menu that had modifier groups when sold, the share carrying a paid option, per month (REQ-008 success metric) | How often an option is sold (the per-option table) | `ModifierMetricsService::usage` |
 | Nilai baris | Line value: the average line total of a menu with modifiers, 30 days before and after the day its first modifier was set up, per menu (REQ-008 success metric) | Omzet opsi: the option price alone | `ModifierMetricsService::lineValue`, `product_modifier_group.created_at` |
 
+| Persentase split bill | Split bill share: of the paid table bills of an outlet and month, the share paid with a split (any split part paid, whatever the split's status is now) | How splits work: the ledger itself | `SplitBillReportService::monthSummary` |
+
 ## Retired terms
 
 Words a decision replaced. UI text, docs, issues and plans use the replacement. Code identifiers

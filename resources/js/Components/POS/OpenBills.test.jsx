@@ -9,11 +9,19 @@ import OpenBills from "./OpenBills";
 
 vi.mock("@inertiajs/react", () => ({
     router: { post: vi.fn() },
-    Link: ({ children, href }) => <a href={href}>{children}</a>,
+    Link: ({ children, href, ...props }) => (
+        <a href={href} {...props}>
+            {children}
+        </a>
+    ),
 }));
 vi.mock("axios", () => ({ default: { get: vi.fn() } }));
 vi.mock("react-hot-toast", () => ({
     default: { success: vi.fn(), error: vi.fn() },
+}));
+let permissions = [];
+vi.mock("@/Utils/authorization", () => ({
+    useAuthorization: () => ({ can: (permission) => permissions.includes(permission) }),
 }));
 vi.mock("@/Components/Dashboard/Modal", () => ({
     default: ({ children, title }) => (
@@ -36,6 +44,7 @@ const paymentGateways = [
 beforeAll(() => i18n.changeLanguage("id"));
 beforeEach(() => {
     vi.clearAllMocks();
+    permissions = [];
     globalThis.route = (name, id) => `/${name}/${id}`;
 });
 
@@ -177,6 +186,39 @@ describe("OpenBills pay-later bills", () => {
 
         expect(screen.getByText("Budi 7 · Titip · TRX-DEF")).toBeInTheDocument();
         expect(screen.getByText("0 · TRX-GHI")).toBeInTheDocument();
+    });
+});
+
+describe("OpenBills table bill link", () => {
+    const dineBill = { ...openBills[0], table_id: 3 };
+
+    it("links a dine bill with a table to that table's bill", async () => {
+        permissions = ["dine-orders-process"];
+        const user = userEvent.setup();
+        render(<OpenBills openBills={[dineBill]} />);
+
+        await user.click(screen.getByRole("button", { name: /Belum Lunas/ }));
+
+        expect(screen.getByRole("link", { name: "Tagihan meja Meja 3" })).toHaveAttribute("href", "/dine.table-bill.show/3");
+    });
+
+    it("hides the link without dine-orders-process", async () => {
+        const user = userEvent.setup();
+        render(<OpenBills openBills={[dineBill]} />);
+
+        await user.click(screen.getByRole("button", { name: /Belum Lunas/ }));
+
+        expect(screen.queryByRole("link", { name: /Tagihan meja/ })).not.toBeInTheDocument();
+    });
+
+    it("shows no link on a row without a table", async () => {
+        permissions = ["dine-orders-process"];
+        const user = userEvent.setup();
+        render(<OpenBills openBills={[{ ...dineBill, table_id: null }]} />);
+
+        await user.click(screen.getByRole("button", { name: /Belum Lunas/ }));
+
+        expect(screen.queryByRole("link", { name: /Tagihan meja/ })).not.toBeInTheDocument();
     });
 });
 
