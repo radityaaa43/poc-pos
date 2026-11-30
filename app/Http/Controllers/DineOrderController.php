@@ -11,7 +11,9 @@ use App\Services\DineOrderOnlinePaymentService;
 use App\Services\Modifiers\ModifierSelection;
 use App\Services\OutletAccessService;
 use App\Services\PricingService;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -27,7 +29,8 @@ class DineOrderController extends Controller
 
     public function store(Request $request, string $token)
     {
-        $table = DiningTable::where('token', $token)->where('is_active', true)->firstOrFail();
+        // Not filtered by is_active: the locked check below refuses a retired table with the message (422), not a 404.
+        $table = DiningTable::where('token', $token)->firstOrFail();
         $outlet = $table->area?->outlet;
 
         // Same global setting the menu page reads; the page only hides the button.
@@ -121,22 +124,44 @@ class DineOrderController extends Controller
             ];
         }
 
-        $order = DineOrder::create([
-            'dine_table_id' => $table->id,
-            'access_token' => (string) Str::uuid(),
-            'status' => DineOrder::STATUS_SUBMITTED,
-            'submitted_at' => now(),
-            'payment_option' => $validated['payment_option'],
-            'notes' => $validated['notes'] ?? null,
-            'subtotal' => $subtotal,
-            'item_count' => $items->sum('qty'),
-            'cashier_id' => null,
-            'add_on_to_dine_order_id' => $original?->id,
-        ]);
+        // #426 plan §5 wanted the table row lock here, but the guest submit must take NO lock: the POS checkout and
+        // pay() take the shift first, so a guest submit locking the table deadlocks with them (see AddOnQrTest). A
+        // non-locking re-read still refuses a table retired between the lookup above and this insert with the message.
+        $order = DB::transaction(function () use ($table, $validated, $subtotal, $items, $original, $orderItems) {
+            $fresh = DiningTable::whereKey($table->id)->firstOrFail();
+            if (! $fresh->is_active) {
+                throw ValidationException::withMessages(['order' => __('messages.pos_table_order.table_unavailable')]);
+            }
 
-        foreach ($orderItems as $item) {
-            $order->items()->create($item);
-        }
+            try {
+                $order = DineOrder::create([
+                    'dine_table_id' => $fresh->id,
+                    'access_token' => (string) Str::uuid(),
+                    'status' => DineOrder::STATUS_SUBMITTED,
+                    'submitted_at' => now(),
+                    'payment_option' => $validated['payment_option'],
+                    'notes' => $validated['notes'] ?? null,
+                    'subtotal' => $subtotal,
+                    'item_count' => $items->sum('qty'),
+                    'cashier_id' => null,
+                    'add_on_to_dine_order_id' => $original?->id,
+                ]);
+
+                foreach ($orderItems as $item) {
+                    $order->items()->create($item);
+                }
+            } catch (QueryException $e) {
+                // A table deleted between the re-read and the insert breaks the foreign key (SQLSTATE 23000); refuse it
+                // with the table-unavailable message instead of a 500. Rethrow anything that is not an integrity error.
+                if ((string) $e->getCode() === '23000') {
+                    throw ValidationException::withMessages(['order' => __('messages.pos_table_order.table_unavailable')]);
+                }
+
+                throw $e;
+            }
+
+            return $order;
+        });
 
         return redirect()
             ->route('dine-order.status', $order->access_token)
