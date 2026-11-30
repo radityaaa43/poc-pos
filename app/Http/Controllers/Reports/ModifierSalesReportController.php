@@ -24,14 +24,11 @@ class ModifierSalesReportController extends SalesReportController
         ]) + ['start_date' => null, 'end_date' => null];
 
         $countedSales = $this->countedSales($request, $outletAccessService, $filters);
+        $returned = $this->returnedByLine($countedSales);
 
-        // A return counts against the period of its sale, so a period never shows a negative quantity.
-        $returned = SalesReturnItem::query()
-            ->join('sales_returns', 'sales_returns.id', '=', 'sales_return_items.sales_return_id')
-            ->where('sales_returns.status', 'completed')
-            ->whereIn('sales_returns.transaction_id', $countedSales)
-            ->groupBy('transaction_detail_id')
-            ->selectRaw('transaction_detail_id, SUM(qty_return) as qty, SUM(subtotal) as value');
+        // BR-2 ignores the date filter: its windows are the fixed 30 days around each menu's set-up day.
+        $valueSales = $this->countedSales($request, $outletAccessService, $filters, withDates: false);
+        $valueReturned = $this->returnedByLine($valueSales);
 
         // Grouped by the names sold under, never the master, so a renamed or deleted option stays as it was.
         $rows = DB::table('transaction_detail_modifiers as sold')
@@ -51,8 +48,8 @@ class ModifierSalesReportController extends SalesReportController
         return Inertia::render('Dashboard/Reports/ModifierSales', [
             'rows' => $rows,
             'filters' => $filters,
-            'usage' => $metrics->usage($countedSales, $this->metricMonths($filters)),
-            'lineValue' => $metrics->lineValue($countedSales, $returned),
+            'usage' => $metrics->usage($countedSales, $returned, $this->metricMonths($filters)),
+            'lineValue' => $metrics->lineValue($valueSales, $valueReturned),
         ]);
     }
 
@@ -60,14 +57,29 @@ class ModifierSalesReportController extends SalesReportController
      * The sales both the option table and the success metrics count: paid, and sales on credit from the moment
      * they are made; a failed or expired one was cancelled (BR-5).
      */
-    protected function countedSales(Request $request, OutletAccessService $outletAccessService, array $filters): Builder
+    protected function countedSales(Request $request, OutletAccessService $outletAccessService, array $filters, bool $withDates = true): Builder
     {
         return $this->applyFilters(
             Transaction::query()->where(fn ($sale) => $sale->where('payment_status', 'paid')
                 ->orWhere(fn ($credit) => $credit->whereHas('receivable')->whereNotIn('payment_status', ['failed', 'expired']))),
-            $filters,
+            $withDates ? $filters : [],
             $this->scopedWarehouseIds($request, $outletAccessService)
         );
+    }
+
+    /**
+     * Per line, the completed returns of the counted sales: the quantity and the money a return took back.
+     *
+     * @return Builder<SalesReturnItem>
+     */
+    protected function returnedByLine(Builder $countedSales): Builder
+    {
+        return SalesReturnItem::query()
+            ->join('sales_returns', 'sales_returns.id', '=', 'sales_return_items.sales_return_id')
+            ->where('sales_returns.status', 'completed')
+            ->whereIn('sales_returns.transaction_id', $countedSales)
+            ->groupBy('transaction_detail_id')
+            ->selectRaw('transaction_detail_id, SUM(qty_return) as qty, SUM(subtotal) as value');
     }
 
     /**

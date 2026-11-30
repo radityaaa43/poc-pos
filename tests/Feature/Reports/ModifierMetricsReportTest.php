@@ -102,9 +102,23 @@ class ModifierMetricsReportTest extends ModifierSaleTestCase
         $this->returnOf($full, 2, 20000);
         $this->returnOf($partial, 1, 10000);
 
-        $value = $this->props(['start_date' => '2026-04-01', 'end_date' => '2026-04-30'])['lineValue'];
+        $props = $this->props(['start_date' => '2026-04-01', 'end_date' => '2026-04-30']);
         // One line left (the partly returned one) at 20.000 - 10.000.
-        $this->assertSame(['lines' => 1, 'average' => 10000], $value['total']['after']);
+        $this->assertSame(['lines' => 1, 'average' => 10000], $props['lineValue']['total']['after']);
+        // BR-4 for BR-1 too: the fully returned line is not counted in the usage denominator.
+        $this->assertSame([['2026-04', 1, 0]], $this->usage(['start_date' => '2026-04-01', 'end_date' => '2026-04-30']));
+    }
+
+    // BR-2 follows the outlet filter only: a date filter narrows usage, never the fixed 30-day windows.
+    public function test_line_value_ignores_the_date_filter(): void
+    {
+        Carbon::setTestNow('2026-04-20 10:00:00');
+        $this->detail($this->sale('2026-04-02'), 25000, 0, 1);
+
+        $props = $this->props(['start_date' => '2099-01-01', 'end_date' => '2099-12-31']);
+
+        $this->assertSame(['lines' => 1, 'average' => 25000], $props['lineValue']['total']['after']);
+        $this->assertSame(0, array_sum(array_column($props['usage'], 'total')));
     }
 
     // §8 row 6: cancelled, failed and unpaid non-credit sales are not counted.

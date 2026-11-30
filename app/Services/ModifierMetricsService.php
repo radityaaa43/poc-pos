@@ -20,10 +20,11 @@ class ModifierMetricsService
      * carry a paid option. The denominator includes a line of such a menu with no option chosen; an undated link
      * counts the line when the menu still has a link today (BR-6, A1).
      *
+     * @param  \Illuminate\Database\Query\Builder|\Illuminate\Database\Eloquent\Builder<*>  $returned  per-line completed returns: transaction_detail_id, qty, value
      * @param  list<string>  $months  Y-m, oldest first
      * @return list<array{month: string, total: int, paid: int}>
      */
-    public function usage(Builder $countedSales, array $months): array
+    public function usage(Builder $countedSales, $returned, array $months): array
     {
         if ($months === []) {
             return [];
@@ -31,7 +32,10 @@ class ModifierMetricsService
 
         $rows = DB::table('transaction_details as line')
             ->join('transactions as sale', 'sale.id', '=', 'line.transaction_id')
+            ->leftJoinSub($returned, 'returned', 'returned.transaction_detail_id', '=', 'line.id')
             ->whereIn('line.transaction_id', $countedSales)
+            // BR-4: a fully returned line is not counted (a part-returned one still is).
+            ->whereRaw('line.qty > COALESCE(returned.qty, 0)')
             ->whereRaw('SUBSTR(sale.created_at, 1, 7) BETWEEN ? AND ?', [$months[0], end($months)])
             ->where(fn ($line) => $line
                 // A line that carries chosen options is always a line of a modifier menu.
