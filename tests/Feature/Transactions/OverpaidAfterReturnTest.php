@@ -315,7 +315,8 @@ class OverpaidAfterReturnTest extends TestCase
             ->patch(route('transactions.confirm-payment', $sale), ['received_amount' => 4000])
             ->assertSessionHasErrors(['received_amount' => 'Jumlah diterima kurang dari tagihan transfer (Rp 10.000). Biarkan menunggu sampai kekurangannya masuk.']);
 
-        // The API runs outside the web locale middleware, so it answers in the app's own language: English.
+        // The API runs outside the web locale middleware; the test's own request set the app to id, so set en here.
+        app()->setLocale('en');
         Sanctum::actingAs($this->cashier, ['*']);
         cache()->put('api_step_up:user:'.$this->cashier->id, time());
         $this->postJson('/api/v1/transactions/'.$sale->id.'/confirm-payment', ['received_amount' => 4000])
