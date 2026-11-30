@@ -15,6 +15,8 @@ test.describe('25-cashier-shifts', () => {
         arrange('paylater.setting', { enabled: 1 });
         arrange('paylater.credit', { customer_id, limit: 500000 });
         arrange('posops.receivable', { customer_id, total: 100000, due_days: -3 });
+        // The customer already has that receivable; the refused checkout must not add a sale or a receivable.
+        const before = arrange('paylater.credit-state', { customer_id });
         const { shift_id } = arrange('pos.open-shift', { cash: 100000, cashier: 'cashier@e2e.test' });
         arrange('pos.cart', { product_id, qty: 10 });
 
@@ -50,6 +52,8 @@ test.describe('25-cashier-shifts', () => {
         await cashier.getByRole('button', { name: /Transaksi Ditahan/ }).click();
         await expect(cashier.getByText('Shift ditutup')).toBeVisible();
         await expect(cashier.getByTitle('Lanjutkan')).toBeEnabled();
-        expect(arrange('paylater.credit-state', { customer_id })).toMatchObject({ sales: 0 });
+        const after = arrange('paylater.credit-state', { customer_id });
+        expect(after.sales).toBe(before.sales);
+        expect(after.receivables).toBe(before.receivables);
     });
 });
