@@ -244,7 +244,7 @@ class DineBillTotalsTest extends TestCase
 
         $this->assertNotNull($order->transaction_id);
         $bill = $this->bill($order);
-        $this->assertSame((int) $bill->subtotal + (int) $bill->service_charge + ((int) $bill->tax_total - (int) $bill->tax_included), (int) $bill->grand_total);
+        $this->assertSame((int) $order->subtotal + (int) $bill->service_charge + ((int) $bill->tax_total - (int) $bill->tax_included), (int) $bill->grand_total);
     }
 
     public function test_pay_later_bill_is_taxed_like_pay_at_counter(): void
