@@ -307,7 +307,8 @@ class PosApiController extends Controller
             $unitId = null;
             $conversionFactor = 1;
         } else {
-            $unitId = (int) ($validated['unit_id'] ?? $product->baseUnit()?->id ?? 1);
+            $baseUnitId = $product->baseUnit()?->id;
+            $unitId = (int) ($validated['unit_id'] ?? $baseUnitId ?? 1);
 
             if (isset($validated['unit_id']) && ! $product->units()->whereKey($unitId)->exists()) {
                 return $this->error('Satuan tidak valid untuk produk ini.', 422);

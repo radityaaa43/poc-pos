@@ -39,7 +39,8 @@ class OfflineSaleCartService
                     $unitId = null;
                     $conversionFactor = 1;
                 } else {
-                    $unitId = (int) ($item['unit_id'] ?? $product->baseUnit()?->id ?? 1);
+                    $baseUnitId = $product->baseUnit()?->id;
+                    $unitId = (int) ($item['unit_id'] ?? $baseUnitId ?? 1);
                     $pu = $product->units()->where('unit_id', $unitId)->first();
                     $conversionFactor = $pu?->pivot->conversion_factor ?? 1;
                     $sellPrice = $this->unitConversion->getSellPrice($product, $unitId);
