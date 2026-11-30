@@ -26,6 +26,7 @@ test.describe('POS checkout: a denied split settles', () => {
 
         const boss = await (await browser.newContext({ locale: 'id-ID', serviceWorkers: 'block' })).newPage();
         await login(boss, manager.email);
+        await expect(boss).toHaveURL(/\/dashboard/);
         await boss.goto(`/dashboard/transactions/${sale.invoice}/print`);
 
         // Confirm the transfer at its full ask (Jumlah diterima is prefilled with it). Confirm is behind the password

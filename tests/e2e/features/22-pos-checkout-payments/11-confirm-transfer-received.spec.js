@@ -60,6 +60,8 @@ test.describe('POS checkout: confirm a transfer with the amount received', () =>
 
         const boss = await (await browser.newContext({ locale: 'id-ID', serviceWorkers: 'block' })).newPage();
         await login(boss, manager.email);
+        // 01's flow: the login must land before the receipt opens, or the goto races the POST and the page has no session.
+        await expect(boss).toHaveURL(/\/dashboard/);
         await boss.goto(`/dashboard/transactions/${invoice}/print`);
         // The receipt must be the pending transfer before the confirm is offered (01's flow).
         await expect(boss.getByText('Menunggu', { exact: true })).toBeVisible();
@@ -76,6 +78,8 @@ test.describe('POS checkout: confirm a transfer with the amount received', () =>
 
         const boss = await (await browser.newContext({ locale: 'id-ID', serviceWorkers: 'block' })).newPage();
         await login(boss, manager.email);
+        // 01's flow: the login must land before the receipt opens, or the goto races the POST and the page has no session.
+        await expect(boss).toHaveURL(/\/dashboard/);
         await boss.goto(`/dashboard/transactions/${invoice}/print`);
         await expect(boss.getByText('Menunggu', { exact: true })).toBeVisible();
 
