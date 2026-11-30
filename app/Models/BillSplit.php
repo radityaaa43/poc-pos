@@ -67,11 +67,12 @@ class BillSplit extends Model
     }
 
     /** The open split that contains this bill, or null. A bill is in at most one open split (A2: found through the bill, so a moved bill is still seen). */
-    public static function openFor(int $transactionId): ?self
+    public static function openFor(int $transactionId, bool $locking = false): ?self
     {
         return static::query()
             ->where('status', self::STATUS_OPEN)
             ->whereHas('billSplitTransactions', fn (Builder $split) => $split->where('transaction_id', $transactionId))
+            ->when($locking, fn (Builder $query) => $query->lockForUpdate())
             ->first();
     }
 }

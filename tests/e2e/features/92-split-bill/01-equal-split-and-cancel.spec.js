@@ -1,6 +1,5 @@
 import { test, expect } from '../../support/fixtures.js';
 import { roles } from '../../support/roles.js';
-import { submitWithStepUp } from '../../support/step-up.js';
 
 const cashier = roles.find((role) => role.key === 'cashier');
 // AC-06: a cashier opens the table's bill from the tables page, through the Bayar action on the chosen table.
@@ -53,15 +52,11 @@ test.describe('92-split-bill', () => {
         const splitSection = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Split · 3 Bagian' }) });
         await expect(splitSection).toBeVisible();
 
-        // AC-09: part 1 is paid in cash and gets its own receipt naming the share.
-        await submitWithStepUp(page, {
-            open: async () => {
-                await page.getByTestId('pay-part-open-1').click();
-                await page.locator('#cash-1').fill('6666');
-            },
-            submit: () => page.getByTestId('pay-part-submit-1').click(),
-            settled: () => page.getByTestId('part-receipt'),
-        });
+        // AC-09: part 1 is paid in cash and gets its own receipt naming the share. No step-up: a cash part needs no password (A7).
+        await page.getByTestId('pay-part-open-1').click();
+        await page.locator('#cash-1').fill('6666');
+        await page.getByTestId('pay-part-submit-1').click();
+        await expect(page.getByTestId('part-receipt')).toBeVisible();
         const receipt = page.getByTestId('part-receipt');
         await expect(receipt).toContainText('Bagian 1 dari 3');
         await expect(receipt).toContainText('Porsi');

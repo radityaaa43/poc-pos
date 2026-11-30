@@ -23,6 +23,7 @@ use App\Models\Setting;
 use App\Models\Transaction;
 use App\Models\User;
 use App\Models\Warehouse;
+use App\Services\BillSplitService;
 use App\Services\CashierShiftService;
 use App\Services\DineOrderService;
 use Database\Seeders\E2eSeeder;
@@ -444,6 +445,17 @@ class DineIn
                         'parent_transaction_id' => data_get($order, 'transaction.parent_transaction_id'),
                     ])->all(),
             ],
+
+            // Opens an equal split of the table's unpaid bills through the real service, so a step can look at the
+            // guest side while a split is open: --arg=name=<table> --arg=parts=<n> --arg=cashier=<email> (needs an
+            // open shift, `pos.open-shift`). Returns the split id and its part count.
+            'dine.split-open' => function (array $options): array {
+                $table = DiningTable::where('name', $options['name'])->firstOrFail();
+                $cashier = User::where('email', $options['cashier'] ?? 'cashier@e2e.test')->firstOrFail();
+                $split = app(BillSplitService::class)->create($table, (int) ($options['parts'] ?? 2), $cashier);
+
+                return ['split_id' => $split->id, 'parts' => $split->parts()->count()];
+            },
 
             // The split rows of the table --arg=name=<table>: a step proves a refused split wrote nothing, and a
             // cancelled one kept its paid parts (#427).

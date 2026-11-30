@@ -45,10 +45,12 @@ class BillSplitService
         return DB::transaction(function () use ($table, $parts, $by) {
             // Lock order: shift, then sales by id. This entry point locks no order rows, which still respects the order.
             $shift = $this->cashierShiftService->requireActiveShiftForUser($by->id, lockForUpdate: true);
-            $outletId = $shift->warehouse?->outlet_id;
+            // Locking reads for both outlets: a plain lazy load here would fix the REPEATABLE READ read view before the
+            // bills lock, so owedTotal() below would miss an allocation or part payment committed while this waits.
+            $outletId = $shift->warehouse()->lockForUpdate()->value('outlet_id');
 
             // The table is the cashier's to bill only when it belongs to the shift's outlet; a table with no area falls back to it.
-            $tableOutletId = $table->area?->outlet_id;
+            $tableOutletId = $table->area()->lockForUpdate()->value('outlet_id');
             if ($tableOutletId !== null && (int) $tableOutletId !== (int) $outletId) {
                 throw ValidationException::withMessages(['table' => 'Meja ini bukan milik outlet shift kasir.']);
             }

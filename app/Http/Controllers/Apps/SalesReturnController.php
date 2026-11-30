@@ -237,15 +237,6 @@ class SalesReturnController extends Controller
             app(KitchenItemService::class)->cancelForReturn($salesReturn);
             $sale = $this->lockSaleForReturn($salesReturn);
 
-            // BR-3 (decision 21): a return on a sale in an open split is refused until its unpaid parts are cancelled.
-            // Read after #405's sale lock, so a concurrent part payment or cancel is already committed.
-            $openSplit = BillSplit::openFor($sale->id);
-            if ($openSplit !== null && $openSplit->parts()->where('status', BillSplitPart::STATUS_UNPAID)->exists()) {
-                throw ValidationException::withMessages([
-                    'sales_return' => 'Batalkan bagian split yang belum dibayar dulu',
-                ]);
-            }
-
             // A cancelled sale already returned its stock (expiry or shift close): completing would return it twice. The
             // sale lock orders this against a close that is cancelling the sale right now.
             if ($sale->wasRestocked(locking: true)) {
@@ -788,6 +779,15 @@ class SalesReturnController extends Controller
         $receivableId = Receivable::where('transaction_id', $salesReturn->transaction_id)->value('id');
         $receivable = $receivableId ? Receivable::whereKey($receivableId)->lockForUpdate()->first() : null;
         $sale = Transaction::whereKey($salesReturn->transaction_id)->lockForUpdate()->firstOrFail();
+
+        // BR-3 (decision 21): a return on a sale in an open split is refused until its unpaid parts are cancelled. Here,
+        // after the sale lock, so both the web and the API complete pass it (the API used to skip it).
+        $openSplit = BillSplit::openFor($sale->id);
+        if ($openSplit !== null && $openSplit->parts()->where('status', BillSplitPart::STATUS_UNPAID)->exists()) {
+            throw ValidationException::withMessages([
+                'sales_return' => 'Batalkan bagian split yang belum dibayar dulu',
+            ]);
+        }
 
         // The copy loaded before the lock may predate a payment: the settlement is worked out on the locked rows.
         $salesReturn->setRelation('transaction', $sale->setRelation('receivable', $receivable));

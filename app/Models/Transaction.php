@@ -302,10 +302,10 @@ class Transaction extends Model
             - (int) $this->salesReturns()->where('status', 'completed')->sum('total_return_amount'));
     }
 
-    /** What is still owed after returns and the split parts already paid (paid allocations only). */
+    /** What is still owed after returns, paid tenders and the split parts already paid (paid allocations). */
     public function owedTotal(): int
     {
-        return max(0, $this->remainingTotal() - (int) $this->billPaymentAllocations()
+        return max(0, $this->unpaidAmount() - (int) $this->billPaymentAllocations()
             ->whereHas('payment', fn ($query) => $query->where('status', BillPayment::STATUS_PAID))
             ->sum('amount'));
     }

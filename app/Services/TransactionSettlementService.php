@@ -63,8 +63,9 @@ class TransactionSettlementService
                 throw ValidationException::withMessages(['bill' => 'Tagihan ini sudah dilunasi.']);
             }
 
-            // A1: a whole-bill pay on a bill in an open split is refused, or the remaining parts would overpay it.
-            if (BillSplit::openFor($transaction->id) !== null) {
+            // A1: a whole-bill pay on a bill in an open split is refused, or the remaining parts would overpay it. A
+            // locking read after the bill lock: a plain read would use the view fixed before it (REPEATABLE READ).
+            if (BillSplit::openFor($transaction->id, locking: true) !== null) {
                 throw ValidationException::withMessages([
                     'bill' => 'Tagihan ini sedang di-split — bayar per bagian atau batalkan split',
                 ]);

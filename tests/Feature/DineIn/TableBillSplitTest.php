@@ -15,6 +15,7 @@ use App\Models\SalesReturn;
 use App\Models\Transaction;
 use App\Models\User;
 use App\Services\BillPaymentService;
+use App\Services\BillSplitService;
 use App\Services\CashierShiftService;
 use App\Services\DineOrderOnlinePaymentService;
 use App\Services\DineOrderService;
@@ -27,6 +28,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia as Assert;
+use Laravel\Sanctum\Sanctum;
 use Tests\Feature\DineIn\Concerns\MakesDineBills;
 use Tests\TestCase;
 
@@ -169,6 +171,24 @@ class TableBillSplitTest extends TestCase
 
         $this->assertSame([33333, 33333, 33334], $split->parts()->orderBy('position')->pluck('amount')->all());
         $this->assertSame(100000, (int) $split->parts()->sum('amount'));
+    }
+
+    public function test_equal_split_sums_to_a_bill_with_a_service_charge_and_ppn(): void
+    {
+        $order = $this->acceptedBill(1500);
+        $bill = $this->bill($order);
+        // 10% service (150) and 11% PPN on top (round(1650 × 11%) = 182): grand_total = 1500 + 150 + 182 = 1832, not divisible by 3.
+        $bill->update([
+            'subtotal' => 1500, 'service_charge' => 150, 'tax_base' => 1650,
+            'tax_total' => 182, 'tax_included' => 0, 'grand_total' => 1832,
+        ]);
+
+        $split = $this->createSplit(3);
+
+        $parts = $split->parts()->orderBy('position')->pluck('amount')->all();
+        $this->assertSame([610, 610, 612], $parts);
+        $this->assertSame(1832, array_sum($parts));
+        $this->assertSame((int) $bill->fresh()->grand_total, array_sum($parts));
     }
 
     public function test_split_preview_returns_the_equal_parts_without_writing(): void
@@ -560,6 +580,40 @@ class TableBillSplitTest extends TestCase
         $this->assertSame(12500, (int) $this->closeShiftOf($this->bill($order))->unpaid_bills_total);
     }
 
+    public function test_a_paid_tender_lowers_the_shift_close_shortfall(): void
+    {
+        $order = $this->acceptedBill(25000);
+        $bill = $this->bill($order);
+
+        // The bill already took a 10.000 tender (cash) but is still open: the close must charge the remaining 15.000.
+        $bill->tenders()->create([
+            'method' => 'cash',
+            'amount' => 10000,
+            'cash_received' => 10000,
+            'cashier_shift_id' => $bill->cashier_shift_id,
+            'payment_status' => 'paid',
+            'paid_at' => now(),
+        ]);
+
+        $this->assertSame(15000, $bill->fresh()->unpaidAmount());
+        $this->assertSame(15000, $bill->fresh()->owedTotal());
+
+        $shift = CashierShift::open()->where('user_id', $this->cashier->id)->firstOrFail();
+        $blockers = app(ShiftCloseBlockerService::class);
+        $rows = collect($blockers->rows($blockers->blockersFor($shift)))->where('type', 'bill');
+
+        $this->assertSame(15000, $rows->sum('amount'));
+
+        try {
+            app(CashierShiftService::class)->closeShift($shift, $this->cashier, 100000);
+            $this->fail('The close must be held by the unpaid remainder.');
+        } catch (ShiftCloseBlockedException) {
+            // expected
+        }
+
+        $this->assertSame(15000, (int) $this->closeShiftOf($this->bill($order))->unpaid_bills_total);
+    }
+
     public function test_cancel_keeps_paid_parts(): void
     {
         $order = $this->acceptedBill(25000);
@@ -680,6 +734,30 @@ class TableBillSplitTest extends TestCase
         $this->cancelSplit($split)->assertRedirect();
 
         $this->actingAs($this->cashier)->post(route('sales-returns.complete', $return->fresh()))->assertSessionHasNoErrors();
+        $this->assertSame('completed', $return->fresh()->status);
+    }
+
+    public function test_api_return_is_refused_while_parts_are_unpaid(): void
+    {
+        $order = $this->acceptedBill(25000);
+        $bill = $this->bill($order);
+        $split = $this->createSplit(2);
+
+        $this->actingAs($this->cashier)->post(route('sales-returns.store', $bill), $this->returnPayload($bill))->assertSessionHasNoErrors();
+        $return = SalesReturn::latest('id')->firstOrFail();
+
+        Sanctum::actingAs($this->cashier, ['*']);
+        $this->postJson(route('api.sales-returns.complete', $return))
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['sales_return' => 'Batalkan bagian split yang belum dibayar dulu']);
+        $this->assertSame('draft', $return->fresh()->status);
+
+        // Once the split is completed (the paid part kept, the rest cancelled) it is no longer open, so the return goes through.
+        $this->payPart($split, $this->partAt($split, 1), $this->cash(12500))->assertSessionHasNoErrors();
+        app(BillSplitService::class)->cancel($split->fresh(), $this->cashier);
+        $this->assertSame(BillSplit::STATUS_COMPLETED, $split->fresh()->status);
+
+        $this->postJson(route('api.sales-returns.complete', $return->fresh()))->assertOk();
         $this->assertSame('completed', $return->fresh()->status);
     }
 
