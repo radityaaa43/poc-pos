@@ -15,6 +15,7 @@ use App\Models\User;
 use App\Models\Warehouse;
 use Database\Seeders\PermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
@@ -233,6 +234,41 @@ class SplitBillReportTest extends TestCase
                     ->hasAll(['paid_bills', 'split_bills', 'split_equal', 'split_item', 'split_percent']))
                 ->has('outlets', 2)
                 ->where('outlets.0', fn ($outlet) => array_keys($outlet) === ['id', 'code', 'name']));
+    }
+
+    // BR-2: with money in both the tender and the ledger, the bill counts at the later moment.
+    public function test_paid_moment_takes_the_later_of_tender_and_ledger(): void
+    {
+        $november = $this->bill($this->warehouseA, '2026-11-01 10:00:00');
+        $this->tender($november, '2026-11-20 10:00:00');
+        $this->ledgerPayment($november, '2026-12-05 10:00:00');
+        $december = $this->bill($this->warehouseA, '2026-11-01 10:00:00');
+        $this->ledgerPayment($december, '2026-11-15 10:00:00');
+        $this->tender($december, '2026-12-06 10:00:00');
+
+        $this->assertSame(0, $this->summary('2026-11')['paid_bills']);
+        $this->assertSame(2, $this->summary('2026-12')['paid_bills']);
+    }
+
+    // BR-2: a paid sale with money in neither place has no paid moment and is not counted.
+    public function test_a_bill_with_no_payment_moment_is_not_counted(): void
+    {
+        $this->bill($this->warehouseA, '2026-02-20 10:00:00');
+
+        $this->assertSame(0, $this->summary('2026-03')['paid_bills']);
+    }
+
+    // BR-2: several tenders and allocations still make one bill, at its latest moment.
+    public function test_several_tenders_and_allocations_count_the_bill_once(): void
+    {
+        $bill = $this->bill($this->warehouseA, '2026-11-01 10:00:00');
+        $this->tender($bill, '2026-11-10 10:00:00');
+        $this->tender($bill, '2026-11-20 10:00:00');
+        $this->ledgerPayment($bill, '2026-11-15 10:00:00');
+        $this->ledgerPayment($bill, '2026-12-02 10:00:00');
+
+        $this->assertSame(1, $this->summary('2026-12')['paid_bills']);
+        $this->assertSame(0, $this->summary('2026-11')['paid_bills']);
     }
 
     // §8: a bill later fully returned is still a paid table bill (default, plan §16 Q3).
