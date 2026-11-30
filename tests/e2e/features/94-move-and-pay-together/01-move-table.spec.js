@@ -18,7 +18,7 @@ test.describe('94-move-and-pay-together', () => {
         const page = await asRole(cashier);
         await page.goto('/dashboard/dine-orders');
 
-        const card = page.locator('.rounded-2xl').filter({ hasText: source.table_name }).first();
+        const card = page.getByTestId('dine-order-card').filter({ hasText: source.table_name }).first();
         await expect(card).toBeVisible();
         await card.getByRole('button', { name: 'Pindah meja' }).click();
 

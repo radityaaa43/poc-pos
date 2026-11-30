@@ -8,6 +8,7 @@ use App\Models\DineReservation;
 use App\Models\DiningTable;
 use App\Models\Transaction;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -59,7 +60,7 @@ class DineOrderMoveService
      */
     public function move(DineOrder $order, DiningTable $target, int $fromTableId, User $by): DineOrder
     {
-        // Resolved before the transaction so the first reads inside it are the locked rows, in lock order.
+        // A hint for the first lock read; the add-ons are re-read under the root's lock inside the transaction.
         $groupIds = $this->groupOrderIds($order);
 
         return DB::transaction(function () use ($order, $target, $fromTableId, $by, $groupIds) {
@@ -72,6 +73,9 @@ class DineOrderMoveService
                 ->orderBy('id')
                 ->lockForUpdate()
                 ->get();
+            // Read under the root's lock, so an add-on that committed after the pre-lock read above still moves.
+            $orders = $this->lockAddOns($orders);
+
             $sales = Transaction::whereIn('id', $orders->pluck('transaction_id')->filter()->unique())
                 ->orderBy('id')
                 ->lockForUpdate()
@@ -93,13 +97,21 @@ class DineOrderMoveService
             }
 
             $this->assertTarget($target, $moving);
-            $this->assertGroupCanMove($orders, $sales);
-            $this->assertNoOpenSplit($sales);
+
+            // BR-1 is the live group: a finished member stays where it is and never blocks the move.
+            $live = $orders->filter(fn (DineOrder $member) => in_array($member->status, [DineOrder::STATUS_SUBMITTED, ...DineOrder::IN_PROGRESS], true))->values();
+            if (! $live->contains(fn (DineOrder $member) => (int) $member->id === (int) $moving->id)) {
+                throw ValidationException::withMessages(['order' => __('messages.dine_move.finished')]);
+            }
+
+            $liveSales = $sales->only($live->pluck('transaction_id')->filter()->unique()->all());
+            $this->assertGroupCanMove($liveSales);
+            $this->assertNoOpenSplit($liveSales);
 
             $fromName = $moving->table->name;
-            $invoices = $sales->pluck('invoice')->filter()->values()->all();
+            $invoices = $liveSales->pluck('invoice')->filter()->values()->all();
 
-            foreach ($orders as $member) {
+            foreach ($live as $member) {
                 $member->update(['dine_table_id' => $target->id]);
             }
 
@@ -111,9 +123,9 @@ class DineOrderMoveService
                 before: ['table_id' => $currentTableId, 'table' => $fromName],
                 after: ['table_id' => $target->id, 'table' => $target->name],
                 meta: [
-                    'order_ids' => $orders->modelKeys(),
+                    'order_ids' => $live->modelKeys(),
                     'invoices' => $invoices,
-                    'moved_add_ons' => max(0, $orders->count() - 1),
+                    'moved_add_ons' => max(0, $live->count() - 1),
                 ],
                 actor: $by,
             );
@@ -213,15 +225,35 @@ class DineOrderMoveService
         }
     }
 
-    /** @param  Collection<int, DineOrder>  $orders */
-    private function assertGroupCanMove(Collection $orders, Collection $sales): void
+    /**
+     * The live group's add-ons, re-read under lock. Run after the root order is locked: a POS add-on takes the root's
+     * lock too, so it blocks until the move commits and then lands in this read. The guest QR submit takes no lock by
+     * design (AddOnQrTest), so an add-on submitted in the gap can still stay at the old table; that is a stated limit.
+     *
+     * @param  EloquentCollection<int, DineOrder>  $orders
+     * @return EloquentCollection<int, DineOrder>
+     */
+    private function lockAddOns(EloquentCollection $orders): EloquentCollection
     {
-        foreach ($orders as $order) {
-            if (! in_array($order->status, [DineOrder::STATUS_SUBMITTED, ...DineOrder::IN_PROGRESS], true)) {
-                throw ValidationException::withMessages(['order' => __('messages.dine_move.finished')]);
-            }
-        }
+        $parents = $orders->modelKeys();
 
+        do {
+            $new = DineOrder::with('table.area')
+                ->whereIn('add_on_to_dine_order_id', $parents)
+                ->whereNotIn('id', $orders->modelKeys())
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get();
+            $orders = $orders->concat($new);
+            $parents = $new->modelKeys();
+        } while ($new->isNotEmpty());
+
+        return $orders;
+    }
+
+    /** @param  Collection<int, Transaction>  $sales */
+    private function assertGroupCanMove(Collection $sales): void
+    {
         foreach ($sales as $sale) {
             if ($sale->isAwaitingGuestPayment()) {
                 throw ValidationException::withMessages(['order' => __('messages.dine_move.guest_paying')]);

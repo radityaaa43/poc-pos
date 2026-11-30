@@ -18,7 +18,8 @@ test.describe('94-move-and-pay-together', () => {
         await page.addInitScript(() => localStorage.setItem('i18nextLng', 'en'));
         await page.goto('/dashboard/dine-orders');
 
-        await page.getByRole('button', { name: 'Move table' }).click();
+        const card = page.getByTestId('dine-order-card').filter({ hasText: source.table_name }).first();
+        await card.getByRole('button', { name: 'Move table' }).click();
         const modal = page.getByRole('dialog');
         await expect(modal).toBeVisible();
         await expect(modal.getByRole('heading', { name: 'Move order to another table' })).toBeVisible();

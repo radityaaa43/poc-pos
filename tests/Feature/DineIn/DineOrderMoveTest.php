@@ -7,11 +7,18 @@ use App\Models\DineArea;
 use App\Models\DineOrder;
 use App\Models\DineReservation;
 use App\Models\DiningTable;
+use App\Models\KitchenItem;
+use App\Models\KitchenPrintDevice;
+use App\Models\KitchenTicketPrint;
 use App\Models\Outlet;
 use App\Models\Transaction;
 use App\Models\User;
+use App\Models\Warehouse;
 use App\Services\BillSplitService;
+use App\Services\CashierShiftService;
 use App\Services\DineOrderService;
+use App\Services\KitchenIntakeService;
+use App\Services\TableStatusService;
 use Database\Seeders\PermissionSeeder;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -52,6 +59,45 @@ class DineOrderMoveTest extends TestCase
             'is_active' => $active,
             'capacity' => 4,
             'sort_order' => 0,
+        ]);
+    }
+
+    /**
+     * The fixture table in an outlet with its own warehouse, the cashier's shift there, and a kitchen print device.
+     *
+     * @return array{Outlet, DineArea, KitchenPrintDevice}
+     */
+    private function outletWithKitchen(): array
+    {
+        $outlet = Outlet::create(['code' => 'MV'.uniqid(), 'name' => 'Outlet Move', 'is_active' => true, 'is_sales_enabled' => true]);
+        $warehouse = Warehouse::create([
+            'outlet_id' => $outlet->id, 'code' => 'WH-MOVE', 'name' => 'Gudang Move', 'type' => 'branch', 'is_active' => true,
+        ]);
+        $area = DineArea::create(['name' => 'Area Move', 'outlet_id' => $outlet->id, 'is_active' => true]);
+        DiningTable::whereKey($this->table->id)->update(['dine_area_id' => $area->id]);
+
+        app(CashierShiftService::class)->openShift($this->cashier, $this->cashier, 100000, null, $warehouse->id);
+
+        $device = new KitchenPrintDevice(['outlet_id' => $outlet->id, 'name' => 'Dapur Move']);
+        $device->created_at = now()->subHour();
+        $device->save();
+
+        return [$outlet, $area, $device];
+    }
+
+    private function kitchenCook(Outlet $outlet): User
+    {
+        $cook = User::factory()->create();
+        $cook->givePermissionTo('dine-orders-prepare');
+        $cook->outlets()->attach($outlet->id, ['is_default' => true]);
+
+        return $cook;
+    }
+
+    private function outletTarget(DineArea $area, string $name = 'Meja Tujuan'): DiningTable
+    {
+        return DiningTable::create([
+            'dine_area_id' => $area->id, 'name' => $name, 'is_active' => true, 'capacity' => 4, 'sort_order' => 0,
         ]);
     }
 
@@ -143,6 +189,22 @@ class DineOrderMoveTest extends TestCase
         foreach ([$root, $pending, $acceptedAddOn] as $member) {
             $this->assertSame($target->id, $member->fresh()->dine_table_id);
         }
+    }
+
+    public function test_a_finished_add_on_stays_put_and_does_not_block_the_move(): void
+    {
+        $root = $this->acceptedOrder();
+        $rejected = DineOrder::create([
+            'dine_table_id' => $this->table->id, 'status' => DineOrder::STATUS_REJECTED, 'submitted_at' => now(),
+            'payment_option' => DineOrder::PAY_AT_COUNTER, 'subtotal' => 5000, 'item_count' => 1,
+            'add_on_to_dine_order_id' => $root->id,
+        ]);
+        $target = $this->target();
+
+        $this->move($root, $target)->assertSessionHasNoErrors();
+
+        $this->assertSame($target->id, $root->fresh()->dine_table_id);
+        $this->assertSame($this->table->id, $rejected->fresh()->dine_table_id);
     }
 
     public function test_moving_an_add_on_moves_its_whole_order(): void
@@ -296,25 +358,78 @@ class DineOrderMoveTest extends TestCase
             ->assertJsonPath('order.dine_table_id', $target->id);
     }
 
+    public function test_the_kitchen_card_follows_the_move_and_a_move_does_not_reprint(): void
+    {
+        [$outlet, $area, $device] = $this->outletWithKitchen();
+        $order = $this->acceptedOrder(DineOrder::PAY_LATER);
+        // accept() defers intake to afterCommit, which the test transaction never reaches.
+        app(KitchenIntakeService::class)->intakeUnpaid($this->bill($order));
+        $cook = $this->kitchenCook($outlet);
+
+        // The card names the old table.
+        $this->actingAs($cook)->get(route('kitchen.index'))
+            ->assertInertia(fn (Assert $page) => $page->where('orders.0.number', $this->table->name));
+
+        $itemIds = KitchenItem::where('transaction_id', $order->transaction_id)->pluck('id')->all();
+        $this->assertNotEmpty($itemIds);
+        $this->actingAs($cook)->postJson(route('kitchen.print-devices.prints', $device), ['item_ids' => $itemIds])->assertNoContent();
+        $printed = KitchenTicketPrint::count();
+
+        $target = $this->outletTarget($area);
+        $this->move($order, $target)->assertSessionHasNoErrors();
+
+        // BR-2: the move prints nothing, so the kitchen ticket stays as it was.
+        $this->assertSame($printed, KitchenTicketPrint::count());
+
+        // AC-13: the kitchen card, which Cetak ulang prints, names the new table.
+        $this->actingAs($cook)->get(route('kitchen.index'))
+            ->assertInertia(fn (Assert $page) => $page->where('orders.0.number', $target->name));
+    }
+
+    public function test_table_status_follows_the_move(): void
+    {
+        $order = $this->acceptedOrder();
+        $target = $this->target();
+        $statuses = fn () => app(TableStatusService::class)->forTables(collect([$this->table->fresh(), $target->fresh()]));
+
+        $this->assertSame('occupied', $statuses()[$this->table->id]['status']);
+        $this->assertSame('free', $statuses()[$target->id]['status']);
+
+        $this->move($order, $target)->assertSessionHasNoErrors();
+
+        $this->assertSame('free', $statuses()[$this->table->id]['status']);
+        $this->assertSame('occupied', $statuses()[$target->id]['status']);
+    }
+
     public function test_move_locks_table_then_orders_then_bills_in_id_order(): void
     {
         $order = $this->acceptedOrder();
         $target = $this->target();
 
-        $seen = [];
-        DB::listen(function ($query) use (&$seen) {
+        $reads = [];
+        DB::listen(function ($query) use (&$reads) {
             if (DB::transactionLevel() > 1 && preg_match('/^select .* from ["`]?(dine_tables|dine_orders|transactions)["`]?/i', $query->sql, $match)) {
-                if (end($seen) !== $match[1]) {
-                    $seen[] = $match[1];
-                }
+                $reads[$match[1]][] = $query->sql;
             }
         });
 
         $this->move($order, $target)->assertSessionHasNoErrors();
 
-        $first = array_values(array_unique($seen));
+        $first = array_keys($reads);
         $this->assertSame('dine_tables', $first[0]);
         $this->assertLessThan(array_search('transactions', $first, true), array_search('dine_orders', $first, true));
+
+        // The first read of each of orders and sales locks them in ascending id order.
+        foreach (['dine_orders', 'transactions'] as $table) {
+            $this->assertMatchesRegularExpression('/order by ["`]?id["`]? asc/i', $reads[$table][0]);
+        }
+
+        // SQLite cannot express FOR UPDATE (its grammar drops it); the MySQL CI back end sees it on all three reads.
+        if (DB::connection()->getDriverName() !== 'sqlite') {
+            $this->assertStringContainsString('for update', $reads['dine_tables'][0]);
+            $this->assertStringContainsString('for update', $reads['dine_orders'][0]);
+            $this->assertStringContainsString('for update', $reads['transactions'][0]);
+        }
     }
 
     public function test_move_targets_carry_the_reservation_warning_without_a_phone(): void
