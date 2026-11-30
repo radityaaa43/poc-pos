@@ -223,7 +223,9 @@ class DiscountApprovalController extends Controller
             $received = match (true) {
                 $sale->payment_method === 'split' => 0,
                 $sale->payment_status === 'paid' => (int) $sale->grand_total,
-                $sale->payment_method === 'cash' && $sale->payment_status === 'pending_approval' => max(0, min((int) $sale->grand_total, (int) $sale->cash - (int) $sale->change)),
+                // REQ-010: the rounding in `cash − change` is not part of what the bill received; the tender keeps it
+                // apart, so a rounding down is not counted twice.
+                $sale->payment_method === 'cash' && $sale->payment_status === 'pending_approval' => max(0, min((int) $sale->grand_total, (int) $sale->cash - (int) $sale->change - (int) $sale->cash_rounding)),
                 default => 0,
             };
         }
