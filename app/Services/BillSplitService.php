@@ -2,18 +2,23 @@
 
 namespace App\Services;
 
+use App\Models\BillPaymentAllocation;
 use App\Models\BillSplit;
 use App\Models\BillSplitPart;
+use App\Models\BillSplitPartItem;
 use App\Models\DineOrder;
 use App\Models\DiningTable;
+use App\Models\SalesReturn;
+use App\Models\SalesReturnItem;
 use App\Models\Transaction;
+use App\Models\TransactionDetail;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
-/** Makes and cancels an equal split of a table's open bills (#427). Part payment is #427 slice 2. */
+/** Makes an equal (#427) or per-item (#428) split of a table's open bills, and cancels one. */
 class BillSplitService
 {
     public function __construct(
@@ -43,30 +48,10 @@ class BillSplitService
         }
 
         return DB::transaction(function () use ($table, $parts, $by) {
-            // Lock order: shift, then sales by id. This entry point locks no order rows, which still respects the order.
-            $shift = $this->cashierShiftService->requireActiveShiftForUser($by->id, lockForUpdate: true);
-            $outletId = $shift->warehouse?->outlet_id;
+            $outletId = $this->shiftOutletFor($table, $by);
 
-            // The table is the cashier's to bill only when it belongs to the shift's outlet; a table with no area falls back to it.
-            $tableOutletId = $table->area?->outlet_id;
-            if ($tableOutletId !== null && (int) $tableOutletId !== (int) $outletId) {
-                throw ValidationException::withMessages(['table' => 'Meja ini bukan milik outlet shift kasir.']);
-            }
-
-            $bills = $this->openBillsFor(collect([$table->id]))
-                ->orderBy('transactions.id')
-                ->lockForUpdate()
-                ->get()
-                ->filter(fn (Transaction $bill) => $bill->owedTotal() > 0)
-                ->values();
-
-            $this->refuseBills($bills);
-
+            $bills = $this->scope($table);
             $total = (int) $bills->sum(fn (Transaction $bill) => $bill->owedTotal());
-
-            if ($total < 1) {
-                throw ValidationException::withMessages(['bill' => 'Tidak ada tagihan belum lunas untuk di-split.']);
-            }
 
             // Each part must hold at least one rupiah: a 2-way split of a 1,000 bill is fine, of a 1 bill is not.
             if ($total < $parts) {
@@ -102,12 +87,322 @@ class BillSplitService
                 module: 'transactions',
                 auditable: $split,
                 description: "Split tagihan {$table->name} menjadi {$parts} bagian.",
-                meta: ['split_id' => $split->id, 'total' => $total, 'bill_ids' => $bills->modelKeys()],
+                meta: ['split_id' => $split->id, 'total' => $total, 'bill_ids' => $bills->pluck('id')->all()],
                 actor: $by,
             );
 
             return $split;
         });
+    }
+
+    /**
+     * Split the table's open bills per item over $assignment (AC-07): each part is
+     * [transaction_detail_id => qty], every owed unit assigned; the amounts come from plan().
+     *
+     * @param  array<int, array<int, int>>  $assignment
+     */
+    public function createByItems(DiningTable $table, array $assignment, User $by): BillSplit
+    {
+        return DB::transaction(function () use ($table, $assignment, $by) {
+            $outletId = $this->shiftOutletFor($table, $by);
+
+            $bills = $this->scope($table);
+            $billIds = $bills->pluck('id')->all();
+
+            // After a paid part was kept by a cancel, which units are paid is unknown: pay the rest or Bagi rata.
+            if (BillPaymentAllocation::whereIn('transaction_id', $billIds)->exists()) {
+                throw ValidationException::withMessages(['dine_split' => __('messages.dine_split.already_paid')]);
+            }
+
+            // Read the lines and returns after the locks, so a return that committed first is seen.
+            $parts = self::plan($this->linesFor($bills), $assignment);
+
+            $split = BillSplit::create([
+                'outlet_id' => $outletId,
+                'dine_table_id' => $table->id,
+                'type' => BillSplit::TYPE_ITEM,
+                'parts_count' => count($parts),
+                'status' => BillSplit::STATUS_OPEN,
+                'created_by' => $by->id,
+            ]);
+
+            foreach ($bills as $bill) {
+                $split->billSplitTransactions()->create(['transaction_id' => $bill->id]);
+            }
+
+            foreach ($parts as $partData) {
+                $part = $split->parts()->create([
+                    'position' => $partData['position'],
+                    'amount' => $partData['total'],
+                    'status' => BillSplitPart::STATUS_UNPAID,
+                ]);
+
+                foreach ($partData['items'] as $item) {
+                    $part->partItems()->create([
+                        'transaction_detail_id' => $item['transaction_detail_id'],
+                        'qty' => $item['qty'],
+                        'amount' => $item['amount'],
+                        'adjustment' => $item['adjustment'],
+                    ]);
+                }
+            }
+
+            $this->auditLogService->log(
+                event: 'bill_split.created',
+                module: 'transactions',
+                auditable: $split,
+                description: "Split tagihan {$table->name} per item menjadi {$split->parts_count} bagian.",
+                meta: [
+                    'split_id' => $split->id,
+                    'type' => BillSplit::TYPE_ITEM,
+                    'parts' => count($parts),
+                    'amounts' => array_column($parts, 'total'),
+                    'bill_ids' => $billIds,
+                ],
+                actor: $by,
+            );
+
+            return $split;
+        });
+    }
+
+    /**
+     * The same math as createByItems without locks or writes (TC-4): units still unassigned go into one
+     * hidden last part so the visible parts show their floor values, then it is stripped from the answer.
+     *
+     * @param  array<int, array<int, int>>  $assignment
+     * @return array{parts: array<int, array{position: int, items: array<int, array{transaction_detail_id: int, name: string, qty: int, amount: int}>, subtotal: int, discount_share: int, total: int}>, unassigned: array<int, array{transaction_detail_id: int, qty: int}>, complete: bool}
+     */
+    public function previewItems(DiningTable $table, array $assignment): array
+    {
+        $lines = $this->linesFor($this->scope($table, lock: false));
+
+        $assigned = [];
+        foreach ($assignment as $items) {
+            foreach ($items as $detailId => $qty) {
+                $detailId = (int) $detailId;
+                $assigned[$detailId] = ($assigned[$detailId] ?? 0) + (int) $qty;
+            }
+        }
+
+        $unassigned = [];
+        $virtual = [];
+        foreach ($lines as $sale) {
+            foreach ($sale['items'] as $item) {
+                $left = $item['qty'] - ($assigned[$item['transaction_detail_id']] ?? 0);
+                if ($left > 0) {
+                    $unassigned[] = ['transaction_detail_id' => $item['transaction_detail_id'], 'qty' => $left];
+                    $virtual[$item['transaction_detail_id']] = $left;
+                }
+            }
+        }
+
+        if ($virtual !== []) {
+            $assignment[] = $virtual;
+        }
+
+        $parts = self::plan($lines, $assignment);
+
+        if ($virtual !== []) {
+            array_pop($parts);
+        }
+
+        return [
+            'parts' => array_map(fn (array $part) => [
+                'position' => $part['position'],
+                'items' => array_map(fn (array $item) => [
+                    'transaction_detail_id' => $item['transaction_detail_id'],
+                    'name' => $item['name'],
+                    'qty' => $item['qty'],
+                    'amount' => $item['amount'],
+                ], $part['items']),
+                'subtotal' => $part['subtotal'],
+                'discount_share' => $part['discount_share'],
+                'total' => $part['total'],
+            ], $parts),
+            'unassigned' => $unassigned,
+            'complete' => $unassigned === [],
+        ];
+    }
+
+    /**
+     * The per-item amounts (#428 §3), computed before any insert. Each unit of a line is worth
+     * intdiv(value, qty) and the last part holding the line takes the remainder; each sale's adjustment
+     * (owed minus gross) is shared by row gross and its remainder goes to the sale's last row. Rows of a
+     * sale sum to its owed_total, so the parts sum to the table's owed total.
+     *
+     * @param  array<int, array{transaction_id: int, owed: int, items: array<int, array{transaction_detail_id: int, name: string, qty: int, value: int}>}>  $lines
+     * @param  array<int, array<int, int>>  $assignment  part index => [transaction_detail_id => qty]
+     * @return array<int, array{position: int, items: array<int, array{transaction_detail_id: int, name: string, qty: int, amount: int, adjustment: int}>, subtotal: int, discount_share: int, total: int}>
+     */
+    public static function plan(array $lines, array $assignment): array
+    {
+        $index = [];
+        $owedBySale = [];
+        $salesById = [];
+        foreach ($lines as $sale) {
+            $owedBySale[$sale['transaction_id']] = (int) $sale['owed'];
+            $salesById[$sale['transaction_id']] = $sale;
+            foreach ($sale['items'] as $item) {
+                $index[(int) $item['transaction_detail_id']] = $item + ['transaction_id' => $sale['transaction_id']];
+            }
+        }
+
+        // A detail not in the scope, a unit above what is owed, an empty part, or a unit left unassigned.
+        $assigned = [];
+        foreach ($assignment as $items) {
+            if ($items === []) {
+                throw ValidationException::withMessages(['dine_split' => __('messages.dine_split.part_empty')]);
+            }
+            foreach ($items as $detailId => $qty) {
+                $detailId = (int) $detailId;
+                $qty = (int) $qty;
+                if (! isset($index[$detailId])) {
+                    throw ValidationException::withMessages(['dine_split' => __('messages.dine_split.foreign_line')]);
+                }
+                if ($qty < 1) {
+                    throw ValidationException::withMessages(['dine_split' => __('messages.dine_split.qty_over')]);
+                }
+                $assigned[$detailId] = ($assigned[$detailId] ?? 0) + $qty;
+            }
+        }
+
+        foreach ($index as $detailId => $line) {
+            if (($assigned[$detailId] ?? 0) > $line['qty']) {
+                throw ValidationException::withMessages(['dine_split' => __('messages.dine_split.qty_over')]);
+            }
+        }
+
+        foreach ($index as $detailId => $line) {
+            if ($line['qty'] - ($assigned[$detailId] ?? 0) > 0) {
+                throw ValidationException::withMessages(['dine_split' => __('messages.dine_split.unassigned')]);
+            }
+        }
+
+        // One row per part and line: the gross per unit, and the line's remainder on its last part.
+        $rows = [];
+        foreach ($assignment as $part => $items) {
+            foreach ($items as $detailId => $qty) {
+                $detailId = (int) $detailId;
+                $qty = (int) $qty;
+                if ($qty < 1) {
+                    continue;
+                }
+                $line = $index[$detailId];
+                $rows[] = [
+                    'part' => $part,
+                    'transaction_detail_id' => $detailId,
+                    'transaction_id' => $line['transaction_id'],
+                    'name' => $line['name'],
+                    'qty' => $qty,
+                    'g' => 0,
+                    'a' => 0,
+                ];
+            }
+        }
+
+        $rowsByLine = [];
+        foreach ($rows as $key => $row) {
+            $rowsByLine[$row['transaction_detail_id']][] = $key;
+        }
+        foreach ($rowsByLine as $detailId => $keys) {
+            $line = $index[$detailId];
+            $perUnit = $line['qty'] > 0 ? intdiv($line['value'], $line['qty']) : 0;
+            $lastKey = null;
+            $others = 0;
+            foreach ($keys as $key) {
+                $rows[$key]['g'] = $rows[$key]['qty'] * $perUnit;
+                if ($lastKey === null || $rows[$key]['part'] > $rows[$lastKey]['part']) {
+                    $lastKey = $key;
+                }
+                $others += $rows[$key]['g'];
+            }
+            $rows[$lastKey]['g'] = $line['value'] - ($others - $rows[$lastKey]['g']);
+        }
+
+        $rowsBySale = [];
+        foreach ($rows as $key => $row) {
+            $rowsBySale[$row['transaction_id']][] = $key;
+        }
+        foreach ($rowsBySale as $transactionId => $keys) {
+            $gross = (int) array_sum(array_column($salesById[$transactionId]['items'], 'value'));
+            $adjustment = $owedBySale[$transactionId] - $gross;
+
+            // No item to share the owed amount with: the cashier must use Bagi rata.
+            if ($gross === 0 && $adjustment > 0) {
+                throw ValidationException::withMessages(['dine_split' => __('messages.dine_split.no_items')]);
+            }
+
+            if ($gross > 0) {
+                usort($keys, fn (int $a, int $b) => [$rows[$a]['part'], $rows[$a]['transaction_detail_id']]
+                    <=> [$rows[$b]['part'], $rows[$b]['transaction_detail_id']]);
+                $shared = 0;
+                $last = count($keys) - 1;
+                foreach ($keys as $i => $key) {
+                    if ($i === $last) {
+                        $rows[$key]['a'] = $adjustment - $shared;
+
+                        continue;
+                    }
+                    // shortcut: no bcmath; A_t x g stays under PHP_INT_MAX for bills under ~Rp 3 billion, upgrade if a bill can pass it.
+                    $rows[$key]['a'] = intdiv($adjustment * $rows[$key]['g'], $gross);
+                    $shared += $rows[$key]['a'];
+                }
+            }
+
+            $sum = 0;
+            foreach ($keys as $key) {
+                $sum += $rows[$key]['g'] + $rows[$key]['a'];
+            }
+            if ($sum !== $owedBySale[$transactionId]) {
+                throw ValidationException::withMessages(['dine_split' => __('messages.dine_split.invariant')]);
+            }
+        }
+
+        foreach ($rows as $row) {
+            if ($row['g'] + $row['a'] < 0) {
+                throw ValidationException::withMessages(['dine_split' => __('messages.dine_split.negative_row')]);
+            }
+        }
+
+        $parts = [];
+        for ($part = 0; $part < count($assignment); $part++) {
+            $partRows = array_values(array_filter($rows, fn (array $row) => $row['part'] === $part));
+            if ($partRows === []) {
+                throw ValidationException::withMessages(['dine_split' => __('messages.dine_split.part_empty')]);
+            }
+            usort($partRows, fn (array $a, array $b) => $a['transaction_detail_id'] <=> $b['transaction_detail_id']);
+
+            $items = [];
+            $subtotal = 0;
+            $share = 0;
+            foreach ($partRows as $row) {
+                $subtotal += $row['g'];
+                $share += $row['a'];
+                $items[] = [
+                    'transaction_detail_id' => $row['transaction_detail_id'],
+                    'name' => $row['name'],
+                    'qty' => $row['qty'],
+                    'amount' => $row['g'],
+                    'adjustment' => $row['a'],
+                ];
+            }
+
+            $total = $subtotal + $share;
+            if ($total < 1) {
+                throw ValidationException::withMessages(['dine_split' => __('messages.dine_split.part_zero')]);
+            }
+
+            $parts[] = [
+                'position' => $part + 1,
+                'items' => $items,
+                'subtotal' => $subtotal,
+                'discount_share' => -$share,
+                'total' => $total,
+            ];
+        }
+
+        return $parts;
     }
 
     /** Cancel a split's unpaid parts (AC-11); paid parts and their payments stay. */
@@ -130,7 +425,12 @@ class BillSplitService
             $parts = $split->parts()->orderBy('id')->lockForUpdate()->get();
             $anyPaid = $parts->contains(fn (BillSplitPart $part) => $part->status === BillSplitPart::STATUS_PAID);
 
-            foreach ($parts->where('status', BillSplitPart::STATUS_UNPAID) as $part) {
+            $unpaid = $parts->where('status', BillSplitPart::STATUS_UNPAID);
+
+            // Unpaid parts' rows go with the cancelled split (#428 §7): only paid rows still account for money.
+            BillSplitPartItem::whereIn('bill_split_part_id', $unpaid->modelKeys())->delete();
+
+            foreach ($unpaid as $part) {
                 $part->update(['status' => BillSplitPart::STATUS_CANCELLED]);
             }
 
@@ -144,6 +444,108 @@ class BillSplitService
                 meta: ['split_id' => $split->id, 'kept_paid_parts' => $anyPaid],
             );
         });
+    }
+
+    /** Locks the cashier's shift and checks the table belongs to its outlet, before the bill locks (#427 create). */
+    private function shiftOutletFor(DiningTable $table, User $by): ?int
+    {
+        // Lock order: shift, then sales by id. This entry point locks no order rows, which still respects the order.
+        $shift = $this->cashierShiftService->requireActiveShiftForUser($by->id, lockForUpdate: true);
+        $outletId = $shift->warehouse?->outlet_id;
+
+        // The table is the cashier's to bill only when it belongs to the shift's outlet; a table with no area falls back to it.
+        $tableOutletId = $table->area?->outlet_id;
+        if ($tableOutletId !== null && (int) $tableOutletId !== (int) $outletId) {
+            throw ValidationException::withMessages(['table' => 'Meja ini bukan milik outlet shift kasir.']);
+        }
+
+        return $outletId;
+    }
+
+    /**
+     * #427's shared guard: the table's unpaid bills, locked in id order, refusing a guest payment in flight, a bill
+     * already split, and a table with nothing owed. Preview reads without locks.
+     *
+     * @return Collection<int, Transaction>
+     */
+    private function scope(DiningTable $table, bool $lock = true): Collection
+    {
+        $query = $this->openBillsFor(collect([$table->id]))->orderBy('transactions.id');
+
+        if ($lock) {
+            $query->lockForUpdate();
+        }
+
+        $bills = $query->get()
+            ->filter(fn (Transaction $bill) => $bill->owedTotal() > 0)
+            ->values();
+
+        $this->refuseBills($bills);
+
+        if ((int) $bills->sum(fn (Transaction $bill) => $bill->owedTotal()) < 1) {
+            throw ValidationException::withMessages(['bill' => 'Tidak ada tagihan belum lunas untuk di-split.']);
+        }
+
+        return $bills;
+    }
+
+    /**
+     * The sales and their still-owed lines, read after the locks: qty minus completed returns, and the value of
+     * those units (the return flow's running share, so returned and owed value add up to the line price).
+     *
+     * @param  Collection<int, Transaction>  $bills
+     * @return array<int, array{transaction_id: int, owed: int, items: array<int, array{transaction_detail_id: int, name: string, qty: int, value: int}>}>
+     */
+    private function linesFor(Collection $bills): array
+    {
+        $details = TransactionDetail::query()
+            ->whereIn('transaction_id', $bills->pluck('id')->all())
+            ->with('product:id,title')
+            ->orderBy('id')
+            ->get();
+
+        $returned = $this->returnedQty($bills->pluck('id')->all());
+
+        $sales = [];
+        foreach ($bills as $bill) {
+            $sales[$bill->id] = ['transaction_id' => $bill->id, 'owed' => $bill->owedTotal(), 'items' => []];
+        }
+
+        foreach ($details as $detail) {
+            $returnedQty = (int) ($returned[$detail->id] ?? 0);
+            $sales[(int) $detail->transaction_id]['items'][] = [
+                'transaction_detail_id' => (int) $detail->id,
+                'name' => (string) $detail->product?->title,
+                'qty' => max(0, (int) $detail->qty - $returnedQty),
+                'value' => max(0, (int) $detail->price - $detail->returnAmount(0, $returnedQty)),
+            ];
+        }
+
+        return array_values($sales);
+    }
+
+    /**
+     * Returned quantity per sale line over the sale's completed returns, the same read the return flow uses.
+     *
+     * @param  array<int, int>  $transactionIds
+     * @return Collection<int, int>
+     */
+    private function returnedQty(array $transactionIds): Collection
+    {
+        $returnIds = SalesReturn::query()
+            ->whereIn('transaction_id', $transactionIds)
+            ->where('status', 'completed')
+            ->pluck('id');
+
+        if ($returnIds->isEmpty()) {
+            return collect();
+        }
+
+        return SalesReturnItem::query()
+            ->selectRaw('transaction_detail_id, COALESCE(SUM(qty_return), 0) as total_qty')
+            ->whereIn('sales_return_id', $returnIds)
+            ->groupBy('transaction_detail_id')
+            ->pluck('total_qty', 'transaction_detail_id');
     }
 
     /**

@@ -70,14 +70,62 @@ class TableBillController extends Controller
     {
         $this->ensureTableAccess($request, $table);
 
-        $validated = $request->validate([
-            'type' => ['required', Rule::in([BillSplit::TYPE_EQUAL])],
-            'parts' => ['required', 'integer', 'between:2,20'],
-        ]);
+        if ($request->input('type') === BillSplit::TYPE_ITEM) {
+            $validated = $request->validate([
+                'type' => ['required', Rule::in([BillSplit::TYPE_ITEM])],
+                'parts' => ['required', 'array', 'between:2,20'],
+                'parts.*.items' => ['array'],
+                'parts.*.items.*.transaction_detail_id' => ['required', 'integer'],
+                'parts.*.items.*.qty' => ['required', 'integer', 'min:1'],
+            ]);
 
-        $this->service->create($table, (int) $validated['parts'], $request->user());
+            $this->service->createByItems($table, $this->assignment($validated['parts']), $request->user());
+        } else {
+            $validated = $request->validate([
+                'type' => ['required', Rule::in([BillSplit::TYPE_EQUAL])],
+                'parts' => ['required', 'integer', 'between:2,20'],
+            ]);
+
+            $this->service->create($table, (int) $validated['parts'], $request->user());
+        }
 
         return to_route('dine.table-bill.show', $table)->with('success', 'Split tagihan berhasil dibuat.');
+    }
+
+    /** The per-item math for the assignment panel (#428): no locks and no writes; unassigned units are reported. */
+    public function preview(Request $request, DiningTable $table)
+    {
+        $this->ensureTableAccess($request, $table);
+
+        $validated = $request->validate([
+            'type' => ['required', Rule::in([BillSplit::TYPE_ITEM])],
+            'parts' => ['required', 'array', 'between:2,20'],
+            'parts.*.items' => ['array'],
+            'parts.*.items.*.transaction_detail_id' => ['required', 'integer'],
+            'parts.*.items.*.qty' => ['required', 'integer', 'min:1'],
+        ]);
+
+        return response()->json($this->service->previewItems($table, $this->assignment($validated['parts'])));
+    }
+
+    /**
+     * The request's parts as [transaction_detail_id => qty], summing a line sent twice in one part.
+     *
+     * @param  array<int, array<string, mixed>>  $parts
+     * @return array<int, array<int, int>>
+     */
+    private function assignment(array $parts): array
+    {
+        return array_map(function (array $part): array {
+            $items = [];
+
+            foreach ($part['items'] ?? [] as $item) {
+                $detailId = (int) $item['transaction_detail_id'];
+                $items[$detailId] = ($items[$detailId] ?? 0) + (int) $item['qty'];
+            }
+
+            return $items;
+        }, $parts);
     }
 
     public function cancel(Request $request, BillSplit $split)

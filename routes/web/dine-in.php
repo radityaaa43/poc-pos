@@ -33,6 +33,7 @@ Route::post('/dine-orders/{dineOrder}/reject', [DineOrderController::class, 'rej
 // dine-in table bill split (#427); split and cancel use the existing dine pay permission
 Route::get('/dine/tables/{table}/bill', [TableBillController::class, 'show'])->middleware('permission:dine-orders-process')->name('dine.table-bill.show');
 Route::post('/dine/tables/{table}/splits', [TableBillController::class, 'split'])->middleware(['permission:dine-orders-process', 'active_shift'])->name('dine.table-bill.split');
+Route::post('/dine/tables/{table}/splits/preview', [TableBillController::class, 'preview'])->middleware(['permission:dine-orders-process', 'active_shift'])->name('dine.table-bill.preview');
 Route::delete('/dine/splits/{split}', [TableBillController::class, 'cancel'])->middleware(['permission:dine-orders-process', 'active_shift'])->name('dine.table-bill.cancel');
 Route::post('/dine/splits/{split}/parts/{part}/pay', [TableBillController::class, 'payPart'])->middleware(['permission:dine-orders-process', 'active_shift'])->name('dine.table-bill.pay-part');
 
