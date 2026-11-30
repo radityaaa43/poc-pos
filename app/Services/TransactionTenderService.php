@@ -213,11 +213,9 @@ class TransactionTenderService
             return $status;
         }
 
-        $paidTotal = (int) $tenders->where('payment_status', TransactionTender::STATUS_PAID)->sum('amount');
-
-        // owedTotal() is what is left after the tenders and the split ledger alike (#616); owedAfterReturns() ignores
-        // a paid split part and would keep a late guest payment that covers the owed amount unpaid.
-        return $paidTotal < $bill->owedTotal() ? 'unpaid' : $status;
+        // Both callers persist the tenders first, so owedTotal() (unpaidAmount minus paid allocations) is exactly what
+        // is still owed after this money: anything left means the receipt was short.
+        return $bill->owedTotal() > 0 ? 'unpaid' : $status;
     }
 
     /** The account a transfer confirm must show: the sale's, else the pending transfer tender's (a split keeps it there). */
