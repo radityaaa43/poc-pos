@@ -32,12 +32,14 @@ import { useTranslation } from "react-i18next";
 import useBarcodeScanner from "@/Hooks/useBarcodeScanner";
 import { cashAdjustment, quickCashAmounts as quickCashAmountsFor } from "@/Utils/cashRounding";
 import CheckoutSummaryRows from "@/Components/POS/CheckoutSummaryRows";
+import useOfflineBillTotals from "@/Hooks/useOfflineBillTotals";
+import usePricingPreview from "@/Hooks/usePricingPreview";
 
 import usePosShortcuts from "@/Hooks/usePosShortcuts";
 import { getProductImageUrl } from "@/Utils/imageUrl";
 import { useAuthorization } from "@/Utils/authorization";
 import { getPendingCount } from "@/Utils/offlineDb";
-import { claimSendable, markFailed, markRefused, markSynced } from "@/Utils/offlineQueue";
+import { buildQueueItems, claimSendable, markFailed, markRefused, markSynced } from "@/Utils/offlineQueue";
 import {
     IconUser,
     IconShoppingCart,
@@ -245,66 +247,10 @@ export default function Index({
         [carts]
     );
 
-    useEffect(() => {
-        if (carts.length === 0) {
-            setPricingPreview({
-                items: [],
-                summary: {
-                    base_subtotal: 0,
-                    promo_discount_total: 0,
-                    subtotal_after_promo: 0,
-                    voucher_discount_total: 0,
-                    loyalty_discount_total: 0,
-                    manual_discount_total: 0,
-                    shipping_cost: 0,
-                    tax_total: 0,
-                    grand_total: 0,
-                },
-            });
+    // Offline the total comes from the cached settings; the preview request below is skipped while offline (#418).
+    const { online } = useOfflineBillTotals({ outletId: auth?.currentOutlet?.id, activeCashierShift, orderType, shipping, setPricingPreview });
+    usePricingPreview({ online, cartsEmpty: carts.length === 0, initialPricingPreview, setPricingPreview, setIsLoadingPricing, customerId: selectedCustomer?.id, pricingDependency, discount, shipping, redeemPointsInput, selectedVoucherId, orderType });
 
-            return;
-        }
-
-        let cancelled = false;
-        setIsLoadingPricing(true);
-
-        axios
-            .post(route("transactions.pricing-preview"), {
-                customer_id: selectedCustomer?.id ?? null,
-                discount,
-                shipping_cost: shipping,
-                redeem_points: Number(redeemPointsInput || 0),
-                customer_voucher_id: selectedVoucherId || null,
-                order_type: orderType,
-            })
-            .then((response) => {
-                if (!cancelled) {
-                    setPricingPreview(response.data?.data ?? initialPricingPreview);
-                }
-            })
-            .catch(() => {
-                if (!cancelled) {
-                    toast.error("Gagal memuat promo aktif");
-                }
-            })
-            .finally(() => {
-                if (!cancelled) {
-                    setIsLoadingPricing(false);
-                }
-            });
-
-        return () => {
-            cancelled = true;
-        };
-    }, [
-        selectedCustomer?.id,
-        pricingDependency,
-        discount,
-        shipping,
-        redeemPointsInput,
-        selectedVoucherId,
-        orderType,
-    ]);
 
     useEffect(() => {
         if (!selectedCustomer?.is_loyalty_member) {
@@ -686,10 +632,7 @@ export default function Index({
 
         setIsSubmitting(true);
 
-        // The offline queue carries no options or notes: queuing such a line would sell it without them.
-        const refusal = !navigator.onLine &&
-            (offlineRefusal(splitMode, payLater) ||
-                (carts.some((item) => item.line_key) ? i18n.t("pos.modifiers.offline") : null));
+        const refusal = !navigator.onLine && offlineRefusal(splitMode, payLater);
         if (refusal) {
             toast.error(refusal);
             setIsSubmitting(false);
@@ -717,11 +660,7 @@ export default function Index({
                 order_name: orderName || null,
                 note: orderNote || null,
                 cart_ids: carts.map((item) => item.id),
-                items: carts.map((item) => ({
-                    product_id: item.product_id,
-                    unit_id: item.unit?.id ?? item.unit_id ?? null,
-                    qty: Number(item.qty),
-                })),
+                items: buildQueueItems(carts),
             };
             queueOfflineSale(payload, offlineScopeKey, carts).then(() => {
                 refreshPendingCount();

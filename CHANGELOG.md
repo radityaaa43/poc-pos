@@ -38,6 +38,10 @@ All notable application releases are listed here. Git tags using the same
 - **Headers**: added production-only HSTS and a `Content-Security-Policy-Report-Only` baseline. `SECURITY.md` corrected to reflect actual header behavior (CSP is report-only, not enforced).
 - **Configurable outlet fallback**: the legacy single-outlet authorization bypass is now gated behind `SECURITY_LEGACY_SINGLE_OUTLET_BYPASS` (default `true` to preserve behavior).
 
+### Fixed
+
+- **The API can no longer confirm a bank transfer without the confirm permission**: `POST /api/v1/transactions/{transaction}/confirm-payment` now requires the `transactions-confirm-payment` token ability before the step-up, the same rule as the web route; a token with `transactions-access` only gets 403 and the sale is unchanged. `routes/api.php`, `#622`.
+
 ## [v3.0.2] - 2026-09-18
 
 ### Changed

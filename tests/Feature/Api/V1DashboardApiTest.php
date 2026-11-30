@@ -11,7 +11,6 @@ use App\Models\User;
 use App\Models\Warehouse;
 use App\Services\CashierShiftService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Hash;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
@@ -184,6 +183,42 @@ class V1DashboardApiTest extends TestCase
         $this->postJson('/api/v1/transactions/'.$transaction->id.'/confirm-payment')
             ->assertStatus(423)
             ->assertJsonPath('step_up_required', true);
+    }
+
+    // TC-1: the ability is the web's permission (AGENTS.md: Sanctum abilities align with Spatie permissions).
+    public function test_confirm_payment_needs_the_confirm_ability(): void
+    {
+        $transaction = $this->makeTransaction([
+            'payment_method' => 'bank_transfer',
+            'payment_status' => 'pending',
+            'bank_account_id' => $this->makeBankAccount(),
+        ]);
+
+        Sanctum::actingAs($this->cashier, ['transactions-access']);
+        $this->postJson('/api/v1/auth/confirm-password', ['password' => 'password'])->assertOk();
+        $this->postJson('/api/v1/transactions/'.$transaction->id.'/confirm-payment')->assertForbidden();
+
+        $this->assertSame('pending', $transaction->fresh()->payment_status);
+        // The column arrives with #507; getAttribute reads it as null before and after, and the assertion is
+        // "nothing was recorded".
+        $this->assertNull($transaction->fresh()->getAttribute('transfer_received_amount'));
+        $this->assertSame(0, $transaction->tenders()->where('payment_status', 'paid')->count());
+    }
+
+    // TC-2: a token that holds the ability confirms exactly as before.
+    public function test_confirm_payment_with_the_confirm_ability_succeeds(): void
+    {
+        $transaction = $this->makeTransaction([
+            'payment_method' => 'bank_transfer',
+            'payment_status' => 'pending',
+            'bank_account_id' => $this->makeBankAccount(),
+        ]);
+
+        Sanctum::actingAs($this->cashier, ['transactions-access', 'transactions-confirm-payment']);
+        $this->postJson('/api/v1/auth/confirm-password', ['password' => 'password'])->assertOk();
+        $this->postJson('/api/v1/transactions/'.$transaction->id.'/confirm-payment')
+            ->assertOk()
+            ->assertJsonPath('data.payment_status', 'paid');
     }
 
     public function test_confirm_payment_succeeds_after_password_confirmation(): void

@@ -1,14 +1,4 @@
 {
-    "overdueTrend": {
-        "title": "Overdue receivables trend",
-        "outlet": "Outlet",
-        "allOutlets": "All outlets",
-        "month": "Month",
-        "bills": "Bills",
-        "overdue": "Overdue",
-        "restated": "Past months can change when older sales are corrected.",
-        "empty": "No overdue receivables yet."
-    },
     "common": {
         "soldOut": "Sold out",
         "buttons": {
@@ -1363,8 +1353,7 @@
             "taxPpn": "PPN",
             "taxPb1": "PB1 {{rate}}%",
             "taxIncluded": "Includes {{rate}}% PPN",
-            "taxIncludedNoRate": "Includes PPN",
-            "offlineOrderTypeLocked": "The order type can't be changed offline at this outlet"
+            "taxIncludedNoRate": "Includes PPN"
         },
         "payLater": {
             "label": "Bayar Belakangan",
@@ -1520,6 +1509,16 @@
         "deleted": "Station deleted",
         "failed": "Could not save the station"
     },
+    "addOn": {
+        "add": "Add to order",
+        "label": "Add-on",
+        "banner": "Add-on order for {{invoice}}",
+        "receipt": "Add-on to {{invoice}}",
+        "completed": "The previous order is finished. This starts a new order.",
+        "cancelled": "The original order was cancelled — start a new order",
+        "offline": "Add-ons are not available offline",
+        "cancel": "Cancel"
+    },
     "dine": {
         "tableStatus": {
             "free": "Free",
@@ -1608,34 +1607,15 @@
         "moveDown": "Move {{name}} down",
         "detach": "Detach {{name}}"
     },
-    "addOn": {
-        "add": "Add to order",
-        "label": "Add-on",
-        "banner": "Add-on order for {{invoice}}",
-        "receipt": "Add-on to {{invoice}}",
-        "completed": "The previous order is finished. This starts a new order.",
-        "cancelled": "The original order was cancelled — start a new order",
-        "offline": "Add-ons are not available offline",
-        "cancel": "Cancel"
-    },
-    "creditExceptions": {
-        "title": "Credit exceptions",
-        "outlet": "Outlet",
-        "month": "Month",
-        "apply": "Apply",
-        "count": "{{total}} approved exceptions",
-        "date": "Date",
+    "creditApprovals": {
+        "title": "Awaiting credit approval",
         "customer": "Customer",
-        "amount": "Sale amount",
-        "remainingLimit": "Remaining limit then",
-        "limitStatus": "Limit status",
-        "overBy": "Over by {{value}}",
-        "overdue": "Overdue",
-        "approver": "Approver",
         "cashier": "Cashier",
-        "reason": "Reason",
-        "empty": "No credit exceptions this month",
-        "caption": "Approved credit exceptions"
+        "amount": "Amount",
+        "reasonLabel": "Reason",
+        "approve": "Approve",
+        "deny": "Deny",
+        "empty": "No credit requests."
     },
     "dineReservations": {
         "title": "Reservations",
@@ -1676,6 +1656,9 @@
             "noShowRate": "No-show rate",
             "noShowRateNone": "No guest has arrived or not shown up this month"
         }
+    },
+    "receipt": {
+        "orderName": "Order name"
     },
     "waste": {
         "title": "Waste",
@@ -1738,12 +1721,6 @@
             "other": "Other"
         }
     },
-    "cart": {
-        "shiftClosed": "Shift closed"
-    },
-    "receipt": {
-        "orderName": "Order name"
-    },
     "profitReport": {
         "waste": {
             "cost": "Waste Cost",
@@ -1796,14 +1773,36 @@
         "estimated": "Estimated",
         "estimatedNote": "Estimated rows use today's average cost because the opname has no stored cost."
     },
-    "creditApprovals": {
-        "title": "Awaiting credit approval",
+    "overdueTrend": {
+        "title": "Overdue receivables trend",
+        "outlet": "Outlet",
+        "allOutlets": "All outlets",
+        "month": "Month",
+        "bills": "Bills",
+        "overdue": "Overdue",
+        "restated": "Past months can change when older sales are corrected.",
+        "empty": "No overdue receivables yet."
+    },
+    "creditExceptions": {
+        "title": "Credit exceptions",
+        "outlet": "Outlet",
+        "month": "Month",
+        "apply": "Apply",
+        "count": "{{total}} approved exceptions",
+        "date": "Date",
         "customer": "Customer",
+        "amount": "Sale amount",
+        "remainingLimit": "Remaining limit then",
+        "limitStatus": "Limit status",
+        "overBy": "Over by {{value}}",
+        "overdue": "Overdue",
+        "approver": "Approver",
         "cashier": "Cashier",
-        "amount": "Amount",
-        "reasonLabel": "Reason",
-        "approve": "Approve",
-        "deny": "Deny",
-        "empty": "No credit requests."
+        "reason": "Reason",
+        "empty": "No credit exceptions this month",
+        "caption": "Approved credit exceptions"
+    },
+    "cart": {
+        "shiftClosed": "Shift closed"
     }
 }
