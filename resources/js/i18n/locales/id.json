@@ -323,6 +323,7 @@
             "stockWaste": "Waste",
             "qrPaymentReport": "Pembayaran Online QR",
             "doublePpnReport": "Laporan PPN Ganda",
+            "splitBillReport": "Laporan Split Bill",
             "taxReport": "Laporan Pajak"
         },
         "menu": {
@@ -1101,6 +1102,19 @@
             "empty": "Belum ada penjualan lunas pada bulan ini",
             "inclusiveReturnsWarning": "Ada retur barang dengan harga termasuk PPN di periode ini: PPN-nya belum dikurangi dari laporan ini.",
             "note": "Hanya penjualan lunas, menurut tanggal penjualan (Asia/Jakarta, WIB); retur mengurangi bulan saat diselesaikan."
+        },
+        "splitBill": {
+            "title": "Laporan Split Bill",
+            "outlet": "Outlet",
+            "month": "Bulan",
+            "apply": "Terapkan",
+            "summary": "Ringkasan {{month}}",
+            "paidBills": "Tagihan meja lunas",
+            "splitBills": "Dibayar dengan split",
+            "splitEqual": "Bagi rata",
+            "splitItem": "Per item",
+            "splitPercent": "Persentase split",
+            "empty": "Belum ada tagihan meja lunas bulan ini"
         }
     },
     "auditLogs": {
@@ -1417,7 +1431,8 @@
             "ageHours": "{{count}} j",
             "awaitingOnline": "Menunggu pembayaran online",
             "takeoverNotice": "Tamu sedang membayar online. Tanyakan dulu apakah tamu sudah membayar. Kalau Anda menerima pembayaran sekarang, pembayaran online tamu tidak berlaku dan uangnya harus dikembalikan manual.",
-            "billGone": "Tagihan ini sudah tidak ada di daftar Belum Lunas (sudah dibayar atau dibatalkan). Tutup jendela ini dan periksa Riwayat Transaksi."
+            "billGone": "Tagihan ini sudah tidak ada di daftar Belum Lunas (sudah dibayar atau dibatalkan). Tutup jendela ini dan periksa Riwayat Transaksi.",
+            "tableBill": "Tagihan meja"
         },
         "offlineKitchen": {
             "notice": "Dapur belum menerima pesanan ini. Sampaikan langsung ke dapur.",

@@ -9,6 +9,7 @@ use App\Http\Controllers\Reports\ModifierSalesReportController;
 use App\Http\Controllers\Reports\ProfitReportController;
 use App\Http\Controllers\Reports\QrPaymentReportController;
 use App\Http\Controllers\Reports\SalesReportController;
+use App\Http\Controllers\Reports\SplitBillReportController;
 use App\Http\Controllers\Reports\TaxReportController;
 use App\Http\Controllers\Reports\WasteReportController;
 use Illuminate\Support\Facades\Route;
@@ -26,6 +27,7 @@ Route::get('/reports/waste', [WasteReportController::class, 'index'])->middlewar
 Route::get('/reports/qr-payment', [QrPaymentReportController::class, 'index'])->middleware('permission:reports-access')->name('reports.qr-payment.index');
 Route::get('/reports/double-ppn', [DoublePpnReportController::class, 'index'])->middleware('permission:reports-access')->name('reports.double-ppn.index');
 Route::get('/reports/tax', [TaxReportController::class, 'index'])->middleware('permission:reports-access')->name('reports.tax.index');
+Route::get('/reports/split-bill', [SplitBillReportController::class, 'index'])->middleware('permission:reports-access')->name('reports.split-bill.index');
 
 // aging & reminders
 Route::get('/aging', [AgingController::class, 'index'])->middleware('permission:receivables-access')->name('aging.index');
