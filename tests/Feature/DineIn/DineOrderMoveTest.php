@@ -169,6 +169,7 @@ class DineOrderMoveTest extends TestCase
         $root = $this->acceptedOrder();
 
         $pending = DineOrder::create([
+            'cashier_id' => $this->cashier->id,
             'dine_table_id' => $this->table->id, 'status' => DineOrder::STATUS_SUBMITTED, 'submitted_at' => now(),
             'payment_option' => DineOrder::PAY_AT_COUNTER, 'subtotal' => 5000, 'item_count' => 1,
             'add_on_to_dine_order_id' => $root->id,
@@ -178,6 +179,7 @@ class DineOrderMoveTest extends TestCase
         $acceptedAddOn = DineOrder::create([
             'dine_table_id' => $this->table->id, 'status' => DineOrder::STATUS_SUBMITTED, 'submitted_at' => now(),
             'payment_option' => DineOrder::PAY_AT_COUNTER, 'subtotal' => 10000, 'item_count' => 1,
+            'cashier_id' => $this->cashier->id,
             'add_on_to_dine_order_id' => $root->id,
         ]);
         $acceptedAddOn->items()->create(['product_id' => $this->flagged->id, 'qty' => 1, 'price' => 10000]);
@@ -214,6 +216,7 @@ class DineOrderMoveTest extends TestCase
         $addOn = DineOrder::create([
             'dine_table_id' => $this->table->id, 'status' => DineOrder::STATUS_SUBMITTED, 'submitted_at' => now(),
             'payment_option' => DineOrder::PAY_AT_COUNTER, 'subtotal' => 10000, 'item_count' => 1,
+            'cashier_id' => $this->cashier->id,
             'add_on_to_dine_order_id' => $root->id,
         ]);
         $addOn->items()->create(['product_id' => $this->flagged->id, 'qty' => 1, 'price' => 10000]);
