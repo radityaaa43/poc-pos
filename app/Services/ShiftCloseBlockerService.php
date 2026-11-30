@@ -24,7 +24,8 @@ class ShiftCloseBlockerService
             ->with(['dineOrder.table:id,name'])
             ->orderBy('id')
             ->get()
-            ->filter(fn (Transaction $bill) => $bill->unpaidAmount() > 0)
+            // #427: a bill partly paid through the split ledger owes owedTotal(), not its grand total.
+            ->filter(fn (Transaction $bill) => $bill->owedTotal() > 0)
             ->values();
 
         $items = KitchenItem::query()
@@ -76,7 +77,7 @@ class ShiftCloseBlockerService
             'order' => $bill->invoice,
             // A guest's pay-later sale has no table and no customer: the sale's note says who owes.
             'label' => data_get($bill, 'dineOrder.table.name') ?? data_get($bill, 'customer.name') ?? $bill->note,
-            'amount' => $bill->unpaidAmount(),
+            'amount' => $bill->owedTotal(),
         ]);
 
         $splits = $blockers['splits']->toBase()->map(fn (Transaction $sale) => [

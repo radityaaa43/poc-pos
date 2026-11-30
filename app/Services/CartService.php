@@ -64,7 +64,7 @@ class CartService
         $selection = ModifierSelection::resolve($product, $data['modifier_option_ids'] ?? [], $outlet, $warehouseId);
         $optionIds = collect($selection['options'])->pluck('id')->sort()->values()->all();
         $note = $data['note'] ?? null;
-        $lineKey = $optionIds === [] && $note === null ? '' : sha1(json_encode([$optionIds, $note]));
+        $lineKey = ModifierSelection::lineKey($optionIds, $note);
 
         $cart = Cart::active()
             ->where('cashier_id', $cashierId)

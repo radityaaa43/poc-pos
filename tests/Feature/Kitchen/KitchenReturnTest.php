@@ -451,10 +451,15 @@ class KitchenReturnTest extends TestCase
         $this->assertLessThan($receivableLock, $dineLock);
         $this->assertLessThan($marker - 1, $receivableLock);
         $this->assertLessThan($first('/^update [`"]product(s|_warehouse)[`"]/'), $marker); // the sale before any stock row (#251)
-        $this->assertMatchesRegularExpression('/^select \* from [`"]transactions[`"]/', $queries[$marker - 1]);
+        // #427 BR-3 reads the sale's split right after the sale lock: step back over those reads to the sale's select.
+        $saleLock = $marker - 1;
+        while ($saleLock > 0 && preg_match('/^select .* from [`"](bill_split_transactions|bill_splits|bill_split_parts)[`"]/', $queries[$saleLock])) {
+            $saleLock--;
+        }
+        $this->assertMatchesRegularExpression('/^select \* from [`"]transactions[`"]/', $queries[$saleLock]);
         if (DB::getDriverName() === 'mysql') { // SQLite renders no lock clause
             $this->assertStringContainsString('for update', $queries[$dineLock]);
-            $this->assertStringContainsString('for update', $queries[$marker - 1]);
+            $this->assertStringContainsString('for update', $queries[$saleLock]);
         }
     }
 

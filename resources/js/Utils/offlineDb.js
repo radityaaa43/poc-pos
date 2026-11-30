@@ -1,7 +1,8 @@
 import { openDB } from "idb";
 
 const DB_NAME = "pos-offline";
-const DB_VERSION = 2;
+// v3 adds `modifier_groups` (#418). The upgrade only creates stores that are missing, so a v2 queue row survives.
+const DB_VERSION = 3;
 
 /**
  * Queue record shape (v2):
@@ -50,6 +51,10 @@ const dbPromise = openDB(DB_NAME, DB_VERSION, {
         if (!db.objectStoreNames.contains("pricing")) {
             db.createObjectStore("pricing", { keyPath: "id" });
         }
+        // #418: the modifier groups as the last online load saw them, so an offline sale can still pick options.
+        if (!db.objectStoreNames.contains("modifier_groups")) {
+            db.createObjectStore("modifier_groups", { keyPath: "id" });
+        }
         if (!db.objectStoreNames.contains("pending_transactions")) {
             db.createObjectStore("pending_transactions", {
                 keyPath: "id",
@@ -85,6 +90,21 @@ export async function cacheCustomers(customers) {
 export async function getCachedCustomers() {
     const db = await dbPromise;
     return db.getAll("customers");
+}
+
+/** The modifier groups with each option's last known price and availability (#418, BR-2). */
+export async function cacheModifierGroups(groups) {
+    const db = await dbPromise;
+    const tx = db.transaction("modifier_groups", "readwrite");
+    for (const group of groups) {
+        await tx.store.put(group);
+    }
+    await tx.done;
+}
+
+export async function getCachedModifierGroups() {
+    const db = await dbPromise;
+    return db.getAll("modifier_groups");
 }
 
 export async function queueTransaction(transactionData, scopeKey = null, meta = {}) {

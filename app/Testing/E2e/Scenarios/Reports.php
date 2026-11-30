@@ -11,6 +11,7 @@ use App\Models\Product;
 use App\Models\Profit;
 use App\Models\PurchaseOrder;
 use App\Models\Receivable;
+use App\Models\SalesReturn;
 use App\Models\Supplier;
 use App\Models\Transaction;
 use App\Models\User;
@@ -147,6 +148,81 @@ class Reports
                     'manual_document_number' => $manual->document_number,
                     'supplier' => $supplier->name,
                 ];
+            },
+
+            // Tax report (#454) for one random month no other step uses: a PPN sale with a stored tax base, a
+            // before-release sale (no base), a PB1 sale with a service charge, an unpaid sale and a second-outlet
+            // sale that must stay out, plus a completed return of the PPN sale.
+            'reports.tax' => function (array $options): array {
+                $warehouseA = Warehouse::where('code', E2eSeeder::WAREHOUSE_CODE)->firstOrFail();
+                $warehouseB = self::otherWarehouse();
+                $cashier = User::where('email', 'cashier@e2e.test')->firstOrFail();
+                $month = sprintf('%04d-%02d', random_int(2027, 2037), random_int(1, 12));
+
+                $make = function (string $dayTime, Warehouse $warehouse, array $sale) use ($cashier): Transaction {
+                    $transaction = new Transaction([
+                        'cashier_id' => $cashier->id,
+                        'warehouse_id' => $warehouse->id,
+                        'invoice' => 'TAX-'.strtoupper(Str::random(10)),
+                        'cash' => 0,
+                        'change' => 0,
+                        'discount' => 0,
+                        'shipping_cost' => 0,
+                        'grand_total' => $sale['grand'],
+                        'payment_method' => 'cash',
+                        'payment_status' => $sale['status'] ?? 'paid',
+                        'tax_rate' => 11,
+                        'tax_total' => $sale['tax'],
+                        'service_charge' => $sale['service'] ?? 0,
+                        'tax_kind' => $sale['kind'],
+                        'tax_base' => $sale['base'],
+                        'tax_included' => $sale['included'] ?? 0,
+                    ]);
+                    $transaction->forceFill(['created_at' => $dayTime, 'updated_at' => $dayTime])->save();
+
+                    return $transaction;
+                };
+
+                $ppn = $make("{$month}-10 10:00:00", $warehouseA, ['grand' => 1050000, 'tax' => 110000, 'base' => 1000000, 'kind' => 'ppn']);
+                // Before release: no stored base, so the report derives 222.000 - 22.000 = 200.000 into its own row.
+                $make("{$month}-11 10:00:00", $warehouseA, ['grand' => 222000, 'tax' => 22000, 'base' => null, 'kind' => null]);
+                $make("{$month}-12 10:00:00", $warehouseA, ['grand' => 600000, 'tax' => 50000, 'base' => 500000, 'kind' => 'pb1', 'service' => 50000]);
+                $make("{$month}-13 10:00:00", $warehouseA, ['grand' => 9990000, 'tax' => 990000, 'base' => 9000000, 'kind' => 'ppn', 'status' => 'unpaid']);
+                $make("{$month}-14 10:00:00", $warehouseB, ['grand' => 7770000, 'tax' => 770000, 'base' => 7000000, 'kind' => 'ppn']);
+
+                $return = SalesReturn::create([
+                    'code' => 'SR-TAX-'.strtoupper(Str::random(8)),
+                    'transaction_id' => $ppn->id,
+                    'warehouse_id' => $warehouseA->id,
+                    'status' => 'completed',
+                    'total_return_amount' => 111000,
+                    'service_refunded' => 0,
+                    'tax_refunded' => 10000,
+                ]);
+                $return->forceFill(['completed_at' => "{$month}-20 12:00:00"])->save();
+
+                // #613: an inclusive sale and its full return. `inclusive=1` is an old return (no tax_included_refunded):
+                // the report cannot net its PPN and warns. `inclusive=netted` is a return recorded after #611: the PPN
+                // sits in tax_included_refunded, so the report nets it to 0 and shows no warning.
+                $inclusive = $options['inclusive'] ?? '';
+                if ($inclusive === '1' || $inclusive === 'netted') {
+                    $included = $make("{$month}-15 10:00:00", $warehouseA, [
+                        'grand' => 111000, 'tax' => 11000, 'base' => 100000, 'kind' => 'ppn', 'included' => 11000,
+                    ]);
+                    $includedReturn = SalesReturn::create([
+                        'code' => 'SR-TAX-'.strtoupper(Str::random(8)),
+                        'transaction_id' => $included->id,
+                        'warehouse_id' => $warehouseA->id,
+                        'status' => 'completed',
+                        'total_return_amount' => 111000,
+                        'service_refunded' => 0,
+                        'tax_refunded' => 0,
+                        'tax_included_refunded' => $inclusive === 'netted' ? 11000 : null,
+                    ]);
+                    $includedReturn->forceFill(['completed_at' => "{$month}-21 12:00:00"])->save();
+                }
+
+                return ['month' => $month];
             },
         ];
     }

@@ -35,8 +35,20 @@ grup kurang dari minimumnya (pemanggil memblokir menu). Stok tidak diperiksa. `c
   satuan non-dasar tidak), bundle dan "gratis" beli X gratis Y hanya mengenai harga menu.
 - Checkout menyimpan nama, harga dan resep opsi (`transaction_detail_modifiers`), `note` dan `modifier_total`; struk
   membaca salinan ini. Bahan opsi diambil satu transaksi dengan stok menu (`ComponentStockService`, urut `product_id`).
-- Bahan opsi kembali saat pembayaran kedaluwarsa, tutup shift atau retur. Baris beropsi tak bisa diantre offline;
-  baris tanpa pilihan (API mobile, sinkron offline) hanya diperiksa BR-6.
+- Bahan opsi kembali saat pembayaran kedaluwarsa, tutup shift atau retur. Baris tanpa pilihan (API mobile,
+  sinkron offline) hanya diperiksa BR-6.
+
+## Penjualan offline
+
+- Saat online, POS menyimpan grup modifier (harga dan `available` tiap opsi, keadaan terakhir — BR-2) ke IndexedDB
+  (`modifier_groups`, skema v3); offline panel membaca cache itu dan **Habis** dari `available` yang tersimpan.
+- Transaksi offline membawa `modifier_option_ids` dan `note` per baris (juga `line_key`). Saat sinkron server
+  membangun ulang baris keranjang lalu memakai checkout yang sama: harga opsi terbaru, opsi mati/hilang ditolak
+  dengan pesan yang menyebut menu dan opsi, stok opsi diambil; hasil gagal tetap di antrean dengan alasannya (#400).
+- `line_key` = id opsi terurut + catatan, dihitung di JS (`Utils/offlineQueue.js`) dan PHP
+  (`ModifierSelection::lineKey`); fixture `tests/fixtures/modifier-line-keys.json` memastikan keduanya sama.
+- Kanal tanpa panel (API mobile; baris antrean lama tanpa opsi) mendapat default tiap grup wajib lewat
+  `ModifierSelection::defaultsFor`; bila default tidak tersedia, ditolak dengan pesan yang menyebut menu dan grup.
 
 ## Retur
 
@@ -59,6 +71,22 @@ grup kurang dari minimumnya (pemanggil memblokir menu). Stok tidak diperiksa. `c
 - Retur `completed` mengurangi qty dan omzet pada periode penjualannya, bukan periode returnya.
 - Dikelompokkan per opsi dan nama grup serta opsi saat terjual: opsi terhapus tetap tampil, opsi yang diganti nama
   tampil dua baris (nama lama dan baru).
+
+## Metrik keberhasilan modifier
+
+Dua kartu di atas tabel opsi pada halaman yang sama (REQ-008, #609). Keduanya memakai aturan penjualan yang sama
+dengan tabel opsi: outlet aktif, `paid` dan tempo, retur `completed` mengurangi, `failed`/`expired` dan non-tempo
+belum lunas tidak dihitung.
+
+- **Pemakaian modifier**: per bulan penuh (tanggal filter; tanpa filter bulan ini dan lima bulan sebelumnya), dari
+  baris penjualan menu yang **punya grup modifier saat dijual**, berapa yang membawa opsi berbayar
+  (`transaction_details.modifier_total > 0`). Tampil "{p}% ({n} dari {total} baris)". Baris menu dengan grup
+  bertanggal null (tautan dari sebelum rilis ini) ikut dihitung bila menunya masih punya tautan hari ini.
+- **Nilai baris**: rata-rata nilai baris (`transaction_details.price`, sudah termasuk harga opsi, sebelum diskon
+  bill) per menu, 30 hari penuh sebelum dan sesudah hari modifier pertama dipasang pada menu itu, dengan perubahan
+  rupiah dan persen. Hari pasang = `MIN(product_modifier_group.created_at)`; tautan tanpa tanggal dilewati.
+- Batas: menu yang tautannya dilepas lalu dipasang ulang memakai tanggal tautan tertua yang ada; melepas semua
+  tautan menghilangkan tanggalnya (baris itu keluar dari Nilai baris). Tidak ada riwayat tanggal selain ini.
 
 ## QR menu meja (tamu, J3)
 

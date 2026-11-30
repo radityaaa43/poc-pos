@@ -21,7 +21,7 @@ const daysAgo = (d) => minutesAgo(d * 24 * 60);
 
 // Writes a row as-is, bypassing queueTransaction, to control timestamps / legacy shape.
 async function putRaw(row) {
-    const db = await openDB("pos-offline", 2);
+    const db = await openDB("pos-offline", 3);
     const id = await db.add("pending_transactions", row);
     db.close();
     return id;

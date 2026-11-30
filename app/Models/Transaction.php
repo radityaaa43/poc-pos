@@ -19,6 +19,9 @@ class Transaction extends Model
     // Neutral payment_method of an accepted dine-in bill until the cashier settles it.
     public const METHOD_OPEN_BILL = 'open_bill';
 
+    // A bill settled through the split ledger: its money is counted from bill_payments, not its grand_total.
+    public const METHOD_BILL_SPLIT = 'bill_split';
+
     protected static function booted(): void
     {
         // Whichever way a bill becomes paid (cash, a confirmed transfer, ...) may be what completes a served dine-in order.
@@ -299,6 +302,20 @@ class Transaction extends Model
     {
         return max(0, (int) $this->grand_total
             - (int) $this->salesReturns()->where('status', 'completed')->sum('total_return_amount'));
+    }
+
+    /** What is still owed after returns, paid tenders and the split parts already paid (paid allocations). */
+    public function owedTotal(): int
+    {
+        return max(0, $this->unpaidAmount() - (int) $this->billPaymentAllocations()
+            ->whereHas('payment', fn ($query) => $query->where('status', BillPayment::STATUS_PAID))
+            ->sum('amount'));
+    }
+
+    /** @return HasMany<BillPaymentAllocation, $this> */
+    public function billPaymentAllocations(): HasMany
+    {
+        return $this->hasMany(BillPaymentAllocation::class);
     }
 
     /**
