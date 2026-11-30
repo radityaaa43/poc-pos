@@ -3,11 +3,10 @@ import { roles } from '../../support/roles.js';
 
 const cashier = roles.find((role) => role.key === 'cashier');
 
-// AC-07: the cashier opens the table's bill through the Bayar action on the table, as step 01 does.
+// AC-07 (A8): the cashier opens the table's bill through the Bayar action on this table's orders-queue card.
 const tableBill = async (page, tableName) => {
-    await page.goto('/dashboard/dine-tables');
-    await page.getByRole('button', { name: `${tableName}, aktif` }).click();
-    await page.getByRole('link', { name: 'Bayar' }).click();
+    await page.goto('/dashboard/dine-orders');
+    await page.getByTestId('dine-order-card').filter({ hasText: tableName }).first().getByRole('button', { name: 'Bayar' }).click();
     await page.waitForURL(/\/dine\/tables\/\d+\/bill$/);
 };
 
