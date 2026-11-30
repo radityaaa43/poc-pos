@@ -196,6 +196,19 @@ class TaxReportTest extends TestCase
         $this->assertSame(11000, $row['returned_tax']);
     }
 
+    public function test_a_fully_returned_discounted_sale_leaves_no_discount_in_the_net_base(): void
+    {
+        // The stored tax_base is pre-discount (100000); the return gave items back minus a 2000 manual discount,
+        // so the discount must be added back on the stored-ppn row or net_base would wrongly stay at 2000.
+        $sale = $this->sale(['created_at' => self::MONTH.'-10 10:00:00', 'tax_base' => 100000, 'tax_total' => 11000]);
+        $this->completedReturn($sale, ['total_return_amount' => 109000, 'tax_refunded' => 11000, 'discount_deducted' => 2000]);
+
+        $row = $this->page()['report']['ppn'];
+
+        $this->assertSame(0, $row['net_base']);
+        $this->assertSame(0, $row['net_tax']);
+    }
+
     public function test_a_pre_release_return_subtracts_its_stored_base_and_tax(): void
     {
         $old = $this->sale(['created_at' => self::MONTH.'-10 10:00:00', 'grand_total' => 111000, 'tax_base' => null,
@@ -369,6 +382,7 @@ class TaxReportTest extends TestCase
             'warehouse_id' => $sale->warehouse_id,
             'status' => $o['status'],
             'total_return_amount' => $o['total_return_amount'],
+            'discount_deducted' => $o['discount_deducted'] ?? 0,
             'service_refunded' => $o['service_refunded'],
             'tax_refunded' => $o['tax_refunded'],
         ]);

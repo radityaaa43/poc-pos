@@ -34,13 +34,16 @@ test.describe('tax report: month and outlet', () => {
         await expect(ppn.nth(1)).toHaveText(rp(1000000));
         await expect(ppn.nth(3)).toHaveText(rp(110000));
         await expect(ppn.nth(6)).toHaveText(rp(10000));
-        await expect(ppn.nth(8)).toHaveText(rp(899000));
+        await expect(ppn.nth(7)).toHaveText(rp(899000));
         await expect(ppn.nth(9)).toHaveText(rp(100000));
 
         const pb1 = cells(page, 'PB1');
         await expect(pb1.nth(1)).toHaveText(rp(500000));
         await expect(pb1.nth(2)).toHaveText(rp(50000));
         await expect(pb1.nth(3)).toHaveText(rp(50000));
+        // No returns on the PB1 row: net equals base/tax (guards that a base/discount rule never touches PB1).
+        await expect(pb1.nth(7)).toHaveText(rp(500000));
+        await expect(pb1.nth(9)).toHaveText(rp(50000));
 
         const total = cells(page, 'Total');
         await expect(total.nth(1)).toHaveText(rp(1700000));

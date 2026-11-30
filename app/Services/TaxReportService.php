@@ -52,8 +52,13 @@ class TaxReportService
             ->where('sales_returns.completed_at', '<', $to)
             ->selectRaw("COALESCE(transactions.tax_kind, 'ppn') as kind")
             ->selectRaw('CASE WHEN transactions.tax_base IS NULL THEN 1 ELSE 0 END as pre_release')
-            // #453 stores total_return_amount as items + service_refunded + tax_refunded.
-            ->selectRaw('SUM(sales_returns.total_return_amount - COALESCE(sales_returns.service_refunded, 0) - COALESCE(sales_returns.tax_refunded, 0)) as returned_base')
+            // #453 stores total_return_amount as items - discount_deducted + service_refunded + tax_refunded. A stored
+            // tax_base is pre-discount, so add the discount back for the stored-ppn row only (a PB1 base is
+            // after-discount + service; a pre-release base is derived after discount): otherwise a fully returned
+            // discounted sale leaves net_base = the discount with no sale left in the month.
+            ->selectRaw("SUM(sales_returns.total_return_amount - COALESCE(sales_returns.service_refunded, 0) - COALESCE(sales_returns.tax_refunded, 0)
+                + CASE WHEN transactions.tax_base IS NOT NULL AND COALESCE(transactions.tax_kind, 'ppn') = 'ppn'
+                    THEN COALESCE(sales_returns.discount_deducted, 0) ELSE 0 END) as returned_base")
             ->selectRaw('SUM(COALESCE(sales_returns.service_refunded, 0)) as returned_service')
             ->selectRaw('SUM(COALESCE(sales_returns.tax_refunded, 0)) as returned_tax')
             ->groupByRaw("COALESCE(transactions.tax_kind, 'ppn'), CASE WHEN transactions.tax_base IS NULL THEN 1 ELSE 0 END")
