@@ -25,16 +25,16 @@ test.describe('82-stock-waste', () => {
         });
         await limit.fill('150000');
         await page.getByRole('button', { name: 'Simpan Perubahan' }).click();
-        // Saving outlet settings is a step-up action: the first attempt asks for the password again.
-        if (/confirm-password/.test(page.url())) {
-            await page.getByPlaceholder('Masukkan password Anda').fill(PASSWORD);
-            await page.getByRole('button', { name: 'Lanjutkan' }).click();
-            await expect(page).toHaveURL(/settings\/outlets$/);
-            await row.getByRole('button').first().click();
-            await page.getByLabel('Batas persetujuan waste (Rp)').fill('150000');
-            await page.getByRole('button', { name: 'Simpan Perubahan' }).click();
-        }
-        await expect(page.getByRole('button', { name: 'Simpan Perubahan' })).toHaveCount(0);
+        // Saving outlet settings is a step-up action: the first attempt only asks for the password again.
+        await expect(page).toHaveURL(/confirm-password/);
+        await page.getByPlaceholder('Masukkan password Anda').fill(PASSWORD);
+        await page.getByRole('button', { name: 'Lanjutkan' }).click();
+        await expect(page).toHaveURL(/settings\/outlets$/);
+        // The confirmed session saves it on the second attempt. The flash, not the closed form, proves the save: a step-up redirect closes it too.
+        await row.getByRole('button').first().click();
+        await page.getByLabel('Batas persetujuan waste (Rp)').fill('150000');
+        await page.getByRole('button', { name: 'Simpan Perubahan' }).click();
+        await expect(page.getByText('Outlet berhasil diperbarui.')).toBeVisible();
 
         expect(sent?.waste_approval_limit, 'the form payload carries the field').toBe('150000');
         // Persistence is read back from the app, not by re-opening the form: the list re-renders after save.
