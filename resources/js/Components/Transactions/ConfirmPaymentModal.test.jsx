@@ -57,13 +57,14 @@ describe("ConfirmPaymentModal (#507)", () => {
         expect(screen.getByLabelText("Jumlah diterima")).toHaveValue(10000);
     });
 
-    it("shows the BR-6 wording under the field when the server refuses the amount", () => {
-        pageProps.errors = { received_amount: ["x"] };
+    it("shows the server's BR-6 wording under the field when it refuses the amount", () => {
+        const message = "Jumlah diterima kurang dari tagihan transfer (Rp 10.000). Biarkan menunggu sampai kekurangannya masuk.";
+        pageProps.errors = { received_amount: [message] };
         try {
             render(<ConfirmPaymentModal transaction={{ ...transaction, transfer_due: 10000 }} onClose={vi.fn()} />);
 
             const alert = screen.getByRole("alert");
-            expect(alert).toHaveTextContent("Jumlah diterima kurang dari tagihan transfer (Rp 10.000).");
+            expect(alert).toHaveTextContent(message);
             expect(screen.getByLabelText("Jumlah diterima")).toHaveAttribute("aria-invalid", "true");
         } finally {
             pageProps.errors = {};

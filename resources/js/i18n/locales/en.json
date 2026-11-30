@@ -494,7 +494,6 @@
         "addToCart": "Add to Cart",
         "checkout": "Checkout",
         "receivedAmount": "Amount received",
-            "receivedAmountShort": "The amount received is less than the transfer asked ({{amount}}). Leave it pending until the rest arrives.",
         "hold": "Hold",
         "resume": "Resume",
         "clearHold": "Clear Hold",

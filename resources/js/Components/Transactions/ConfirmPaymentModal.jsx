@@ -96,7 +96,7 @@ export default function ConfirmPaymentModal({ transaction, onClose }) {
                         />
                         {errors.received_amount && (
                             <p id="received_amount_error" role="alert" className="mt-1 text-sm text-danger-600 dark:text-danger-400">
-                                {t("transactions.receivedAmountShort", { amount: formatCurrency(transaction.transfer_due ?? transaction.amount_due ?? 0) })}
+                                {errors.received_amount}
                             </p>
                         )}
                     </div>

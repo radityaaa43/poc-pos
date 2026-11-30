@@ -333,9 +333,11 @@ class TransactionTenderService
             }
 
             // BR-6 (#507, business 2026-11-29): a receipt below what the transfer asked is refused and nothing is
-            // recorded. The dialog decides the wording; the amount is the transfer's ask.
-            if ($receivedAmount !== null && $receivedAmount < $this->transferDue($bill)) {
-                throw ValidationException::withMessages(['received_amount' => 'Jumlah diterima kurang dari tagihan transfer.']);
+            // recorded. One wording for the web and the API: the amount, and that the sale waits for the rest.
+            $asked = $this->transferDue($bill);
+            if ($receivedAmount !== null && $receivedAmount < $asked) {
+                throw ValidationException::withMessages(['received_amount' => 'Jumlah diterima kurang dari tagihan transfer (Rp '
+                    .number_format($asked, 0, ',', '.').'). Biarkan menunggu sampai kekurangannya masuk.']);
             }
 
             // A pending transfer that carries a shift not locked above means the set changed before the lock: refuse, as a

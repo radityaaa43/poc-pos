@@ -26,24 +26,34 @@ test.describe('POS checkout: a denied split settles', () => {
         await login(boss, manager.email);
         await boss.goto(`/dashboard/transactions/${sale.invoice}/print`);
 
-        // Confirm the transfer at its full ask (Jumlah diterima is prefilled with it).
-        await boss.getByRole('button', { name: 'Konfirmasi Bayar' }).click();
-        await expect(boss.getByLabel('Jumlah diterima')).toHaveValue(/10000/);
-        await boss.getByRole('button', { name: 'Konfirmasi Lunas' }).click();
+        // Confirm the transfer at its full ask (Jumlah diterima is prefilled with it). Confirm is behind the password
+        // step-up, and that page answers by GET (a redirect to the referer), so the dialog is gone afterwards: confirm
+        // the password, reopen the receipt and submit again (as 01-bank-transfer.spec.js does).
+        const confirm = async () => {
+            await boss.getByRole('button', { name: 'Konfirmasi Bayar' }).click();
+            await expect(boss.getByLabel('Jumlah diterima')).toHaveValue(/10000/);
+            await boss.getByRole('button', { name: 'Konfirmasi Lunas' }).click();
+        };
+        const url = boss.url();
+        await confirm();
         const stepUp = boss.getByRole('heading', { name: 'Konfirmasi Password' });
-        if (await stepUp.isVisible().catch(() => false)) {
+        await expect(stepUp.or(boss.getByText('Belum Lunas'))).toBeVisible();
+        if (await stepUp.isVisible()) {
             await boss.getByPlaceholder('Masukkan password Anda').fill('password');
             await boss.getByRole('button', { name: 'Lanjutkan' }).click();
-            await boss.getByRole('button', { name: 'Konfirmasi Lunas' }).click();
+            await expect(stepUp).toHaveCount(0);
+            await boss.goto(url);
+            await confirm();
         }
 
         // The cash part is still unpaid: the sale stays Belum Lunas.
         await expect(boss.getByText('Belum Lunas')).toBeVisible();
 
-        // Bayar selisih: short of what is owed is refused, the exact rest settles it.
+        // Bayar selisih: short of what is owed is refused with the cash_amount rule's message, the exact rest settles it.
         await boss.getByRole('combobox', { name: 'Metode pembayaran' }).selectOption('cash');
         await boss.getByLabel('Uang diterima').fill('500');
         await boss.getByRole('button', { name: 'Bayar', exact: true }).click();
+        await expect(boss.getByRole('alert')).toContainText('cash amount field must be at least 5000');
         await expect(boss.getByText('Belum Lunas')).toBeVisible();
 
         await boss.getByLabel('Uang diterima').fill('5000');

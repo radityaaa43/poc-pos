@@ -786,8 +786,9 @@ class TransactionController extends Controller
             ->when($filters['paid_after_close'], fn (Builder $builder) => $builder->whereNotNull('paid_after_close_at'));
 
         $transactions = $query->paginate($this->perPage())->withQueryString();
-        $confirmableTransfer = app(TransactionTenderService::class)->confirmableTransferIds($transactions->pluck('id'));
-        $transactions->through(function (Transaction $transaction) use ($salesReturnTablesReady, $confirmableTransfer) {
+        $tenderService = app(TransactionTenderService::class);
+        $confirmableTransfer = $tenderService->confirmableTransferIds($transactions->pluck('id'));
+        $transactions->through(function (Transaction $transaction) use ($salesReturnTablesReady, $confirmableTransfer, $tenderService) {
             $canCreateSalesReturn = false;
 
             if ($salesReturnTablesReady) {
@@ -809,7 +810,10 @@ class TransactionController extends Controller
 
             return [
                 ...$transaction->toArray(),
-                'can_create_sales_return' => $canCreateSalesReturn, 'partly_paid_split' => $transaction->isPartlyPaidSplit(), 'can_confirm_transfer' => $confirmableTransfer[$transaction->id] ?? false, 'transfer_due' => app(TransactionTenderService::class)->transferDue($transaction),
+                // The ask is read only for the rows that can confirm: a row that cannot has no dialog to fill (#507).
+                'can_create_sales_return' => $canCreateSalesReturn, 'partly_paid_split' => $transaction->isPartlyPaidSplit(),
+                'can_confirm_transfer' => $confirmableTransfer[$transaction->id] ?? false,
+                'transfer_due' => ($confirmableTransfer[$transaction->id] ?? false) ? $tenderService->transferDue($transaction) : null,
                 // what the dialogs ask: after returns, not the grand total
                 ...($salesReturnTablesReady ? $transaction->screenAmounts() : ['owed_total' => (int) $transaction->grand_total]),
             ];

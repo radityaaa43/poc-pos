@@ -278,7 +278,17 @@ class OverpaidAfterReturnTest extends TestCase
         $this->assertSaleShiftNonCash($sale, 10000);
     }
 
-    /** #507 TC-4: a denied discount leaves the sale unpaid with its transfer tender pending; it can still be confirmed. */
+    /** #507 BR-4: a receipt above the ask is flagged, and the recap still counts what the sale asked. */
+    public function test_a_checkout_transfer_received_above_its_ask_is_flagged_and_counts_its_total(): void
+    {
+        $sale = $this->posSale('bank_transfer', 'pending');
+
+        $this->confirmOnTheWeb($sale, received: 30000);
+
+        $this->assertFlagged($sale->fresh(), 5000);
+        $this->assertSaleShiftNonCash($sale, 25000);
+    }
+
     /** #507 BR-5: a denied discount leaves the sale unpaid with its transfer tender pending; it can still be confirmed. */
     public function test_confirm_takes_a_pending_transfer_on_an_unpaid_sale_at_the_received_amount(): void
     {
@@ -309,6 +319,41 @@ class OverpaidAfterReturnTest extends TestCase
         $this->assertSame('unpaid', $sale->payment_status);
         $this->assertNull($sale->transfer_received_amount);
         $this->assertSame('pending', $sale->tenders()->where('method', 'bank_transfer')->value('payment_status'));
+    }
+
+    /** #507 A3: an amount that is not a whole rupiah of at least 1 is refused by the web and the API; nothing is recorded. */
+    #[DataProvider('badReceivedAmounts')]
+    public function test_a_bad_received_amount_is_refused_on_the_web_and_the_api(mixed $bad): void
+    {
+        $sale = $this->posSale('bank_transfer', 'unpaid');
+        $sale->update(['discount_approval_status' => 'denied']);
+        $sale->tenders()->create(['method' => 'bank_transfer', 'amount' => 12000, 'payment_status' => 'pending', 'bank_account_id' => $this->bankAccount()->id]);
+
+        $this->actingAs($this->cashier)->withSession(['auth.password_confirmed_at' => time()])
+            ->patch(route('transactions.confirm-payment', $sale), ['received_amount' => $bad])
+            ->assertSessionHasErrors('received_amount');
+
+        Sanctum::actingAs($this->cashier, ['*']);
+        cache()->put('api_step_up:user:'.$this->cashier->id, time());
+        $this->postJson('/api/v1/transactions/'.$sale->id.'/confirm-payment', ['received_amount' => $bad])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('received_amount');
+
+        $sale->refresh();
+        $this->assertSame('unpaid', $sale->payment_status);
+        $this->assertNull($sale->transfer_received_amount);
+        $this->assertSame('pending', $sale->tenders()->where('method', 'bank_transfer')->value('payment_status'));
+    }
+
+    /** @return array<string, array<int, mixed>> */
+    public static function badReceivedAmounts(): array
+    {
+        return [
+            'an array' => [[1]],
+            'negative' => [-0.5],
+            'a fraction' => [4000.9],
+            'not a number' => ['abc'],
+        ];
     }
 
     public function test_confirm_above_the_transfer_ask_is_flagged(): void

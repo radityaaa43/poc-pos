@@ -7,20 +7,31 @@ import { addToCart, finish, openPos } from '../../support/pos.js';
 const cashier = roles.find((role) => role.key === 'cashier');
 const manager = roles.find((role) => role.key === 'manager');
 
-// Confirm a transfer from the receipt. The action is behind the password step-up: the first click lands on the
-// password page, which returns by GET and does not replay the request, so the test clicks again (as 01 does).
+// Confirm a transfer from the receipt. The action is behind the password step-up: that page answers by GET (a
+// redirect to the referer), so the dialog is gone afterwards — confirm the password, reopen the receipt and submit
+// again, as 01-bank-transfer.spec.js does.
 async function confirmWith(boss, amount) {
-    await boss.getByRole('button', { name: 'Konfirmasi Bayar' }).click();
-    const received = boss.getByLabel('Jumlah diterima');
-    await expect(received).toBeVisible();
-    if (amount !== undefined) await received.fill(String(amount));
-    await boss.getByRole('button', { name: 'Konfirmasi Lunas' }).click();
+    const submit = async () => {
+        await boss.getByRole('button', { name: 'Konfirmasi Bayar' }).click();
+        const received = boss.getByLabel('Jumlah diterima');
+        await expect(received).toBeVisible();
+        if (amount !== undefined) await received.fill(String(amount));
+        await boss.getByRole('button', { name: 'Konfirmasi Lunas' }).click();
+
+        return received;
+    };
+
+    const url = boss.url();
+    let received = await submit();
 
     const stepUp = boss.getByRole('heading', { name: 'Konfirmasi Password' });
-    if (await stepUp.isVisible().catch(() => false)) {
+    await expect(stepUp.or(boss.getByRole('alert')).or(boss.getByText('Lunas', { exact: true }))).toBeVisible();
+    if (await stepUp.isVisible()) {
         await boss.getByPlaceholder('Masukkan password Anda').fill('password');
         await boss.getByRole('button', { name: 'Lanjutkan' }).click();
-        await boss.getByRole('button', { name: 'Konfirmasi Lunas' }).click();
+        await expect(stepUp).toHaveCount(0);
+        await boss.goto(url);
+        received = await submit();
     }
 
     return received;

@@ -494,7 +494,6 @@
         "addToCart": "Tambah ke Keranjang",
         "checkout": "Bayar",
         "receivedAmount": "Jumlah diterima",
-            "receivedAmountShort": "Jumlah diterima kurang dari tagihan transfer ({{amount}}). Biarkan menunggu sampai kekurangannya masuk.",
         "hold": "Tahan",
         "resume": "Lanjutkan",
         "clearHold": "Hapus Hold",
