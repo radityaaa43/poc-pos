@@ -57,7 +57,7 @@ class OpenBillListService
         $splits = Transaction::partlyPaidSplit()
             ->whereIn('warehouse_id', $warehouses)
             ->oldest()
-            ->get(['transactions.id', 'invoice', 'note', 'grand_total', 'payment_status', 'payment_attempt', 'late_superseded_payment_at', 'transactions.created_at'])
+            ->get(['transactions.id', 'invoice', 'note', 'grand_total', 'payment_status', 'payment_attempt', 'late_superseded_payment_at', 'discount_approval_status', 'transactions.created_at'])
             ->map(fn (Transaction $split) => [
                 'id' => $split->id,
                 'order_id' => null,
@@ -72,6 +72,8 @@ class OpenBillListService
                 'late_payment' => $split->late_superseded_payment_at !== null,
                 'created_at' => $split->created_at->toIso8601String(),
                 'kind' => 'split',
+                // A denied discount's rest is asked for with Bayar selisih (#509), not the generic Bayar sisa.
+                'denied' => $split->discount_approval_status === 'denied',
             ]);
 
         return $bills->concat($splits);

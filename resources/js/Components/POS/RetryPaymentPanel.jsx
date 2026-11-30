@@ -77,11 +77,13 @@ export default function RetryPaymentPanel({ transaction, retryable, bankAccounts
             <p className="text-sm font-semibold text-danger-700 dark:text-danger-400">
                 {t(
                     `pos.retryPayment.${
-                        transaction.payment_method === "split"
-                            ? "splitRest"
-                            : transaction.payment_status === "expired"
-                              ? "expired"
-                              : "failed"
+                        transaction.discount_approval_status === "denied"
+                            ? "difference"
+                            : transaction.payment_method === "split"
+                              ? "splitRest"
+                              : transaction.payment_status === "expired"
+                                ? "expired"
+                                : "failed"
                     }`
                 )}
             </p>

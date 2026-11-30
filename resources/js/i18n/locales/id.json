@@ -1312,7 +1312,8 @@
             "bankAccount": "Rekening tujuan",
             "pay": "Bayar",
             "due": "Sisa tagihan",
-            "splitRest": "Sisa pembayaran belum diterima."
+            "splitRest": "Sisa pembayaran belum diterima.",
+            "difference": "Bayar selisih"
         },
         "bill": {
             "serviceCharge": "Service charge",
@@ -1333,6 +1334,7 @@
             "title": "Belum Lunas",
             "pay": "Bayar",
             "payRest": "Bayar sisa",
+            "payDifference": "Bayar selisih",
             "ageMinutes": "{{count}} mnt",
             "ageHours": "{{count}} j",
             "awaitingOnline": "Menunggu pembayaran online",
@@ -1434,6 +1436,18 @@
             "button": "Pesan — Bayar Belakangan",
             "helper": "Pesanan langsung dibuat. Bayar di kasir sebelum Anda pergi.",
             "helperOnline": "Pesanan langsung dibuat. Bayar di kasir atau online dari halaman pesanan sebelum Anda pergi."
+        },
+        "modifiers": {
+            "required": "Wajib",
+            "optional": "Opsional",
+            "range": "Pilih {{min}}–{{max}}",
+            "soldOut": "Habis",
+            "note": "Catatan",
+            "noteCount": "{{count}}/100",
+            "portionPrice": "Harga porsi",
+            "add": "Tambah ke pesanan",
+            "cancel": "Batal",
+            "incomplete": "Lengkapi pilihan: {{group}}"
         }
     },
     "kitchenStations": {
