@@ -43,8 +43,8 @@ test.describe('25-cashier-shifts', () => {
         });
 
         // The basket is unlocked: with a new shift open, the held card says why it was cancelled and can be resumed.
-        // Opened through the arrange step rather than the empty-state form, so this step proves the hold, not the form.
-        arrange('pos.open-shift', { cash: 50000, cashier: 'cashier@e2e.test' });
+        // The plain open-shift scenario, not pos.open-shift: that one clears the cashier's carts to give a clean POS.
+        arrange('open-shift', { cash: 50000, cashier: 'cashier@e2e.test' });
         await cashier.goto('/dashboard/transactions');
         await openPos(cashier);
         await cashier.getByRole('button', { name: /Transaksi Ditahan/ }).click();
