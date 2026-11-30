@@ -366,6 +366,20 @@ class OverpaidAfterReturnTest extends TestCase
         ];
     }
 
+    /** #507 review: the receipt's payload carries the flag it reads, and the ask the dialog prefills. */
+    public function test_the_print_page_offers_the_confirm_for_a_pending_transfer(): void
+    {
+        $sale = $this->posSale('bank_transfer', 'pending');
+        $sale->update(['bank_account_id' => $this->bankAccount()->id]);
+        $this->cashier->givePermissionTo('transactions-access');
+
+        $this->actingAs($this->cashier)->get(route('transactions.print', $sale->invoice))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('transaction.can_confirm_transfer', true)
+                ->where('transaction.transfer_due', 25000));
+    }
+
     /** #507 BR-5: History must offer the confirm for a denied single-method transfer, with the ask it shows. */
     public function test_history_offers_the_confirm_for_a_denied_single_method_transfer(): void
     {
