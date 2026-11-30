@@ -22,6 +22,9 @@ export async function confirmTransfer(boss, { url, prefill, amount } = {}) {
             dialog.waitFor({ state: 'detached', timeout: 20_000 }),
         ]);
 
+        // Inertia's follow-up GET (the receipt or the step-up page) has landed before we decide which one it is.
+        await boss.waitForLoadState('networkidle');
+
         if (!(await stepUp.isVisible())) return received;
 
         await boss.getByPlaceholder('Masukkan password Anda').fill('password');
