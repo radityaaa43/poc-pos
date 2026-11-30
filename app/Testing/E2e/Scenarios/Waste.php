@@ -2,6 +2,7 @@
 
 namespace App\Testing\E2e\Scenarios;
 
+use App\Models\AuditLog;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\ProductWarehouse;
@@ -33,6 +34,56 @@ class Waste
                     (int) ProductWarehouse::where(['product_id' => $id, 'warehouse_id' => $warehouse->id])->value('stock'),
                     (int) Product::whereKey($id)->value('stock'),
                 ], explode(',', $options['ids']));
+            },
+
+            // Sets the E2E outlet's waste approval limit (--arg=value=0 makes every record wait), returns it.
+            'waste.limit' => function (array $options): array {
+                $warehouse = Warehouse::where('code', E2eSeeder::WAREHOUSE_CODE)->firstOrFail();
+                $limit = (int) ($options['value'] ?? 0);
+                Setting::setForOutlet(StockWasteService::LIMIT_KEY, (string) $limit, $warehouse->outlet);
+
+                return ['limit' => $limit];
+            },
+            // Reads the E2E outlet's current approval limit (the settings page only shows it inside the edit form).
+            'waste.limit-value' => function (): array {
+                $warehouse = Warehouse::where('code', E2eSeeder::WAREHOUSE_CODE)->firstOrFail();
+
+                return ['limit' => app(StockWasteService::class)->approvalLimit($warehouse->outlet)];
+            },
+            // The last outlet waste-limit audit row (AC-12): its before/after limit, or a null event when none exists.
+            'waste.limit-audit' => function (): array {
+                $log = AuditLog::where('event', 'outlet.waste_limit_updated')->latest('id')->first();
+
+                return [
+                    'event' => $log?->event,
+                    'before' => $log?->before['waste_approval_limit'] ?? null,
+                    'after' => $log?->after['waste_approval_limit'] ?? null,
+                ];
+            },
+            // Seeds two pending rows and one recorded row (creator = a separate user) for the approval-journey step.
+            // --arg=product_id=<id>&qty=10&note_a=..&note_b=..&note_c=..
+            'waste.seed' => function (array $options): array {
+                $warehouse = Warehouse::where('code', E2eSeeder::WAREHOUSE_CODE)->firstOrFail();
+                $product = Product::whereKey((int) $options['product_id'])->firstOrFail();
+                $qty = (int) ($options['qty'] ?? 10);
+                $creator = User::factory()->create(['name' => 'Pencatat E2E']);
+
+                $record = function (string $limit, ?string $note) use ($warehouse, $product, $qty, $creator): array {
+                    Setting::setForOutlet(StockWasteService::LIMIT_KEY, $limit, $warehouse->outlet);
+                    $waste = app(StockWasteService::class)->record([
+                        'warehouse_id' => $warehouse->id, 'reason' => 'damaged', 'note' => $note,
+                        'client_key' => (string) Str::uuid(),
+                        'lines' => [['product_id' => $product->id, 'qty' => $qty]],
+                    ], $creator);
+
+                    return ['id' => $waste->id, 'status' => $waste->status, 'note' => $note];
+                };
+
+                return [
+                    'pending_a' => $record('0', $options['note_a'] ?? null),
+                    'pending_b' => $record('0', $options['note_b'] ?? null),
+                    'recorded' => $record('999999999', $options['note_c'] ?? null),
+                ];
             },
 
             // For the waste report (#460): a sale with a fixed profit plus recorded and cancelled waste on
