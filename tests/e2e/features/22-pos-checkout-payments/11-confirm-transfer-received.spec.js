@@ -61,6 +61,8 @@ test.describe('POS checkout: confirm a transfer with the amount received', () =>
         const boss = await (await browser.newContext({ locale: 'id-ID', serviceWorkers: 'block' })).newPage();
         await login(boss, manager.email);
         await boss.goto(`/dashboard/transactions/${invoice}/print`);
+        // The receipt must be the pending transfer before the confirm is offered (01's flow).
+        await expect(boss.getByText('Menunggu', { exact: true })).toBeVisible();
 
         await confirmWith(boss, undefined, /10000/);
         await expect(boss.getByText('Lunas', { exact: true })).toBeVisible();
@@ -75,6 +77,7 @@ test.describe('POS checkout: confirm a transfer with the amount received', () =>
         const boss = await (await browser.newContext({ locale: 'id-ID', serviceWorkers: 'block' })).newPage();
         await login(boss, manager.email);
         await boss.goto(`/dashboard/transactions/${invoice}/print`);
+        await expect(boss.getByText('Menunggu', { exact: true })).toBeVisible();
 
         await confirmWith(boss, 4000);
 

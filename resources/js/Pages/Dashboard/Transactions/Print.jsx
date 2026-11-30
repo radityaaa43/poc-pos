@@ -453,8 +453,8 @@ export default function Print({ transaction, retryable, bankAccounts, paymentGat
                             </button>
 
                             {/* Confirm Payment Button - Only for pending bank_transfer */}
-                            {(transaction?.can_confirm_transfer ??
-                                transaction?.payment_status === "pending") &&
+                            {(transaction?.can_confirm_transfer ||
+                                (hasTransfer && ["pending", "unpaid"].includes(paymentStatusKey))) &&
                                 canConfirmPayment && (
                                     <button
                                         onClick={() =>

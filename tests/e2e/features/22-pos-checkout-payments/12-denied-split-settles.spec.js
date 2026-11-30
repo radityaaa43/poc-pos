@@ -17,8 +17,10 @@ test.describe('POS checkout: a denied split settles', () => {
             $t = App\Models\Transaction::where('invoice', '${sale.invoice}')->firstOrFail();
             $t->update(['payment_method' => 'split', 'payment_status' => 'unpaid', 'discount_approval_status' => 'denied']);
             $t->tenders()->create(['method' => 'cash', 'amount' => 5000, 'cash_received' => 5000, 'payment_status' => 'paid']);
+            $bank = App\Models\BankAccount::create(['bank_name' => 'BCA', 'account_number' => '1234567890',
+                'account_name' => 'Toko', 'is_active' => true, 'sort_order' => 0]);
             $t->tenders()->create(['method' => 'bank_transfer', 'amount' => 10000, 'payment_status' => 'pending',
-                'bank_account_id' => App\Models\BankAccount::query()->value('id')]);
+                'bank_account_id' => $bank->id]);
             echo $t->payment_status;
         `]);
 
