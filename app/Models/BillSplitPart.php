@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class BillSplitPart extends Model
 {
@@ -41,5 +42,17 @@ class BillSplitPart extends Model
     public function billPayment(): BelongsTo
     {
         return $this->belongsTo(BillPayment::class);
+    }
+
+    /** @return HasMany<BillPayment, $this> */
+    public function payments(): HasMany
+    {
+        return $this->hasMany(BillPayment::class, 'bill_split_part_id');
+    }
+
+    /** A pending gateway charge still inside the window that holds the part (AC-12), or null. */
+    public function liveCharge(): ?BillPayment
+    {
+        return $this->payments()->live()->first();
     }
 }
