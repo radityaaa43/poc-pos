@@ -12,25 +12,15 @@ export async function confirmTransfer(boss, { url, prefill, amount } = {}) {
         if (amount !== undefined) await received.fill(String(amount));
         await boss.getByRole('button', { name: 'Konfirmasi Lunas' }).click();
 
+        // Only these three mean the submit was answered: the password step-up, the dialog's refusal alert, or the
+        // server's success flash. The sale's own "Belum Lunas" shows before the confirm and settles nothing.
         const stepUp = boss.getByRole('heading', { name: 'Konfirmasi Password' });
-        await expect(
-            stepUp
-                .or(boss.getByRole('alert'))
-                .or(boss.getByText('Lunas', { exact: true }))
-                .or(boss.getByText('Belum Lunas'))
-        ).toBeVisible();
+        const settled = stepUp
+            .or(boss.getByRole('dialog', { name: 'Konfirmasi Pembayaran' }).getByRole('alert'))
+            .or(boss.getByText(/berhasil dikonfirmasi/));
+        await expect(settled).toBeVisible();
 
-        if (!(await stepUp.isVisible())) {
-            // A refusal keeps the dialog open with its alert; a success closes it. The step-up page can replace the
-            // dialog as it goes, so a closed dialog settles only once no step-up is showing.
-            const dialog = boss.getByRole('dialog', { name: 'Konfirmasi Pembayaran' });
-            await expect.poll(async () =>
-                (await dialog.getByRole('alert').isVisible())
-                || (!(await dialog.isVisible()) && !(await stepUp.isVisible()))
-            ).toBe(true);
-
-            if (!(await stepUp.isVisible())) return received;
-        }
+        if (!(await stepUp.isVisible())) return received;
 
         await boss.getByPlaceholder('Masukkan password Anda').fill('password');
         await boss.getByRole('button', { name: 'Lanjutkan' }).click();
