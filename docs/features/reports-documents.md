@@ -90,6 +90,7 @@ Laporan profit menampilkan **Biaya waste** sebagai baris sendiri dan **Profit se
 One `profits` row per sale line, written at checkout by `ProfitLedgerService`: the line's price, less its share of every bill-level discount (manual, redeemed points, voucher) and less the PPN its price includes, less its frozen HPP. A promotion is already inside the line price, so it is never taken off twice; service charge, tax on top (PB1, exclusive PPN) and shipping are added to the bill but are not revenue, so they never enter profit. The shares use cumulative rounding, so the rows add up to the sale's net revenue less HPP to the rupiah. Denying a manual discount restores the bill and rebuilds the rows; approving keeps them.
 
 This is forward only: sales recorded before this rule keep their stored profit, so a voucher or points sale from before it still shows the overstatement it recorded. The report has no before/after marker.
+
 ## Profit Report: how a return counts
 
 A return reduces `profit_total` through the same `profits` ledger: one row per completed return, equal to the

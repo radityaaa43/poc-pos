@@ -15,6 +15,7 @@ use App\Models\TransactionDetail;
 use App\Models\User;
 use App\Models\Warehouse;
 use App\Services\CashierShiftService;
+use App\Services\ProfitLedgerService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -116,7 +117,8 @@ class ReturnProfitTest extends TestCase
     }
 
     // BR-1: the row is -(net share - cost), net from #545: 20.000 - 3.000 discount - 10.000 cost = -7.000.
-    // The sale's own row is not asserted: #570 nets vouchers and points into it, so no leftover is expected.
+    // BR-2 on the real ledger: the sale's own rows come from ProfitLedgerService, so a full restocked return has
+    // to leave the sale's sum at exactly 0 — a leftover would mean the return gave back more or less than it made.
     public function test_voucher_points_and_manual_use_the_refund_base(): void
     {
         $user = $this->user();
@@ -125,11 +127,47 @@ class ReturnProfitTest extends TestCase
             [['price' => 20000, 'qty' => 2, 'cost' => 10000]],
             ['discount' => 1000, 'loyalty_discount_total' => 500, 'customer_voucher_discount' => 1500],
         );
+        $this->realLedger($sale);
         $this->openShiftFor($user);
 
         $this->complete($user, $this->draft($user, $sale, [$this->item($details[0], 2)]));
 
         $this->assertDatabaseHas('profits', ['transaction_id' => $sale->id, 'total' => -7000]);
+        $this->assertSame(0, (int) $sale->fresh()->profits()->sum('total'));
+    }
+
+    // BR-2: the same on a points-only sale, whose discount is a bill-level redemption.
+    public function test_a_full_restocked_return_of_a_points_sale_leaves_the_real_ledger_at_zero(): void
+    {
+        $user = $this->user();
+        [$sale, $details] = $this->sale(
+            $user,
+            [['price' => 20000, 'qty' => 2, 'cost' => 10000]],
+            ['loyalty_discount_total' => 2000],
+        );
+        $this->realLedger($sale);
+        $this->openShiftFor($user);
+
+        $this->complete($user, $this->draft($user, $sale, [$this->item($details[0], 2)]));
+
+        $this->assertSame(0, (int) $sale->fresh()->profits()->sum('total'));
+    }
+
+    // Known limit until #611: a return's base still carries the PPN inside an inclusive price, so a full return of
+    // such a sale leaves minus the included PPN. Pinned so #611 has to change it on purpose.
+    public function test_a_full_return_of_an_inclusive_ppn_sale_leaves_minus_the_included_ppn_until_611(): void
+    {
+        $user = $this->user();
+        [$sale, $details] = $this->sale($user, [['price' => 111000, 'qty' => 1, 'cost' => 100000]]);
+        $details[0]->product->update(['tax_type' => 'inclusive', 'tax_rate' => 11]);
+        $sale->load('details.product');
+        $this->realLedger($sale);
+        $this->openShiftFor($user);
+
+        $this->complete($user, $this->draft($user, $sale, [$this->item($details[0], 1)]));
+
+        // The sale row nets the 11.000 PPN out of 111.000; the return gives back the whole price, so 11.000 stays.
+        $this->assertSame(-11000, (int) $sale->fresh()->profits()->sum('total'));
     }
 
     // BR-2: a 100 % discount leaves net 0, so the row hands the restocked cost back: +10.000.
@@ -460,6 +498,12 @@ class ReturnProfitTest extends TestCase
         }
 
         return [$transaction->fresh('details'), $details];
+    }
+
+    /** Rewrites the sale's own rows through the real ledger, the way checkout writes them. */
+    private function realLedger(Transaction $sale): void
+    {
+        app(ProfitLedgerService::class)->rebuildFor($sale);
     }
 
     /** @return array{transaction_detail_id:int, qty_return:int, return_reason:string, restock_to_inventory:bool} */

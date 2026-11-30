@@ -68,7 +68,8 @@ Satu retur completed menulis satu baris `profits` negatif: `−(pendapatan bersi
 - HPP per baris dibagi berjalan dengan `TransactionDetail::costOfUnits`: seluruh unit yang sudah direstok retur completed sebelumnya plus unit retur ini, dikurangi bagian sebelumnya. Semua retur satu baris berjumlah tepat sebesar HPP baris (tidak ada rupiah yang hilang karena pembulatan tiap retur).
 - Baris lama dengan `cost_total` null memakai `product.buy_price` saat retur; baris baru dengan `cost_total = 0` tidak memakai fallback itu.
 - Retur yang selesai sebelum rilis tidak dihitung ulang dan barisnya tetap seperti tercatat (#545 BR-6).
-- Sisi penjualan masih mencatat profit neto hanya setelah diskon manual; voucher dan poin masuk ke profit penjualan lewat #570.
+- Sisi penjualan sudah mencatat profit neto atas diskon manual, voucher dan poin yang ditukar (#570, tergabung di #573), dan atas PPN yang sudah termasuk di harga; retur memakai dasar refund yang sama.
+- Batas yang diketahui sampai #611: dasar retur masih memuat PPN yang sudah termasuk di harga, jadi retur penuh atas penjualan ber-PPN inklusif menyisakan minus PPN itu, bukan 0. #611 mengembalikannya.
 
 ## Integrasi Data
 

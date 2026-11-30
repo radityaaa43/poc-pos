@@ -63,6 +63,8 @@ class SalesReturnProfitService
      * @param  array<int, int|string>  $transactionDetailIds
      * @return array<int, int>
      */
+    // Plan §5: read without a lock. Two returns of one line at the same moment can disagree by at most Rp 1 of
+    // rounding on its cumulative cost share — accepted rather than serialising every return.
     private function unitsRestockedBefore(SalesReturn $salesReturn, array $transactionDetailIds): array
     {
         return SalesReturnItem::query()
