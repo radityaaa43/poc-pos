@@ -114,6 +114,20 @@ class ReturnIncludedTaxTest extends TestCase
         $this->assertSame(100000, (int) $return->refund_amount);
     }
 
+    // #611, BR-5: a bill-level discount lowers the profit but not the PPN the sale recorded; a full restocked
+    // return mirrors both, leaving the sale's ledger at 0 and giving back the PPN the sale recorded.
+    public function test_a_discounted_inclusive_sale_returned_in_full_gives_back_the_recorded_ppn(): void
+    {
+        $product = $this->product(111000, 'inclusive', 11);
+        $product->update(['buy_price' => 100000]);
+
+        $sale = $this->checkoutSale($product, 1, ['discount' => 5000]);
+        $return = $this->complete($this->draft($sale, [$this->item($sale->details()->sole(), 1)]));
+
+        $this->assertSame(0, (int) $sale->fresh()->profits()->sum('total'));
+        $this->assertSame((int) $sale->fresh()->tax_included, (int) $return->tax_included_refunded);
+    }
+
     // E4: vouchers and redeemed points lower the refund, never the PPN the sale recorded.
     public function test_points_and_voucher_do_not_move_the_included_ppn(): void
     {
