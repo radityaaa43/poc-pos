@@ -11,7 +11,7 @@ test.describe('customers: edit and delete', () => {
         const page = await asRole(roleOf(roles, 'manager'));
         await page.goto('/dashboard/customers');
         await searchCustomers(page, name);
-        await page.getByRole('link', { name: 'Edit' }).click();
+        await page.getByRole('link', { name: 'Edit', exact: true }).click();
 
         // The four selects come back filled with the saved chain.
         await expect(field(page, 'Provinsi')).toHaveValue('11');
