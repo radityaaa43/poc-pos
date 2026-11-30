@@ -159,7 +159,20 @@ class ThermalPrintService
         $items = $part->partItems()->with('transactionDetail.product')->get();
         if ($items->isNotEmpty()) {
             foreach ($items as $item) {
-                $lines[] = $this->left($item->qty.'x '.(optional($item->transactionDetail->product)->title ?? '-'), $maxWidth);
+                $lines[] = $this->leftRight(
+                    $item->qty.'x '.(optional($item->transactionDetail->product)->title ?? '-'),
+                    number_format((int) $item->amount + (int) $item->adjustment, 0, ',', '.'),
+                    $maxWidth,
+                );
+            }
+
+            // BR-4: the part's share of the bill's discount (negative) or its service charge and tax (positive).
+            $lines[] = $this->line($maxWidth);
+            $lines[] = $this->leftRight(__('pdf/labels.receipt.item_subtotal'), number_format((int) $items->sum('amount'), 0, ',', '.'), $maxWidth);
+            $adjustment = (int) $items->sum('adjustment');
+            if ($adjustment !== 0) {
+                $label = $adjustment < 0 ? __('pdf/labels.receipt.item_discount') : __('pdf/labels.receipt.item_charges');
+                $lines[] = $this->leftRight($label, number_format(abs($adjustment), 0, ',', '.'), $maxWidth);
             }
         } else {
             $lines[] = $this->leftRight('Porsi', number_format((int) $payment->amount, 0, ',', '.'), $maxWidth);

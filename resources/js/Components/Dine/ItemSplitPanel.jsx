@@ -235,8 +235,13 @@ export default function ItemSplitPanel({ table, lines = [], onClose }) {
                             </div>
                             {part.discount_share !== 0 && (
                                 <div data-testid="bill-discount" className="flex justify-between text-slate-600 dark:text-slate-300">
-                                    <span>{t("dine.tableBill.itemSplit.billDiscount")}</span>
-                                    <span>{fmt(part.discount_share)}</span>
+                                    {/* A negative share is a bill-level discount; a positive one is a service charge or tax. */}
+                                    <span>
+                                        {part.discount_share > 0
+                                            ? t("dine.tableBill.itemSplit.billDiscount")
+                                            : t("dine.tableBill.itemSplit.charges")}
+                                    </span>
+                                    <span>{fmt(Math.abs(part.discount_share))}</span>
                                 </div>
                             )}
                             <div className="flex justify-between font-semibold text-slate-800 dark:text-slate-100">

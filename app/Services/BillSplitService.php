@@ -108,10 +108,10 @@ class BillSplitService
             $billIds = $bills->pluck('id')->all();
 
             // BR-3: a re-split is allowed over the units a cancelled split's paid item parts did not take.
-            $paidParts = $this->paidItemParts($bills);
+            $paidParts = $this->paidItemParts($bills, locking: true);
 
             // Read the lines and returns after the locks, so a return that committed first is seen.
-            $parts = self::plan($this->linesFor($bills, $paidParts), $assignment);
+            $parts = self::plan($this->linesFor($bills, $paidParts, locking: true), $assignment);
 
             $split = BillSplit::create([
                 'outlet_id' => $outletId,
@@ -494,7 +494,7 @@ class BillSplitService
             ->filter(fn (Transaction $bill) => $bill->owedTotal() > 0)
             ->values();
 
-        $this->refuseBills($bills);
+        $this->refuseBills($bills, $lock);
 
         if ((int) $bills->sum(fn (Transaction $bill) => $bill->owedTotal()) < 1) {
             throw ValidationException::withMessages(['bill' => 'Tidak ada tagihan belum lunas untuk di-split.']);
@@ -510,26 +510,39 @@ class BillSplitService
      * @param  Collection<int, Transaction>  $bills
      * @return Collection<int, BillSplitPart>
      */
-    private function paidItemParts(Collection $bills): Collection
+    private function paidItemParts(Collection $bills, bool $locking = false): Collection
     {
-        $payments = BillPaymentAllocation::query()
+        // Every read that decides a refusal is its own locking read, in order: allocations, payments, parts (#616).
+        $paymentIds = BillPaymentAllocation::query()
             ->whereIn('transaction_id', $bills->pluck('id')->all())
-            ->whereHas('payment', fn (Builder $payment) => $payment->where('status', BillPayment::STATUS_PAID))
+            ->when($locking, fn ($query) => $query->lockForUpdate())
             ->pluck('bill_payment_id')
             ->unique();
 
-        if ($payments->isEmpty()) {
+        if ($paymentIds->isEmpty()) {
+            return collect();
+        }
+
+        $paidPaymentIds = BillPayment::query()
+            ->whereIn('id', $paymentIds)
+            ->when($locking, fn ($query) => $query->lockForUpdate())
+            ->where('status', BillPayment::STATUS_PAID)
+            ->pluck('id')
+            ->unique();
+
+        if ($paidPaymentIds->isEmpty()) {
             return collect();
         }
 
         $parts = BillSplitPart::query()
-            ->whereIn('bill_payment_id', $payments)
+            ->whereIn('bill_payment_id', $paidPaymentIds)
             ->where('status', BillSplitPart::STATUS_PAID)
+            ->when($locking, fn ($query) => $query->lockForUpdate())
             ->with('billSplit:id,type')
             ->get();
 
         $byPayment = $parts->groupBy('bill_payment_id');
-        foreach ($payments as $paymentId) {
+        foreach ($paidPaymentIds as $paymentId) {
             $partsForPayment = $byPayment->get($paymentId) ?? collect();
             if ($partsForPayment->isEmpty()
                 || $partsForPayment->contains(fn (BillSplitPart $part) => $part->billSplit?->type !== BillSplit::TYPE_ITEM)) {
@@ -540,15 +553,6 @@ class BillSplitService
         return $parts;
     }
 
-    /**
-     * The sales and their still-owed lines, read after the locks: qty minus completed returns minus the units a
-     * cancelled split's paid item parts took, and the value of those units (the return flow's running share, so
-     * returned and owed value add up to the line price). A line with nothing left is still listed with qty 0.
-     *
-     * @param  Collection<int, Transaction>  $bills
-     * @param  Collection<int, BillSplitPart>  $paidParts
-     * @return array<int, array{transaction_id: int, owed: int, items: array<int, array{transaction_detail_id: int, name: string, qty: int, value: int}>}>
-     */
     /**
      * The owed lines the assignment panel lists (#428): what is left of each sale line after returns and units a paid
      * part already took, with no locks and no refusals (the page may still show them beside a refusal).
@@ -580,20 +584,23 @@ class BillSplitService
         return $lines;
     }
 
-    private function linesFor(Collection $bills, Collection $paidParts): array
+    private function linesFor(Collection $bills, Collection $paidParts, bool $locking = false): array
     {
         $details = TransactionDetail::query()
             ->whereIn('transaction_id', $bills->pluck('id')->all())
+            ->when($locking, fn ($query) => $query->lockForUpdate())
             ->with('product:id,title')
             ->orderBy('id')
             ->get();
 
-        $returned = $this->returnedQty($bills->pluck('id')->all());
+        $returned = $this->returnedQty($bills->pluck('id')->all(), $locking);
 
         // BR-3: the paid item rows' units and gross are already charged, so the re-split starts after them.
         $paidRows = $paidParts->isEmpty()
             ? collect()
-            : BillSplitPartItem::query()->whereIn('bill_split_part_id', $paidParts->pluck('id')->all())->get();
+            : BillSplitPartItem::query()->whereIn('bill_split_part_id', $paidParts->pluck('id')->all())
+                ->when($locking, fn ($query) => $query->lockForUpdate())
+                ->get();
         $paidQty = $paidRows->groupBy('transaction_detail_id')->map(fn ($rows) => (int) $rows->sum('qty'));
         $paidGross = $paidRows->groupBy('transaction_detail_id')->map(fn ($rows) => (int) $rows->sum('amount'));
 
@@ -621,11 +628,13 @@ class BillSplitService
      * @param  array<int, int>  $transactionIds
      * @return Collection<int, int>
      */
-    private function returnedQty(array $transactionIds): Collection
+    private function returnedQty(array $transactionIds, bool $locking = false): Collection
     {
+        // Returns are reference rows nothing else locks here; a sharedLock refreshes the read view for a write path.
         $returnIds = SalesReturn::query()
             ->whereIn('transaction_id', $transactionIds)
             ->where('status', 'completed')
+            ->when($locking, fn ($query) => $query->sharedLock())
             ->pluck('id');
 
         if ($returnIds->isEmpty()) {
@@ -635,6 +644,7 @@ class BillSplitService
         return SalesReturnItem::query()
             ->selectRaw('transaction_detail_id, COALESCE(SUM(qty_return), 0) as total_qty')
             ->whereIn('sales_return_id', $returnIds)
+            ->when($locking, fn ($query) => $query->sharedLock())
             ->groupBy('transaction_detail_id')
             ->pluck('total_qty', 'transaction_detail_id');
     }
@@ -645,7 +655,7 @@ class BillSplitService
      *
      * @param  Collection<int, Transaction>  $bills
      */
-    private function refuseBills(Collection $bills): void
+    private function refuseBills(Collection $bills, bool $locking = false): void
     {
         if ($bills->contains(fn (Transaction $bill) => $bill->isAwaitingGuestPayment())) {
             throw ValidationException::withMessages(['bill' => 'Tamu sedang membayar online. Tunggu pembayarannya atau ambil alih pembayaran.']);
@@ -656,14 +666,14 @@ class BillSplitService
             throw ValidationException::withMessages(['bill' => 'Tagihan ini sedang menunggu pembayaran — selesaikan pembayaran itu dulu']);
         }
 
-        if ($bills->contains(fn (Transaction $bill) => $this->isInOpenSplit($bill))) {
+        if ($bills->contains(fn (Transaction $bill) => $this->isInOpenSplit($bill, $locking))) {
             throw ValidationException::withMessages(['bill' => 'Tagihan ini sudah di-split. Batalkan split yang terbuka dulu.']);
         }
     }
 
     /** A bill in at most one open split, found through the bills so a moved bill (#430) is still seen. */
-    private function isInOpenSplit(Transaction $bill): bool
+    private function isInOpenSplit(Transaction $bill, bool $locking = false): bool
     {
-        return BillSplit::openFor($bill->id) !== null;
+        return BillSplit::openFor($bill->id, locking: $locking) !== null;
     }
 }

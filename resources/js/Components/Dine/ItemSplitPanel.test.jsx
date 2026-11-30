@@ -137,6 +137,24 @@ describe("ItemSplitPanel preview", () => {
         expect(screen.getByTestId("bill-discount")).toHaveTextContent(/Rp\s*500/);
         expect(screen.getByTestId("part-card-1")).toHaveTextContent(/Rp\s*14\.500/);
     });
+
+    it("reads a negative share as tax and charges, never as a discount", async () => {
+        const user = userEvent.setup();
+        panel();
+        await assignAll(user);
+        await waitFor(() => expect(screen.getByTestId("part-card-1")).toBeInTheDocument());
+
+        // A surcharge is owed above the gross: the server sends the share as −A, a negative amount.
+        axios.post.mockResolvedValue({ data: preview(-500) });
+        await user.click(screen.getByTestId("qty-minus-11"));
+        await user.click(screen.getByTestId("qty-plus-11"));
+
+        await waitFor(() => expect(screen.getByTestId("bill-discount")).toBeInTheDocument());
+        expect(screen.getByTestId("bill-discount")).toHaveTextContent("Pajak dan biaya");
+        expect(screen.getByTestId("bill-discount")).not.toHaveTextContent("Diskon tagihan");
+        expect(screen.getByTestId("bill-discount")).toHaveTextContent(/Rp\s*500/);
+        expect(screen.getByTestId("part-card-1")).toHaveTextContent(/Rp\s*15\.500/);
+    });
 });
 
 describe("ItemSplitPanel language", () => {

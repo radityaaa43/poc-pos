@@ -15,6 +15,7 @@ use App\Models\User;
 use App\Services\BillSplitService;
 use App\Services\CashierShiftService;
 use App\Services\DineOrderService;
+use App\Services\ThermalPrintService;
 use Database\Seeders\PermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Testing\TestResponse;
@@ -87,6 +88,66 @@ class TableBillItemSplitTest extends TestCase
         return $order->fresh();
     }
 
+    // §3.3/§9: a service charge and PPN ride on their own bill's rows, and the parts still sum to the bills' owed.
+    public function test_an_item_split_shares_a_service_charge_and_ppn_to_the_last_row(): void
+    {
+        $a = $this->acceptedOne(10000);
+        $this->bill($a)->update(['service_charge' => 500, 'tax_total' => 600, 'tax_included' => 0, 'grand_total' => 11100, 'subtotal' => 10000]);
+        $b = $this->acceptedOne(5000);
+
+        $parts = [
+            [['transaction_detail_id' => $this->detailId($a, $this->plain), 'qty' => 1]],
+            [['transaction_detail_id' => $this->detailId($b, $this->plain), 'qty' => 1]],
+        ];
+
+        $preview = $this->preview($parts)->assertOk()->json();
+        $this->assertSame([11100, 5000], array_column($preview['parts'], 'total'));
+        $this->assertSame(-1100, (int) $preview['parts'][0]['discount_share']); // the share is −A: a negative share is a charge
+
+        $this->itemSplit($parts)->assertSessionHasNoErrors();
+        $this->assertSame(16100, (int) BillSplit::latest('id')->firstOrFail()->parts()->sum('amount'));
+    }
+
+    // BR-4/TC-A2: the item part receipt lists the items with their amounts, the subtotal and the total; a part without
+    // a discount or charge prints no such row.
+    public function test_item_part_receipt_lists_the_items_and_their_amounts(): void
+    {
+        $this->app->setLocale('id');
+        $order = $this->acceptedLine(2, 20000);
+        $detail = $this->detailId($order, $this->plain);
+        $split = $this->createSplit([[['transaction_detail_id' => $detail, 'qty' => 1]], [['transaction_detail_id' => $detail, 'qty' => 1]]]);
+
+        $part = $split->parts()->firstOrFail();
+        $this->payPart($split, $part, [['method' => 'cash', 'amount' => (int) $part->amount, 'cash_received' => (int) $part->amount]])
+            ->assertSessionHasNoErrors();
+
+        $text = app(ThermalPrintService::class)->generatePartReceiptText($part->refresh(), BillPayment::latest('id')->firstOrFail());
+        $this->assertStringContainsString('1x', $text);
+        $this->assertStringContainsString('Subtotal', $text);
+        $this->assertStringContainsString('TOTAL', $text);
+        $this->assertStringNotContainsString('Diskon', $text);
+        $this->assertStringNotContainsString('Pajak dan biaya', $text);
+        $this->assertStringNotContainsString('Porsi', $text);
+    }
+
+    // A1: after a paid item part, the re-split covers only what is still owed, and its parts sum to that.
+    public function test_resplit_parts_sum_to_what_is_still_owed(): void
+    {
+        $order = $this->acceptedLine(3, 30000);
+        $detail = $this->detailId($order, $this->plain);
+        $split = $this->createSplit([[['transaction_detail_id' => $detail, 'qty' => 1]], [['transaction_detail_id' => $detail, 'qty' => 2]]]);
+
+        $this->payPart($split, $split->parts()->where('position', 1)->firstOrFail(), [['method' => 'cash', 'amount' => 10000, 'cash_received' => 10000]])
+            ->assertSessionHasNoErrors();
+        $this->cancelSplit($split)->assertSessionHasNoErrors();
+
+        $owed = (int) $this->bill($order)->owedTotal();
+        $this->assertSame(20000, $owed);
+
+        $this->itemSplit([[['transaction_detail_id' => $detail, 'qty' => 1]], [['transaction_detail_id' => $detail, 'qty' => 1]]])->assertSessionHasNoErrors();
+        $this->assertSame($owed, (int) BillSplit::latest('id')->firstOrFail()->parts()->sum('amount'));
+    }
+
     private function ensureShift(): void
     {
         if (! CashierShift::open()->where('user_id', $this->cashier->id)->exists()) {
@@ -116,7 +177,7 @@ class TableBillItemSplitTest extends TestCase
      */
     private function preview(array $parts, ?DiningTable $table = null): TestResponse
     {
-        return $this->actingAs($this->cashier)->postJson(route('dine.table-bill.preview', $table ?? $this->table), [
+        return $this->actingAs($this->cashier)->postJson(route('dine.table-bill.preview-items', $table ?? $this->table), [
             'type' => BillSplit::TYPE_ITEM,
             'parts' => array_map(fn (array $items) => ['items' => $items], $parts),
         ]);

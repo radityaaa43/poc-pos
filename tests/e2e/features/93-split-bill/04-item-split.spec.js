@@ -48,8 +48,16 @@ test.describe('93-split-bill', () => {
         await panel.getByTestId('part-chip-2').click();
         await line('Rujak').getByRole('button', { name: '+ Rujak' }).click();
         await expect(panel.getByTestId('create-item-split')).toBeEnabled();
-        await expect(panel.getByTestId('part-card-1')).toBeVisible();
-        await expect(panel.getByTestId('part-card-2')).toBeVisible();
+        // Each part card carries its items, subtotal and total, all from the server.
+        const part1 = panel.getByTestId('part-card-1');
+        const part2 = panel.getByTestId('part-card-2');
+        await expect(part1).toContainText('1 × Rujak');
+        await expect(part1).toContainText('1 × Air');
+        await expect(part1).toContainText('Subtotal');
+        await expect(part1).toContainText(/Rp\s*15\.000/);
+        await expect(part1).toContainText(/Rp\s*15\.000/); // no charge on these bills: the total equals the subtotal
+        await expect(part2).toContainText('1 × Rujak');
+        await expect(part2).toContainText(/Rp\s*10\.000/);
 
         await panel.getByTestId('create-item-split').click();
 
@@ -65,6 +73,15 @@ test.describe('93-split-bill', () => {
         await expect(receipt).toContainText('Rujak');
         await expect(receipt).toContainText('Air');
         await expect(receipt).not.toContainText('Porsi');
+
+        // Part 2 in cash as well; then both sales the split covered are settled and the split is complete.
+        await page.getByTestId('pay-part-open-2').click();
+        await page.locator('#cash-2').fill('100000');
+        await page.getByTestId('pay-part-submit-2').click();
+        await expect(page.getByTestId('part-receipt')).toContainText('Bagian 2 dari 2');
+
+        const state = arrange('dine.split-state', { name: table_name });
+        expect(state).toMatchObject({ splits: 1, open_splits: 0, parts: 2, paid_parts: 2 });
     });
 
     // REQ-009 AC-22: the per-item panel reads in English too.
