@@ -7,6 +7,7 @@ use App\Models\CashierShift;
 use App\Models\Customer;
 use App\Models\DiscountApprovalLog;
 use App\Models\Receivable;
+use App\Models\ReceivablePayment;
 use App\Models\Setting;
 use App\Models\Transaction;
 use App\Models\User;
@@ -187,10 +188,13 @@ class PosOperations
             // A pay-later sale with its receivable: --arg=total (default 100000), --arg=paid (default 0),
             // --arg=due_days from today (negative = overdue, default 14), --arg=created_days_ago (backdate
             // the sale and the receivable, for month-end reports), --arg=customer=<name> (a new
-            // customer) or --arg=customer_id=<id> (an existing one).
+            // customer) or --arg=customer_id=<id> (an existing one). --arg=payment_amount records a payment
+            // (paid is raised by it), dated --arg=paid_at=<Y-m-d> or --arg=payment_days_ago from today.
             'posops.receivable' => function (array $options): array {
                 $total = (int) ($options['total'] ?? 100000);
                 $paid = (int) ($options['paid'] ?? 0);
+                $paymentAmount = (int) ($options['payment_amount'] ?? 0);
+                $paidTotal = $paid + $paymentAmount;
                 $createdAgo = (int) ($options['created_days_ago'] ?? 0);
                 $customer = isset($options['customer_id'])
                     ? Customer::findOrFail($options['customer_id'])
@@ -214,14 +218,22 @@ class PosOperations
                     'transaction_id' => $transaction->id,
                     'invoice' => $transaction->invoice,
                     'total' => $total,
-                    'paid' => $paid,
+                    'paid' => $paidTotal,
                     'due_date' => now()->addDays((int) ($options['due_days'] ?? 14)),
-                    'status' => $paid > 0 ? 'partial' : 'unpaid',
+                    'status' => $paidTotal <= 0 ? 'unpaid' : ($paidTotal >= $total ? 'paid' : 'partial'),
                 ]);
                 if ($createdAgo > 0) {
                     $at = now()->subDays($createdAgo);
                     $transaction->forceFill(['created_at' => $at, 'updated_at' => $at])->save();
                     $receivable->forceFill(['created_at' => $at, 'updated_at' => $at])->save();
+                }
+                if ($paymentAmount > 0) {
+                    ReceivablePayment::create([
+                        'receivable_id' => $receivable->id,
+                        'paid_at' => $options['paid_at'] ?? now()->subDays((int) ($options['payment_days_ago'] ?? 0))->toDateString(),
+                        'amount' => $paymentAmount,
+                        'method' => 'transfer',
+                    ]);
                 }
 
                 return [

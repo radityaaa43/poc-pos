@@ -17,6 +17,8 @@ export default function OverdueTrend({ rows = [], outlets = [], outletId = null 
     const { errors } = usePage().props;
     const [busy, setBusy] = useState(false);
     const biggest = Math.max(...rows.map((row) => row.overdue), 1);
+    // Plan §6: the trend is empty when every one of the twelve months is zero, not when there are no rows.
+    const empty = rows.every((row) => row.count === 0);
 
     const changeOutlet = (event) =>
         router.get(route("aging.index"), event.target.value ? { outlet_id: event.target.value } : {}, {
@@ -55,7 +57,7 @@ export default function OverdueTrend({ rows = [], outlets = [], outletId = null 
 
             {errors?.outlet_id && <p role="alert" className="mt-2 text-sm text-danger-600 dark:text-danger-400">{errors.outlet_id}</p>}
 
-            {rows.length === 0 ? (
+            {empty ? (
                 <p className="mt-3 text-sm text-slate-500 dark:text-slate-400">{t("overdueTrend.empty")}</p>
             ) : (
                 <table className="mt-4 w-full text-left" aria-busy={busy}>

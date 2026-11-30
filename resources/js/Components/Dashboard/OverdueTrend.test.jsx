@@ -30,8 +30,14 @@ describe("OverdueTrend", () => {
         expect(screen.getByText(/150\.000/)).toBeInTheDocument();
     });
 
-    it("shows the empty line when there are no months", () => {
-        render(<OverdueTrend rows={[]} />);
+    it("shows the empty line when all twelve months are zero", () => {
+        const zeroRows = Array.from({ length: 12 }, (_, index) => ({
+            month: `2026-${String(index + 1).padStart(2, "0")}`,
+            as_of: `2026-${String(index + 1).padStart(2, "0")}-28`,
+            overdue: 0,
+            count: 0,
+        }));
+        render(<OverdueTrend rows={zeroRows} />);
         expect(screen.getByText("overdueTrend.empty")).toBeInTheDocument();
     });
 

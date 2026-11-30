@@ -42,6 +42,9 @@ class ReceivableService
      * as it stood then — a receivable counts iff its due date had passed by month end, it existed, and its remaining
      * then (total − paid + payments dated after the month end) was above 0. Today is the as-of for the current month.
      *
+     * shortcut: 12 aggregate queries joined to payments by receivable_id; past ~200k receivables with payments,
+     * add an index on receivable_payments(receivable_id, paid_at) or a monthly rollup.
+     *
      * @return list<array{month: string, as_of: string, overdue: int, count: int}>
      */
     public function overdueTrend(?Collection $warehouseIds = null): array
@@ -55,7 +58,7 @@ class ReceivableService
             $asOf = $i === 0 ? $todayEnd : $month->endOfMonth()->toDateString();
 
             $remaining = '(total - paid + coalesce((select sum(amount) from receivable_payments p '
-                .'where p.receivable_id = receivables.id and p.paid_at > ? and p.paid_at <= ?), 0))';
+                .'where p.receivable_id = receivables.id and date(p.paid_at) > date(?) and date(p.paid_at) <= date(?)), 0))';
 
             $row = $this->scope(Receivable::query(), $warehouseIds)
                 ->whereNotNull('due_date')

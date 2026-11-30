@@ -41,7 +41,6 @@ class AgingController extends Controller
             'overdueTrend' => $this->receivableService->overdueTrend($warehouseIds),
             'overdueTrendOutlets' => $outlets->map->only(['id', 'name'])->values(),
             'overdueTrendOutletId' => $data['outlet_id'] ?? null,
-            'overdueTrendAsOf' => now()->toDateString(),
         ]);
     }
 }

@@ -1,6 +1,6 @@
 <?php
 
-namespace Tests\Feature\PricingCrm;
+namespace Tests\Feature\Receivables;
 
 use App\Models\Receivable;
 use Tests\TestCase;
