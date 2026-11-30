@@ -17,7 +17,7 @@ test.describe('95-split-bill-report', () => {
         await page.getByRole('button', { name: 'Terapkan' }).click();
         await reload;
 
-        await expect(page.getByRole('heading', { name: 'Laporan Split Bill' })).toBeVisible();
+        await expect(page.getByRole('main').getByRole('heading', { name: 'Laporan Split Bill' })).toBeVisible();
         await expect(page.getByText('Ringkasan ' + data.month)).toBeVisible();
         const value = (label) => page.locator('dl > div', { hasText: label }).locator('dd');
         await expect(value('Tagihan meja lunas')).toHaveText('2');
@@ -34,7 +34,7 @@ test.describe('95-split-bill-report', () => {
         // Only the browser's language.
         await page.addInitScript(() => localStorage.setItem('i18nextLng', 'en'));
         await page.goto(`/dashboard/reports/split-bill?month=${data.month}`);
-        await expect(page.getByRole('heading', { name: 'Split Bill Report' })).toBeVisible();
+        await expect(page.getByRole('main').getByRole('heading', { name: 'Split Bill Report' })).toBeVisible();
         await expect(page.getByText(`${data.month} summary`)).toBeVisible();
         await expect(page.locator('dl > div', { hasText: 'Split percentage' }).locator('dd')).toHaveText('50.0%');
     });

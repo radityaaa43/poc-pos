@@ -314,7 +314,7 @@ class SplitBillReportTest extends TestCase
     {
         return CashierShift::firstOrCreate(
             ['user_id' => $this->owner->id, 'warehouse_id' => $bill->warehouse_id, 'status' => 'open'],
-            ['opened_at' => now(), 'opening_cash' => 0],
+            ['opened_at' => now(), 'opening_cash' => 0, 'opened_by' => $this->owner->id],
         )->id;
     }
 
