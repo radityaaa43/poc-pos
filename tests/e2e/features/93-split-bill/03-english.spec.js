@@ -4,7 +4,7 @@ import { roles } from '../../support/roles.js';
 const cashier = roles.find((role) => role.key === 'cashier');
 
 // REQ-009 AC-22: the table bill page, its equal-split preview and the split labels read in English too.
-test.describe('92-split-bill', () => {
+test.describe('93-split-bill', () => {
     test('the table bill page and the split labels read in English', { tag: ['@REQ-009-AC-22'] }, async ({ asRole, arrange, uniq }) => {
         test.setTimeout(180_000);
         const { table_id, table_name, token } = arrange('dine.table', { area: uniq('Area'), name: uniq('M') });
