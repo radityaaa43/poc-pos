@@ -11,6 +11,7 @@ All notable application releases are listed here. Git tags using the same
 - `docs/demo-data.md` — single reference for the demo dataset, credentials, reset steps, and production-safety guidance. Linked from `README.md`, `docs/README.md`, and `docs/getting-started.md`.
 - Demo seeder now seeds the full settings surface: store NPWP/NIB, default tax rate, printer, WhatsApp, discount-approval thresholds, and loyalty earn/redeem + tier thresholds.
 - **Double PPN report**: a read-only page at `/dashboard/reports/double-ppn` lists the sales recorded before #576 that were charged PPN on top of a tax-inclusive price, with the exact overcharge when today's product tax settings reconcile with the stored `tax_total` and a "needs checking" mark for the rest. Nothing is refunded or changed. `#577`.
+- **Move a dine-in order to another table** (#430): **Pindah meja** moves an order and its add-ons to another table (the bill, kitchen card and ticket, and the guest status page follow; every move is audited). The new `dine-orders-move` permission hides the button and answers 403 without it. `DineOrderMoveService`.
 
 ### Changed
 

@@ -212,6 +212,8 @@ Dikontrol via `Setting` table:
 | POST | `/dashboard/dine-orders/{order}/serve` | permission:dine-orders-handover |
 | POST | `/dashboard/dine-orders/{order}/pay` | permission:dine-orders-process, active_shift |
 | POST | `/dashboard/dine-orders/{order}/reject` | permission:dine-orders-process |
+| GET | `/dashboard/dine-orders/{order}/move-targets` | permission:dine-orders-move (JSON: the outlet's other active tables) |
+| POST | `/dashboard/dine-orders/{order}/move` | permission:dine-orders-move |
 | GET | `/dashboard/transactions/tables` | permission:transactions-access (JSON: the POS table list) |
 | POST | `/dashboard/transactions/table-orders` | permission:transactions-access (the open shift is checked by the service, so a refusal is a validation error) |
 | GET | `/dashboard/dine-reservations?date=Y-m-d` | permission:dine-reservations-manage |
@@ -241,6 +243,7 @@ Dikontrol via `Setting` table:
 | `dine-orders-process` | Terima/tolak pesanan dan terima pembayaran tagihan (Bayar) |
 | `dine-orders-prepare` | Dapur: "Mulai Buat" dan "Siap" |
 | `dine-orders-handover` | "Serahkan": verifikasi pesanan sudah diserahkan ke pelanggan |
+| `dine-orders-move` | Pindah pesanan ke meja lain (Pindah meja) |
 | `dine-reservations-manage` | Reservations: see the list with phone numbers, record, change and mark |
 
 **Role cashier dan manager** mendapat semua permission pesanan (toko kecil: satu orang menjalankan semua langkah). `dine-reservations-manage` is seeded to `manager`, `super-admin` and `dine-tables-access`, not to `cashier`; grant it in Settings → Roles to whoever takes bookings. Toko lain memberi `dine-orders-prepare` ke role dapur dan `dine-orders-handover` ke role yang menyerahkan pesanan lewat Settings → Roles; tidak ada role tetap. Production: jalankan ulang `PermissionSeeder` lalu `RoleSeeder` (idempoten).
@@ -485,6 +488,26 @@ jumlah terutang dan total, serta menawarkan **Bayar penuh** per tagihan dan **Ba
   split terbuka. Selama split terbuka, pembayaran penuh tagihan dan pembayaran online tamu ditolak, dan retur
   penjualan ditolak sampai bagian yang belum dibayar dibatalkan (BR-3). Rekap shift menghitung setiap
   pembayaran sekali di shift yang menerimanya; lihat `cashier-shifts.md`.
+
+### Pindah meja (REQ-009, #430)
+
+Dengan permission `dine-orders-move`, kasir memindahkan pesanan (dan pesanan tambahannya) ke meja lain lewat
+tombol **Pindah meja** di halaman **Pesanan Dine-In**. Modal memuat `GET /dashboard/dine-orders/{order}/move-targets`
+(meja aktif lain di outlet yang sama, statusnya, jumlah Belum Lunas, dan nama tamu bila Dipesan — tanpa token QR
+atau nomor HP), lalu `POST .../move` dengan `{table_id, from_table_id}` (`DineOrderMoveService`).
+
+- Satu grup pindah bersama (BR-1): pesanan akar, penjualan tambahan (`parent_transaction_id`), dan pesanan
+  tambahan yang belum diterima (`add_on_to_dine_order_id`). Memindah pesanan tambahan memindah grup akarnya.
+- Tagihan, kartu dapur dan tiket, daftar Belum Lunas, dan halaman status tamu membaca meja dari pesanan, jadi
+  ikut pindah tanpa penulisan kedua. Halaman status tamu memuat ulang mejanya saat polling melihat `dine_table_id`
+  berubah. Tagihan di meja tujuan tetap terpisah (tidak digabung, decision 15).
+- Ditolak: pesanan selesai/ditolak/dibatalkan, tamu sedang membayar online (AC-12/BR-3), tagihan di split terbuka,
+  meja tujuan nonaktif atau beda outlet, dan `from_table_id` yang basi (meja X. Muat ulang). Memindah ke meja yang
+  sudah ditempati pesanan itu sendiri = tidak berbuat apa-apa. Tidak ada tiket dapur baru: **Cetak ulang** mencetak
+  meja baru karena tiket dibaca langsung dari pesanan.
+- Setiap pindah menulis audit `dine_order.moved` (module `dine_orders`): siapa, kapan, pesanan, dari, ke; pindah yang
+  ditolak tidak menulis apa pun. Kunci diambil berurutan: meja tujuan, pesanan per id, lalu penjualan per id.
+- Offline: tombol menolak dengan pesan dan tidak mengantre apa pun.
 
 ## Catatan Teknis
 

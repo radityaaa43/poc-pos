@@ -1,9 +1,12 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, beforeAll } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { router } from "@inertiajs/react";
 import toast from "react-hot-toast";
+import i18n from "@/i18n";
 import Index from "./Index";
+
+beforeAll(() => i18n.changeLanguage("id"));
 
 const granted = ["dine-orders-process", "dine-orders-prepare", "dine-orders-handover"];
 let permissions = granted;
