@@ -49,7 +49,6 @@ IconRulerMeasure,
     IconChefHat,
     IconAdjustments,
     IconCalendarEvent,
-    IconReceiptTax,
 } from "@tabler/icons-react";
 import hasAnyPermission from "./Permission";
 import React from "react";
