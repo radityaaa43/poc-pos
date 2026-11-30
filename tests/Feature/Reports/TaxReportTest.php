@@ -211,6 +211,41 @@ class TaxReportTest extends TestCase
         $this->assertSame(0, $row['net_tax']);
     }
 
+    public function test_an_inclusive_return_nets_the_ppn_inside_its_price(): void
+    {
+        // A tax-inclusive sale (PPN inside the price) returned in full after #611: the included PPN is in
+        // tax_included_refunded, so it leaves returned_base and joins returned_tax. Net base and net tax end at 0.
+        $sale = $this->sale(['created_at' => self::MONTH.'-10 10:00:00', 'tax_included' => 11000]);
+        $this->completedReturn($sale, ['total_return_amount' => 111000, 'tax_refunded' => 0, 'tax_included_refunded' => 11000]);
+
+        $row = $this->page()['report']['ppn'];
+
+        $this->assertSame(100000, $row['returned_base']);
+        $this->assertSame(11000, $row['returned_tax']);
+        $this->assertSame(0, $row['net_base']);
+        $this->assertSame(0, $row['net_tax']);
+        $this->assertSame(0, $this->page()['inclusive_returns']); // the column is set: no warning
+    }
+
+    public function test_only_old_inclusive_returns_without_the_column_warn(): void
+    {
+        // Before #611 an inclusive return has no tax_included_refunded (NULL): it still warns and is not netted.
+        $old = $this->sale(['created_at' => self::MONTH.'-10 10:00:00', 'tax_included' => 11000]);
+        $this->completedReturn($old, ['total_return_amount' => 111000, 'tax_refunded' => 0]);
+        $this->assertSame(1, $this->page()['inclusive_returns']);
+
+        // After #611 the column is set: the new return neither warns nor is left un-netted; one old + one new warns once.
+        $new = $this->sale(['created_at' => self::MONTH.'-11 10:00:00', 'tax_included' => 11000]);
+        $this->completedReturn($new, ['total_return_amount' => 111000, 'tax_refunded' => 0, 'tax_included_refunded' => 11000]);
+        $this->assertSame(1, $this->page()['inclusive_returns']);
+
+        // Another outlet's old return is out of scope and does not enter the count.
+        $other = Outlet::create(['code' => 'OUT-B', 'name' => 'Outlet B', 'is_active' => true]);
+        $otherSale = $this->sale(['warehouse' => $this->warehouse($other, 'WH-B1'), 'tax_included' => 11000]);
+        $this->completedReturn($otherSale, ['total_return_amount' => 111000, 'tax_refunded' => 0]);
+        $this->assertSame(1, $this->page()['inclusive_returns']);
+    }
+
     public function test_a_fully_returned_discounted_sale_leaves_no_discount_in_the_net_base(): void
     {
         // The stored tax_base is pre-discount (100000); the return gave items back minus a 2000 manual discount,
@@ -363,7 +398,7 @@ class TaxReportTest extends TestCase
         $o += [
             'warehouse' => $this->warehouse, 'created_at' => self::MONTH.'-10 10:00:00',
             'grand_total' => 111000, 'tax_base' => 100000, 'tax_total' => 11000, 'service_charge' => 0,
-            'tax_kind' => 'ppn', 'shipping_cost' => 0, 'payment_status' => 'paid',
+            'tax_kind' => 'ppn', 'shipping_cost' => 0, 'payment_status' => 'paid', 'tax_included' => 0,
         ];
         $transaction = Transaction::create([
             'cashier_id' => $this->user->id,
@@ -379,6 +414,7 @@ class TaxReportTest extends TestCase
             'service_charge' => $o['service_charge'],
             'tax_kind' => $o['tax_kind'],
             'tax_base' => $o['tax_base'],
+            'tax_included' => $o['tax_included'],
         ]);
         $transaction->forceFill(['created_at' => $o['created_at'], 'updated_at' => $o['created_at']])->save();
 
@@ -389,7 +425,7 @@ class TaxReportTest extends TestCase
     {
         $o += [
             'completed_at' => self::MONTH.'-20 12:00:00', 'status' => 'completed',
-            'total_return_amount' => 111000, 'service_refunded' => 0, 'tax_refunded' => 11000,
+            'total_return_amount' => 111000, 'service_refunded' => 0, 'tax_refunded' => 11000, 'tax_included_refunded' => null,
         ];
         $return = SalesReturn::create([
             'code' => 'SR-'.uniqid(),
@@ -400,6 +436,7 @@ class TaxReportTest extends TestCase
             'discount_deducted' => $o['discount_deducted'] ?? 0,
             'service_refunded' => $o['service_refunded'],
             'tax_refunded' => $o['tax_refunded'],
+            'tax_included_refunded' => $o['tax_included_refunded'],
         ]);
         $return->forceFill(['completed_at' => $o['completed_at']])->save();
 
