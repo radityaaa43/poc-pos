@@ -467,6 +467,28 @@ return [
         'table_has_booking_at_outlet' => 'Meja ini punya reservasi outlet :outlet pada :time — tandai atau batalkan dulu',
     ],
 
+    'dine_move' => [
+        'audit' => 'Pesanan #:order dipindah dari :from ke :to.',
+        'moved' => 'Pesanan dipindah ke :table.',
+        'stale' => 'Pesanan sudah di meja :table. Muat ulang halaman.',
+        'inactive' => 'Meja tujuan tidak aktif.',
+        'other_outlet' => 'Meja tujuan milik outlet lain.',
+        'finished' => 'Pesanan yang sudah selesai tidak bisa dipindah.',
+        'guest_paying' => 'Tamu sedang membayar online. Tunggu pembayarannya atau ambil alih pembayaran.',
+        'open_split' => 'Tagihan ini sedang di-split. Batalkan split yang terbuka dulu.',
+    ],
+
+    'bill_together' => [
+        'empty' => 'Pilih minimal dua meja yang punya tagihan belum lunas.',
+        'changed' => 'Tagihan berubah, muat ulang halaman.',
+        'guest' => 'Tamu di meja :table sedang membayar online. Ambil alih pembayaran atau tunggu.',
+        'pending' => 'Ada tagihan yang sedang menunggu pembayaran — selesaikan pembayaran itu dulu.',
+        'split' => 'Ada tagihan yang sudah di-split. Batalkan split yang terbuka dulu.',
+        'total_changed' => 'Total berubah, muat ulang halaman.',
+        'one_method' => 'Satu metode pembayaran untuk bayar bersama.',
+        'method' => 'Bayar bersama menerima tunai atau transfer bank saja.',
+    ],
+
     'waste' => [
         'reason_required' => 'Pilih alasan.',
         'item_required' => 'Pilih bahan baku atau menu.',

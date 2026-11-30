@@ -59,6 +59,10 @@ export default function DineOrderStatus({ order, table, storeName, payment: page
                     if (data.order) {
                         // status-check returns minimal scalar fields — merge so items/product rows from the initial render are kept
                         setCurrentOrder((prev) => ({ ...prev, ...data.order }));
+                        // The order moved to another table (#430): reload the table so the name and add-on link follow.
+                        if (data.order.dine_table_id && data.order.dine_table_id !== table.id) {
+                            router.reload({ only: ["table"] });
+                        }
                         setPayment((shown) => mergePayment(shown, data.payment));
                         if (!ACTIVE.includes(data.order.status)) {
                             clearInterval(interval);
@@ -69,7 +73,7 @@ export default function DineOrderStatus({ order, table, storeName, payment: page
             }, 5000);
             return () => clearInterval(interval);
         }
-    }, [currentOrder.status, currentOrder.access_token]);
+    }, [currentOrder.status, currentOrder.access_token, table.id]);
 
     // progress shown once the order is accepted: Diterima, Menunggu Pembayaran, Sedang dibuat, Siap, Disajikan, Selesai
     const unpaid = currentOrder.status === "accepted" && !currentOrder.is_paid;

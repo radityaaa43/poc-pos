@@ -1579,6 +1579,31 @@
             "print": "Cetak",
             "close": "Tutup",
             "payFailed": "Pembayaran gagal"
+        },
+        "move": {
+            "button": "Pindah meja",
+            "title": "Pindahkan pesanan ke meja lain",
+            "groupNote": "Pesanan ini dan pesanan tambahannya ikut pindah.",
+            "loading": "Memuat meja…",
+            "empty": "Tidak ada meja lain",
+            "loadFailed": "Gagal memuat daftar meja.",
+            "retry": "Coba lagi",
+            "occupiedNote": "Tagihan tetap terpisah.",
+            "reserved": "Dipesan atas nama {{name}}",
+            "confirm": "Pindah",
+            "cancel": "Batal",
+            "success": "Pesanan dipindah ke {{table}}.",
+            "failed": "Gagal memindah pesanan.",
+            "offline": "Tidak ada koneksi. Pesanan tidak dipindah."
+        },
+        "together": {
+            "pickTitle": "Bayar bersama meja lain",
+            "pick": "Pilih",
+            "openBills": "Belum lunas: {{total}}",
+            "perTable": "Per meja",
+            "title": "Bayar bersama",
+            "pay": "Bayar bersama",
+            "offline": "Tidak ada koneksi. Tidak ada yang dibayar."
         }
     },
     "modifiers": {

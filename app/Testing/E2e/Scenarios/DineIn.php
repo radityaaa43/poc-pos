@@ -470,6 +470,22 @@ class DineIn
                     'paid_parts' => BillSplitPart::whereIn('bill_split_id', $splitIds)->where('status', BillSplitPart::STATUS_PAID)->count(),
                 ];
             },
+
+            // The moves of --arg=order_id=<id>, newest first, for a step to read AC-15 back (who, from, to).
+            'dine.move-state' => function (array $options): array {
+                $audits = AuditLog::where('event', 'dine_order.moved')
+                    ->where('auditable_id', (int) $options['order_id'])
+                    ->orderByDesc('id')
+                    ->get();
+
+                return [
+                    'moves' => $audits->count(),
+                    'user_id' => $audits->first()?->user_id,
+                    'before' => $audits->first()?->before,
+                    'after' => $audits->first()?->after,
+                    'order_ids' => $audits->first()?->meta['order_ids'] ?? [],
+                ];
+            },
         ];
     }
 }

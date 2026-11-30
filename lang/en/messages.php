@@ -467,6 +467,28 @@ return [
         'table_has_booking_at_outlet' => 'This table has a reservation of outlet :outlet on :time — mark or cancel it first',
     ],
 
+    'dine_move' => [
+        'audit' => 'Order #:order moved from :from to :to.',
+        'moved' => 'Order moved to :table.',
+        'stale' => 'The order is already at table :table. Reload the page.',
+        'inactive' => 'That table is not active.',
+        'other_outlet' => 'That table belongs to another outlet.',
+        'finished' => 'A finished order cannot be moved.',
+        'guest_paying' => 'The guest is paying online. Wait for the payment or take it over.',
+        'open_split' => 'This bill is in an open split. Cancel the split first.',
+    ],
+
+    'bill_together' => [
+        'empty' => 'Choose at least two tables with an unpaid bill.',
+        'changed' => 'The bill changed, reload the page.',
+        'guest' => 'The guest at table :table is paying online. Take it over or wait.',
+        'pending' => 'A bill is waiting for payment — finish that payment first.',
+        'split' => 'A bill is in an open split. Cancel the split first.',
+        'total_changed' => 'The total changed, reload the page.',
+        'one_method' => 'One payment method for paying together.',
+        'method' => 'Paying together accepts cash or bank transfer only.',
+    ],
+
     'waste' => [
         'reason_required' => 'Choose a reason.',
         'item_required' => 'Choose a raw material or menu.',
