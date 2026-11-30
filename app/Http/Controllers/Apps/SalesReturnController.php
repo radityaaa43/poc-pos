@@ -781,9 +781,10 @@ class SalesReturnController extends Controller
         $sale = Transaction::whereKey($salesReturn->transaction_id)->lockForUpdate()->firstOrFail();
 
         // BR-3 (decision 21): a return on a sale in an open split is refused until its unpaid parts are cancelled. Here,
-        // after the sale lock, so both the web and the API complete pass it (the API used to skip it).
-        $openSplit = BillSplit::openFor($sale->id);
-        if ($openSplit !== null && $openSplit->parts()->where('status', BillSplitPart::STATUS_UNPAID)->exists()) {
+        // after the sale lock, so both the web and the API complete pass it (the API used to skip it). Both reads lock:
+        // a plain read would fix the REPEATABLE READ view before the sale lock and could miss a split opened meanwhile.
+        $openSplit = BillSplit::openFor($sale->id, locking: true);
+        if ($openSplit !== null && $openSplit->parts()->lockForUpdate()->where('status', BillSplitPart::STATUS_UNPAID)->exists()) {
             throw ValidationException::withMessages([
                 'sales_return' => 'Batalkan bagian split yang belum dibayar dulu',
             ]);
