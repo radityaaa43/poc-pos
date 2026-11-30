@@ -3,11 +3,13 @@
 namespace App\Http\Controllers\Apps;
 
 use App\Http\Controllers\Controller;
+use App\Models\BillPayment;
 use App\Models\BillSplit;
 use App\Models\BillSplitPart;
 use App\Models\DiningTable;
 use App\Models\Outlet;
 use App\Models\Transaction;
+use App\Models\TransactionTender;
 use App\Services\BillPaymentService;
 use App\Services\BillSplitService;
 use App\Services\OutletAccessService;
@@ -122,6 +124,13 @@ class TableBillController extends Controller
         ]);
 
         $payment = $this->paymentService->payPart($part, $validated['tenders'], $request->user());
+
+        // A gateway charge or a bank transfer is pending: the page polls the live charge; the receipt comes from the webhook / confirm.
+        if ($payment->status === BillPayment::STATUS_PENDING) {
+            return back()->with('success', $payment->method === TransactionTender::METHOD_BANK_TRANSFER
+                ? 'Bagian menunggu konfirmasi transfer.'
+                : 'Pembayaran gateway dimulai. Minta tamu memindai QR atau membuka tautan pembayaran.');
+        }
 
         $part->refresh()->loadMissing('billSplit.dineTable');
         $payment->loadMissing(['cashier', 'outlet']);

@@ -35,6 +35,13 @@ class BillPaymentService
      */
     public function payPart(BillSplitPart $part, array $tenderInput, User $cashier): BillPayment
     {
+        // Gateway methods take their own claim+charge path (#429); cash and bank transfer share the locked ledger path.
+        if (in_array($this->methodOf($tenderInput), TransactionTenderService::GATEWAY_METHODS, true)) {
+            $gateway = app(BillPaymentGatewayService::class);
+
+            return $gateway->charge($gateway->claim($part, $tenderInput, $cashier));
+        }
+
         return DB::transaction(function () use ($part, $tenderInput, $cashier) {
             // A2's one lock order: shift -> the split's bills by id -> the split and its parts (as cancel does).
             // Read the shift as an ACTIVE shift under the lock, so a close cannot race this payment into a closed recap.
@@ -54,6 +61,11 @@ class BillPaymentService
                 throw ValidationException::withMessages(['part' => 'Bagian ini sudah dibayar.']);
             }
 
+            // AC-12: a live gateway charge holds the part against cash or transfer too.
+            if ($part->payments()->live()->exists()) {
+                throw ValidationException::withMessages(['part' => 'Bagian ini sedang menunggu pembayaran gateway.']);
+            }
+
             $shift->load('warehouse');
             if ($split->outlet_id !== null && (int) $split->outlet_id !== (int) $shift->warehouse?->outlet_id) {
                 throw ValidationException::withMessages(['shift' => 'Shift kasir harus berada di outlet yang sama dengan tagihan.']);
@@ -65,6 +77,7 @@ class BillPaymentService
             }
 
             $tender = $this->tender($tenderInput, $part->amount);
+            $isCash = $tender['method'] === TransactionTender::METHOD_CASH;
 
             $payment = BillPayment::create([
                 'outlet_id' => $split->outlet_id ?? $shift->warehouse?->outlet_id,
@@ -72,13 +85,18 @@ class BillPaymentService
                 'cashier_id' => $cashier->id,
                 'amount' => $part->amount,
                 'method' => $tender['method'],
-                'status' => BillPayment::STATUS_PAID,
+                'status' => $isCash ? BillPayment::STATUS_PAID : BillPayment::STATUS_PENDING,
                 'cash_received' => $tender['cash_received'],
                 'change' => $tender['change'],
-                'paid_at' => now(),
+                'bank_account_id' => $tender['bank_account_id'],
+                'bill_split_part_id' => $isCash ? null : $part->id,
+                'paid_at' => $isCash ? now() : null,
             ]);
 
-            $this->markPaid($payment, $part, $split, $bills, $cashier);
+            // Cash books now; a bank transfer waits for its confirmation (#429 TC-12), so the part stays unpaid.
+            if ($isCash) {
+                $this->markPaid($payment, $part, $split, $bills, $cashier);
+            }
 
             return $payment;
         });
@@ -166,10 +184,11 @@ class BillPaymentService
     }
 
     /**
-     * Exactly one cash tender (decision 20). Transfer and gateway methods are #429's (A3), and a part never goes on credit.
+     * Exactly one tender (decision 20): cash books now, a bank transfer waits for its confirmation, and gateway methods
+     * take their own path before this transaction. A part never goes on credit.
      *
      * @param  array<int, array<string, mixed>>  $input
-     * @return array{method: string, cash_received: ?int, change: ?int}
+     * @return array{method: string, cash_received: ?int, change: ?int, bank_account_id: ?int}
      */
     private function tender(array $input, int $amount): array
     {
@@ -183,8 +202,7 @@ class BillPaymentService
             throw ValidationException::withMessages(['tenders' => 'Bagian split tidak bisa dijadikan piutang.']);
         }
 
-        // The codebase has no paid-at-once non-cash method: transfer and gateway parts wait, so they arrive with #429.
-        if ($method !== TransactionTender::METHOD_CASH) {
+        if (! in_array($method, [TransactionTender::METHOD_CASH, TransactionTender::METHOD_BANK_TRANSFER], true)) {
             throw ValidationException::withMessages(['tenders' => self::NOT_THIS_TICKET]);
         }
 
@@ -194,6 +212,13 @@ class BillPaymentService
             'method' => $normalized[0]['method'],
             'cash_received' => $normalized[0]['cash_received'],
             'change' => $normalized[0]['change'],
+            'bank_account_id' => $normalized[0]['bank_account_id'] ?? null,
         ];
+    }
+
+    /** The single tender's method, lowercased, read before the transaction so a gateway method takes its own path. */
+    private function methodOf(array $tenderInput): string
+    {
+        return strtolower(trim((string) ($tenderInput[0]['method'] ?? '')));
     }
 }
