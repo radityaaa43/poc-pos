@@ -54,7 +54,6 @@
             "inactive": "Inactive",
             "all": "All",
             "yes": "Yes",
-            "no": "No",
             "required": "Required",
             "optional": "Optional",
             "search": "Search...",
@@ -1350,7 +1349,9 @@
             "serviceCharge": "Service charge",
             "taxPpn": "PPN",
             "taxPb1": "PB1 {{rate}}%",
-            "taxIncluded": "Includes {{rate}}% PPN", "taxIncludedNoRate": "Includes PPN", "offlineOrderTypeLocked": "The order type can't be changed offline at this outlet"
+            "taxIncluded": "Includes {{rate}}% PPN",
+            "taxIncludedNoRate": "Includes PPN",
+            "offlineOrderTypeLocked": "The order type can't be changed offline at this outlet"
         },
         "payLater": {
             "label": "Bayar Belakangan",
@@ -1389,7 +1390,8 @@
             "requestException": "Request an exception",
             "cancel": "Cancel",
             "awaiting": "Awaiting credit approval",
-            "denied": "Credit exception denied"
+            "denied": "Credit exception denied",
+            "cancelled": "Shift closed"
         },
         "orderName": {
             "label": "Order name",
@@ -1658,9 +1660,6 @@
             "noShowRateNone": "No guest has arrived or not shown up this month"
         }
     },
-    "receipt": {
-        "orderName": "Order name"
-    },
     "waste": {
         "title": "Waste",
         "subtitle": "Raw materials and menus thrown away.",
@@ -1721,6 +1720,12 @@
             "not_collected": "Not collected",
             "other": "Other"
         }
+    },
+    "cart": {
+        "shiftClosed": "Shift closed"
+    },
+    "receipt": {
+        "orderName": "Order name"
     },
     "profitReport": {
         "waste": {
