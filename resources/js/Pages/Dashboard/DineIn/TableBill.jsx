@@ -246,8 +246,13 @@ export default function TableBill({ table, tables = [], otherTables = [], select
                                     className="h-10 w-40 rounded-lg border border-slate-200 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-white"
                                 />
                             </div>
+                            {cashAdjustment(total, cashRoundingUnit) !== 0 && (
+                                <span className="text-sm text-slate-500 dark:text-slate-400" role="status">
+                                    {t("pos.cashRounding.rounding")} {formatCurrency(cashAdjustment(total, cashRoundingUnit))} · {t("pos.cashRounding.cashDue")} {formatCurrency(dueFor(total))}
+                                </span>
+                            )}
                             <span className="text-sm text-slate-500 dark:text-slate-400">
-                                {t("dine.tableBill.change")}: {formatCurrency(Math.max(Number(togetherCash || 0) - total, 0))}
+                                {t("dine.tableBill.change")}: {formatCurrency(Math.max(Number(togetherCash || 0) - dueFor(total), 0))}
                             </span>
                             <span className="text-sm font-medium text-slate-700 dark:text-slate-200">
                                 {t("dine.tableBill.total")}: {formatCurrency(total)}

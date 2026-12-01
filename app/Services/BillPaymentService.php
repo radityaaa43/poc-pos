@@ -103,7 +103,8 @@ class BillPaymentService
                 throw ValidationException::withMessages(['expected_total' => __('messages.bill_together.total_changed')]);
             }
 
-            $tender = $this->togetherTender($tenderInput, $total);
+            // The outlet is read after the bills lock, for the same REPEATABLE READ reason as $outletId above.
+            $tender = $this->togetherTender($tenderInput, $total, Outlet::find($outletId));
             $paid = $tender['method'] === TransactionTender::METHOD_CASH;
 
             $payment = BillPayment::create([
@@ -115,6 +116,7 @@ class BillPaymentService
                 'status' => $paid ? BillPayment::STATUS_PAID : BillPayment::STATUS_PENDING,
                 'cash_received' => $tender['cash_received'],
                 'change' => $tender['change'],
+                'rounding' => $tender['rounding'],
                 'bank_account_id' => $tender['bank_account_id'],
                 'paid_at' => $paid ? now() : null,
             ]);
@@ -393,9 +395,9 @@ class BillPaymentService
      * Exactly one cash tender for the whole union; transfer arrives with #429.
      *
      * @param  array<int, array<string, mixed>>  $input
-     * @return array{method: string, cash_received: ?int, change: int, bank_account_id: ?int}
+     * @return array{method: string, cash_received: ?int, change: int, rounding: int, bank_account_id: ?int}
      */
-    private function togetherTender(array $input, int $total): array
+    private function togetherTender(array $input, int $total, ?Outlet $outlet): array
     {
         if (count($input) !== 1) {
             throw ValidationException::withMessages(['tenders' => __('messages.bill_together.one_method')]);
@@ -406,12 +408,13 @@ class BillPaymentService
             throw ValidationException::withMessages(['tenders' => __('messages.bill_together.method')]);
         }
 
-        $normalized = $this->tenderService->normalize($input, $total, allowEmpty: false)[0];
+        $normalized = $this->tenderService->normalize($input, $total, allowEmpty: false, outlet: $outlet)[0];
 
         return [
             'method' => $normalized['method'],
             'cash_received' => $normalized['cash_received'],
             'change' => (int) $normalized['change'],
+            'rounding' => (int) $normalized['rounding'],
             'bank_account_id' => $normalized['bank_account_id'],
         ];
     }

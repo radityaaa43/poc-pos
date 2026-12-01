@@ -141,7 +141,7 @@ describe("TableBill pay together", () => {
         { id: 2, order_id: 10, invoice: "INV-2", source: "qr", table_id: 8, owed: 10000 },
     ];
 
-    const renderTogether = () =>
+    const renderTogether = (total = 35000) =>
         render(
             <TableBill
                 table={table}
@@ -149,7 +149,7 @@ describe("TableBill pay together", () => {
                 selected={[8]}
                 otherTables={[{ id: 8, name: "Meja 8", area_name: "Teras", open_bills: 1 }]}
                 bills={togetherBills}
-                total={35000}
+                total={total}
             />,
         );
 
@@ -188,6 +188,17 @@ describe("TableBill pay together", () => {
 
         expect(toast.error).toHaveBeenCalledWith("Tidak ada koneksi. Tidak ada yang dibayar.");
         expect(router.post).not.toHaveBeenCalled();
+    });
+
+    // REQ-010: 35.065 is 35.100 in cash, so 40.000 gives 4.900 change.
+    it("shows the rounded cash due and the change from it at a rounding outlet", () => {
+        roundingUnit = 100;
+        renderTogether(35065);
+
+        fireEvent.change(screen.getByLabelText("Uang diterima"), { target: { value: "40000" } });
+
+        expect(screen.getByRole("status")).toHaveTextContent(/Pembulatan.*Total tunai Rp\s*35\.100/);
+        expect(screen.getByText(/Rp\s*4\.900/)).toBeInTheDocument();
     });
 });
 

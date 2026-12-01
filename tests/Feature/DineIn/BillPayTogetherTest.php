@@ -8,6 +8,8 @@ use App\Models\BillSplit;
 use App\Models\CashierShift;
 use App\Models\DineOrder;
 use App\Models\DiningTable;
+use App\Models\Outlet;
+use App\Models\Setting;
 use App\Models\Transaction;
 use App\Models\User;
 use App\Services\BillPaymentService;
@@ -257,6 +259,29 @@ class BillPayTogetherTest extends TestCase
 
         $this->assertSame($shift->id, BillPayment::sole()->cashier_shift_id);
         $this->assertSame(35000, app(CashierShiftService::class)->calculateSummary($shift->fresh())['cash_sales_total']);
+    }
+
+    // REQ-010 AC-08: one cash payment for several tables rounds at the till, and the drawer holds amount + rounding.
+    public function test_a_cash_pay_together_rounds_at_a_100_unit_outlet(): void
+    {
+        $outlet = Outlet::create(['code' => 'RND', 'name' => 'Outlet Bulat', 'is_active' => true]);
+        $this->warehouse->update(['outlet_id' => $outlet->id]);
+        Setting::setForOutlet('cash_rounding_unit', '100', $outlet);
+        $this->acceptedOrder();
+        $second = $this->billOn($this->secondTable(), 10065); // 35.065 together, 35.100 due in cash
+
+        $this->payTogether($this->table, [$second->table], 35065, [['method' => 'cash', 'amount' => 35065, 'cash_received' => 35100]])
+            ->assertSessionHasNoErrors()
+            ->assertSessionHas('togetherReceipt', fn (string $receipt) => str_contains($receipt, __('pdf/labels.receipt.cash_rounding'))
+                && str_contains($receipt, '35.100'));
+
+        $payment = BillPayment::sole();
+        $this->assertSame([35065, 35, 35100, 0], [(int) $payment->amount, (int) $payment->rounding, (int) $payment->cash_received, (int) $payment->change]);
+
+        $shift = CashierShift::open()->where('user_id', $this->cashier->id)->firstOrFail();
+        $summary = app(CashierShiftService::class)->calculateSummary($shift);
+        $this->assertSame(35, $summary['cash_rounding_total']);
+        $this->assertSame(100000 + 35100, $summary['expected_cash']);
     }
 
     public function test_pay_together_is_scoped_to_the_shift_outlet_and_permission(): void

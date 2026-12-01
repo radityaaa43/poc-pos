@@ -510,6 +510,8 @@ Transfer menyusul di #429.
   `BillSplitService::create` meneruskan ke sana. Pembayaran bagian, pembatalan, dan rekap tidak berubah.
 - Struk (`ThermalPrintService::generateTogetherReceiptText`) menampilkan satu blok per meja (nama, invoice, nominal),
   lalu metode, kembalian, kasir, waktu, dan total. Audit `bill_payment.together_paid` (module `transactions`).
+- Pembulatan tunai outlet berlaku sekali atas total gabungan (REQ-010): `bill_payments.amount` tetap nilai
+  penjualan, selisihnya di `bill_payments.rounding`; form dan struk menampilkan **Pembulatan** dan **Total tunai**.
 - Offline: kedua tombol menolak dengan pesan dan tidak mengantre apa pun.
 
 ### Pindah meja (REQ-009, #430)

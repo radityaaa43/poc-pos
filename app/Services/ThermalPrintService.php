@@ -227,6 +227,11 @@ class ThermalPrintService
         }
 
         $lines[] = $this->line($maxWidth);
+        if ((int) $payment->rounding !== 0) {
+            $sign = $payment->rounding > 0 ? '+' : '-';
+            $lines[] = $this->leftRight(__('pdf/labels.receipt.cash_due'), number_format((int) $payment->amount + (int) $payment->rounding, 0, ',', '.'), $maxWidth);
+            $lines[] = $this->leftRight(__('pdf/labels.receipt.cash_rounding'), $sign.number_format(abs((int) $payment->rounding), 0, ',', '.'), $maxWidth);
+        }
         $lines[] = $this->leftRight($methodLabel, number_format((int) $payment->amount, 0, ',', '.'), $maxWidth);
         if (($payment->change ?? 0) > 0) {
             $lines[] = $this->leftRight('Kembali', number_format((int) $payment->change, 0, ',', '.'), $maxWidth);
