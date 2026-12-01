@@ -254,6 +254,30 @@ class TableBillGatewayPartTest extends TestCase
         $this->assertSame('pending', BillPayment::latest('id')->firstOrFail()->status);
     }
 
+    public function test_only_a_gateway_or_transfer_split_completed_within_the_hour_stays_on_the_page(): void
+    {
+        $this->useGateway('midtrans');
+        $cashOnly = $this->split();
+        $this->payCash($cashOnly, $this->partAt($cashOnly))->assertSessionHasNoErrors();
+        $this->payCash($cashOnly, $this->partAt($cashOnly, 2))->assertSessionHasNoErrors();
+        $page = fn () => $this->actingAs($this->cashier)->get(route('dine.table-bill.show', $this->table));
+
+        $page()->assertInertia(fn (Assert $page) => $page->where('split', null));
+
+        $split = $this->split();
+        $this->payCash($split, $this->partAt($split))->assertSessionHasNoErrors();
+        $payment = $this->charge($split, $this->partAt($split, 2));
+        $this->notify('midtrans', 'BP'.$payment->id, 'paid', (int) $payment->amount)->assertOk();
+        $this->travel(1)->minutes();
+
+        $page()->assertInertia(fn (Assert $page) => $page->where('split.id', $split->id));
+
+        // The next guest at this table never sees the previous guest's parts and receipts.
+        $this->travel(60)->minutes();
+
+        $page()->assertInertia(fn (Assert $page) => $page->where('split', null));
+    }
+
     public function test_the_bill_page_keeps_the_receipt_after_the_last_gateway_part(): void
     {
         $this->useGateway('midtrans');

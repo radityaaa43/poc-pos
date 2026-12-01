@@ -103,6 +103,31 @@ class PaymentWebhookBillPartTest extends TestCase
         return ['denied' => ['failed', BillPayment::FAILURE_GATEWAY_ERROR], 'expired' => ['expired', BillPayment::FAILURE_EXPIRED]];
     }
 
+    #[DataProvider('stillWaiting')]
+    public function test_a_pending_or_unknown_notification_leaves_the_charge_waiting(string $transactionStatus): void
+    {
+        $this->useGateway('midtrans');
+        $split = $this->split();
+        $part = $this->partAt($split);
+        $payment = $this->charge($split, $part);
+        $gross = $payment->amount.'.00';
+
+        $this->postJson(route('webhooks.midtrans'), [
+            'order_id' => 'BP'.$payment->id, 'status_code' => '201', 'gross_amount' => $gross,
+            'transaction_status' => $transactionStatus, 'transaction_id' => 'mt-waiting',
+            'signature_key' => hash('sha512', 'BP'.$payment->id.'201'.$gross.'sk-test'),
+        ])->assertOk();
+
+        $this->assertSame('pending', $payment->fresh()->status);
+        $this->assertSame('unpaid', $part->fresh()->status);
+        $this->payCash($split, $part)->assertSessionHasErrors(['part' => 'Bagian ini sedang menunggu pembayaran gateway.']);
+    }
+
+    public static function stillWaiting(): array
+    {
+        return ['pending' => ['pending'], 'unknown' => ['some_new_status']];
+    }
+
     public function test_a_redelivered_paid_notification_books_one_allocation(): void
     {
         $this->useGateway('midtrans');

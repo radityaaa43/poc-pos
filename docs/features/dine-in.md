@@ -500,7 +500,8 @@ jumlah terutang dan total, serta menawarkan **Bayar penuh** per tagihan dan **Ba
   (bagian bisa dibayar lagi, BR-4). Konfirmasi hanya untuk jumlah penuh bagian; uang yang kurang tidak bisa
   dikonfirmasi (BR-5): batalkan lalu bayar dengan cara lain. Transfer yang masih menunggu menahan tutup shift yang menerimanya
   ([Cashier shifts](cashier-shifts.md#closing-a-shift-hold-force-close-auto-cancel)).
-  Bagian yang sudah dibayar — termasuk lewat webhook — punya tombol **Cetak struk**.
+  Bagian yang sudah dibayar — termasuk lewat webhook — punya tombol **Cetak struk**. Split yang lunas lewat gateway
+  atau transfer tetap tampil satu jam selama meja tidak punya tagihan terbuka, agar struk bagian terakhir bisa dicetak.
 - **Struk bagian** menampilkan meja, "Bagian k dari N", porsi, tunai/kembalian, kasir, waktu, dan total
   (`ThermalPrintService::generatePartReceiptText`); split rata mencetak "Porsi", bukan item.
 - **Batalkan split** membatalkan bagian yang belum dibayar saja. Bagian yang sudah dibayar beserta alokasinya
