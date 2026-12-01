@@ -653,6 +653,19 @@
             "note": "Note",
             "viewShift": "View shift #{{id}}"
         },
+        "roundingMetric": {
+            "title": "Cash difference before and after rounding",
+            "startedOn": "Rounding started {{tanggal}}",
+            "off": "Cash rounding is off at this outlet.",
+            "unknown": "The cash rounding start date is unknown.",
+            "before": "Before",
+            "after": "After",
+            "shiftsCounted": "Shifts counted",
+            "averageDifference": "Average cash difference (absolute)",
+            "withDifference": "Shifts with a difference",
+            "afterDays": "The after period has only {{n}} days so far.",
+            "billRuleOutlets": "Outlets with a service charge or PB1 on: {{n}} of {{m}}"
+        },
         "cashRoundingTotal": "Cash rounding"
     },
     "stock": {
