@@ -249,7 +249,7 @@ Jadwal kerja tidak punya status: ada atau tidak ada untuk satu staf, outlet, dan
 
 ## Open questions
 
-- **Q1 (dijawab tech-lead, #711):** dua tabel (absen dan jadwal); satu absen terbuka per staf dijaga dengan kunci baris `users` di transaksi absen masuk; status (Masuk, Lupa absen pulang, Selesai, Dibatalkan) dihitung saat dibaca. Ditolak: indeks unik pada absen terbuka (tidak portabel ke SQLite tes).
+- **Q1 (dijawab tech-lead, #711):** dua tabel (absen dan jadwal); satu absen terbuka per staf dijaga dengan kunci baris `users` di transaksi absen masuk; status (Masuk, Lupa absen pulang, Selesai, Dibatalkan) dihitung saat dibaca.
 - **Q2 (dijawab tech-lead, #711):** potongan di bawah berlaku; T1 dan T3 masing-masing di bawah 1.700 baris terhitung. T1 dan T2 sama-sama membuat ketiga izin (siapa pun yang merge duluan), hanya T1 yang memberikan `attendance-clock`.
 
 Tidak ada pertanyaan terbuka.
