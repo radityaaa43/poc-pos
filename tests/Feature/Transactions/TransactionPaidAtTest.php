@@ -48,7 +48,6 @@ class TransactionPaidAtTest extends TestCase
 
     public function test_a_cash_checkout_is_paid_when_it_is_made(): void
     {
-        $this->warehouse->products()->attach($this->plain->id, ['stock' => 10]);
         $this->post(route('transactions.addToCart'), ['product_id' => $this->plain->id, 'qty' => 1])->assertSessionHasNoErrors();
 
         $sale = app(CheckoutService::class)->execute(new CheckoutContext(
