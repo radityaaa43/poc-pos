@@ -114,7 +114,7 @@ describe("useReadyScreenState", () => {
         const cut = (ready) => answer(200, { state: "active", ready, ready_more: 1 });
 
         it("counts only the numbers ahead of the first one already shown when the column is cut", async () => {
-            fetch.mockResolvedValue(cut(["A004", "A002", "A000"]));
+            fetch.mockResolvedValue(cut(["A004", "A002", "A005", "A001"]));
             fetch.mockResolvedValueOnce(cut(["A003", "A002"])).mockResolvedValueOnce(cut(["A002", "A001"]));
             const { onReady } = open();
 
