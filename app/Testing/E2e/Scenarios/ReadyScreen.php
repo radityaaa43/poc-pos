@@ -88,9 +88,9 @@ class ReadyScreen
             },
 
             // Every outlet's minutes (the report starts at the first one recorded anywhere), and screen.shift's
-            // shifts and warehouses.
+            // cashiers, shifts (they cascade) and warehouses.
             'screen.minutes-reset' => function (): array {
-                CashierShift::whereIn('user_id', User::where('email', 'like', 'uptime-shift-%@e2e.test')->select('id'))->delete();
+                User::where('email', 'like', 'uptime-shift-%@e2e.test')->delete();
                 Warehouse::where('code', 'like', 'UPT-%')->delete();
 
                 return ['deleted' => ReadyScreenMinute::query()->delete()];

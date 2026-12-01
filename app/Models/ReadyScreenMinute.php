@@ -20,9 +20,14 @@ class ReadyScreenMinute extends Model
         return ['minute' => 'datetime'];
     }
 
-    /** The screens page reads seven days; the eighth is slack for the daily run. */
+    /**
+     * The screens page reads seven days; the eighth is slack for the daily run. The oldest row stays: the report
+     * takes it as the time minutes were first recorded.
+     */
     public function prunable(): Builder
     {
-        return static::where('minute', '<', now()->subDays(8));
+        // shortcut: deleting the outlet that owns the oldest row moves that time forward; store it on its own if that matters.
+        return static::where('minute', '<', now()->subDays(8))
+            ->whereKeyNot(static::query()->orderBy('minute')->value('id') ?? 0);
     }
 }

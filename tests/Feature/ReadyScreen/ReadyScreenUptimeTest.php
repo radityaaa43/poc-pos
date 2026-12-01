@@ -212,12 +212,27 @@ class ReadyScreenUptimeTest extends TestCase
     public function test_old_minutes_are_pruned(): void
     {
         $outlet = $this->outlet();
+        // The oldest row stays: it says since when minutes have been recorded.
+        ReadyScreenMinute::create(['outlet_id' => $outlet->id, 'minute' => now()->subDays(10)]);
         ReadyScreenMinute::create(['outlet_id' => $outlet->id, 'minute' => now()->subDays(8)->subMinute()]);
         ReadyScreenMinute::create(['outlet_id' => $outlet->id, 'minute' => now()->subDays(7)]);
 
         $this->artisan('model:prune', ['--model' => [ReadyScreenMinute::class]])->assertSuccessful();
 
-        $this->assertSame(['2026-11-24 12:00:00'], $this->recorded($outlet));
+        $this->assertSame(['2026-11-21 12:00:00', '2026-11-24 12:00:00'], $this->recorded($outlet));
+    }
+
+    public function test_a_screen_dark_since_before_the_prune_reads_zero(): void
+    {
+        $outlet = $this->outlet();
+        [$screen] = $this->screen($outlet);
+        ReadyScreen::whereKey($screen->id)->update(['created_at' => now()->subDays(11)]);
+        ReadyScreenMinute::create(['outlet_id' => $outlet->id, 'minute' => now()->subDays(10)]);
+        $this->shift($outlet, '10:00', '10:59');
+
+        $this->artisan('model:prune', ['--model' => [ReadyScreenMinute::class]])->assertSuccessful();
+
+        $this->assertSame(['percent' => 0], $this->uptime($outlet));
     }
 
     public function test_migration_runs_down_then_up(): void

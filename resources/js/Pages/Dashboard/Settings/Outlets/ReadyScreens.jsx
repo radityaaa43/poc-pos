@@ -114,7 +114,7 @@ export default function ReadyScreens({ outlet, screens = [], feature_enabled: en
                 )}
 
                 <div className={card}>
-                    {screens.length === 0 &&<p className="text-center text-sm text-slate-500">{t("readyScreen.admin.empty")}</p>}
+                    {screens.length === 0 && <p className="text-center text-sm text-slate-500">{t("readyScreen.admin.empty")}</p>}
                     <ul className="divide-y divide-slate-100 dark:divide-slate-800">
                         {screens.map((screen) => (
                             <li key={screen.id} className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
