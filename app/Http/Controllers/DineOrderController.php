@@ -203,7 +203,7 @@ class DineOrderController extends Controller
     {
         $order = DineOrder::with('transaction:id,payment_status,service_charge,tax_kind,tax_rate,tax_total,tax_included,tax_included_rate,grand_total')
             ->where('access_token', $accessToken)
-            ->first(['id', 'transaction_id', 'status', 'payment_option', 'payment_status', 'subtotal', 'item_count', 'updated_at']);
+            ->first(['id', 'transaction_id', 'status', 'payment_option', 'payment_status', 'subtotal', 'item_count', 'dine_table_id', 'updated_at']);
 
         if (! $order) {
             return response()->json(['message' => 'Pesanan tidak ditemukan.'], 404);

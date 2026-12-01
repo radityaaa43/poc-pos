@@ -94,7 +94,7 @@ Laporan read-only **Laporan Pajak** (`reports.tax.index`, menu Reports, permissi
 - Hanya penjualan **lunas** (`payment_status = 'paid'`), dihitung pada `created_at` penjualan. Ini sengaja **berbeda dari laporan penjualan**, yang menghitung semua status: pajak baru terkumpul saat penjualan lunas. Retur dihitung pada `completed_at` dan hanya untuk penjualan lunas, jadi retur mengurangi bulan saat diselesaikan, bukan bulan penjualannya. Penjualan yang belum/tidak lunas tidak dihitung.
 - Dasar pajak adalah `transactions.tax_base`, jumlah yang dipakai saat pajak dihitung (BR-2), sehingga dasar × tarif = pajak yang tampil dan laporan bisa dipakai untuk pelaporan. Penjualan sebelum rilis (tanpa `tax_base`) tampil di baris sendiri **Sebelum rilis (dasar dihitung ulang)** dengan dasar `grand_total - tax_total - service_charge` (dikurangi `shipping_cost` hanya untuk PB1). Tidak ada angka yang dihitung ulang dari produk atau pengaturan, jadi mengubah pengaturan tidak menggeser bulan lalu.
 - PPN dan PB1 adalah baris terpisah plus baris total; penjualan lama dengan `tax_kind` null dihitung sebagai PPN. Kolomnya: jumlah tagihan, dasar pajak, service charge, pajak terkumpul, dasar/service/pajak yang dikembalikan, dan bersihnya (terkumpul dikurangi retur; bisa negatif bila retur sebulan lebih besar dari penjualannya). Dua query agregat, tanpa migrasi, tulis, atau lock. Tidak ada ekspor.
-- Retur dari baris yang harganya termasuk PPN belum dikurangkan dari laporan ini; halaman menampilkan peringatan bila periode berisi retur seperti itu. Perbaikan akarnya dilacak di #611.
+- Retur dari baris yang harganya termasuk PPN yang dicatat sejak #611 (kolom `sales_returns.tax_included_refunded`) sudah dikurangkan: PPN di dalam harga itu dikeluarkan dari dasar dan ditambahkan ke pajak yang dikembalikan, jadi penjualan yang diretur penuh berakhir di 0 dasar dan 0 pajak. Retur lama (sebelum #611, kolom itu NULL) belum bisa dikurangkan; halaman hanya menampilkan peringatan untuk retur seperti ini.
 
 ## Profit Report: Biaya Waste dan Waste Report
 
@@ -139,3 +139,17 @@ Laporan yang sama juga menampilkan **waste per pencatat dan per hari** (jumlah c
 - `app/Http/Controllers/Reports/WasteReportController.php`
 - `app/Services/StockWasteReportService.php`
 - `app/Http/Controllers/DocumentController.php`
+
+## Split Bill Report
+
+**Reports → Laporan Split Bill** (`/dashboard/reports/split-bill`, `reports-access`): per outlet and month (WIB), the
+table bills fully paid, how many were paid with a split (Bagi rata, per item) and the split share, as
+`split bills / paid table bills` with one decimal; no paid bill shows "-". Read-only, no migration, two count queries.
+
+- A table bill is a paid sale with a dine order, scoped to the outlet's warehouses (deactivated ones included).
+- A bill counts once, in the month of its **last paid payment**: a tenders' `paid_at` (a cash or EDC tender has none
+  by design, so its `updated_at` is the moment it was taken), or #427's paid `bill_payments.paid_at`, whichever is
+  later; a bill paid by two parts in two months counts in the later one.
+- A bill counts as split when **any split part was paid**, whatever the split's status is now: a split cancelled
+  after a paid part still counts; a split cancelled before any payment does not (BR-4).
+- Month boundaries use `APP_TIMEZONE` (WIB only when it is `Asia/Jakarta`); outlets have no timezone of their own.

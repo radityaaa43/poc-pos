@@ -1,9 +1,12 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, beforeAll } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { router } from "@inertiajs/react";
 import toast from "react-hot-toast";
+import i18n from "@/i18n";
 import Index from "./Index";
+
+beforeAll(() => i18n.changeLanguage("id"));
 
 const granted = ["dine-orders-process", "dine-orders-prepare", "dine-orders-handover"];
 let permissions = granted;
@@ -50,6 +53,7 @@ const orders = [
 
 const shown = () => orders.filter((o) => screen.queryByText(o.table.name)).map((o) => o.table.name);
 
+beforeAll(() => i18n.changeLanguage("id"));
 beforeEach(() => {
     permissions = granted;
     globalThis.route = (name) => `/${name}`;
@@ -189,6 +193,22 @@ describe("dine orders queue", () => {
 
         await user.click(screen.getByRole("button", { name: "Tolak" }));
         expect(router.post).toHaveBeenLastCalledWith("/dine-orders.reject", expect.any(Object), expect.any(Object));
+        vi.unstubAllGlobals();
+    });
+
+    it("warns, but still allows, accepting a QR order on a reserved table", async () => {
+        const user = userEvent.setup();
+        const confirm = vi.fn(() => true);
+        vi.stubGlobal("confirm", confirm);
+        const reserved = { ...order(8, "Meja Pesan", "submitted", null), table: { name: "Meja Pesan", reservation: { id: 1, time: "19:00", name: "Budi" } } };
+        render(<Index orders={[reserved]} />);
+
+        await user.click(screen.getByRole("button", { name: "Terima" }));
+
+        expect(confirm).toHaveBeenCalledWith(
+            "Meja ini direservasi atas nama Budi pada 19:00. Pastikan meja kosong sebelum tamu reservasi datang.\n\nTerima pesanan ini dan lanjutkan ke kasir?",
+        );
+        expect(router.post).toHaveBeenLastCalledWith("/dine-orders.accept", {}, expect.any(Object));
         vi.unstubAllGlobals();
     });
 });

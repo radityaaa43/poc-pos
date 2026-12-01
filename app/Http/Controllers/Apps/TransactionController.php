@@ -684,7 +684,7 @@ class TransactionController extends Controller
 
         // Pay-another-way choices are only needed while the sale can be retried.
         $retryable = $this->paymentRetryService->isRetryable($transaction);
-        $transaction->forceFill(['retry_amount' => $retryable ? $this->paymentRetryService->amountFor($transaction) : null, 'amount_due' => $transaction->reducedAmountDue(), ...$transaction->cashRefundNotice()]);
+        $transaction->forceFill(['retry_amount' => $retryable ? $this->paymentRetryService->amountFor($transaction) : null, 'amount_due' => $transaction->reducedAmountDue(), 'can_confirm_transfer' => app(TransactionTenderService::class)->canConfirmTransfer($transaction), 'transfer_due' => app(TransactionTenderService::class)->transferDue($transaction), ...$transaction->cashRefundNotice()]);
         $outlet = $retryable ? $transaction->warehouse?->outlet : null;
 
         return Inertia::render('Dashboard/Transactions/Print', [
@@ -786,8 +786,8 @@ class TransactionController extends Controller
             ->when($filters['paid_after_close'], fn (Builder $builder) => $builder->whereNotNull('paid_after_close_at'));
 
         $transactions = $query->paginate($this->perPage())->withQueryString();
-        $warehouses = $this->outletAccessService->warehousesFor($request->user());
-        $transactions->through(function (Transaction $transaction) use ($salesReturnTablesReady) {
+        $confirmableTransfer = app(TransactionTenderService::class)->confirmableTransferIds($transactions->pluck('id'));
+        $transactions->through(function (Transaction $transaction) use ($salesReturnTablesReady, $confirmableTransfer) {
             $canCreateSalesReturn = false;
 
             if ($salesReturnTablesReady) {
@@ -809,8 +809,8 @@ class TransactionController extends Controller
 
             return [
                 ...$transaction->toArray(),
-                'can_create_sales_return' => $canCreateSalesReturn, 'partly_paid_split' => $transaction->isPartlyPaidSplit(),
-                // what the dialogs ask: after returns, not the grand total
+                // what the dialogs ask: after returns, not the grand total; the ask only for a row that can confirm
+                'can_create_sales_return' => $canCreateSalesReturn, 'partly_paid_split' => $transaction->isPartlyPaidSplit(), 'can_confirm_transfer' => $confirmableTransfer[$transaction->id] ?? false, 'transfer_due' => ($confirmableTransfer[$transaction->id] ?? false) ? app(TransactionTenderService::class)->transferDue($transaction) : null,
                 ...($salesReturnTablesReady ? $transaction->screenAmounts() : ['owed_total' => (int) $transaction->grand_total]),
             ];
         });
@@ -821,7 +821,7 @@ class TransactionController extends Controller
             'transactions' => $transactions,
             'filters' => $filters,
             'salesReturnFeatureReady' => $salesReturnTablesReady,
-            'warehouses' => $warehouses,
+            'warehouses' => $this->outletAccessService->warehousesFor($request->user()),
             // for the "Bayar" modal on an unpaid dine-in bill
             'bankAccounts' => BankAccount::active()->forOutlet($billOutlet)->ordered()->get(['id', 'bank_name', 'account_number', 'account_name']),
             'paymentGateways' => PaymentSetting::forOutlet($billOutlet)?->enabledGateways($billOutlet) ?? [],
@@ -848,20 +848,20 @@ class TransactionController extends Controller
                 ->with('error', 'Hanya transaksi transfer bank yang dapat dikonfirmasi pembayarannya.');
         }
 
-        if (! $transaction->bank_account_id) {
+        if (! $tenderService->bankAccountIdFor($transaction)) {
             return redirect()
                 ->back()
                 ->with('error', 'Transaksi transfer bank belum memiliki rekening tujuan.');
         }
 
-        if (! in_array($transaction->payment_status, ['pending', 'pending_approval'], true)) {
+        if (! $tenderService->canConfirmTransfer($transaction)) {
             return redirect()
                 ->back()
                 ->with('error', 'Status transaksi tidak dapat dikonfirmasi saat ini.');
         }
 
         $beforeStatus = $transaction->payment_status;
-        $newStatus = $tenderService->confirmTransfer($transaction);
+        $newStatus = $tenderService->confirmTransfer($transaction, $request->input('received_amount'));
 
         $this->auditLogService->log(
             event: 'transaction.payment_confirmed',

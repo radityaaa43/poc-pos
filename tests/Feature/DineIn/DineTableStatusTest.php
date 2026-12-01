@@ -3,6 +3,7 @@
 namespace Tests\Feature\DineIn;
 
 use App\Models\DineOrder;
+use App\Models\DineReservation;
 use App\Models\DiningTable;
 use App\Models\Outlet;
 use App\Models\Setting;
@@ -62,6 +63,7 @@ class DineTableStatusTest extends TestCase
 
     public function test_reserved_within_the_window_and_occupied_wins(): void
     {
+        $this->travelTo(now()->setTime(10, 0));
         $free = $this->tableNamed('Meja 8');
         $this->sentOrder();
         $this->reserve($free, $this->table);
@@ -69,7 +71,41 @@ class DineTableStatusTest extends TestCase
         $states = $this->states($free, $this->table);
 
         $this->assertSame(['reserved', 'occupied'], $states->pluck('status')->all());
-        $this->assertSame(['19:00', '19:00'], $states->pluck('reservation.time')->all());
+        $this->assertSame(['10:10', '10:10'], $states->pluck('reservation.time')->all());
+    }
+
+    // TC-1: a booked reservation stays Dipesan even after its time, until staff mark it.
+    public function test_a_booked_reservation_stays_dipesan_until_marked(): void
+    {
+        $this->travelTo(now()->setTime(10, 0));
+        $table = $this->tableNamed('Meja 9');
+        $reservation = DineReservation::create([
+            'outlet_id' => $this->outlet->id, 'dine_table_id' => $table->id,
+            'guest_name' => 'Budi', 'phone' => '0812 0000 0000', 'party_size' => 2,
+            'reserved_at' => now()->subHour(), 'status' => 'booked',
+        ]);
+
+        $this->assertSame('reserved', $this->states($table)->first()['status']);
+
+        $reservation->update(['status' => 'arrived']);
+        $this->assertSame('free', $this->states($table)->first()['status']);
+    }
+
+    // Plan E3: a booking far ahead (outside the 30-minute window) leaves the table Kosong with no Dipesan warning.
+    public function test_a_booking_far_ahead_leaves_the_table_kosong(): void
+    {
+        $this->travelTo(now()->setTime(10, 0));
+        $table = $this->tableNamed('Meja 12');
+        DineReservation::create([
+            'outlet_id' => $this->outlet->id, 'dine_table_id' => $table->id,
+            'guest_name' => 'Sari', 'phone' => '0812 0000 0001', 'party_size' => 2,
+            'reserved_at' => now()->addHours(2), 'status' => 'booked',
+        ]);
+
+        $state = $this->states($table)->first();
+
+        $this->assertSame('free', $state['status']);
+        $this->assertNull($state['reservation']);
     }
 
     public function test_status_costs_a_fixed_number_of_queries(): void
@@ -80,7 +116,8 @@ class DineTableStatusTest extends TestCase
 
         app(TableStatusService::class)->forTables($tables);
 
-        $this->assertCount(1, DB::getQueryLog());
+        // One aggregate query plus the batched reservations hook (#443); constant, not one per table.
+        $this->assertCount(2, DB::getQueryLog());
     }
 
     public function test_existing_orders_default_to_qr(): void
@@ -101,7 +138,7 @@ class DineTableStatusTest extends TestCase
         $this->assertSame(['Teras', 'Meja 7'], array_column($response->json('tables'), 'name'));
         $this->assertSame(
             ['id' => $this->table->id, 'name' => 'Meja 7', 'area_name' => 'Area Meja 7', 'capacity' => 4, 'status' => 'occupied',
-                'open_bills' => 1, 'orders' => [['id' => $order->id, 'status' => 'accepted', 'item_count' => 2]]],
+                'open_bills' => 1, 'reservation' => null, 'orders' => [['id' => $order->id, 'status' => 'accepted', 'item_count' => 2]]],
             $response->json('tables.1'),
         );
         $this->assertSame([$shared->id, 'free', []], [$response->json('tables.0.id'), $response->json('tables.0.status'), $response->json('tables.0.orders')]);
@@ -135,6 +172,39 @@ class DineTableStatusTest extends TestCase
 
         $this->actingAs($admin)->withSession(['active_outlet_id' => $this->outlet->id])->get(route('dine-tables.index'))
             ->assertInertia(fn (Assert $page) => $page->where('tables.0.status', 'occupied')->where('tables.0.open_bills', 1));
+    }
+
+    // TC-1 / AC-17: a booked table within the window is Dipesan, and the guest's name shows on its own outlet.
+    public function test_a_reservation_names_the_guest_on_its_own_outlet(): void
+    {
+        DineReservation::create([
+            'outlet_id' => $this->outlet->id, 'dine_table_id' => $this->table->id,
+            'guest_name' => 'Budi', 'phone' => '081200000000', 'party_size' => 2,
+            'reserved_at' => now()->addMinutes(10),
+        ]);
+
+        $state = $this->states($this->table)->first();
+
+        $this->assertSame('reserved', $state['status']);
+        $this->assertSame('Budi', $state['reservation']['name']);
+        $this->assertArrayNotHasKey('outlet', $state['reservation']);
+    }
+
+    // TC-4: another outlet's reservation is named by outlet, never its guest.
+    public function test_a_reservation_of_another_outlet_is_named_by_outlet_not_guest(): void
+    {
+        $other = Outlet::create(['code' => 'OUT-B', 'name' => 'Outlet B', 'is_active' => true]);
+        DineReservation::create([
+            'outlet_id' => $other->id, 'dine_table_id' => $this->table->id,
+            'guest_name' => 'Rahasia', 'phone' => '081200000001', 'party_size' => 2,
+            'reserved_at' => now()->addMinutes(10),
+        ]);
+
+        $state = $this->states($this->table)->first();
+
+        $this->assertSame('reserved', $state['status']);
+        $this->assertSame('Outlet B', $state['reservation']['outlet']);
+        $this->assertArrayNotHasKey('name', $state['reservation']);
     }
 
     private function submitted(DiningTable $table): DineOrder

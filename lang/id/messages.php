@@ -113,6 +113,8 @@ return [
         'already_paid' => 'Transaksi sudah dibayar.',
         'share_success' => 'Transaksi berhasil dishare.',
         'print_success' => 'Struk siap dicetak.',
+        // BR-6 (#507): a transfer receipt below what it asked is refused with this, in both languages.
+        'received_below_ask' => 'Jumlah diterima kurang dari tagihan transfer (Rp :amount). Biarkan menunggu sampai kekurangannya masuk.',
     ],
 
     /*
@@ -466,6 +468,17 @@ return [
         'table_has_booking' => 'Meja ini punya reservasi :name :time — tandai atau batalkan dulu',
         'clash_at_outlet' => 'Meja ini sudah direservasi outlet :outlet pada :time. Beri jarak minimal 2 jam.',
         'table_has_booking_at_outlet' => 'Meja ini punya reservasi outlet :outlet pada :time — tandai atau batalkan dulu',
+    ],
+
+    'dine_move' => [
+        'audit' => 'Pesanan #:order dipindah dari :from ke :to.',
+        'moved' => 'Pesanan dipindah ke :table.',
+        'stale' => 'Pesanan sudah di meja :table. Muat ulang halaman.',
+        'inactive' => 'Meja tujuan tidak aktif.',
+        'other_outlet' => 'Meja tujuan milik outlet lain.',
+        'finished' => 'Pesanan yang sudah selesai tidak bisa dipindah.',
+        'guest_paying' => 'Tamu sedang membayar online. Tunggu pembayarannya atau ambil alih pembayaran.',
+        'open_split' => 'Tagihan ini sedang di-split. Batalkan split yang terbuka dulu.',
     ],
 
     'waste' => [

@@ -155,11 +155,19 @@ export default function TableOrderModal({ carts }) {
                                             {item.area_name ? `${item.area_name} · ` : ""}
                                             {t("pos.tableOrder.capacity", { total: item.capacity })}
                                         </span>
-                                        <TableStatusBadge status={item.status} openBills={item.open_bills} />
+                                        <TableStatusBadge status={item.status} openBills={item.open_bills} reservation={item.reservation} />
                                     </button>
                                 </li>
                             ))}
                         </ul>
+                    )}
+
+                    {table?.reservation && (table.reservation.name || table.reservation.outlet) && (
+                        <p role="alert" className="rounded-xl bg-warning-50 p-3 text-sm text-warning-700 dark:bg-warning-900/30 dark:text-warning-400">
+                            {table.reservation.name
+                                ? t("dine.reservationWarning.own", { name: table.reservation.name, time: table.reservation.time })
+                                : t("dine.reservationWarning.outlet", { outlet: table.reservation.outlet, time: table.reservation.time })}
+                        </p>
                     )}
 
                     {table && !failed && (

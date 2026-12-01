@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import DashboardLayout from "@/Layouts/DashboardLayout";
 import { Head, usePage, router } from "@inertiajs/react";
+import { useTranslation } from "react-i18next";
 import Button from "@/Components/Dashboard/Button";
 import {
     IconClock,
@@ -10,9 +11,11 @@ import {
     IconCash,
     IconDatabaseOff,
     IconRefresh,
+    IconArrowsExchange,
 } from "@tabler/icons-react";
 import Table from "@/Components/Dashboard/Table";
 import { useAuthorization } from "@/Utils/authorization";
+import MoveTableModal from "@/Components/Dine/MoveTableModal";
 import toast from "react-hot-toast";
 
 const STATUS_CONFIG = {
@@ -47,15 +50,25 @@ const PAY_CONFIG = {
 
 export default function Index({ orders }) {
     const { auth } = usePage().props;
+    const { t } = useTranslation();
     const { can } = useAuthorization();
     const canProcess = can("dine-orders-process");
     const canPrepare = can("dine-orders-prepare");
     const canHandover = can("dine-orders-handover");
+    const canMove = can("dine-orders-move");
     const [view, setView] = useState("all");
+    const [moveOrder, setMoveOrder] = useState(null);
     const visibleOrders = orders.filter(VIEWS.find((item) => item.key === view).match);
 
     const handleAccept = (order) => {
-        if (!confirm("Terima pesanan ini dan lanjutkan ke kasir?")) return;
+        // #443 AC-17: a reserved table is warned about, and accepting is still allowed.
+        const reservation = order.table?.reservation;
+        const warning = reservation
+            ? `${reservation.name
+                ? t("dine.reservationWarning.own", { name: reservation.name, time: reservation.time })
+                : t("dine.reservationWarning.outlet", { outlet: reservation.outlet, time: reservation.time })}\n\n`
+            : "";
+        if (!confirm(`${warning}Terima pesanan ini dan lanjutkan ke kasir?`)) return;
         router.post(
             route("dine-orders.accept", order.id),
             {},
@@ -166,6 +179,15 @@ export default function Index({ orders }) {
                                             </div>
                                         </div>
                                         <div className="flex gap-2">
+                                            {canMove && (
+                                                <Button
+                                                    type={"button"}
+                                                    label={t("dine.move.button")}
+                                                    icon={<IconArrowsExchange size={16} strokeWidth={1.5} />}
+                                                    className={"border border-slate-200 text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300"}
+                                                    onClick={() => setMoveOrder(order)}
+                                                />
+                                            )}
                                             {canPrepare && order.status === "accepted" && isPaid(order) && !order.has_kitchen_items && (
                                                 <Button
                                                     type={"button"}
@@ -284,6 +306,8 @@ export default function Index({ orders }) {
                     </p>
                 </div>
             )}
+
+            {moveOrder && <MoveTableModal order={moveOrder} onClose={() => setMoveOrder(null)} />}
         </>
     );
 }
