@@ -4,8 +4,10 @@ namespace App\Http\Controllers\Apps;
 
 use App\Http\Controllers\Controller;
 use App\Models\DineOrder;
+use App\Models\DiningTable;
 use App\Models\KitchenItem;
 use App\Models\Outlet;
+use App\Services\DineOrderMoveService;
 use App\Services\DineOrderService;
 use App\Services\OutletAccessService;
 use App\Services\TableStatusService;
@@ -17,6 +19,7 @@ class DineOrderController extends Controller
     public function __construct(
         protected DineOrderService $service,
         protected readonly OutletAccessService $outletAccessService,
+        protected readonly DineOrderMoveService $moveService,
         protected readonly TableStatusService $tableStatus,
     ) {}
 
@@ -113,6 +116,30 @@ class DineOrderController extends Controller
         $this->service->reject($dineOrder, $request->input('reason'));
 
         return back()->with('success', 'Pesanan ditolak.');
+    }
+
+    /** The outlet's other active tables, for the move picker (#430, AC-13). */
+    public function moveTargets(Request $request, DineOrder $dineOrder)
+    {
+        $this->ensureOutletAccess($request, $dineOrder);
+
+        return response()->json(['tables' => $this->moveService->moveTargets($dineOrder)]);
+    }
+
+    /** Move this order and its add-ons to another table (#430, AC-13, AC-15, AC-21). */
+    public function move(Request $request, DineOrder $dineOrder)
+    {
+        $this->ensureOutletAccess($request, $dineOrder);
+
+        $validated = $request->validate([
+            'table_id' => ['required', 'integer', 'exists:dine_tables,id'],
+            'from_table_id' => ['required', 'integer'],
+        ]);
+
+        $target = DiningTable::findOrFail($validated['table_id']);
+        $this->moveService->move($dineOrder, $target, (int) $validated['from_table_id'], $request->user());
+
+        return back()->with('success', __('messages.dine_move.moved', ['table' => $target->name]));
     }
 
     protected function ensureOutletAccess(Request $request, DineOrder $dineOrder): void

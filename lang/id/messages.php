@@ -483,6 +483,17 @@ return [
         'stale' => 'Tagihan berubah, batalkan split dan buat ulang',
     ],
 
+    'dine_move' => [
+        'audit' => 'Pesanan #:order dipindah dari :from ke :to.',
+        'moved' => 'Pesanan dipindah ke :table.',
+        'stale' => 'Pesanan sudah di meja :table. Muat ulang halaman.',
+        'inactive' => 'Meja tujuan tidak aktif.',
+        'other_outlet' => 'Meja tujuan milik outlet lain.',
+        'finished' => 'Pesanan yang sudah selesai tidak bisa dipindah.',
+        'guest_paying' => 'Tamu sedang membayar online. Tunggu pembayarannya atau ambil alih pembayaran.',
+        'open_split' => 'Tagihan ini sedang di-split. Batalkan split yang terbuka dulu.',
+    ],
+
     'waste' => [
         'reason_required' => 'Pilih alasan.',
         'item_required' => 'Pilih bahan baku atau menu.',

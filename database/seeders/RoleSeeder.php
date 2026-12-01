@@ -93,6 +93,7 @@ class RoleSeeder extends Seeder
             'dine-orders-process',
             'dine-orders-prepare',
             'dine-orders-handover',
+            'dine-orders-move',
         ])->get();
         $cashierRole->syncPermissions($cashierPermissions);
 

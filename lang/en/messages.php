@@ -483,6 +483,17 @@ return [
         'stale' => 'The bill changed. Cancel the split and make it again.',
     ],
 
+    'dine_move' => [
+        'audit' => 'Order #:order moved from :from to :to.',
+        'moved' => 'Order moved to :table.',
+        'stale' => 'The order is already at table :table. Reload the page.',
+        'inactive' => 'That table is not active.',
+        'other_outlet' => 'That table belongs to another outlet.',
+        'finished' => 'A finished order cannot be moved.',
+        'guest_paying' => 'The guest is paying online. Wait for the payment or take it over.',
+        'open_split' => 'This bill is in an open split. Cancel the split first.',
+    ],
+
     'waste' => [
         'reason_required' => 'Choose a reason.',
         'item_required' => 'Choose a raw material or menu.',
