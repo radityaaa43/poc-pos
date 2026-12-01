@@ -10,6 +10,9 @@ use Spatie\Permission\Models\Permission;
 /** An outlet and a user who may manage its fixed costs, on 15 March 2027 (WIB). */
 trait ManagesFixedCosts
 {
+    /** Input each row action accepts for a cost that starts this month. */
+    private const VALID_ACTIONS = ['monthly_amount' => 1, 'effective_month' => '2027-04', 'end_month' => '2027-04', 'reason' => 'salah'];
+
     private Outlet $outlet;
 
     private User $user;

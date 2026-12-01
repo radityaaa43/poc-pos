@@ -33,6 +33,18 @@ class FixedCostScopeTest extends TestCase
         $this->assertSame(0, FixedCost::count());
     }
 
+    public function test_another_outlets_row_is_404_for_every_action(): void
+    {
+        $outside = $this->makeOutlet('OUT-B');
+        $cost = $this->rent(['outlet_id' => $outside->id]);
+
+        foreach (['change-amount', 'end', 'cancel'] as $action) {
+            $this->actingAs($this->user)->post(route("fixed-costs.{$action}", $cost), self::VALID_ACTIONS)->assertNotFound();
+        }
+
+        $this->assertSame([1, FixedCost::STATUS_ACTIVE, null], [FixedCost::count(), $cost->fresh()->status, $cost->fresh()->end_month]);
+    }
+
     public function test_another_outlets_rows_are_not_listed_even_when_filtered_for(): void
     {
         $outside = $this->makeOutlet('OUT-B');

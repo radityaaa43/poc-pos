@@ -2067,7 +2067,15 @@
         "endMonth": "Bulan akhir (opsional)",
         "perMonth": "{{amount}} per bulan",
         "period": "{{start}} sampai {{end}}",
-        "periodOpen": "Mulai {{start}}"
+        "periodOpen": "Mulai {{start}}",
+        "changeAmount": "Ubah nominal",
+        "newAmount": "Nominal baru per bulan",
+        "effectiveMonth": "Mulai bulan",
+        "end": "Akhiri",
+        "endUntil": "Sampai bulan",
+        "cancel": "Batalkan",
+        "reason": "Alasan pembatalan",
+        "reasonShown": "Alasan: {{reason}}"
     },
     "expenses": {
         "title": "Biaya Harian",

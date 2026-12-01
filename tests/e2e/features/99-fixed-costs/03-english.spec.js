@@ -19,6 +19,19 @@ test.describe('99-fixed-costs', () => {
         await page.goto('/dashboard/fixed-costs');
         await expect(page.locator('main').getByRole('heading', { name: 'Fixed costs', exact: true })).toBeVisible();
         await expect(page.getByRole('listitem').filter({ hasText: 'Sewa' })).toContainText('Active');
+        const row = page.getByRole('listitem').filter({ hasText: 'Sewa' });
+        const dialog = page.getByRole('dialog');
+        for (const [action, labels] of [
+            ['Change amount', ['New amount per month', 'From month']],
+            ['End', ['Until month']],
+            ['Cancel cost', ['Cancellation reason']],
+        ]) {
+            await row.getByRole('button', { name: action, exact: true }).click();
+            for (const label of labels) await expect(dialog.getByLabel(label, { exact: true })).toBeVisible();
+            await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
+            await expect(dialog).toBeHidden();
+        }
+
         await page.getByRole('button', { name: 'Add fixed cost' }).click();
         for (const label of ['Name', 'Outlet', 'Amount per month', 'Start month', 'End month (optional)']) {
             await expect(page.getByRole('dialog').getByLabel(label, { exact: true })).toBeVisible();
