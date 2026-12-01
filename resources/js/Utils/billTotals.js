@@ -71,6 +71,8 @@ export function taxLabel(sale, t, { withPpnRate = false } = {}) {
 
 // The thermal printer's bytes are built without i18n, so the labels travel with the data.
 export const receiptBillData = (sale, t) => ({
+    // The printed queue number, when the sale has one (REQ-012 AC-04).
+    ...(sale.queue_number ? { queue_number: sale.queue_number, queue_number_label: t("receipt.queueNumber") } : {}),
     service_charge: amount(sale.service_charge),
     service_charge_label: t("pos.bill.serviceCharge"),
     tax_added: addedTax(sale),

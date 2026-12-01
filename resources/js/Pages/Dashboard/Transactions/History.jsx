@@ -446,6 +446,11 @@ const History = ({ transactions, filters, warehouses = [], bankAccounts = [], pa
                                                 <span className="text-sm font-semibold text-slate-900 dark:text-white">
                                                     {transaction.invoice}
                                                 </span>
+                                                {transaction.queue_number && (
+                                                    <span className="block text-sm font-bold text-slate-900 dark:text-white">
+                                                        {t("receipt.queueNumber")} {transaction.queue_number}
+                                                    </span>
+                                                )}
                                                 {transaction.order_name && (
                                                     <span className="block text-xs text-slate-500 dark:text-slate-400">
                                                         {transaction.order_name}

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Apps;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreSalesReturnRequest;
 use App\Http\Requests\UpdateSalesReturnRequest;
+use App\Models\BillPayment;
 use App\Models\BillSplit;
 use App\Models\BillSplitPart;
 use App\Models\Customer;
@@ -798,6 +799,11 @@ class SalesReturnController extends Controller
             throw ValidationException::withMessages([
                 'sales_return' => 'Batalkan bagian split yang belum dibayar dulu',
             ]);
+        }
+
+        // #663: nor on a sale that waits for a pay-together transfer, or its confirm would charge the returned goods.
+        if (BillPayment::heldBillIds([$sale->id], locking: true) !== []) {
+            throw ValidationException::withMessages(['sales_return' => __('messages.bill_together.waiting')]);
         }
 
         // The copy loaded before the lock may predate a payment: the settlement is worked out on the locked rows.

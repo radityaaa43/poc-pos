@@ -7,6 +7,7 @@ use App\Models\BankAccount;
 use App\Models\BillPayment;
 use App\Models\BillSplit;
 use App\Models\BillSplitPart;
+use App\Models\DineOrder;
 use App\Models\DiningTable;
 use App\Models\Outlet;
 use App\Models\PaymentSetting;
@@ -113,6 +114,7 @@ class TableBillController extends Controller
                     'receipt' => $this->partReceipt($part, $split),
                 ])->values(),
             ] : null,
+            'togetherTransfers' => $this->waitingTogetherTransfers($billIds),
             'gateways' => $gateways,
             'bankAccounts' => $bankAccounts,
             'total' => (int) $bills->sum('owed'),
@@ -223,11 +225,40 @@ class TableBillController extends Controller
 
         $tables = collect([$table])->concat($this->withTables($request, $table));
         $payment = $this->paymentService->payBills($tables, (int) $validated['expected_total'], $validated['tenders'], $request->user());
+        // A bank transfer counts nothing yet: its receipt comes with the confirm (#663).
+        if ($payment->status === BillPayment::STATUS_PENDING) {
+            return back()->with('success', __('messages.bill_together.transfer_recorded'));
+        }
+
         $payment->loadMissing(['cashier', 'outlet']);
 
         return back()
             ->with('success', 'Pembayaran beberapa meja berhasil.')
             ->with('togetherReceipt', $this->thermalPrintService->generateTogetherReceiptText($payment));
+    }
+
+    /** Confirm a waiting pay-together transfer (#663): every bill it was recorded for is paid. */
+    public function confirmTogetherTransfer(Request $request, BillPayment $payment)
+    {
+        $this->ensurePaymentAccess($request, $payment);
+
+        $received = $request->validate(['received_amount' => ['nullable', 'integer']])['received_amount'] ?? null;
+        $payment = $this->paymentService->confirmTogetherTransfer($payment, $request->user(), $received === null ? null : (int) $received);
+        $payment->loadMissing(['cashier', 'outlet']);
+
+        return back()
+            ->with('success', __('messages.bill_together.transfer_confirmed'))
+            ->with('togetherReceipt', $this->thermalPrintService->generateTogetherReceiptText($payment));
+    }
+
+    /** Cancel a waiting pay-together transfer (#663): the bills are payable again by any method. */
+    public function cancelTogetherTransfer(Request $request, BillPayment $payment)
+    {
+        $this->ensurePaymentAccess($request, $payment);
+
+        $this->paymentService->cancelTogetherTransfer($payment, $request->user());
+
+        return back()->with('success', __('messages.bill_together.transfer_cancelled'));
     }
 
     /** The per-item math for the assignment panel (#428): no locks and no writes; unassigned units are reported. */
@@ -352,6 +383,41 @@ class TableBillController extends Controller
         app(BillPaymentGatewayService::class)->cancelTransfer($part, $request->user());
 
         return back()->with('success', 'Transfer dibatalkan. Bagian bisa dibayar dengan metode lain.');
+    }
+
+    /** A together payment (no split part) whose tables are all in the user's outlets. */
+    private function ensurePaymentAccess(Request $request, BillPayment $payment): void
+    {
+        $orders = DineOrder::whereIn('transaction_id', $payment->allocations()->pluck('transaction_id'))->with('table.area')->get();
+
+        abort_if($payment->bill_split_part_id !== null || $orders->isEmpty(), 404);
+
+        $orders->each(fn (DineOrder $order) => $this->ensureTableAccess($request, $order->table));
+    }
+
+    /**
+     * The waiting pay-together transfers on these bills (#663), each with the tables it pays.
+     *
+     * @param  array<int, int>  $billIds
+     */
+    private function waitingTogetherTransfers(array $billIds): Collection
+    {
+        return BillPayment::query()
+            ->whereNull('bill_split_part_id')
+            ->where('method', TransactionTender::METHOD_BANK_TRANSFER)
+            ->where('status', BillPayment::STATUS_PENDING)
+            ->whereHas('allocations', fn ($allocations) => $allocations->whereIn('transaction_id', $billIds))
+            ->with('allocations.transaction.dineOrder.table:id,name')
+            ->orderBy('id')
+            ->get()
+            ->map(fn (BillPayment $payment) => [
+                'id' => $payment->id,
+                'amount' => (int) $payment->amount,
+                'bill_ids' => $payment->allocations->pluck('transaction_id')->values(),
+                'tables' => $payment->allocations->sortBy('transaction_id')
+                    ->map(fn ($allocation) => $allocation->transaction->dineOrder?->table?->name)
+                    ->filter()->unique()->values(),
+            ]);
     }
 
     /** The extra tables the cashier picked with `with[]`, kept to the anchor's outlet and nine at most. */

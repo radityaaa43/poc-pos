@@ -197,6 +197,10 @@ class OutletController extends Controller
                 return true;
             }
         }
+        // Expenses belong to the outlet, voided ones too (REQ-013 AC-33).
+        if (DB::table('operating_expenses')->where('outlet_id', $outlet->id)->exists()) {
+            return true;
+        }
 
         $warehouseIds = $outlet->warehouses()->pluck('id');
         if ($warehouseIds->isEmpty()) {
