@@ -117,6 +117,19 @@ class FixedCostReportTest extends TestCase
         $this->assertSame(1_000_000, $this->summary()['fixed_cost_total']);
     }
 
+    public function test_a_deactivated_outlets_cost_returns_when_it_is_reactivated(): void
+    {
+        $other = Outlet::create(['code' => 'OUT-B', 'name' => 'Outlet B', 'is_active' => true]);
+        $this->user->outlets()->attach($other->id);
+        $this->rent(3_100_000);
+
+        $this->outlet->update(['is_active' => false]);
+        $this->assertSame(0, $this->summary()['fixed_cost_total']);
+
+        $this->outlet->update(['is_active' => true]);
+        $this->assertSame(1_000_000, $this->summary()['fixed_cost_total']);
+    }
+
     public function test_the_api_returns_the_same_line(): void
     {
         $this->rent(3_100_000);
