@@ -65,6 +65,8 @@ export default function TableBill({ table, bills = [], split = null, total = 0, 
     useEffect(() => {
         if (hasLiveCharge) start();
         else stop();
+        // usePoll hands out new functions each render: depending on them would restart the interval every time.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [hasLiveCharge]);
 
     // A part that was waiting and is now paid arrived by webhook or confirm: say so.
@@ -74,7 +76,7 @@ export default function TableBill({ table, bills = [], split = null, total = 0, 
             toast.success(t("dine.tableBill.gateway.received"));
         }
         waiting.current = split?.parts?.filter((part) => part.charge?.state === "pending").map((part) => part.id) ?? [];
-    }, [split]);
+    }, [split, t]);
 
     const methodLabel = (method) => t(`dine.tableBill.gateway.${method}`);
 
