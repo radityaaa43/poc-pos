@@ -34,6 +34,13 @@
 
     <pre style="margin:3px 0;">{{ $line }}</pre>
 
+    @if(filled($transaction->queue_number))
+    <div style="text-align:center; margin:4px 0;">
+        <div>{{ __('pdf/labels.receipt.queue_number') }}</div>
+        <div style="font-size:24px; font-weight:bold;">{{ $transaction->queue_number }}</div>
+    </div>
+    @endif
+
     <div class="section">
         <div style="display:flex; justify-content:space-between;">
             <span>No:</span>

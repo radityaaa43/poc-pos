@@ -49,3 +49,7 @@ While this device holds a sale of the signed-in cashier that has not synced, the
 - `app/Http/Controllers/Apps/Transactions/OfflineSaleDiscardController.php`
 - `app/Http/Controllers/Api/PosApiController.php`
 - `docs/testing-manual.md`
+
+## Nomor antrean
+
+A sale queued offline never gets a queue number, not even after sync. At an outlet that numbers orders, the kitchen notice of a dine-in or takeaway order adds "Pesanan ini tidak memiliki nomor antrean."

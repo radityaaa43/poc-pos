@@ -189,7 +189,7 @@ class DineIn
             // --arg=staff=1 lets that cashier sign in (POS, her shift, history, sales report; this outlet only), and
             // --arg=returns=1 lets her record and complete sales returns too.
             // --arg=pay_later=1 makes it a Bayar Belakangan order: accepting puts it in the kitchen while unpaid.
-            // Returns access_token, table_token (the table's menu), invoice (null until accepted), grand_total, her shift_id and cashier_email, and the keys that sign the gateway's webhooks.
+            // Returns access_token, table_token (the table's menu), invoice (null until accepted), grand_total, outlet_code, product_id, her shift_id and cashier_email, and the keys that sign the gateway's webhooks.
             'dine.bill' => function (array $options): array {
                 $suffix = Str::upper(Str::random(5));
                 $gateway = $options['gateway'] ?? 'midtrans';
@@ -269,6 +269,8 @@ class DineIn
                         'table_id' => $table->id,
                         'table_name' => $table->name,
                         'table_token' => $table->token,
+                        'outlet_code' => $outlet->code, // for a second table of this outlet (dine.table)
+                        'product_id' => $product->id, // in stock in this outlet, for its dine.order
                         'invoice' => Transaction::find($order->fresh()->transaction_id)?->invoice,
                         'grand_total' => 10000 * $qty,
                         'shift_id' => $shift->id,

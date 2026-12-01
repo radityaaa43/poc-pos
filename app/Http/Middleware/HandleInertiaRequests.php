@@ -15,6 +15,7 @@ use App\Services\BillSettingsService;
 use App\Services\CashierShiftService;
 use App\Services\OutletAccessService;
 use App\Services\PayableAgingService;
+use App\Services\QueueNumberSettingsService;
 use App\Services\ReceivableService;
 use App\Support\ProductionSecurityBaseline;
 use Illuminate\Http\Request;
@@ -198,6 +199,8 @@ class HandleInertiaRequests extends Middleware
                 $activeCashierShift['service_charge_rate'] = $billSettings['service_charge_rate'];
                 $activeCashierShift['tax_kind'] = $billSettings['tax_kind'];
                 $activeCashierShift['pb1_rate'] = $billSettings['pb1_rate'];
+                // The offline POS says a queued counter order has no queue number (REQ-012 AC-11).
+                $activeCashierShift['queue_number_enabled'] = app(QueueNumberSettingsService::class)->get($activeShift->warehouse?->outlet)['queue_enabled'];
             }
 
             $securityWarnings = ProductionSecurityBaseline::issues();
@@ -258,7 +261,9 @@ class HandleInertiaRequests extends Middleware
                 'success' => $request->session()->get('success'),
                 'error' => $request->session()->get('error'),
                 'partReceipt' => $request->session()->get('partReceipt'),
+                'queueWarning' => $request->session()->get('queueWarning'),
                 'togetherReceipt' => $request->session()->get('togetherReceipt'),
+                'readyScreenLink' => $request->session()->get('readyScreenLink'),
             ],
             'auth' => [
                 'user' => $request->user(),

@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\PosApiController;
 use App\Http\Controllers\Apps\CrmCampaignController;
+use App\Http\Controllers\Apps\MenuSoldOutController;
 use App\Http\Controllers\Apps\PosTableListController;
 use App\Http\Controllers\Apps\PosTableOrderController;
 use App\Http\Controllers\Apps\TransactionController;
@@ -20,6 +21,10 @@ Route::post('/transactions/searchProduct', [TransactionController::class, 'searc
 
 // route transaction addToCart
 Route::post('/transactions/addToCart', [TransactionController::class, 'addToCart'])->middleware(['permission:transactions-access', 'active_shift'])->name('transactions.addToCart');
+
+// REQ-014: mark a menu sold out for today at the open shift's outlet, or make it available again
+Route::post('/transactions/menu-sold-out', [MenuSoldOutController::class, 'store'])->middleware(['permission:menu-sold-out-manage', 'active_shift'])->name('transactions.menu-sold-out.store');
+Route::delete('/transactions/menu-sold-out/{product}', [MenuSoldOutController::class, 'destroy'])->middleware(['permission:menu-sold-out-manage', 'active_shift'])->name('transactions.menu-sold-out.destroy');
 
 // route transaction destroyCart
 Route::delete('/transactions/{cart_id}/destroyCart', [TransactionController::class, 'destroyCart'])->middleware(['permission:transactions-access', 'active_shift'])->name('transactions.destroyCart');

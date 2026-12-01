@@ -834,3 +834,35 @@ describe("printerKey and getPrinter", () => {
         expect(k.open).toHaveBeenCalledTimes(1);
     });
 });
+
+// REQ-012 AC-04 and AC-12: the queue number prints at triple size (GS ! 0x22), on the receipt and first on the ticket.
+describe("queue number", () => {
+    const decode = (bytes) => new TextDecoder().decode(bytes);
+    const BIG = "\x1d!\x22";
+    const NORMAL = "\x1d!\x00";
+
+    it.each([["58mm", 32], ["80mm", 48]])("is centred and large above the invoice on a %s receipt", (paper, width) => {
+        const text = decode(buildReceiptBytes(baseData({ queue_number: "A012", queue_number_label: "Nomor antrean" }), paper));
+        const pad = " ".repeat(Math.floor((Math.floor(width / 3) - 4) / 2));
+
+        expect(text).toContain("Nomor antrean\n");
+        expect(text).toContain(`${BIG}${pad}A012\n${NORMAL}`);
+        expect(text.indexOf("A012")).toBeLessThan(text.indexOf("#INV-1"));
+    });
+
+    it("is absent from the receipt of a sale without one", () => {
+        expect(decode(buildReceiptBytes(baseData()))).not.toContain(BIG);
+    });
+
+    it("comes first on the kitchen ticket, before the order's number", () => {
+        const text = decode(buildKitchenTicketBytes({ number: "Budi 7", queue_number: "A012", items: [] }, "80mm", {}));
+
+        expect(text.startsWith(`\x1b@${BIG}A012\n${NORMAL}`)).toBe(true);
+        expect(text.indexOf("A012")).toBeLessThan(text.indexOf("Budi 7"));
+    });
+
+    it("leaves an unnumbered ticket as it was and strips printer commands from a number", () => {
+        expect(decode(buildKitchenTicketBytes({ number: "Budi 7", queue_number: null, items: [] }, "80mm", {}))).not.toContain(BIG);
+        expect(decode(buildKitchenTicketBytes({ number: "1", queue_number: "A\x1bp1", items: [] }, "80mm", {}))).not.toContain("\x1bp");
+    });
+});

@@ -722,6 +722,11 @@ class BillSplitService
             throw ValidationException::withMessages(['bill' => 'Tagihan ini sedang menunggu pembayaran — selesaikan pembayaran itu dulu']);
         }
 
+        // #663: a pay-together transfer waiting for its confirm holds its bills.
+        if (BillPayment::heldBillIds($bills->pluck('id')->all(), $locking) !== []) {
+            throw ValidationException::withMessages(['bill' => __('messages.bill_together.waiting')]);
+        }
+
         if ($bills->contains(fn (Transaction $bill) => $this->isInOpenSplit($bill, $locking))) {
             throw ValidationException::withMessages(['bill' => 'Tagihan ini sudah di-split. Batalkan split yang terbuka dulu.']);
         }
