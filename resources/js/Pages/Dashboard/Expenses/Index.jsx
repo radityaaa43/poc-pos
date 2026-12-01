@@ -83,10 +83,10 @@ function VoidModal({ expense, onClose }) {
             <form onSubmit={submit} noValidate className="space-y-4">
                 <div>
                     <label htmlFor="void_reason" className="block text-sm font-medium text-slate-700 dark:text-slate-300">{t("expenses.reason")}</label>
-                    <textarea id="void_reason" value={data.reason} maxLength={500} onChange={(e) => setData("reason", e.target.value)} className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 dark:border-slate-600 dark:bg-slate-800 dark:text-white" />
+                    <textarea id="void_reason" aria-invalid={Boolean(errors.reason)} aria-describedby={errors.reason || errors.expense ? "void_reason_error" : undefined} value={data.reason} maxLength={500}onChange={(e) => setData("reason", e.target.value)} className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 dark:border-slate-600 dark:bg-slate-800 dark:text-white" />
                 </div>
                 {(errors.reason || errors.expense) && (
-                    <p role="alert" className="text-sm text-danger-700 dark:text-danger-400">{errors.expense || errors.reason}</p>
+                    <p id="void_reason_error" role="alert" className="text-sm text-danger-700 dark:text-danger-400">{errors.expense || errors.reason}</p>
                 )}
                 <div className="flex justify-end gap-2">
                     <button type="button" onClick={onClose} className="min-h-11 rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 dark:border-slate-600 dark:text-slate-200">{t("common.buttons.cancel")}</button>

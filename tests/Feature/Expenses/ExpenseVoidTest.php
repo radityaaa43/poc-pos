@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Services\OperatingExpenseService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
@@ -106,6 +107,22 @@ class ExpenseVoidTest extends TestCase
         $this->assertSame('Salah input', $expense->fresh()?->getAttribute('void_reason'));
         $this->assertSame(1, AuditLog::where('event', 'operating_expense.voided')->count());
         $this->assertSame(0, $service->netTotal([$this->outlet->id], '2027-01-01', '2027-01-31'));
+    }
+
+    /** TC-4: the row lock comes first, so no plain read can fix an older snapshot before it. */
+    public function test_void_locks_the_row_before_any_other_query(): void
+    {
+        $expense = $this->expense($this->outlet, 100, '2027-01-01');
+        DB::enableQueryLog();
+
+        app(OperatingExpenseService::class)->voidExpense($expense, $this->voider, 'Salah input');
+
+        $first = DB::getQueryLog()[0]['query'];
+        DB::disableQueryLog();
+        $this->assertMatchesRegularExpression('/^select \* from [`"]operating_expenses[`"]/', $first);
+        if (DB::getDriverName() === 'mysql') { // SQLite renders no lock clause
+            $this->assertStringContainsString('for update', $first);
+        }
     }
 
     public function test_void_audit(): void

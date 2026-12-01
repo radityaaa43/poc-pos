@@ -165,6 +165,7 @@ describe("Expenses Index", () => {
         });
 
         expect(screen.getByRole("alert")).toHaveTextContent("Sudah dibatalkan oleh Budi.");
+        expect(screen.getByLabelText("expenses.reason")).toHaveAccessibleDescription("Sudah dibatalkan oleh Budi.");
         await act(async () => {
             await userEvent.click(save());
             await router.post.mock.lastCall[2].onSuccess({ props: { flash: {} } });
