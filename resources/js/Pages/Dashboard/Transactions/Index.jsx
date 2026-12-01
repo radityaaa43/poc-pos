@@ -1759,8 +1759,9 @@ export default function Index({
                             <span className="font-semibold text-slate-800 dark:text-white">
                                 Total
                             </span>
+                            {/* The sale value; the rounding block below shows the cash due (REQ-010). */}
                             <span className="text-xl font-bold text-primary-600 dark:text-primary-400">
-                                {formatPrice(payable)} // the sale value; the rounding block below shows the cash due
+                                {formatPrice(payable)}
                             </span>
                         </div>
 
