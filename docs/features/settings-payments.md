@@ -23,7 +23,18 @@ Mengelola konfigurasi bisnis dan pembayaran yang dipakai aplikasi secara operasi
 ## Permission
 
 - `payment-settings-access`
-- `dashboard-access` untuk profil toko dan target
+- `dashboard-access` untuk melihat profil toko, target, printer, dan loyalty
+- `settings-manage` untuk menyimpan keempatnya, di web (`permission:`) dan API (`abilities:`). Tanpa permission itu halaman hanya bisa
+  dibaca (tanpa tombol simpan) dan server menjawab 403. Default: `manager`, `super-admin`, dan setiap role yang punya
+  `roles-update` saat rilis (migrasi `grant_settings_manage_permission`). Token API lama perlu login ulang.
+
+## Tarif biaya pembayaran
+
+`dashboard/payment-fees` (permission `payment-fees-manage`) menyimpan potongan penyedia pembayaran per outlet dan
+metode: persen (0–100) + biaya tetap per pembayaran (0–1.000.000), dengan tanggal berlaku mulai hari ini
+(Asia/Jakarta) atau sesudahnya. Biaya satu pembayaran = persen dari jumlah, dibulatkan setengah ke atas, + biaya
+tetap. Tarif hanya bertambah, tidak diubah (ADR 0002); setiap simpan masuk audit log. Outlet yang punya tarif tidak
+bisa dihapus.
 
 ## Alur User
 

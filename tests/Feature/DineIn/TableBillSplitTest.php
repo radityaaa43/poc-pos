@@ -30,6 +30,7 @@ use Illuminate\Testing\TestResponse;
 use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia as Assert;
 use Laravel\Sanctum\Sanctum;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Feature\DineIn\Concerns\MakesDineBills;
 use Tests\TestCase;
 
@@ -463,6 +464,33 @@ class TableBillSplitTest extends TestCase
         $this->assertSame(100000 + 12565 + 35, $summary['expected_cash']);
     }
 
+    /** @return array<string, array{0: int, 1: int, 2: string, 3: string}> bill, cash due of part 1, cash due and rounding as printed */
+    public static function roundedParts(): array
+    {
+        return [
+            'rounded up' => [25130, 12600, '12.600', '+35'], // part 1 is 12.565
+            'rounded down' => [25020, 12500, '12.500', '-10'], // part 1 is 12.510
+        ];
+    }
+
+    // REQ-010 AC-08 (#649): a rounded cash part's receipt shows the cash due and Pembulatan.
+    #[DataProvider('roundedParts')]
+    public function test_a_rounded_cash_part_receipt_shows_the_cash_due_and_the_rounding(int $bill, int $due, string $printedDue, string $printedRounding): void
+    {
+        $outlet = Outlet::create(['code' => 'RND', 'name' => 'Outlet Bulat', 'is_active' => true]);
+        $this->warehouse->update(['outlet_id' => $outlet->id]);
+        Setting::setForOutlet('cash_rounding_unit', '100', $outlet);
+
+        $this->acceptedBill($bill);
+        $split = $this->createSplit(2);
+        $part = $this->partAt($split, 1);
+
+        $this->payPart($split, $part, [['method' => 'cash', 'amount' => $part->amount, 'cash_received' => $due]])
+            ->assertSessionHasNoErrors()
+            ->assertSessionHas('partReceipt', fn (string $receipt) => preg_match('/'.preg_quote(__('pdf/labels.receipt.cash_due'), '/').' +'.preg_quote($printedDue, '/').'/', $receipt) === 1
+                && preg_match('/'.preg_quote(__('pdf/labels.receipt.cash_rounding'), '/').' +'.preg_quote($printedRounding, '/').'/', $receipt) === 1);
+    }
+
     public function test_paying_a_part_allocates_and_prints(): void
     {
         $order = $this->acceptedBill(25000);
@@ -472,7 +500,10 @@ class TableBillSplitTest extends TestCase
         $this->payPart($split, $part, $this->cash(12500))
             ->assertRedirect()
             ->assertSessionHasNoErrors()
-            ->assertSessionHas('partReceipt', fn (string $receipt) => str_contains($receipt, 'Bagian 1 dari 2'));
+            // No rounding at this outlet: the receipt shows neither the cash due nor Pembulatan (#649).
+            ->assertSessionHas('partReceipt', fn (string $receipt) => str_contains($receipt, 'Bagian 1 dari 2')
+                && ! str_contains($receipt, __('pdf/labels.receipt.cash_rounding'))
+                && ! str_contains($receipt, __('pdf/labels.receipt.cash_due')));
 
         $payment = BillPayment::latest('id')->firstOrFail();
         $this->assertSame(['cash', BillPayment::STATUS_PAID, 12500], [$payment->method, $payment->status, $payment->amount]);
@@ -706,16 +737,18 @@ class TableBillSplitTest extends TestCase
         $this->assertSame(0, BillPayment::count());
     }
 
-    public function test_gateway_parts_arrive_with_429(): void
+    public function test_a_gateway_method_needs_a_configured_gateway_and_transfer_a_bank_account(): void
     {
         $this->acceptedBill(25000);
         $split = $this->createSplit(2);
         $part = $this->partAt($split, 1);
 
-        $this->payPart($split, $part, [['method' => 'bank_transfer', 'amount' => 12500]])
-            ->assertSessionHasErrors(['tenders' => 'Pembayaran transfer dan online untuk bagian split hadir di #429.']);
+        // #429: with no gateway configured, QRIS is refused before any charge exists.
         $this->payPart($split, $part, [['method' => 'qris', 'amount' => 12500]])
-            ->assertSessionHasErrors(['tenders' => 'Pembayaran transfer dan online untuk bagian split hadir di #429.']);
+            ->assertSessionHasErrors();
+        // A bank transfer needs a destination account.
+        $this->payPart($split, $part, [['method' => 'bank_transfer', 'amount' => 12500]])
+            ->assertSessionHasErrors(['tenders.0.bank_account_id' => 'Rekening tujuan transfer wajib dipilih.']);
         $this->assertSame(0, BillPayment::count());
     }
 

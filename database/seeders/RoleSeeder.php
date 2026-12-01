@@ -59,12 +59,15 @@ class RoleSeeder extends Seeder
         $this->createRoleWithPermissions('discounts-approve', 'discounts-approve');
         $this->createRoleWithPermissions('stock-waste-create', 'stock-waste-create');
         $this->createRoleWithPermissions('stock-waste-approve', 'stock-waste-approve');
+        $this->createRoleWithPermissions('expenses-record', 'expenses-record');
+        $this->createRoleWithPermissions('expenses-void', 'expenses-void');
         $this->createRoleWithPermissions('price-lists-access', '%price-lists%');
         $this->createRoleWithPermissions('warehouses-access', '%warehouses%');
         $this->createRoleWithPermissions('units-access', '%units%');
 
         $this->createRoleWithPermissions('dine-tables-access', '%dine-tables%');
         $this->createRoleWithPermissions('dine-orders-access', '%dine-orders%');
+        $this->createRoleWithPermissions('payment-fees-manage', 'payment-fees-manage');
         // Whoever manages tables also takes their bookings; the pattern above does not match this name.
         // A query, not the name: seeding roles without that permission (some tests do) must not throw.
         Role::findByName('dine-tables-access')->givePermissionTo(Permission::where('name', 'dine-reservations-manage')->get());
@@ -106,6 +109,11 @@ class RoleSeeder extends Seeder
             ->get()
             ->each->givePermissionTo('modifiers-manage');
 
+        // #650 BR-2: the built-in roles-access role is re-synced above, so give it the settings save right back.
+        // A shop's own roles got it once, from the migration. manager and super-admin already sync it.
+        // A query, not the name: seeding roles without that permission (some tests do) must not throw.
+        Role::findByName('roles-access')->givePermissionTo(Permission::where('name', 'settings-manage')->get());
+
         app(PermissionRegistrar::class)->forgetCachedPermissions();
     }
 
@@ -118,7 +126,7 @@ class RoleSeeder extends Seeder
         $managerRole = Role::firstOrCreate(['name' => 'manager']);
 
         $excluded = Permission::where(function ($query) {
-            foreach (['users-%', 'roles-%', 'permissions-%', 'outlets-%', 'whatsapp-settings-%', 'payment-settings-update'] as $pattern) {
+            foreach (['users-%', 'roles-%', 'permissions-%', 'outlets-%', 'whatsapp-settings-%', 'payment-settings-update', 'payment-fees-%'] as $pattern) {
                 $query->orWhere('name', 'like', $pattern);
             }
         })->pluck('id');

@@ -8,11 +8,14 @@ import i18n from "@/i18n";
 import TableBill from "./TableBill";
 
 let roundingUnit = 0;
+let auth = {};
+const poll = vi.hoisted(() => ({ start: vi.fn(), stop: vi.fn() }));
 vi.mock("@inertiajs/react", () => ({
-    usePage: () => ({ props: { activeCashierShift: { cash_rounding_unit: roundingUnit } } }),
+    usePage: () => ({ props: { auth, activeCashierShift: { cash_rounding_unit: roundingUnit } } }),
     Head: () => null,
     Link: ({ children }) => <a>{children}</a>,
     router: { post: vi.fn(), delete: vi.fn(), get: vi.fn() },
+    usePoll: () => poll,
 }));
 vi.mock("@/Layouts/DashboardLayout", () => ({ default: ({ children }) => children }));
 vi.mock("@/Components/POS/OpenBillPayModal", () => ({ default: () => null }));
@@ -30,6 +33,7 @@ beforeEach(() => {
     vi.clearAllMocks();
     onlineState.online = true;
     roundingUnit = 0;
+    auth = {};
     axios.get.mockResolvedValue({ data: { total: 100000, parts: [50000, 50000] } });
 });
 
@@ -131,6 +135,133 @@ describe("TableBill parts", () => {
     });
 });
 
+describe("TableBill part gateway and transfer", () => {
+    it("shows a live charge's QR and hides Bayar while it waits", () => {
+        render(
+            <TableBill
+                table={table}
+                total={10000}
+                split={splitWith([
+                    { id: 12, position: 2, amount: 10000, status: "unpaid", charge: { state: "pending", method: "qris", qr: "data:image/svg+xml;base64,AAA", payment_url: null, transfer: false } },
+                ])}
+            />,
+        );
+
+        expect(screen.getByText(/Menunggu pembayaran/)).toBeInTheDocument();
+        expect(screen.getByTestId("part-qr-2")).toBeInTheDocument();
+        expect(screen.queryByTestId("pay-part-open-2")).toBeNull();
+    });
+
+    it("confirms a waiting transfer and shows its receipt", async () => {
+        router.post.mockImplementation((url, data, options) => options.onSuccess({ props: { flash: { partReceipt: "Transfer Bank 10.000" } } }));
+        render(
+            <TableBill
+                table={table}
+                total={10000}
+                split={splitWith([
+                    { id: 12, position: 2, amount: 10000, status: "unpaid", charge: { state: "pending", method: "bank_transfer", transfer: true } },
+                ])}
+            />,
+        );
+
+        expect(screen.getByText(/^Konfirmasi hanya jika transfer masuk penuh \(Rp\s10\.000\)\./)).toBeInTheDocument();
+
+        const user = userEvent.setup();
+        await user.click(screen.getByTestId("confirm-transfer-2"));
+
+        expect(router.post).toHaveBeenCalledTimes(1);
+        expect(router.post.mock.calls[0][0]).toContain("confirm-transfer");
+        expect(screen.getByTestId("part-receipt")).toHaveTextContent("Transfer Bank 10.000");
+    });
+
+    it("offers the gateway methods the outlet has ready", async () => {
+        render(
+            <TableBill
+                table={table}
+                total={10000}
+                gateways={{ qris: true, midtrans: false, xendit: false }}
+                bankAccounts={[{ id: 3, bank_name: "BCA", account_number: "123" }]}
+                split={splitWith([{ id: 12, position: 2, amount: 10000, status: "unpaid" }])}
+            />,
+        );
+
+        const user = userEvent.setup();
+        await user.click(screen.getByTestId("pay-part-open-2"));
+
+        expect(screen.getByRole("option", { name: "QRIS" })).toBeInTheDocument();
+        expect(screen.getByRole("option", { name: "Transfer bank" })).toBeInTheDocument();
+        expect(screen.queryByRole("option", { name: "Midtrans" })).toBeNull();
+    });
+
+    const pending = { id: 12, position: 2, amount: 10000, status: "unpaid", charge: { state: "pending", method: "qris", qr: null, payment_url: "https://pay.test/x", transfer: false, expires_at: new Date(Date.now() + 15 * 60000).toISOString() } };
+
+    it("counts down a live charge, polls while it waits and says why the split cannot be cancelled", () => {
+        const { rerender } = render(<TableBill table={table} total={10000} split={splitWith([pending])} />);
+
+        expect(screen.getByText(/Kedaluwarsa dalam 1[45]:\d\d/)).toBeInTheDocument();
+        expect(screen.getByRole("link", { name: "Buka halaman pembayaran" })).toHaveAttribute("href", "https://pay.test/x");
+        expect(screen.getByTestId("cancel-split")).toBeDisabled();
+        expect(screen.getByText(/Ada pembayaran yang menunggu/)).toBeInTheDocument();
+        expect(poll.start).toHaveBeenCalled();
+
+        // The webhook arrived: the poll brings the paid part, the page says so and stops polling.
+        rerender(<TableBill table={table} total={0} split={splitWith([{ id: 12, position: 2, amount: 10000, status: "paid", charge: null, receipt: "Meja: Meja 7" }])} />);
+
+        expect(toast.success).toHaveBeenCalledWith("Pembayaran bagian diterima");
+        expect(poll.stop).toHaveBeenCalled();
+        expect(screen.getByTestId("print-receipt-2")).toBeInTheDocument();
+    });
+
+    it.each([
+        ["expired", "Kedaluwarsa"],
+        ["failed", "Gagal"],
+    ])("shows a %s charge and offers Bayar again", (state, label) => {
+        render(<TableBill table={table} total={10000} split={splitWith([{ id: 12, position: 2, amount: 10000, status: "unpaid", charge: { state } }])} />);
+
+        expect(screen.getByText(label)).toBeInTheDocument();
+        expect(screen.getByTestId("pay-part-open-2")).toBeEnabled();
+    });
+
+    it("marks a part with a payment to refund", () => {
+        render(<TableBill table={table} total={0} split={splitWith([{ id: 12, position: 2, amount: 10000, status: "paid", refund_flagged_at: "2026-12-01T10:00:00+07:00" }])} />);
+
+        expect(screen.getByText("Bayar ganda — refund manual")).toBeInTheDocument();
+    });
+
+    it("offers no cancel on a completed split but keeps its receipts", async () => {
+        render(<TableBill table={table} total={0} split={{ ...splitWith([{ id: 12, position: 2, amount: 10000, status: "paid", receipt: "Bagian 2 dari 2" }]), status: "completed" }} />);
+
+        expect(screen.queryByTestId("cancel-split")).toBeNull();
+        await userEvent.click(screen.getByTestId("print-receipt-2"));
+        expect(screen.getByTestId("part-receipt")).toHaveTextContent("Bagian 2 dari 2");
+    });
+
+    it("asks for the destination account before a transfer", async () => {
+        render(<TableBill table={table} total={10000} bankAccounts={[{ id: 3, bank_name: "BCA", account_number: "123" }]} split={splitWith([{ id: 12, position: 2, amount: 10000, status: "unpaid" }])} />);
+
+        const user = userEvent.setup();
+        await user.click(screen.getByTestId("pay-part-open-2"));
+        await user.selectOptions(screen.getByLabelText("Metode pembayaran"), "bank_transfer");
+        await user.click(screen.getByTestId("pay-part-submit-2"));
+
+        expect(toast.error).toHaveBeenCalledWith("Pilih rekening tujuan dulu.");
+        expect(router.post).not.toHaveBeenCalled();
+    });
+});
+
+// REQ-010: a part paid in cash shows the rounded due and the change from it.
+describe("TableBill part rounding", () => {
+    it("shows Pembulatan and Total tunai for a part at a rounding outlet", async () => {
+        roundingUnit = 100;
+        render(<TableBill table={table} bills={[]} split={splitWith([{ id: 11, position: 1, amount: 12565, status: "unpaid" }])} />);
+
+        await userEvent.click(screen.getByTestId("pay-part-open-1"));
+
+        expect(screen.getByRole("status")).toHaveTextContent(/Pembulatan/);
+        expect(screen.getByRole("status")).toHaveTextContent(/Rp\s*12\.600/);
+    });
+});
+
 describe("TableBill pay together", () => {
     const togetherTables = [
         { id: 7, name: "Meja 7", subtotal: 25000 },
@@ -188,6 +319,67 @@ describe("TableBill pay together", () => {
 
         expect(toast.error).toHaveBeenCalledWith("Tidak ada koneksi. Tidak ada yang dibayar.");
         expect(router.post).not.toHaveBeenCalled();
+    });
+
+    // #663: a bank transfer names the destination account and sends no cash.
+    it("pays together by bank transfer to the chosen account", async () => {
+        router.post.mockImplementation(() => {});
+        render(
+            <TableBill
+                table={table}
+                tables={togetherTables}
+                selected={[8]}
+                bills={togetherBills}
+                total={35000}
+                bankAccounts={[{ id: 3, bank_name: "BCA", account_number: "123" }]}
+            />,
+        );
+        const user = userEvent.setup();
+
+        await user.selectOptions(screen.getByLabelText("Metode pembayaran"), "bank_transfer");
+        expect(screen.queryByLabelText("Uang diterima")).not.toBeInTheDocument();
+        await user.selectOptions(screen.getByLabelText("Rekening tujuan"), "3");
+        await user.click(screen.getByTestId("pay-together"));
+
+        expect(router.post.mock.calls[0][1].tenders).toEqual([{ method: "bank_transfer", amount: 35000, bank_account_id: "3" }]);
+    });
+
+    const waiting = { id: 21, amount: 35000, bill_ids: [1, 2], tables: ["Meja 7", "Meja 8"] };
+    const renderWaiting = () =>
+        render(<TableBill table={table} tables={togetherTables} selected={[8]} bills={togetherBills} total={35000} togetherTransfers={[waiting]} />);
+
+    it("shows a waiting together transfer and offers no other way to pay its bills", () => {
+        auth = { permissions: { "transactions-confirm-payment": true } };
+        renderWaiting();
+
+        expect(screen.getByTestId("together-transfer")).toHaveTextContent(/Meja 7, Meja 8 · Rp\s35\.000/);
+        expect(screen.getByText("Menunggu transfer, lalu konfirmasi")).toBeInTheDocument();
+        expect(screen.getByText(/^Konfirmasi hanya jika transfer masuk penuh \(Rp\s35\.000\)\./)).toBeInTheDocument();
+        expect(screen.queryByTestId("pay-together")).not.toBeInTheDocument();
+        expect(screen.queryByTestId("pay-full-1")).not.toBeInTheDocument();
+        expect(screen.queryByTestId("create-split")).not.toBeInTheDocument();
+    });
+
+    it.each([
+        ["confirm-together", "dine.table-bill.confirm-together"],
+        ["cancel-together", "dine.table-bill.cancel-together"],
+    ])("posts %s for the waiting transfer and shows the receipt it returns", async (testId, name) => {
+        auth = { permissions: { "transactions-confirm-payment": true } };
+        router.post.mockImplementation((url, data, options) => options.onSuccess({ props: { flash: { togetherReceipt: "Transfer Bank 35.000" } } }));
+        renderWaiting();
+
+        await userEvent.click(screen.getByTestId(testId));
+
+        expect(router.post.mock.calls[0][0]).toContain(name);
+        expect(screen.getByTestId("part-receipt")).toHaveTextContent("Transfer Bank 35.000");
+    });
+
+    it("shows the waiting transfer without its buttons to a user who cannot confirm", () => {
+        renderWaiting();
+
+        expect(screen.getByTestId("together-transfer")).toBeInTheDocument();
+        expect(screen.queryByTestId("confirm-together")).not.toBeInTheDocument();
+        expect(screen.queryByTestId("cancel-together")).not.toBeInTheDocument();
     });
 
     // REQ-010: 35.065 is 35.100 in cash, so 40.000 gives 4.900 change.

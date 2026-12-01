@@ -44,6 +44,11 @@ Route::post('/dine/tables/{table}/pay-together', [TableBillController::class, 'p
 Route::post('/dine/tables/{table}/splits/preview-items', [TableBillController::class, 'previewItems'])->middleware(['permission:dine-orders-process', 'active_shift'])->name('dine.table-bill.preview-items');
 Route::delete('/dine/splits/{split}', [TableBillController::class, 'cancel'])->middleware(['permission:dine-orders-process', 'active_shift'])->name('dine.table-bill.cancel');
 Route::post('/dine/splits/{split}/parts/{part}/pay', [TableBillController::class, 'payPart'])->middleware(['permission:dine-orders-process', 'active_shift'])->name('dine.table-bill.pay-part');
+Route::post('/dine/splits/{split}/parts/{part}/confirm-transfer', [TableBillController::class, 'confirmTransferPart'])->middleware(['permission:transactions-confirm-payment', 'step_up', 'active_shift'])->name('dine.table-bill.confirm-transfer');
+Route::post('/dine/splits/{split}/parts/{part}/cancel-transfer', [TableBillController::class, 'cancelTransferPart'])->middleware(['permission:transactions-confirm-payment', 'step_up', 'active_shift'])->name('dine.table-bill.cancel-transfer');
+// #663: a transfer for several tables paid together waits for the same confirm or cancel.
+Route::post('/dine/pay-together/{payment}/confirm-transfer', [TableBillController::class, 'confirmTogetherTransfer'])->middleware(['permission:transactions-confirm-payment', 'step_up', 'active_shift'])->name('dine.table-bill.confirm-together');
+Route::post('/dine/pay-together/{payment}/cancel-transfer', [TableBillController::class, 'cancelTogetherTransfer'])->middleware(['permission:transactions-confirm-payment', 'step_up', 'active_shift'])->name('dine.table-bill.cancel-together');
 
 // dine-in reservations
 Route::get('/dine-reservations', [DineReservationController::class, 'index'])->middleware('permission:dine-reservations-manage')->name('dine-reservations.index');

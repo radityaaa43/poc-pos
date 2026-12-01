@@ -38,7 +38,7 @@ test.describe('POS checkout: confirm a transfer with the amount received', () =>
         expect(arrange('shiftclose.sale-state', { invoice }).payment_status).toBe('paid');
     });
 
-    test('a receipt below the transfer ask is refused with BR-6 wording', { tag: ['@BR-6'] }, async ({ arrange, uniq, browser, asRole }) => {
+    test('a receipt below the transfer ask is refused with BR-6 wording', { tag: ['@BR-6', '@BR-8'] }, async ({ arrange, uniq, browser, asRole }) => {
         const cashierPage = await asRole(cashier);
         const invoice = await transferSale(arrange, uniq, cashierPage);
 
@@ -51,7 +51,7 @@ test.describe('POS checkout: confirm a transfer with the amount received', () =>
         await confirmTransfer(boss, { url: boss.url(), amount: 4000 });
 
         // The wording business fixed, word for word, under the field; nothing is recorded.
-        await expect(boss.getByRole('alert')).toContainText('Jumlah diterima kurang dari tagihan transfer (Rp 10.000). Biarkan menunggu sampai kekurangannya masuk.');
+        await expect(boss.getByRole('alert')).toContainText('Jumlah diterima kurang dari tagihan transfer (Rp 10.000). Biarkan menunggu sampai kekurangannya masuk, atau tolak transfernya dan terima pembayaran dengan metode lain.');
         // A single-method transfer checkout writes no tender row, so the sale itself stays pending and unstamped.
         expect(arrange('shiftclose.sale-state', { invoice }).payment_status).toBe('pending');
     });

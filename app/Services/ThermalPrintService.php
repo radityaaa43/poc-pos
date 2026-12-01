@@ -149,9 +149,12 @@ class ThermalPrintService
         $maxWidth = $paperSize === '58mm' ? 32 : 48;
         $split = $part->billSplit;
         $paidAt = $payment->paid_at ? Carbon::parse($payment->paid_at)->format('d/m/Y H:i') : '';
-        $methodLabel = $payment->method === 'cash'
-            ? 'Tunai'
-            : ucfirst(str_replace('_', ' ', (string) $payment->method));
+        $methodLabel = match ($payment->method) {
+            'cash' => 'Tunai',
+            'bank_transfer' => 'Transfer Bank',
+            'qris' => 'QRIS',
+            default => ucfirst((string) $payment->method),
+        };
 
         $lines = [];
         $lines[] = '';
@@ -187,6 +190,7 @@ class ThermalPrintService
         } else {
             $lines[] = $this->leftRight('Porsi', number_format((int) $payment->amount, 0, ',', '.'), $maxWidth);
         }
+        array_push($lines, ...$this->cashRoundingLines($payment, $maxWidth));
         $lines[] = $this->leftRight($methodLabel, number_format((int) $payment->amount, 0, ',', '.'), $maxWidth);
         if (($payment->change ?? 0) > 0) {
             $lines[] = $this->leftRight('Kembali', number_format((int) $payment->change, 0, ',', '.'), $maxWidth);
@@ -208,9 +212,11 @@ class ThermalPrintService
         $storeAddress = Setting::getForOutlet('store_address', $outlet, '');
         $maxWidth = $paperSize === '58mm' ? 32 : 48;
         $paidAt = $payment->paid_at ? Carbon::parse($payment->paid_at)->format('d/m/Y H:i') : '';
-        $methodLabel = $payment->method === 'cash'
-            ? 'Tunai'
-            : ucfirst(str_replace('_', ' ', (string) $payment->method));
+        $methodLabel = match ($payment->method) {
+            'cash' => 'Tunai',
+            'bank_transfer' => 'Transfer Bank',
+            default => ucfirst(str_replace('_', ' ', (string) $payment->method)),
+        };
 
         $lines = [];
         $lines[] = '';
@@ -231,11 +237,7 @@ class ThermalPrintService
         }
 
         $lines[] = $this->line($maxWidth);
-        if ((int) $payment->rounding !== 0) {
-            $sign = $payment->rounding > 0 ? '+' : '-';
-            $lines[] = $this->leftRight(__('pdf/labels.receipt.cash_due'), number_format((int) $payment->amount + (int) $payment->rounding, 0, ',', '.'), $maxWidth);
-            $lines[] = $this->leftRight(__('pdf/labels.receipt.cash_rounding'), $sign.number_format(abs((int) $payment->rounding), 0, ',', '.'), $maxWidth);
-        }
+        array_push($lines, ...$this->cashRoundingLines($payment, $maxWidth));
         $lines[] = $this->leftRight($methodLabel, number_format((int) $payment->amount, 0, ',', '.'), $maxWidth);
         if (($payment->change ?? 0) > 0) {
             $lines[] = $this->leftRight('Kembali', number_format((int) $payment->change, 0, ',', '.'), $maxWidth);
@@ -247,6 +249,24 @@ class ThermalPrintService
         $lines[] = '';
 
         return implode("\n", $lines);
+    }
+
+    /**
+     * A rounded cash ledger payment's cash due and Pembulatan (REQ-010 AC-08); nothing when it was not rounded.
+     *
+     * @return array<int, string>
+     */
+    private function cashRoundingLines(BillPayment $payment, int $maxWidth): array
+    {
+        $rounding = (int) $payment->rounding;
+        if ($rounding === 0) {
+            return [];
+        }
+
+        return [
+            $this->leftRight(__('pdf/labels.receipt.cash_due'), number_format((int) $payment->amount + $rounding, 0, ',', '.'), $maxWidth),
+            $this->leftRight(__('pdf/labels.receipt.cash_rounding'), ($rounding > 0 ? '+' : '-').number_format(abs($rounding), 0, ',', '.'), $maxWidth),
+        ];
     }
 
     public function generateShiftReportText(CashierShift $shift, string $paperSize = '80mm', string $reportType = 'X'): string

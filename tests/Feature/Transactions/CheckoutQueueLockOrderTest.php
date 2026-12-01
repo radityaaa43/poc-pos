@@ -10,6 +10,7 @@ use App\Models\Setting;
 use App\Models\User;
 use App\Models\Warehouse;
 use App\Services\CashierShiftService;
+use App\Services\KitchenIntakeService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\Concerns\MakesCreditData;
@@ -29,6 +30,9 @@ class CheckoutQueueLockOrderTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+
+        // It runs after the checkout commits, in a transaction of its own: its locks are not the sale's.
+        $this->mock(KitchenIntakeService::class)->shouldIgnoreMissing();
 
         $outlet = Outlet::create(['code' => 'OUT-1', 'name' => 'Outlet 1', 'is_active' => true]);
         $this->warehouse = Warehouse::create(['code' => 'WH-1', 'name' => 'Gudang 1', 'status' => 'active', 'outlet_id' => $outlet->id]);

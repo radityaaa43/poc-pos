@@ -106,6 +106,10 @@ class PermissionSeeder extends Seeder
         $create('stock-waste-create');
         $create('stock-waste-approve');
 
+        // daily operating expenses
+        $create('expenses-record');
+        $create('expenses-void');
+
         // sales returns
         $create('sales-returns-access');
         $create('sales-returns-create');
@@ -194,6 +198,12 @@ class PermissionSeeder extends Seeder
 
         // modifiers (REQ-008)
         $create('modifiers-manage');
+
+        // store, loyalty, printer and sales-target writes (#650)
+        $create('settings-manage');
+
+        // payment-fee rates per outlet and method (REQ-013)
+        $create('payment-fees-manage');
 
         app(PermissionRegistrar::class)->forgetCachedPermissions();
     }

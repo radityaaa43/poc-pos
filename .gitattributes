@@ -14,4 +14,5 @@
 
 /.github export-ignore
 CHANGELOG.md export-ignore
+changelog.d export-ignore
 .styleci.yml export-ignore

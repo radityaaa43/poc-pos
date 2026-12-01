@@ -114,7 +114,9 @@ return [
         'share_success' => 'Transaction shared successfully.',
         'print_success' => 'Receipt ready to print.',
         // BR-6 (#507): a transfer receipt below what it asked is refused with this, in both languages.
-        'received_below_ask' => 'The amount received is less than the transfer asked (Rp :amount). Leave it pending until the rest arrives.',
+        'received_below_ask' => 'The amount received is less than the transfer asked (Rp :amount). Leave it pending until the rest arrives, or reject the transfer and take the payment another way.',
+        'transfer_rejected' => 'Transfer for invoice :invoice rejected. The sale can be paid another way.',
+        'reject_reason_required' => 'A reason of at least 3 characters is required.',
     ],
 
     /*
@@ -489,7 +491,14 @@ return [
         'split' => 'A bill is in an open split. Cancel the split first.',
         'total_changed' => 'The total changed, reload the page.',
         'one_method' => 'One payment method for paying together.',
-        'method' => 'Paying together accepts cash only.',
+        'method' => 'Paying together accepts cash or bank transfer only.',
+        'waiting' => 'This bill is waiting for a pay-together transfer to be confirmed. Confirm or cancel that transfer first.',
+        'transfer_recorded' => 'Transfer recorded. Confirm it once the money arrives.',
+        'transfer_confirmed' => 'Transfer confirmed. All bills are paid.',
+        'transfer_cancelled' => 'Transfer cancelled. The bills can be paid another way.',
+        'no_transfer' => 'No transfer is waiting.',
+        'transfer_stale' => 'A bill has changed. Cancel this transfer and pay again.',
+        'full_amount' => 'A transfer can only be confirmed for the full amount. Cancel it and pay another way.',
     ],
     'dine_split' => [
         'foreign_line' => 'This item is not part of the table\'s bill.',
@@ -569,6 +578,15 @@ return [
     | Validation Messages
     |--------------------------------------------------------------------------
     */
+    'payment_fees' => [
+        'saved' => 'Payment-fee rate saved.',
+        'outlet' => 'You cannot access this outlet.',
+        'method' => 'Unknown payment method.',
+        'rate_percent' => 'The percent must be 0 to 100, with at most two decimals.',
+        'fixed_amount' => 'The fixed fee must be whole rupiah from 0 to 1,000,000.',
+        'effective_from' => 'The effective date cannot be before today.',
+    ],
+
     'validation' => [
         'required' => 'The :attribute field is required.',
         'email' => 'The :attribute must be a valid email address.',
@@ -580,5 +598,15 @@ return [
         'date' => 'The :attribute is not a valid date.',
         'integer' => 'The :attribute must be an integer.',
         'positive' => 'The :attribute must be a positive number.',
+    ],
+    'expense' => [
+        'recorded' => 'Daily expense recorded.',
+        'outlet_invalid' => 'Choose an outlet you can access.',
+        'date_invalid' => 'The expense date must be between the 1st of last month and today.',
+        'category_invalid' => 'Choose a category from the list.',
+        'amount_invalid' => 'The amount must be a whole number from 1 to 1,000,000,000 rupiah.',
+        'note_invalid' => 'The note may hold at most 255 characters.',
+        'key_invalid' => 'The form is incomplete. Reload the page and try again.',
+        'audit_recorded' => 'Daily expense #:id recorded.',
     ],
 ];

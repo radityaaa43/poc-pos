@@ -5,7 +5,7 @@ namespace Tests\Feature\Transactions;
 use App\Models\Outlet;
 use App\Models\User;
 use Illuminate\Database\QueryException;
-use Illuminate\Foundation\Testing\DatabaseMigrations;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
@@ -13,14 +13,15 @@ use Tests\TestCase;
 /** #670 TC-1, TC-17: the queue columns are added empty and reversibly, and (outlet, day, seq) is unique. */
 class QueueNumberMigrationTest extends TestCase
 {
-    // Changes the schema, so no test transaction around it (MySQL commits on DDL).
-    use DatabaseMigrations;
+    // MySQL commits on DDL; RefreshDatabase then migrates afresh for the next test. DatabaseMigrations would roll
+    // every migration back, and an old one's down() fails on MySQL.
+    use RefreshDatabase;
 
     private const COLUMNS = ['queue_outlet_id', 'queue_day', 'queue_seq', 'queue_number'];
 
     public function test_existing_sales_get_no_number_and_the_migration_reverses(): void
     {
-        $migration = require database_path('migrations/2027_01_01_600001_add_queue_number_to_transactions_and_create_queue_counters.php');
+        $migration = require database_path('migrations/2027_01_03_400001_add_queue_number_to_transactions_and_create_queue_counters.php');
 
         $migration->down();
         $this->assertFalse(Schema::hasColumn('transactions', 'queue_number'));

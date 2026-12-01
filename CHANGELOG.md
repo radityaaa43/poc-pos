@@ -9,10 +9,14 @@ All notable application releases are listed here. Git tags using the same
 
 - **Queue number on paper and in the kitchen**: large on the thermal receipts and first on the kitchen card and ticket; an offline order is told apart as having none. `#655`.
 - **Queue numbers at checkout**: counter and takeaway sales with food to prepare get the outlet's next number (web and API), shown on the sale, the sales list and its search; a held number is skipped and an add-on keeps its order's number. `QueueNumberService`, `#670`.
+- **Reject a pending bank transfer**: a user with the transfer permission rejects it with an audited reason from the confirm dialog (**Tolak transfer**; web and API). The sale becomes failed and is paid by any method; the short-receipt refusal now names this action. `TransactionTenderService::rejectTransfer`, `#599`.
 - **Queue number settings per outlet** (Layar Pesanan Siap): switch, prefix, digits, daily reset, ready timeout and chime in the outlet form and the outlet API, with a preview and an audit row. Every outlet is off; numbering at checkout follows. `QueueNumberSettingsService`, `#655`.
+- **Saving the store settings needs `settings-manage`** (#650): the store profile, loyalty, printer and sales-target writes, web and API, answer 403 without it, and the pages are read-only with no save button. `manager`, `super-admin` and every role holding `roles-update` get it on release; API users log in again for a new token.
+- **A rounded cash split part prints Pembulatan** (#649): its receipt shows the cash due and the rounding, like the sale and pay-together receipts. `ThermalPrintService`, `REQ-010 AC-08`.
 - `manager` role and `manager@gmail.com` demo account (scoped to outlets MAL + TKB) to demonstrate multi-outlet RBAC without super-admin privileges.
 - `docs/demo-data.md` — single reference for the demo dataset, credentials, reset steps, and production-safety guidance. Linked from `README.md`, `docs/README.md`, and `docs/getting-started.md`.
 - Demo seeder now seeds the full settings surface: store NPWP/NIB, default tax rate, printer, WhatsApp, discount-approval thresholds, and loyalty earn/redeem + tier thresholds.
+- **Split-part payment through the gateway and by transfer**: a part of a table bill can now be paid by QRIS/Midtrans/Xendit — its own charge, order `BP{id}`, the part paid when the gateway webhook confirms — or by a bank transfer the cashier confirms. A live charge holds the part against cancel or another payment; a late or duplicate gateway payment is booked when safe, otherwise flagged **Bayar ganda — refund manual** and never dropped. A paid part offers **Cetak struk**. `BillPaymentGatewayService`, `#429`.
 - **Double PPN report**: a read-only page at `/dashboard/reports/double-ppn` lists the sales recorded before #576 that were charged PPN on top of a tax-inclusive price, with the exact overcharge when today's product tax settings reconcile with the stored `tax_total` and a "needs checking" mark for the rest. Nothing is refunded or changed. `#577`.
 - **A served table's bill is reachable from the POS Belum Lunas panel**: a dine bill row with a table gets a **Tagihan meja** link (with `dine-orders-process`) to that table's bill, so the cashier can split or pay per part after the order has left the Orders queue. `#626`.
 
@@ -52,6 +56,7 @@ All notable application releases are listed here. Git tags using the same
 
 ### Fixed
 
+- **Two cashiers on one table no longer deadlock**: split, part payment, cancel, pay together, move, the kitchen taps and the shift close now lock an add-on group newest first, as accept and add-on payment already did. Amounts and the order bills are paid in are unchanged. `#638`.
 - **API writes now ask the same permission as their web twins**: opening/closing a shift, creating a goods receiving, a purchase order, a stock opname (and its items), a stock transfer or a supplier return each need the web route's `-create`/`-open`/`-close` ability on top of the group's `-access`; a token without it gets 403. `ApiAbilityAlignmentTest` walks the routes and fails CI when a new API write misses its twin's permission. `routes/api.php`, `#627`.
 - **The API can no longer confirm a bank transfer without the confirm permission**: `POST /api/v1/transactions/{transaction}/confirm-payment` now requires the `transactions-confirm-payment` token ability before the step-up, the same rule as the web route; a token with `transactions-access` only gets 403 and the sale is unchanged. `routes/api.php`, `#622`.
 
