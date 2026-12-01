@@ -13,6 +13,7 @@ use App\Services\BillSplitService;
 use App\Services\CashierShiftService;
 use Database\Seeders\PermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Tests\Feature\DineIn\Concerns\MakesDineBills;
 use Tests\TestCase;
@@ -225,6 +226,60 @@ class TableBillGatewayPartTest extends TestCase
 
         $this->assertSame('paid', $part->fresh()->status);
         $this->assertNotNull($payment->fresh()->refund_flagged_at);
+    }
+
+    private function notifyMidtrans(string $orderId, string $transactionStatus, int $amount)
+    {
+        $gross = $amount.'.00';
+
+        return $this->postJson(route('webhooks.midtrans'), [
+            'order_id' => $orderId, 'status_code' => '200', 'gross_amount' => $gross,
+            'transaction_status' => $transactionStatus,
+            'transaction_id' => 'mt-'.$orderId,
+            'signature_key' => hash('sha512', $orderId.'200'.$gross.'sk-test'),
+        ]);
+    }
+
+    public function test_a_pending_or_unknown_notification_is_ignored(): void
+    {
+        $this->useGateway('midtrans');
+        $split = $this->split();
+        $part = $this->firstPart($split);
+        $this->payPart($split, $part, [['method' => 'qris', 'amount' => $part->amount]])->assertSessionHasNoErrors();
+        $payment = BillPayment::latest('id')->firstOrFail();
+
+        $this->notifyMidtrans('BP'.$payment->id, 'pending', (int) $part->amount)->assertOk();
+        $this->notifyMidtrans('BP'.$payment->id, 'some_unknown_status', (int) $part->amount)->assertOk();
+
+        // Still waiting: the row stays pending and the part is still held against cash.
+        $this->assertSame('pending', $payment->fresh()->status);
+        $this->assertSame('unpaid', $part->fresh()->status);
+        $this->payPart($split, $part, [['method' => 'cash', 'amount' => $part->amount, 'cash_received' => (int) $part->amount]])
+            ->assertSessionHasErrors(['part' => 'Bagian ini sedang menunggu pembayaran gateway.']);
+    }
+
+    public function test_the_gateway_is_called_with_no_transaction_open(): void
+    {
+        $this->useGateway('midtrans', fakeHttp: false);
+        $baseline = DB::transactionLevel(); // RefreshDatabase wraps every test in one transaction
+        $chargeLevel = null;
+        Http::fake(function ($request) use (&$chargeLevel) {
+            if (str_contains($request->url(), 'app.sandbox.midtrans.com')) {
+                $chargeLevel = DB::transactionLevel();
+
+                return Http::response(['token' => 'tok', 'redirect_url' => 'https://pay.test/midtrans', 'qr_string' => '000201MIDTRANS'], 201);
+            }
+
+            return Http::response(['status_code' => '407'], 200);
+        });
+
+        $split = $this->split();
+        $part = $this->firstPart($split);
+        $this->payPart($split, $part, [['method' => 'qris', 'amount' => $part->amount]])->assertSessionHasNoErrors();
+
+        // TC-2: no extra transaction is opened for the gateway call (the charge runs after the claim committed).
+        $this->assertNotNull($chargeLevel);
+        $this->assertSame($baseline, $chargeLevel);
     }
 
     public function test_a_cashier_without_the_confirm_permission_cannot_confirm_a_transfer(): void
