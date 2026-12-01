@@ -8,6 +8,7 @@ All notable application releases are listed here. Git tags using the same
 ### Added
 
 - **Saving the store settings needs `settings-manage`** (#650): the store profile, loyalty, printer and sales-target writes, web and API, answer 403 without it, and the pages are read-only with no save button. `manager`, `super-admin` and every role holding `roles-update` get it on release; API users log in again for a new token.
+- **A rounded cash split part prints Pembulatan** (#649): its receipt shows the cash due and the rounding, like the sale and pay-together receipts. `ThermalPrintService`, `REQ-010 AC-08`.
 - `manager` role and `manager@gmail.com` demo account (scoped to outlets MAL + TKB) to demonstrate multi-outlet RBAC without super-admin privileges.
 - `docs/demo-data.md` — single reference for the demo dataset, credentials, reset steps, and production-safety guidance. Linked from `README.md`, `docs/README.md`, and `docs/getting-started.md`.
 - Demo seeder now seeds the full settings surface: store NPWP/NIB, default tax rate, printer, WhatsApp, discount-approval thresholds, and loyalty earn/redeem + tier thresholds.
@@ -17,6 +18,7 @@ All notable application releases are listed here. Git tags using the same
 ### Added
 
 - **Split Bill report**: a read-only page at `/dashboard/reports/split-bill` gives the share of table bills paid with a split, per outlet and month (WIB): paid table bills, how many were split (Bagi rata, per item) and the percent, counting each bill once in the month of its last payment and a bill as split when any split part was paid. `SplitBillReportService`, `#557`.
+- **Pay several tables together** (#430): **Bayar bersama** pays several tables' open bills in one cash payment, or splits the union. `BillPaymentService::payBills`, `BillSplitService::createForTables`.
 - **Move a dine-in order to another table** (#430): **Pindah meja** moves an order and its add-ons to another table (the bill, kitchen card and ticket, and the guest status page follow; every move is audited). The new `dine-orders-move` permission hides the button and answers 403 without it. `DineOrderMoveService`.
 ### Changed
 
