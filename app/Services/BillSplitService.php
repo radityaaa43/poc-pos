@@ -60,7 +60,7 @@ class BillSplitService
         }
 
         return DB::transaction(function () use ($tables, $parts, $by) {
-            // Lock order: shift, then sales by id. This entry point locks no order rows, which still respects the order.
+            // Lock order: shift, then sales newest first (#638). This entry point locks no order rows, which still respects it.
             $shift = $this->cashierShiftService->requireActiveShiftForUser($by->id, lockForUpdate: true);
             // Locking reads for both outlets: a plain lazy load here would fix the REPEATABLE READ read view before the
             // bills lock, so owedTotal() below would miss an allocation or part payment committed while this waits.
@@ -76,9 +76,10 @@ class BillSplitService
 
             $anchor = $tables->first();
             $bills = $this->openBillsFor($tables->pluck('id')->map(fn ($id) => (int) $id)->unique()->values())
-                ->orderBy('transactions.id')
+                ->orderByDesc('transactions.id')
                 ->lockForUpdate()
                 ->get()
+                ->sortBy('id') // locked newest first (#638); the split lists them oldest first
                 ->filter(fn (Transaction $bill) => $bill->owedTotal() > 0)
                 ->values();
 
@@ -457,10 +458,10 @@ class BillSplitService
     public function cancel(BillSplit $split, User $by): void
     {
         DB::transaction(function () use ($split, $by) {
-            // A2's one lock order, the same as payPart: cashier shift -> the split's bills by id -> the split and its parts.
+            // The one lock order, the same as payPart: cashier shift -> the split's bills newest first (#638) -> split and parts.
             $this->cashierShiftService->requireActiveShiftForUser($by->id, lockForUpdate: true);
             Transaction::whereIn('id', $split->billSplitTransactions()->sharedLock()->pluck('transaction_id'))
-                ->orderBy('id')
+                ->orderByDesc('id')
                 ->lockForUpdate()
                 ->get();
 
@@ -497,7 +498,7 @@ class BillSplitService
     /** Locks the cashier's shift and checks the table belongs to its outlet, before the bill locks (#427 create). */
     private function shiftOutletFor(DiningTable $table, User $by): ?int
     {
-        // Lock order: shift, then sales by id. This entry point locks no order rows, which still respects the order.
+        // Lock order: shift, then sales newest first (#638). This entry point locks no order rows, which still respects it.
         $shift = $this->cashierShiftService->requireActiveShiftForUser($by->id, lockForUpdate: true);
         // Locking reads for both outlets: a plain lazy load here would fix the REPEATABLE READ read view before the
         // bills lock, so owedTotal() below would miss an allocation or part payment committed while this waits.
@@ -513,20 +514,22 @@ class BillSplitService
     }
 
     /**
-     * #427's shared guard: the table's unpaid bills, locked in id order, refusing a guest payment in flight, a bill
+     * #427's shared guard: the table's unpaid bills, locked newest first and returned oldest first, refusing a guest payment in flight, a bill
      * already split, and a table with nothing owed. Preview reads without locks.
      *
      * @return Collection<int, Transaction>
      */
     private function scope(DiningTable $table, bool $lock = true): Collection
     {
-        $query = $this->openBillsFor(collect([$table->id]))->orderBy('transactions.id');
+        $query = $this->openBillsFor(collect([$table->id]))->orderByDesc('transactions.id');
 
         if ($lock) {
             $query->lockForUpdate();
         }
 
+        // Locked newest first (#638); amounts, rows and screens go oldest first.
         $bills = $query->get()
+            ->sortBy('id')
             ->filter(fn (Transaction $bill) => $bill->owedTotal() > 0)
             ->values();
 

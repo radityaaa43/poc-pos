@@ -523,10 +523,15 @@ class Transaction extends Model
      * never writes tenders; a cashier's own charge or transfer always does (whatever its attempt number, since a
      * cashier's gateway charge after a guest attempt also carries one).
      */
-    public function isAwaitingGuestPayment(): bool
+    public function isAwaitingGuestPayment(bool $locking = false): bool
     {
         if ($this->payment_status !== 'pending' || $this->payment_attempt < 1) {
             return false;
+        }
+
+        // A write path that has not taken its last lock reads the tenders with a lock (#638).
+        if ($locking) {
+            return $this->tenders()->sharedLock()->value('id') === null;
         }
 
         // The POS list selects a tenders_exists column (1 or null), so a list of bills costs no query per row.
