@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
+use App\Models\BillPayment;
 use App\Models\CashierShift;
 use App\Models\DineOrder;
 use App\Models\PaymentSetting;
@@ -12,6 +13,7 @@ use App\Models\ReceivablePayment;
 use App\Models\Transaction;
 use App\Models\TransactionTender;
 use App\Services\AuditLogService;
+use App\Services\BillPaymentGatewayService;
 use App\Services\TransactionTenderService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -28,6 +30,13 @@ class PaymentWebhookController extends Controller
     {
         try {
             $orderId = $request->input('order_id');
+
+            // #429: a split-part charge uses BP{id}; route it to the part service before the sale lookup.
+            $billPayment = BillPayment::forProviderOrder((string) $orderId);
+            if ($billPayment) {
+                return $this->midtransBillPayment($request, $billPayment, (string) $orderId);
+            }
+
             $transaction = Transaction::where('invoice', $this->baseInvoice($orderId))->with('warehouse.outlet')->first();
             $paymentSetting = PaymentSetting::forOutlet($transaction?->warehouse?->outlet);
 
@@ -104,6 +113,13 @@ class PaymentWebhookController extends Controller
     {
         try {
             $externalId = $request->input('external_id');
+
+            // #429: a split-part charge uses BP{id}; route it to the part service before the sale lookup.
+            $billPayment = BillPayment::forProviderOrder((string) $externalId);
+            if ($billPayment) {
+                return $this->xenditBillPayment($request, $billPayment, (string) $externalId);
+            }
+
             $transaction = Transaction::where('invoice', $this->baseInvoice($externalId))->with('warehouse.outlet')->first();
             $paymentSetting = PaymentSetting::forOutlet($transaction?->warehouse?->outlet);
 
@@ -264,6 +280,84 @@ class PaymentWebhookController extends Controller
             'EXPIRED', 'FAILED' => 'failed',
             default => 'pending',
         };
+    }
+
+    /** #429: a split-part Midtrans notification: the same signature check, then the part service books or flags it. */
+    private function midtransBillPayment(Request $request, BillPayment $payment, string $orderId)
+    {
+        // A QRIS charge is accepted from either provider; a Midtrans or Xendit charge only from its own.
+        if (! in_array($payment->method, [TransactionTender::METHOD_QRIS, TransactionTender::METHOD_MIDTRANS], true)) {
+            return response()->json(['status' => 'error', 'message' => 'Transaction not found'], 404);
+        }
+
+        $paymentSetting = PaymentSetting::forOutlet($payment->outlet);
+        if (! $paymentSetting || ! $paymentSetting->midtrans_enabled) {
+            return response()->json(['status' => 'error', 'message' => 'Midtrans not configured'], 400);
+        }
+
+        $statusCode = $request->input('status_code');
+        $grossAmount = $request->input('gross_amount');
+        $serverKey = $paymentSetting->resolvedSecret('midtrans_server_key');
+        $signatureKey = $request->input('signature_key');
+        $expectedSignature = hash('sha512', $orderId.$statusCode.$grossAmount.$serverKey);
+
+        if (! is_string($signatureKey) || ! hash_equals($expectedSignature, $signatureKey)) {
+            Log::warning('Midtrans Webhook: Invalid signature', ['provider' => 'midtrans', 'order_id' => $orderId, 'verification_result' => 'invalid', 'error_category' => 'invalid_signature']);
+
+            return response()->json(['status' => 'error', 'message' => 'Invalid signature'], 403);
+        }
+
+        $transactionStatus = (string) $request->input('transaction_status');
+        app(BillPaymentGatewayService::class)->applyNotification(
+            $payment, 'midtrans', $orderId,
+            $this->mapMidtransStatus($transactionStatus, $request->input('fraud_status')),
+            $transactionStatus === 'expire',
+            $request->input('transaction_id'),
+            $request->input('gross_amount'),
+        );
+
+        return response()->json(['status' => 'success']);
+    }
+
+    /** #429: a split-part Xendit notification: the same callback-token check, then the part service books or flags it. */
+    private function xenditBillPayment(Request $request, BillPayment $payment, string $externalId)
+    {
+        // A QRIS charge is accepted from either provider; a Xendit or Midtrans charge only from its own.
+        if (! in_array($payment->method, [TransactionTender::METHOD_QRIS, TransactionTender::METHOD_XENDIT], true)) {
+            return response()->json(['status' => 'error', 'message' => 'Transaction not found'], 404);
+        }
+
+        $paymentSetting = PaymentSetting::forOutlet($payment->outlet);
+        if (! $paymentSetting || ! $paymentSetting->xendit_enabled) {
+            return response()->json(['status' => 'error', 'message' => 'Xendit not configured'], 400);
+        }
+
+        $callbackToken = $request->header('X-CALLBACK-TOKEN');
+        $expectedToken = $paymentSetting->resolvedSecret('xendit_callback_token');
+        if (blank($expectedToken)) {
+            return response()->json(['status' => 'error', 'message' => 'Xendit callback token is not configured'], 400);
+        }
+        if (! is_string($callbackToken) || ! hash_equals($expectedToken, $callbackToken)) {
+            Log::warning('Xendit Webhook: Invalid callback token', ['provider' => 'xendit', 'external_id' => $externalId, 'verification_result' => 'invalid', 'error_category' => 'invalid_callback_token']);
+
+            return response()->json(['status' => 'error', 'message' => 'Invalid callback token'], 403);
+        }
+
+        $status = $request->input('status');
+        $paymentId = $request->input('id');
+        if (blank($externalId) || blank($status) || blank($paymentId)) {
+            return response()->json(['status' => 'error', 'message' => 'Invalid payload'], 422);
+        }
+
+        app(BillPaymentGatewayService::class)->applyNotification(
+            $payment, 'xendit', $externalId,
+            $this->mapXenditStatus($status),
+            strtoupper((string) $status) === 'EXPIRED',
+            $paymentId,
+            $request->input('paid_amount') ?? $request->input('amount'),
+        );
+
+        return response()->json(['status' => 'success']);
     }
 
     /**

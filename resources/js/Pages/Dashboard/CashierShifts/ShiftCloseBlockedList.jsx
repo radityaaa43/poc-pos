@@ -15,6 +15,7 @@ const CHIP_COLORS = {
     bill: "bg-danger-100 text-danger-700 dark:bg-danger-900/50 dark:text-danger-300",
     split: "bg-danger-100 text-danger-700 dark:bg-danger-900/50 dark:text-danger-300",
     discount: "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300",
+    transfer: "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300",
 };
 
 const DECIDE_BUTTONS = {
@@ -23,8 +24,9 @@ const DECIDE_BUTTONS = {
 };
 
 /**
- * What holds the shift close: food not handed over, unpaid pay-later bills (REQ-003 AC-12), partly paid splits (#396)
- * and sales whose discount still waits for approval (#542). A holder of `discounts-approve` decides the last from here.
+ * What holds the shift close: food not handed over, unpaid pay-later bills (REQ-003 AC-12), partly paid splits (#396),
+ * sales whose discount still waits for approval (#542) and unconfirmed part transfers (#429). A holder of
+ * `discounts-approve` decides a discount from here.
  */
 export default function ShiftCloseBlockedList({ blockers = [], canDecide = false }) {
     const { t } = useTranslation();
@@ -83,8 +85,8 @@ export default function ShiftCloseBlockedList({ blockers = [], canDecide = false
                                 </span>
                             )}
                         </div>
-                        {/* A split's and a discount's chip already say the amount. */}
-                        {!["split", "discount"].includes(blocker.type) && (
+                        {/* A split's, a discount's and a transfer's chip already say the amount. */}
+                        {!["split", "discount", "transfer"].includes(blocker.type) && (
                             <span className="shrink-0 text-sm font-semibold text-slate-900 dark:text-white">
                                 {formatCurrency(blocker.amount)}
                             </span>
