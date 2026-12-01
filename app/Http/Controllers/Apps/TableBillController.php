@@ -172,7 +172,7 @@ class TableBillController extends Controller
 
         $payment = $this->paymentService->payPart($part, $validated['tenders'], $request->user());
 
-        // A gateway charge or a bank transfer is pending: the page polls the live charge; the receipt comes from the webhook / confirm.
+        // A gateway charge or a bank transfer is pending: the page polls the live charge; the paid part shows Cetak struk.
         if ($payment->status === BillPayment::STATUS_PENDING) {
             return back()->with('success', $payment->method === TransactionTender::METHOD_BANK_TRANSFER
                 ? 'Bagian menunggu konfirmasi transfer.'
@@ -193,9 +193,14 @@ class TableBillController extends Controller
         $this->ensureTableAccess($request, $split->dineTable);
         abort_unless((int) $part->bill_split_id === (int) $split->id, 404);
 
-        app(BillPaymentGatewayService::class)->confirmTransfer($part, $request->user());
+        $payment = app(BillPaymentGatewayService::class)->confirmTransfer($part, $request->user());
 
-        return back()->with('success', 'Transfer dikonfirmasi. Bagian lunas.');
+        $part->refresh()->loadMissing('billSplit.dineTable');
+        $payment->loadMissing(['cashier', 'outlet']);
+
+        return back()
+            ->with('success', 'Transfer dikonfirmasi. Bagian lunas.')
+            ->with('partReceipt', $this->thermalPrintService->generatePartReceiptText($part, $payment));
     }
 
     /** A cashier cancels an unconfirmed transfer (BR-4): the part becomes payable again by any method. */

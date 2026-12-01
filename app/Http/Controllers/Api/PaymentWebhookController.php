@@ -282,25 +282,14 @@ class PaymentWebhookController extends Controller
         };
     }
 
-    /**
-     * One gateway notification, decided on current data.
-     *
-     * Lock order, the same as DineOrderService::pay and closeShift where they overlap, and the receivable controllers
-     * (receivable first, then its bill): every shift whose recap the settlement may change (shared, ascending id, so a
-     * close and a settlement are ordered: the closed recap holds the payment or the payment is flagged, never neither),
-     * the dine order (its completion runs inside the
-     * bill's update), the receivable (a gateway payment of a pay-later sale settles it inside the bill's update), then the
-     * bill. The bill is re-read under its lock, so a cashier payment
-     * or a new guest charge that committed after the caller's read is seen. No network call runs in here.
-     *
-     * The shift ids are known before the bill is locked, so a takeover, a retry or a rest collected in another shift can
-     * change the set in between. It is re-read under the bill's lock; on a new id the transaction ends (nothing written,
-     * so no lock on a second shift is ever taken while the bill is locked) and runs once more with the full set. A second
-     * mismatch fails closed: nothing is booked, the gateway gets a 500 and redelivers, and the decision is idempotent.
-     */
     /** #429: a split-part Midtrans notification: the same signature check, then the part service books or flags it. */
     private function midtransBillPayment(Request $request, BillPayment $payment, string $orderId)
     {
+        // A QRIS charge is accepted from either provider; a Midtrans or Xendit charge only from its own.
+        if (! in_array($payment->method, [TransactionTender::METHOD_QRIS, TransactionTender::METHOD_MIDTRANS], true)) {
+            return response()->json(['status' => 'error', 'message' => 'Transaction not found'], 404);
+        }
+
         $paymentSetting = PaymentSetting::forOutlet($payment->outlet);
         if (! $paymentSetting || ! $paymentSetting->midtrans_enabled) {
             return response()->json(['status' => 'error', 'message' => 'Midtrans not configured'], 400);
@@ -333,6 +322,11 @@ class PaymentWebhookController extends Controller
     /** #429: a split-part Xendit notification: the same callback-token check, then the part service books or flags it. */
     private function xenditBillPayment(Request $request, BillPayment $payment, string $externalId)
     {
+        // A QRIS charge is accepted from either provider; a Xendit or Midtrans charge only from its own.
+        if (! in_array($payment->method, [TransactionTender::METHOD_QRIS, TransactionTender::METHOD_XENDIT], true)) {
+            return response()->json(['status' => 'error', 'message' => 'Transaction not found'], 404);
+        }
+
         $paymentSetting = PaymentSetting::forOutlet($payment->outlet);
         if (! $paymentSetting || ! $paymentSetting->xendit_enabled) {
             return response()->json(['status' => 'error', 'message' => 'Xendit not configured'], 400);
@@ -366,6 +360,22 @@ class PaymentWebhookController extends Controller
         return response()->json(['status' => 'success']);
     }
 
+    /**
+     * One gateway notification, decided on current data.
+     *
+     * Lock order, the same as DineOrderService::pay and closeShift where they overlap, and the receivable controllers
+     * (receivable first, then its bill): every shift whose recap the settlement may change (shared, ascending id, so a
+     * close and a settlement are ordered: the closed recap holds the payment or the payment is flagged, never neither),
+     * the dine order (its completion runs inside the
+     * bill's update), the receivable (a gateway payment of a pay-later sale settles it inside the bill's update), then the
+     * bill. The bill is re-read under its lock, so a cashier payment
+     * or a new guest charge that committed after the caller's read is seen. No network call runs in here.
+     *
+     * The shift ids are known before the bill is locked, so a takeover, a retry or a rest collected in another shift can
+     * change the set in between. It is re-read under the bill's lock; on a new id the transaction ends (nothing written,
+     * so no lock on a second shift is ever taken while the bill is locked) and runs once more with the full set. A second
+     * mismatch fails closed: nothing is booked, the gateway gets a 500 and redelivers, and the decision is idempotent.
+     */
     private function applyNotification(Transaction $transaction, string $gateway, string $providerId, string $newStatus, bool $expired, ?string $reference, mixed $amount): void
     {
         // Read before the transaction: a plain read inside it would fix MySQL's snapshot before the rows are locked.

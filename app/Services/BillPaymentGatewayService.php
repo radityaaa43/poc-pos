@@ -229,9 +229,7 @@ class BillPaymentGatewayService
 
             $row = BillPayment::whereKey($payment->id)->lockForUpdate()->firstOrFail();
 
-            $paid = $newStatus === 'paid';
-
-            match ($this->decide($row, $part, $split, $bills, $paid, $reference, $amount)) {
+            match ($this->decide($row, $part, $split, $bills, $newStatus, $reference, $amount)) {
                 'fail' => $this->failCharge($row, $gateway, $orderId, $expired),
                 'book' => $this->book($row, $part, $split, $bills, $reference),
                 'flag' => $this->flag($row, $split, $bills, $gateway, $orderId, $reference, $amount),
@@ -246,10 +244,16 @@ class BillPaymentGatewayService
      *
      * @param  EloquentCollection<int, Transaction>  $bills
      */
-    private function decide(BillPayment $row, BillSplitPart $part, BillSplit $split, EloquentCollection $bills, bool $paid, ?string $reference, mixed $amount): string
+    private function decide(BillPayment $row, BillSplitPart $part, BillSplit $split, EloquentCollection $bills, string $newStatus, ?string $reference, mixed $amount): string
     {
-        if (! $paid) {
-            return $row->status === BillPayment::STATUS_PENDING ? 'fail' : 'ignore';
+        // Only a failed or expired notification frees a live charge; pending (and an unknown status, which maps to
+        // pending) must be ignored — the guest may still be paying, and freeing the part would let the cashier take cash.
+        if ($newStatus !== 'paid') {
+            if (in_array($newStatus, ['failed', 'expired'], true)) {
+                return $row->status === BillPayment::STATUS_PENDING ? 'fail' : 'ignore';
+            }
+
+            return 'ignore';
         }
 
         if ($row->status === BillPayment::STATUS_PAID) {
@@ -305,8 +309,14 @@ class BillPaymentGatewayService
             $this->auditLogService->log(event: 'bill_payment.late_after_failed', module: 'transactions', auditable: $row, description: "Pembayaran gateway bagian {$part->position} yang sebelumnya gagal dibukukan.", meta: ['bill_payment_id' => $row->id, 'booked' => true, 'reference' => $reference]);
         }
 
-        if ($wasFlagged && ! $part->payments()->whereNotNull('refund_flagged_at')->exists()) {
-            Transaction::whereIn('id', $bills->modelKeys())->update(['late_superseded_payment_at' => null]);
+        if ($wasFlagged) {
+            // The bills' late marker is shared by the whole split, so clear it only when no other part's row is still flagged.
+            $stillFlagged = BillPayment::whereIn('bill_split_part_id', $split->parts()->pluck('id'))
+                ->whereNotNull('refund_flagged_at')
+                ->exists();
+            if (! $stillFlagged) {
+                Transaction::whereIn('id', $bills->modelKeys())->update(['late_superseded_payment_at' => null]);
+            }
         }
 
         $this->payments->markPaid($row, $part, $split, $bills, null, $reference);

@@ -40,8 +40,8 @@ Route::get('/dine/tables/{table}/bill/preview', [TableBillController::class, 'pr
 Route::post('/dine/tables/{table}/splits', [TableBillController::class, 'split'])->middleware(['permission:dine-orders-process', 'active_shift'])->name('dine.table-bill.split');
 Route::delete('/dine/splits/{split}', [TableBillController::class, 'cancel'])->middleware(['permission:dine-orders-process', 'active_shift'])->name('dine.table-bill.cancel');
 Route::post('/dine/splits/{split}/parts/{part}/pay', [TableBillController::class, 'payPart'])->middleware(['permission:dine-orders-process', 'active_shift'])->name('dine.table-bill.pay-part');
-Route::post('/dine/splits/{split}/parts/{part}/confirm-transfer', [TableBillController::class, 'confirmTransferPart'])->middleware(['permission:dine-orders-process', 'active_shift'])->name('dine.table-bill.confirm-transfer');
-Route::post('/dine/splits/{split}/parts/{part}/cancel-transfer', [TableBillController::class, 'cancelTransferPart'])->middleware(['permission:dine-orders-process', 'active_shift'])->name('dine.table-bill.cancel-transfer');
+Route::post('/dine/splits/{split}/parts/{part}/confirm-transfer', [TableBillController::class, 'confirmTransferPart'])->middleware(['permission:transactions-confirm-payment', 'step_up', 'active_shift'])->name('dine.table-bill.confirm-transfer');
+Route::post('/dine/splits/{split}/parts/{part}/cancel-transfer', [TableBillController::class, 'cancelTransferPart'])->middleware(['permission:transactions-confirm-payment', 'step_up', 'active_shift'])->name('dine.table-bill.cancel-transfer');
 
 // dine-in reservations
 Route::get('/dine-reservations', [DineReservationController::class, 'index'])->middleware('permission:dine-reservations-manage')->name('dine-reservations.index');

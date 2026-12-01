@@ -305,7 +305,7 @@ export default function TableBill({ table, bills = [], split = null, total = 0, 
                                                     type="button"
                                                     data-testid={`pay-part-open-${part.position}`}
                                                     onClick={() => openPartForm(part.position)}
-                                                    disabled={payingPart !== null || hasLiveCharge}
+                                                    disabled={payingPart !== null}
                                                     className="rounded-lg bg-primary-600 px-3 py-1 text-sm font-semibold text-white hover:bg-primary-700 disabled:cursor-not-allowed disabled:opacity-60"
                                                 >
                                                     {t("dine.tableBill.pay")}

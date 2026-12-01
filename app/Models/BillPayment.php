@@ -109,12 +109,15 @@ class BillPayment extends Model
         return preg_match('/^BP(\d+)$/', $orderId, $m) ? self::find((int) $m[1]) : null;
     }
 
-    /** A pending gateway charge still inside the window; a stale one is failed on the next claim and not live. */
+    /** A pending gateway charge still inside the window; a stale one is failed on the next claim and not live. A pending bank transfer is live at any age (only a confirm or cancel ends it). */
     public function scopeLive(Builder $query): Builder
     {
-        return $query->whereIn('method', TransactionTenderService::GATEWAY_METHODS)
-            ->where('status', self::STATUS_PENDING)
-            ->where('created_at', '>', now()->subMinutes(self::GATEWAY_STALE_MINUTES));
+        return $query->where('status', self::STATUS_PENDING)->where(function (Builder $q) {
+            $q->where(function (Builder $w) {
+                $w->whereIn('method', TransactionTenderService::GATEWAY_METHODS)
+                    ->where('created_at', '>', now()->subMinutes(self::GATEWAY_STALE_MINUTES));
+            })->orWhere('method', TransactionTender::METHOD_BANK_TRANSFER);
+        });
     }
 
     /** Store a charge result only while the row is still pending (a webhook or a newer claim may have moved it). */

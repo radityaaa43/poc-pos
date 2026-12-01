@@ -8,7 +8,9 @@ use App\Models\BillPaymentAllocation;
 use App\Models\BillSplit;
 use App\Models\BillSplitPart;
 use App\Models\CashierShift;
+use App\Models\User;
 use App\Services\BillSplitService;
+use App\Services\CashierShiftService;
 use Database\Seeders\PermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
@@ -26,7 +28,7 @@ class TableBillGatewayPartTest extends TestCase
         $this->withoutVite();
         $this->setUpDineBill();
         $this->seed(PermissionSeeder::class);
-        $this->cashier->givePermissionTo(['dine-orders-process', 'dine-orders-access', 'transactions-access']);
+        $this->cashier->givePermissionTo(['dine-orders-process', 'dine-orders-access', 'transactions-access', 'transactions-confirm-payment']);
     }
 
     private function split(): BillSplit
@@ -140,7 +142,8 @@ class TableBillGatewayPartTest extends TestCase
         $this->assertSame('bank_transfer', $payment->method);
         $this->assertSame('unpaid', $part->fresh()->status);
 
-        $this->actingAs($this->cashier)->post(route('dine.table-bill.confirm-transfer', ['split' => $split->id, 'part' => $part->id]))
+        $this->actingAs($this->cashier)->withSession(['auth.password_confirmed_at' => time()])
+            ->post(route('dine.table-bill.confirm-transfer', ['split' => $split->id, 'part' => $part->id]))
             ->assertSessionHasNoErrors();
 
         $this->assertSame('paid', $payment->fresh()->status);
@@ -157,7 +160,8 @@ class TableBillGatewayPartTest extends TestCase
             ->assertSessionHasNoErrors();
         $payment = BillPayment::latest('id')->firstOrFail();
 
-        $this->actingAs($this->cashier)->post(route('dine.table-bill.cancel-transfer', ['split' => $split->id, 'part' => $part->id]))
+        $this->actingAs($this->cashier)->withSession(['auth.password_confirmed_at' => time()])
+            ->post(route('dine.table-bill.cancel-transfer', ['split' => $split->id, 'part' => $part->id]))
             ->assertSessionHasNoErrors();
 
         $this->assertSame('failed', $payment->fresh()->status);
@@ -221,5 +225,23 @@ class TableBillGatewayPartTest extends TestCase
 
         $this->assertSame('paid', $part->fresh()->status);
         $this->assertNotNull($payment->fresh()->refund_flagged_at);
+    }
+
+    public function test_a_cashier_without_the_confirm_permission_cannot_confirm_a_transfer(): void
+    {
+        $split = $this->split();
+        $part = $this->firstPart($split);
+        $account = BankAccount::create(['bank_name' => 'BCA', 'account_number' => '123', 'account_name' => 'Toko', 'outlet_id' => null, 'is_active' => true]);
+        $this->payPart($split, $part, [['method' => 'bank_transfer', 'amount' => $part->amount, 'bank_account_id' => $account->id]])->assertSessionHasNoErrors();
+
+        $other = User::factory()->create();
+        $other->givePermissionTo(['dine-orders-process', 'dine-orders-access']);
+        app(CashierShiftService::class)->openShift($other, $other, 100000, null, $this->warehouse->id);
+
+        $this->actingAs($other)->withSession(['auth.password_confirmed_at' => time()])
+            ->post(route('dine.table-bill.confirm-transfer', ['split' => $split->id, 'part' => $part->id]))
+            ->assertForbidden();
+
+        $this->assertSame('pending', BillPayment::latest('id')->firstOrFail()->status);
     }
 }
