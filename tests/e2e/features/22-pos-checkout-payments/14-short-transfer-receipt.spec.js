@@ -11,7 +11,8 @@ test.describe('POS checkout: a short transfer receipt', () => {
     test.describe.configure({ timeout: 240_000 });
 
     test('a pay-now transfer received short records what arrived and leaves the rest owed', { tag: ['@BR-1'] }, async ({ arrange, uniq, browser, asRole }) => {
-        const { invoice } = await transferSale(arrange, uniq, await asRole(cashier));
+        const till = await asRole(cashier);
+        const { invoice } = await transferSale(arrange, uniq, till);
         const boss = await signedIn(browser, manager.email);
         await boss.goto(`/dashboard/transactions/${invoice}/print`);
         const receipt = boss.url();
@@ -27,6 +28,9 @@ test.describe('POS checkout: a short transfer receipt', () => {
         await expect(boss.getByText('Belum Lunas', { exact: true })).toBeVisible();
         await expect(boss.getByText(/Sisa tagihan: Rp\s*4\.000/)).toBeVisible();
         expect(arrange('shiftclose.sale-state', { invoice }).payment_status).toBe('unpaid');
+        // The sale's own cashier also gets Bayar selisih on the row in History.
+        await till.goto(`/dashboard/transactions/history?invoice=${invoice}`);
+        await expect(till.getByRole('row').filter({ hasText: invoice }).getByRole('link', { name: 'Bayar selisih' })).toBeVisible();
     });
 
     test('an amount of zero is refused under the field and nothing is recorded', { tag: ['@BR-1'] }, async ({ arrange, uniq, browser, asRole }) => {
@@ -48,7 +52,7 @@ test.describe('POS checkout: a short transfer receipt', () => {
         await confirmTransfer(boss, { url: boss.url(), amount: 12000 });
 
         await expect(boss.getByText('Lunas', { exact: true })).toBeVisible();
-        await expect(boss.getByText(/Bayar ganda/).first()).toBeVisible();
+        await expect(boss.getByRole('status').filter({ hasText: 'Kelebihan bayar' })).toContainText(/Rp\s*2\.000/);
         await boss.goto(`/dashboard/cashier-shifts/${shift_id}`);
         await expect(nonCash(boss)).toHaveText(/Rp\s*10\.000/);
     });

@@ -1,4 +1,5 @@
 import { test, expect } from '../../support/fixtures.js';
+import { openPos } from '../../support/pos.js';
 import { roles } from '../../support/roles.js';
 import { cashSales, nonCash, signedIn, transferSale } from '../../support/short-transfer.js';
 import { confirmTransfer } from '../../support/transfer.js';
@@ -18,8 +19,10 @@ test.describe('POS checkout: collect the rest of a short transfer', () => {
         await expect(boss.getByText('Belum Lunas', { exact: true })).toBeVisible();
 
         const taking = arrange('pos.open-shift', { cashier: manager.email, cash: 100000 });
-        await boss.goto(`/dashboard/transactions/history?invoice=${invoice}`);
-        await boss.getByRole('row').filter({ hasText: invoice }).getByRole('link', { name: 'Bayar selisih' }).click();
+        // History lists a cashier's own sales only; another open shift of the outlet collects from the POS list (#530 BR-4).
+        await openPos(boss);
+        await boss.getByRole('button', { name: /Belum Lunas/ }).click();
+        await boss.getByTestId('open-bills').getByRole('listitem').filter({ hasText: invoice }).getByRole('link', { name: 'Bayar selisih' }).click();
 
         await expect(boss.getByText('Bayar selisih', { exact: true })).toBeVisible();
         await expect(boss.getByText(/Sisa tagihan: Rp\s*4\.000/)).toBeVisible();
