@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Models\Warehouse;
 use App\Services\AuditLogService;
 use App\Services\CashierShiftService;
+use App\Services\CashRoundingMetricService;
 use App\Services\ForceCloseSummaryService;
 use App\Services\OutletAccessService;
 use App\Services\ShiftCloseBlockerService;
@@ -31,7 +32,8 @@ class CashierShiftController extends Controller
         protected readonly CashierShiftService $cashierShiftService,
         protected readonly AuditLogService $auditLogService,
         protected readonly OutletAccessService $outletAccessService,
-        protected readonly ForceCloseSummaryService $forceCloseSummaryService
+        protected readonly ForceCloseSummaryService $forceCloseSummaryService,
+        protected readonly CashRoundingMetricService $cashRoundingMetricService
     ) {}
 
     public function index(Request $request): Response
@@ -75,6 +77,9 @@ class CashierShiftController extends Controller
             Carbon::createFromFormat('!Y-m', $summaryMonth, $timezone)->startOfMonth(),
         );
 
+        // #691: the rounding metric reads the active outlet, whatever the summary above has picked.
+        $activeOutlet = $this->outletAccessService->activeOutlet($request);
+
         $shifts = $query->paginate($this->perPage())->withQueryString();
         $shifts->through(fn (CashierShift $shift) => $this->transformShift($shift));
 
@@ -93,6 +98,14 @@ class CashierShiftController extends Controller
             'forceCloseSummary' => $summary,
             'summaryFilters' => ['outlet_id' => $outlet?->id, 'month' => $summaryMonth],
             'summaryOutlets' => $outlets->map(fn ($accessible) => $accessible->only(['id', 'code', 'name']))->values()->all(),
+            'cashRoundingMetric' => $activeOutlet ? $this->cashRoundingMetricService->summary(
+                $this->cashierShiftService->visibleToUser(CashierShift::query(), $request->user()),
+                $activeOutlet,
+                now($timezone),
+            ) : null,
+            'billRuleOutlets' => $request->user()->can('outlets-update')
+                ? $this->cashRoundingMetricService->billRuleOutlets($outlets)
+                : null,
         ]);
     }
 

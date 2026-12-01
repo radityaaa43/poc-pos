@@ -653,6 +653,19 @@
             "note": "Note",
             "viewShift": "View shift #{{id}}"
         },
+        "roundingMetric": {
+            "title": "Cash difference before and after rounding",
+            "startedOn": "Rounding started {{tanggal}}",
+            "off": "Cash rounding is off at this outlet.",
+            "unknown": "The cash rounding start date is unknown.",
+            "before": "Before",
+            "after": "After",
+            "shiftsCounted": "Shifts counted",
+            "averageDifference": "Average cash difference (absolute)",
+            "withDifference": "Shifts with a difference",
+            "afterDays": "The after period has only {{n}} days so far.",
+            "billRuleOutlets": "Outlets with a service charge or PB1 on: {{n}} of {{m}}"
+        },
         "cashRoundingTotal": "Cash rounding"
     },
     "stock": {
@@ -1900,6 +1913,14 @@
         }
     },
     "profitReport": {
+        "costs": {
+            "fixed_cost": "Fixed costs",
+            "fixed_costDescription": "Monthly amounts spread per day",
+            "net": "Net profit (before income tax)",
+            "netDescription": "After waste and costs",
+            "hiddenNote": "Daily expenses, fixed costs and net profit are not shown while an invoice, cashier, customer or warehouse filter is active.",
+            "failed": "Some costs could not be calculated; net profit is not shown."
+        },
         "waste": {
             "cost": "Waste Cost",
             "costDescription": "Not included in sales HPP",

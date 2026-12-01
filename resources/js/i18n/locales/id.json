@@ -653,6 +653,19 @@
             "note": "Catatan",
             "viewShift": "Lihat shift #{{id}}"
         },
+        "roundingMetric": {
+            "title": "Selisih kas sebelum dan sesudah pembulatan",
+            "startedOn": "Pembulatan dimulai {{tanggal}}",
+            "off": "Pembulatan tunai tidak aktif di outlet ini.",
+            "unknown": "Tanggal mulai pembulatan tidak diketahui.",
+            "before": "Sebelum",
+            "after": "Sesudah",
+            "shiftsCounted": "Shift dihitung",
+            "averageDifference": "Rata-rata selisih kas (mutlak)",
+            "withDifference": "Shift dengan selisih",
+            "afterDays": "Periode sesudah baru {{n}} hari.",
+            "billRuleOutlets": "Outlet dengan service charge atau PB1 aktif: {{n}} dari {{m}}"
+        },
         "cashRoundingTotal": "Pembulatan tunai"
     },
     "stock": {
@@ -1900,6 +1913,14 @@
         }
     },
     "profitReport": {
+        "costs": {
+            "fixed_cost": "Biaya tetap",
+            "fixed_costDescription": "Nominal bulanan dibagi per hari",
+            "net": "Laba bersih (sebelum pajak penghasilan)",
+            "netDescription": "Setelah waste dan biaya",
+            "hiddenNote": "Biaya harian, biaya tetap, dan laba bersih tidak ditampilkan saat filter faktur, kasir, pelanggan, atau gudang aktif.",
+            "failed": "Sebagian biaya tidak bisa dihitung; Laba bersih tidak ditampilkan."
+        },
         "waste": {
             "cost": "Biaya waste",
             "costDescription": "Tidak termasuk HPP penjualan",

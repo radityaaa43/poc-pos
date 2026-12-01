@@ -1,0 +1,19 @@
+import { test, expect } from '../../support/fixtures.js';
+import { login } from '../../support/login.js';
+import { applyFilters, expectCard, rp } from '../../support/reports.js';
+
+test.describe('99-fixed-costs', () => {
+    test('the report lines are also in English', { tag: ['@REQ-013-AC-32'] }, async ({ page, arrange }) => {
+        const seed = arrange('fixed-costs.seed');
+        await login(page, seed.email);
+        await expect(page).toHaveURL(/\/dashboard/);
+        await page.goto('/dashboard/reports/profits');
+        await applyFilters(page, { start: seed.month_start, end: seed.month_end });
+
+        await page.evaluate(() => localStorage.setItem('i18nextLng', 'en'));
+        await page.reload();
+
+        await expectCard(page, 'Fixed costs', rp(seed.amount), 'Monthly amounts spread per day');
+        await expectCard(page, 'Net profit (before income tax)', new RegExp(`-${rp(seed.amount).source}`), 'After waste and costs');
+    });
+});
