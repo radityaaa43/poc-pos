@@ -2163,7 +2163,10 @@
             "ready": "Siap diambil",
             "updated": "Diperbarui {{time}}",
             "inactive": "Layar ini sudah tidak aktif",
-            "disabled": "Layar pesanan siap dimatikan untuk outlet ini"
+            "disabled": "Layar pesanan siap dimatikan untuk outlet ini",
+            "soundOn": "Nyalakan suara",
+            "more": "+{{count}} lagi",
+            "disconnected": "Koneksi terputus, data mungkin tidak terbaru"
         },
         "uptime": {
             "figure": "Layar terhubung (7 hari terakhir): {{percent}}% dari jam buka",

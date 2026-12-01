@@ -15,6 +15,7 @@ use App\Services\ReadyBoardService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
+use Inertia\Testing\AssertableInertia as Assert;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
@@ -23,7 +24,7 @@ class ReadyBoardTest extends TestCase
 {
     use RefreshDatabase;
 
-    private const KEYS = ['state', 'outlet', 'clock', 'preparing', 'ready', 'preparing_more', 'ready_more'];
+    private const KEYS = ['state', 'outlet', 'clock', 'preparing', 'ready', 'preparing_more', 'ready_more', 'chime'];
 
     private User $cashier;
 
@@ -233,7 +234,7 @@ class ReadyBoardTest extends TestCase
 
         $response = $this->poll($token)->assertExactJson([
             'state' => 'active', 'outlet' => 'Outlet MAL', 'clock' => '10:00',
-            'preparing' => ['A001'], 'ready' => ['A002'], 'preparing_more' => 0, 'ready_more' => 0,
+            'preparing' => ['A001'], 'ready' => ['A002'], 'preparing_more' => 0, 'ready_more' => 0, 'chime' => true,
         ]);
 
         $this->assertSame(self::KEYS, array_keys($response->json()));
@@ -244,6 +245,21 @@ class ReadyBoardTest extends TestCase
 
         // The page itself carries no number: a revoked link's first paint can never hold one.
         $this->get(route('ready-screen.show', $token))->assertOk()->assertDontSee('A001')->assertDontSee('A002');
+    }
+
+    public function test_the_payload_carries_the_chime_setting(): void
+    {
+        $token = $this->screen();
+        $page = fn (bool $chime) => $this->get(route('ready-screen.show', $token))
+            ->assertInertia(fn (Assert $page) => $page->where('chime', $chime));
+
+        $this->poll($token)->assertJsonPath('chime', true);
+        $page(true);
+
+        app(QueueNumberSettingsService::class)->update($this->outlet, ['queue_chime' => false]);
+
+        $this->poll($token)->assertJsonPath('chime', false);
+        $page(false);
     }
 
     public function test_turning_the_feature_off_and_on(): void
