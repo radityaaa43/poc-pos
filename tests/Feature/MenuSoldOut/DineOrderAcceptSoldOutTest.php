@@ -78,6 +78,17 @@ class DineOrderAcceptSoldOutTest extends TestCase
         $this->assertNothingMoved($order);
     }
 
+    public function test_accept_refusal_reads_in_english(): void
+    {
+        $order = $this->qrOrder();
+        $this->markSoldOut();
+        $this->cashier->update(['locale' => 'en']);
+
+        $this->actingAs($this->cashier)->from(route('dine-orders.index'))
+            ->post(route('dine-orders.accept', $order))
+            ->assertSessionHasErrors(['order' => 'This order has Nasi goreng, which is sold out today. Reject the order or ask the guest to change it.']);
+    }
+
     public function test_accept_after_clear(): void
     {
         $order = $this->qrOrder();
