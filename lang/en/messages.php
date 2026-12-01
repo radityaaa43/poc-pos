@@ -458,6 +458,13 @@ return [
         'cash_rounding_unit' => 'Cash rounding must be None, 100 or 500.',
     ],
 
+    'outlet_queue' => [
+        'prefix' => 'The queue prefix must be 0 to 2 letters.',
+        'digits' => 'Digits must be 2 to 4.',
+        'reset_time' => 'The reset time must look like HH:MM.',
+        'ready_minutes' => 'The timeout must be 1 to 120 minutes.',
+    ],
+
     'dine_reservations' => [
         'clash' => 'This table is already reserved for :name on :time. Leave at least 2 hours between bookings.',
         'not_booked' => 'This reservation is already marked and can no longer be changed.',

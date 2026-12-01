@@ -1507,6 +1507,17 @@
             "label": "Waste approval limit (Rp)",
             "hint": "Waste above this value waits for approval"
         },
+        "queue": {
+            "title": "Order-ready display",
+            "enabled": "Give counter orders a queue number",
+            "prefix": "Prefix",
+            "prefixHint": "0 to 2 letters",
+            "digits": "Digits",
+            "resetTime": "Daily reset time",
+            "readyMinutes": "Ready-for-pickup timeout (minutes)",
+            "chime": "Chime when an order is ready",
+            "preview": "Example number: {{number}}"
+        },
         "bill": {
             "title": "Bill",
             "appliesToNew": "Applies to new bills only; bills already made do not change.",

@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Services\AuditLogService;
 use App\Services\BillSettingsService;
 use App\Services\OutletAccessService;
+use App\Services\QueueNumberSettingsService;
 use App\Services\StockWasteService;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\RedirectResponse;
@@ -26,6 +27,7 @@ class OutletController extends Controller
         protected readonly OutletAccessService $outletAccessService,
         protected readonly AuditLogService $auditLogService,
         protected readonly BillSettingsService $billSettings,
+        protected readonly QueueNumberSettingsService $queueSettings,
     ) {}
 
     public function index(): Response
@@ -37,6 +39,7 @@ class OutletController extends Controller
                 $model->setAttribute('pay_later_enabled', Setting::getBoolForOutlet('pay_later_enabled', $model));
                 $model->setAttribute('waste_approval_limit', app(StockWasteService::class)->approvalLimit($model));
                 $model->setAttribute('bill_settings', $this->billSettings->get($model));
+                $model->setAttribute('queue_settings', $this->queueSettings->get($model));
             });
 
         return Inertia::render('Dashboard/Settings/Outlets/Index', ['outlets' => $outlets]);
@@ -105,6 +108,7 @@ class OutletController extends Controller
         $this->updatePayLater($outlet, $data);
         $this->updateWasteLimit($outlet, $data);
         $this->billSettings->update($outlet, $data);
+        $this->queueSettings->update($outlet, $data);
 
         return back()->with('success', 'Outlet berhasil diperbarui.');
     }
