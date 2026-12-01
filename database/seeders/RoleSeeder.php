@@ -64,6 +64,7 @@ class RoleSeeder extends Seeder
         $this->createRoleWithPermissions('stock-waste-approve', 'stock-waste-approve');
         $this->createRoleWithPermissions('expenses-record', 'expenses-record');
         $this->createRoleWithPermissions('expenses-void', 'expenses-void');
+        $this->createRoleWithPermissions('fixed-costs-manage', 'fixed-costs-manage');
         $this->createRoleWithPermissions('price-lists-access', '%price-lists%');
         $this->createRoleWithPermissions('warehouses-access', '%warehouses%');
         $this->createRoleWithPermissions('units-access', '%units%');
@@ -131,14 +132,14 @@ class RoleSeeder extends Seeder
 
     /**
      * Manager: full operational scope across assigned outlets, but no
-     * user/role/permission/outlet administration or gateway secrets.
+     * user/role/permission/outlet administration, gateway secrets or fixed costs.
      */
     private function createManagerRole(): void
     {
         $managerRole = Role::firstOrCreate(['name' => 'manager']);
 
         $excluded = Permission::where(function ($query) {
-            foreach (['users-%', 'roles-%', 'permissions-%', 'outlets-%', 'whatsapp-settings-%', 'payment-settings-update', 'payment-fees-%'] as $pattern) {
+            foreach (['users-%', 'roles-%', 'permissions-%', 'outlets-%', 'whatsapp-settings-%', 'payment-settings-update', 'payment-fees-%', 'fixed-costs-%'] as $pattern) {
                 $query->orWhere('name', 'like', $pattern);
             }
         })->pluck('id');

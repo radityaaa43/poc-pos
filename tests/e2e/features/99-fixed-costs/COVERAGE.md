@@ -2,4 +2,5 @@
 
 | Steps | Roles |
 |---|---|
-| `01-report-line`: Biaya tetap for a full month and ten days, Laba bersih as a loss, 0 before the start month; `02-filters-hide`: an invoice filter hides both and explains why; `03-english`: the same lines in English | own report user with `profits-access` |
+| `01-report-line`: Biaya tetap for a full month and ten days, Laba bersih as a loss, 0 before the start month; `02-filters-hide`: an invoice filter hides both and explains why; `03-english`: the same lines and the fixed-cost page in English; `04-add`: a cost is added from the sidebar and listed as Aktif | own user with `profits-access` and `fixed-costs-manage` |
+| `05-no-permission`: no menu entry, 403 on the page and on the save | cashier |

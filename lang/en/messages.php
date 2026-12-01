@@ -591,6 +591,16 @@ return [
         'points_short' => "The customer's points are no longer enough (:n left). Try again without redeeming points, or with fewer points.",
     ],
 
+    'fixed_costs' => [
+        'created' => 'Fixed cost added.',
+        'outlet' => 'Choose an outlet you can access.',
+        'name_required' => 'The cost name is required.',
+        'name_max' => 'The cost name may be at most 100 characters.',
+        'amount' => 'The amount must be a whole number from 1 to 1,000,000,000.',
+        'start_month' => 'The start month is required and cannot be before last month.',
+        'end_month' => 'The end month cannot be before the start month.',
+    ],
+
     /*
     |--------------------------------------------------------------------------
     | Validation Messages

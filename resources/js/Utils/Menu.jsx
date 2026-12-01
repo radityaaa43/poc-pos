@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import {
     IconBooks,
     IconBox,
+    IconCalendarDollar,
     IconCategory,
     IconChartArrowsVertical,
     IconChartBar,
@@ -430,6 +431,13 @@ export default function Menu() {
                     active: url.startsWith("/dashboard/audit-logs"),
                     icon: <IconFileSearch size={20} strokeWidth={1.5} />,
                     permissions: hasAnyPermission(["audit-logs-access"]),
+                },
+                {
+                    title: t("sidebar.items.fixedCosts"),
+                    href: route("fixed-costs.index"),
+                    active: url.startsWith("/dashboard/fixed-costs"),
+                    icon: <IconCalendarDollar size={20} strokeWidth={1.5} />,
+                    permissions: hasAnyPermission(["fixed-costs-manage"]),
                 },
             ],
         },

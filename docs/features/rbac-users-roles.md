@@ -53,6 +53,8 @@ Setiap modul memakai permission sendiri, contohnya:
 - **`menu-sold-out-manage`** — menandai menu habis hari ini di POS (`docs/features/pos-transactions.md`); default: setiap
   role ber-`pos-access` dan `super-admin` (migrasi untuk instalasi lama, `RoleSeeder` pada run pertama). Seed ulang
   tidak mengembalikannya ke role yang izinnya sudah dicabut pemilik.
+- **`fixed-costs-manage`** — halaman Biaya tetap (`docs/features/reports-documents.md`); default hanya `super-admin`
+  (`manager` tidak mendapatnya). Di production jalankan ulang `PermissionSeeder` lalu `RoleSeeder`.
 - Role per modul lain (mis. `products-access`, `transactions-access`) dibuat otomatis dari pola
   permission.
 
