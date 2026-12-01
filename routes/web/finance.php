@@ -43,3 +43,6 @@ Route::get('/documents/payables/{payable}/pdf', [DocumentController::class, 'pay
 // outlet monthly fixed costs (REQ-013)
 Route::get('/fixed-costs', [FixedCostController::class, 'index'])->middleware('permission:fixed-costs-manage')->name('fixed-costs.index');
 Route::post('/fixed-costs', [FixedCostController::class, 'store'])->middleware('permission:fixed-costs-manage')->name('fixed-costs.store');
+Route::post('/fixed-costs/{fixedCost}/change-amount', [FixedCostController::class, 'changeAmount'])->middleware('permission:fixed-costs-manage')->name('fixed-costs.change-amount');
+Route::post('/fixed-costs/{fixedCost}/end', [FixedCostController::class, 'end'])->middleware('permission:fixed-costs-manage')->name('fixed-costs.end');
+Route::post('/fixed-costs/{fixedCost}/cancel', [FixedCostController::class, 'cancel'])->middleware('permission:fixed-costs-manage')->name('fixed-costs.cancel');

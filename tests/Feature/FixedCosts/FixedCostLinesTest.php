@@ -116,6 +116,8 @@ class FixedCostLinesTest extends TestCase
 
         $this->assertSame(100_000, $this->amount($cost, '2027-01-31', '2027-02-28'));
         $this->assertSame(100_000, $this->amount($cost, '2026-12-01', '2027-01-01'));
+        // The far end counts such a row too.
+        $this->assertSame(100_000, $this->amount($cost, '2027-01-31', '9999-12-31'));
     }
 
     public function test_a_cancelled_cost_is_never_counted(): void

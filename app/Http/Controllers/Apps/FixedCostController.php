@@ -44,6 +44,10 @@ class FixedCostController extends Controller
                 'start_month' => $cost->start_month->format('Y-m'),
                 'end_month' => $cost->end_month?->format('Y-m'),
                 'status' => $cost->shownStatus($month->toDateString()),
+                'cancel_reason' => $cost->cancel_reason,
+                'can_change' => $cost->isOpen($month->toDateString()),
+                'can_end' => $cost->canEnd($month->toDateString()),
+                'can_cancel' => $cost->canCancel($month->toDateString()),
             ]);
 
         return Inertia::render('Dashboard/FixedCosts/Index', [
@@ -51,6 +55,7 @@ class FixedCostController extends Controller
             'filters' => $filters,
             'outlets' => $outlets->map->only(['id', 'code', 'name'])->values(),
             'minStartMonth' => $month->subMonth()->format('Y-m'),
+            'currentMonth' => $month->format('Y-m'),
         ]);
     }
 
@@ -59,5 +64,53 @@ class FixedCostController extends Controller
         $this->fixedCostService->create($request->validated(), $request->user());
 
         return to_route('fixed-costs.index')->with('success', __('messages.fixed_costs.created'));
+    }
+
+    public function changeAmount(Request $request, FixedCost $fixedCost): RedirectResponse
+    {
+        $this->ensureAccess($request, $fixedCost);
+        $data = $request->validate([
+            'monthly_amount' => ['required', 'integer', 'min:1', 'max:1000000000'],
+            'effective_month' => ['required', 'date_format:Y-m'],
+        ], [
+            'monthly_amount' => __('messages.fixed_costs.amount'),
+            'effective_month' => __('messages.fixed_costs.month'),
+        ]);
+
+        $this->fixedCostService->changeAmount($fixedCost, (int) $data['monthly_amount'], $data['effective_month'], $request->user());
+
+        return back()->with('success', __('messages.fixed_costs.changed'));
+    }
+
+    public function end(Request $request, FixedCost $fixedCost): RedirectResponse
+    {
+        $this->ensureAccess($request, $fixedCost);
+        $data = $request->validate(
+            ['end_month' => ['required', 'date_format:Y-m']],
+            ['end_month' => __('messages.fixed_costs.month')],
+        );
+
+        $this->fixedCostService->end($fixedCost, $data['end_month'], $request->user());
+
+        return back()->with('success', __('messages.fixed_costs.ended'));
+    }
+
+    public function cancel(Request $request, FixedCost $fixedCost): RedirectResponse
+    {
+        $this->ensureAccess($request, $fixedCost);
+        $data = $request->validate(['reason' => ['required', 'string', 'max:255']], [
+            'reason.required' => __('messages.fixed_costs.reason_required'),
+            'reason.max' => __('messages.fixed_costs.reason_max'),
+        ]);
+
+        $this->fixedCostService->cancel($fixedCost, $data['reason'], $request->user());
+
+        return back()->with('success', __('messages.fixed_costs.cancelled'));
+    }
+
+    /** A cost of an outlet the user cannot access reads as missing. */
+    private function ensureAccess(Request $request, FixedCost $cost): void
+    {
+        abort_unless($this->outletAccessService->accessibleOutlets($request->user())->contains($cost->outlet_id), 404);
     }
 }

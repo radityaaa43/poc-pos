@@ -1972,6 +1972,14 @@
         "endMonth": "End month (optional)",
         "perMonth": "{{amount}} per month",
         "period": "{{start}} to {{end}}",
-        "periodOpen": "From {{start}}"
+        "periodOpen": "From {{start}}",
+        "changeAmount": "Change amount",
+        "newAmount": "New amount per month",
+        "effectiveMonth": "From month",
+        "end": "End",
+        "endUntil": "Until month",
+        "cancel": "Cancel cost",
+        "reason": "Cancellation reason",
+        "reasonShown": "Reason: {{reason}}"
     }
 }

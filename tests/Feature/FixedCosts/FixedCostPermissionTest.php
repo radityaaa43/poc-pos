@@ -30,8 +30,14 @@ class FixedCostPermissionTest extends TestCase
     {
         $this->actingAs($this->user)->get(route('fixed-costs.index'))->assertForbidden();
         $this->actingAs($this->user)->post(route('fixed-costs.store'), $this->form())->assertForbidden();
-
         $this->assertSame(0, FixedCost::count());
+
+        $cost = FixedCost::factory()->create(['outlet_id' => $this->outlet->id, 'start_month' => '2027-03-01']);
+        foreach (['change-amount', 'end', 'cancel'] as $action) {
+            $this->actingAs($this->user)->post(route("fixed-costs.{$action}", $cost), self::VALID_ACTIONS)->assertForbidden();
+        }
+
+        $this->assertSame([1, FixedCost::STATUS_ACTIVE], [FixedCost::count(), $cost->fresh()->status]);
     }
 
     public function test_report_total_without_the_manage_permission(): void

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -14,6 +15,7 @@ use Illuminate\Support\Carbon;
  *
  * @property Carbon $start_month
  * @property Carbon|null $end_month
+ * @property string|null $cancel_reason
  */
 class FixedCost extends Model
 {
@@ -41,6 +43,30 @@ class FixedCost extends Model
         $past = $this->end_month !== null && $this->end_month->toDateString() < $month;
 
         return $this->status === self::STATUS_ACTIVE && $past ? self::STATUS_ENDED : $this->status;
+    }
+
+    /** Shown as Aktif: the only cost `Ubah nominal` and `Akhiri` accept. `$month` is the running month, Y-m-d. */
+    public function isOpen(string $month): bool
+    {
+        return $this->shownStatus($month) === self::STATUS_ACTIVE;
+    }
+
+    /** `Akhiri` only brings an end month earlier (AC-14), so there must be a month left to move it to. */
+    public function canEnd(string $month): bool
+    {
+        return $this->isOpen($month)
+            && ($this->end_month === null || $this->end_month->toDateString() > max($month, $this->start_month->toDateString()));
+    }
+
+    /** `Batalkan` undoes a mistake: only a cost that started last month or later (AC-15). */
+    public function canCancel(string $month): bool
+    {
+        return $this->status === self::STATUS_ACTIVE && $this->startsSinceLastMonth($month);
+    }
+
+    public function startsSinceLastMonth(string $month): bool
+    {
+        return $this->start_month->toDateString() >= CarbonImmutable::parse($month)->subMonth()->toDateString();
     }
 
     /** The rows `shownStatus` gives this status. */
