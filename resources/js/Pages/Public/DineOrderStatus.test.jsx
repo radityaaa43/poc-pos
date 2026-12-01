@@ -208,6 +208,15 @@ describe("DineOrderStatus online payment", () => {
         act(() => router.reload.mock.calls[0][0].onSuccess({ props: { payment: { ...elsewhere, qr: charge.qr } } }));
         expect(screen.getByRole("img", { name: "QRIS" })).toHaveAttribute("src", charge.qr);
     });
+
+    // #430 AC-13: the order moved to another table, so the guest page reloads the table (name and add-on link).
+    it("reloads the table when the poll reports it moved", async () => {
+        accepted({ payment: payment("can_pay", { attempt: 0 }) });
+
+        await poll({ order: { status: "accepted", dine_table_id: 99 }, payment: payment("can_pay", { attempt: 0 }) });
+
+        expect(router.reload).toHaveBeenCalledWith(expect.objectContaining({ only: ["table"] }));
+    });
 });
 
 // REQ-010 AC-05/AC-07: the guest sees the bill lines of the sale, or an estimate before staff accept it.

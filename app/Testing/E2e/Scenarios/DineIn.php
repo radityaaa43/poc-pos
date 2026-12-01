@@ -68,6 +68,45 @@ class DineIn
 
             // A reservation in the E2E outlet, bypassing the clash check: --arg=table_id=<id> --arg=name=<guest>,
             // --arg=days=<offset from today> --arg=time=<H:i> --arg=phone=<number>.
+            // #557: two paid table bills in a random past month, one paid with a split part (a paid part row).
+            'split-bill-metrics' => function (): array {
+                $warehouse = Warehouse::where('code', E2eSeeder::WAREHOUSE_CODE)->firstOrFail();
+                $table = DiningTable::firstOrCreate(['name' => 'Meja Split E2E'], ['is_active' => true, 'capacity' => 4, 'sort_order' => 9]);
+                $cashier = User::where('email', 'cashier@e2e.test')->firstOrFail();
+                $year = random_int(2018, 2024);
+                $month = random_int(1, 12);
+                $moment = sprintf('%d-%02d-10 10:00:00', $year, $month);
+
+                $bill = function (string $invoice) use ($warehouse, $table, $cashier, $moment): Transaction {
+                    $bill = Transaction::create([
+                        'invoice' => $invoice, 'cashier_id' => $cashier->id, 'warehouse_id' => $warehouse->id,
+                        'cash' => 0, 'change' => 0, 'discount' => 0, 'shipping_cost' => 0, 'service_charge' => 0,
+                        'tax_total' => 0, 'grand_total' => 20000, 'payment_method' => 'cash', 'payment_status' => 'paid',
+                    ]);
+                    $bill->forceFill(['created_at' => $moment, 'updated_at' => $moment])->save();
+                    DineOrder::create([
+                        'transaction_id' => $bill->id, 'dine_table_id' => $table->id, 'cashier_id' => $cashier->id,
+                        'status' => DineOrder::STATUS_COMPLETED, 'submitted_at' => $moment, 'payment_option' => DineOrder::PAY_AT_COUNTER,
+                        'subtotal' => 20000, 'item_count' => 1, 'source' => 'qr',
+                    ]);
+                    $tender = $bill->tenders()->create(['method' => 'cash', 'amount' => 20000, 'payment_status' => 'paid']);
+                    $tender->forceFill(['created_at' => $moment, 'updated_at' => $moment])->save();
+
+                    return $bill;
+                };
+
+                $a = $bill('SBE-'.Str::upper(Str::random(8)));
+                $bill('SBE-'.Str::upper(Str::random(8)));
+                $split = BillSplit::create([
+                    'outlet_id' => $warehouse->outlet_id, 'dine_table_id' => $table->id, 'type' => BillSplit::TYPE_EQUAL,
+                    'parts_count' => 2, 'status' => BillSplit::STATUS_COMPLETED, 'created_by' => $cashier->id,
+                ]);
+                $split->billSplitTransactions()->create(['transaction_id' => $a->id]);
+                $split->parts()->create(['position' => 1, 'amount' => 10000, 'status' => BillSplitPart::STATUS_PAID]);
+
+                return ['month' => sprintf('%d-%02d', $year, $month)];
+            },
+
             'dine.reservation' => function (array $options): array {
                 $at = now()->addDays((int) ($options['days'] ?? 0))->setTimeFromTimeString($options['time'] ?? '12:00');
                 $reservation = DineReservation::create([
@@ -492,6 +531,22 @@ class DineIn
                     'open_splits' => BillSplit::whereIn('id', $splitIds)->where('status', BillSplit::STATUS_OPEN)->count(),
                     'parts' => BillSplitPart::whereIn('bill_split_id', $splitIds)->count(),
                     'paid_parts' => BillSplitPart::whereIn('bill_split_id', $splitIds)->where('status', BillSplitPart::STATUS_PAID)->count(),
+                ];
+            },
+
+            // The moves of --arg=order_id=<id>, newest first, for a step to read AC-15 back (who, from, to).
+            'dine.move-state' => function (array $options): array {
+                $audits = AuditLog::where('event', 'dine_order.moved')
+                    ->where('auditable_id', (int) $options['order_id'])
+                    ->orderByDesc('id')
+                    ->get();
+
+                return [
+                    'moves' => $audits->count(),
+                    'user_id' => $audits->first()?->user_id,
+                    'before' => $audits->first()?->before,
+                    'after' => $audits->first()?->after,
+                    'order_ids' => $audits->first()?->meta['order_ids'] ?? [],
                 ];
             },
         ];

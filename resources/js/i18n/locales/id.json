@@ -319,6 +319,7 @@
             "stockWaste": "Waste",
             "qrPaymentReport": "Pembayaran Online QR",
             "doublePpnReport": "Laporan PPN Ganda",
+            "splitBillReport": "Laporan Split Bill",
             "taxReport": "Laporan Pajak"
         },
         "menu": {
@@ -1098,6 +1099,19 @@
             "empty": "Belum ada penjualan lunas pada bulan ini",
             "inclusiveReturnsWarning": "Ada retur barang dengan harga termasuk PPN di periode ini: PPN-nya belum dikurangi dari laporan ini.",
             "note": "Hanya penjualan lunas, menurut tanggal penjualan (Asia/Jakarta, WIB); retur mengurangi bulan saat diselesaikan."
+        },
+        "splitBill": {
+            "title": "Laporan Split Bill",
+            "outlet": "Outlet",
+            "month": "Bulan",
+            "apply": "Terapkan",
+            "summary": "Ringkasan {{month}}",
+            "paidBills": "Tagihan meja lunas",
+            "splitBills": "Dibayar dengan split",
+            "splitEqual": "Bagi rata",
+            "splitItem": "Per item",
+            "splitPercent": "Persentase split",
+            "empty": "Belum ada tagihan meja lunas bulan ini"
         }
     },
     "auditLogs": {
@@ -1641,6 +1655,22 @@
             "estimateNote": "Perkiraan. Total akhir ditetapkan saat staf menerima pesanan Anda.",
             "menuNote": "Service charge dan pajak, bila ada, ditambahkan ke tagihan Anda.",
             "includes": "Sudah termasuk {{amounts}}"
+        },
+        "move": {
+            "button": "Pindah meja",
+            "title": "Pindahkan pesanan ke meja lain",
+            "groupNote": "Pesanan ini dan pesanan tambahannya ikut pindah.",
+            "loading": "Memuat meja…",
+            "empty": "Tidak ada meja lain",
+            "loadFailed": "Gagal memuat daftar meja.",
+            "retry": "Coba lagi",
+            "occupiedNote": "Tagihan tetap terpisah.",
+            "reserved": "Dipesan atas nama {{name}}",
+            "confirm": "Pindah",
+            "cancel": "Batal",
+            "success": "Pesanan dipindah ke {{table}}.",
+            "failed": "Gagal memindah pesanan.",
+            "offline": "Tidak ada koneksi. Pesanan tidak dipindah."
         }
     },
     "modifiers": {

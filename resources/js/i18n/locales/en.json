@@ -319,6 +319,7 @@
             "stockWaste": "Waste",
             "qrPaymentReport": "QR Online Payment",
             "doublePpnReport": "Double PPN Report",
+            "splitBillReport": "Split Bill Report",
             "taxReport": "Tax Report"
         },
         "menu": {
@@ -1098,6 +1099,19 @@
             "empty": "No paid sales in this month",
             "inclusiveReturnsWarning": "This period has returns of tax-inclusive items: their PPN is not yet deducted in this report.",
             "note": "Only paid sales, dated by the sale in Asia/Jakarta (WIB); a return reduces the month it is completed in."
+        },
+        "splitBill": {
+            "title": "Split Bill Report",
+            "outlet": "Outlet",
+            "month": "Month",
+            "apply": "Apply",
+            "summary": "{{month}} summary",
+            "paidBills": "Paid table bills",
+            "splitBills": "Paid with a split",
+            "splitEqual": "Equal split",
+            "splitItem": "Per item",
+            "splitPercent": "Split percentage",
+            "empty": "No paid table bills this month"
         }
     },
     "auditLogs": {
@@ -1641,6 +1655,22 @@
             "estimateNote": "Estimate. The final total is set when staff accept your order.",
             "menuNote": "Service charge and tax, if any, are added to your bill.",
             "includes": "Includes {{amounts}}"
+        },
+        "move": {
+            "button": "Move table",
+            "title": "Move order to another table",
+            "groupNote": "This order and its add-ons move together.",
+            "loading": "Loading tables…",
+            "empty": "No other table",
+            "loadFailed": "Could not load the tables.",
+            "retry": "Try again",
+            "occupiedNote": "The bills stay separate.",
+            "reserved": "Reserved for {{name}}",
+            "confirm": "Move",
+            "cancel": "Cancel",
+            "success": "Order moved to {{table}}.",
+            "failed": "Could not move the order.",
+            "offline": "No connection. The move was not made."
         }
     },
     "modifiers": {

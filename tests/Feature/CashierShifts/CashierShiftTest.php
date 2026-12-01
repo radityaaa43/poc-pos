@@ -15,6 +15,7 @@ use App\Models\TransactionTender;
 use App\Models\User;
 use App\Models\Warehouse;
 use App\Services\CashierShiftService;
+use App\Services\TransactionTenderService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -443,8 +444,8 @@ class CashierShiftTest extends TestCase
         $this->sale($shift, 'qris', 'pending', 20000);
         $this->sale($shift, 'midtrans', 'failed', 30000);
         $this->sale($shift, 'xendit', 'pending', 5000);
-        // Not gateway sales: counted by their method as before.
-        $this->sale($shift, 'bank_transfer', 'pending', 50000);
+        // A single transfer awaits money like a gateway: nothing until it is confirmed.
+        $transfer = $this->sale($shift, 'bank_transfer', 'pending', 50000);
         $credit = $this->sale($shift, 'pay_later', 'unpaid', 40000);
         Receivable::create(['transaction_id' => $credit->id, 'invoice' => $credit->invoice, 'total' => 40000, 'paid' => 0,
             'due_date' => now()->addWeek(), 'status' => 'unpaid']);
@@ -453,9 +454,10 @@ class CashierShiftTest extends TestCase
         $summary = app(CashierShiftService::class)->calculateSummary($shift);
 
         $this->assertSame(60000, $summary['cash_sales_total']);
-        $this->assertSame(100000, $summary['non_cash_sales_total']); // paid QRIS + transfer + credit
+        $this->assertSame(50000, $summary['non_cash_sales_total']); // paid QRIS + credit; the transfer waits
 
         Transaction::where('payment_method', 'qris')->where('payment_status', 'pending')->update(['payment_status' => 'paid']);
+        app(TransactionTenderService::class)->confirmTransfer($transfer);
 
         $this->assertSame(120000, app(CashierShiftService::class)->calculateSummary($shift)['non_cash_sales_total']);
     }
