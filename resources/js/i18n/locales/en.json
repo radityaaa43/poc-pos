@@ -625,7 +625,8 @@
             "discount": "Discount awaiting approval — {{amount}}",
             "approve": "Approve",
             "deny": "Deny",
-            "decideFailed": "Could not save the decision."
+            "decideFailed": "Could not save the decision.",
+            "transfer": "Transfer awaiting confirmation — {{amount}}"
         },
         "forced": {
             "submit": "Force close",
@@ -1509,6 +1510,17 @@
             "label": "Waste approval limit (Rp)",
             "hint": "Waste above this value waits for approval"
         },
+        "queue": {
+            "title": "Order-ready display",
+            "enabled": "Give counter orders a queue number",
+            "prefix": "Prefix",
+            "prefixHint": "0 to 2 letters",
+            "digits": "Digits",
+            "resetTime": "Daily reset time",
+            "readyMinutes": "Ready-for-pickup timeout (minutes)",
+            "chime": "Chime when an order is ready",
+            "preview": "Example number: {{number}}"
+        },
         "bill": {
             "title": "Bill",
             "appliesToNew": "Applies to new bills only; bills already made do not change.",
@@ -1648,6 +1660,29 @@
             "print": "Print",
             "close": "Close",
             "payFailed": "Payment failed",
+            "printReceipt": "Print receipt",
+            "gateway": {
+                "method": "Payment method",
+                "cash": "Cash",
+                "bank_transfer": "Bank transfer",
+                "qris": "QRIS",
+                "midtrans": "Midtrans",
+                "xendit": "Xendit",
+                "bankAccount": "Destination account",
+                "chooseBank": "Choose a destination account first.",
+                "waiting": "Waiting for payment",
+                "waitingTransfer": "Waiting for the transfer, then confirm it",
+                "confirmTransfer": "Confirm transfer",
+                "cancelTransfer": "Cancel transfer",
+                "openPayment": "Open the payment page",
+                "expired": "Expired",
+                "failed": "Failed",
+                "expiresIn": "Expires in {{time}}",
+                "scan": "Scan the QR to pay",
+                "received": "Part payment received",
+                "held": "A payment is waiting. Wait until it succeeds, fails or expires, or cancel the transfer, before cancelling the split.",
+                "fullAmountOnly": "Confirm only when the full amount ({{amount}}) arrived. If it is short, cancel the transfer and pay another way."
+            },
             "itemSplit": {
                 "title": "Split per item",
                 "addGuest": "Add guest",
