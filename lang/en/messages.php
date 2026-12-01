@@ -470,6 +470,16 @@ return [
         'table_has_booking_at_outlet' => 'This table has a reservation of outlet :outlet on :time — mark or cancel it first',
     ],
 
+    'bill_together' => [
+        'empty' => 'Choose at least two tables with an unpaid bill.',
+        'changed' => 'The bill changed, reload the page.',
+        'guest' => 'The guest at table :table is paying online. Take it over or wait.',
+        'pending' => 'A bill is waiting for payment — finish that payment first.',
+        'split' => 'A bill is in an open split. Cancel the split first.',
+        'total_changed' => 'The total changed, reload the page.',
+        'one_method' => 'One payment method for paying together.',
+        'method' => 'Paying together accepts cash only.',
+    ],
     'dine_split' => [
         'foreign_line' => 'This item is not part of the table\'s bill.',
         'qty_over' => 'The quantity is more than what is still owed on the bill.',
