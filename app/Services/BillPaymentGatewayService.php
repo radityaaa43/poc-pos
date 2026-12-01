@@ -9,6 +9,7 @@ use App\Models\BillSplit;
 use App\Models\BillSplitPart;
 use App\Models\BillSplitTransaction;
 use App\Models\CashierShift;
+use App\Models\DineOrder;
 use App\Models\Outlet;
 use App\Models\PaymentSetting;
 use App\Models\Transaction;
@@ -231,6 +232,7 @@ class BillPaymentGatewayService
             CashierShift::whereKey($payment->cashier_shift_id)->sharedLock()->first();
 
             $billIds = BillSplitTransaction::where('bill_split_id', $splitId)->sharedLock()->pluck('transaction_id')->all();
+            DineOrder::lockForBills($billIds); // before the bills (#664)
             $bills = Transaction::whereIn('id', $billIds)->orderBy('id')->lockForUpdate()->get();
             $split = BillSplit::whereKey($splitId)->lockForUpdate()->firstOrFail();
             $part = $split->parts()->orderBy('id')->lockForUpdate()->get()->keyBy('id')->get($payment->bill_split_part_id)
@@ -409,6 +411,7 @@ class BillPaymentGatewayService
             $shift = $this->cashierShiftService->requireActiveShiftForUser($cashier->id, lockForUpdate: true);
 
             $billIds = BillSplitTransaction::where('bill_split_id', $part->bill_split_id)->sharedLock()->pluck('transaction_id')->all();
+            DineOrder::lockForBills($billIds); // before the bills (#664)
             $bills = Transaction::whereIn('id', $billIds)->orderBy('id')->lockForUpdate()->get();
             $split = BillSplit::whereKey($part->bill_split_id)->lockForUpdate()->firstOrFail();
             $lockedPart = $split->parts()->orderBy('id')->lockForUpdate()->get()->keyBy('id')->get($part->id)
