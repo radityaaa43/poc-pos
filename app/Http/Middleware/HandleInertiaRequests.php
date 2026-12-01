@@ -260,6 +260,7 @@ class HandleInertiaRequests extends Middleware
                 'partReceipt' => $request->session()->get('partReceipt'),
                 'queueWarning' => $request->session()->get('queueWarning'),
                 'togetherReceipt' => $request->session()->get('togetherReceipt'),
+                'readyScreenLink' => $request->session()->get('readyScreenLink'),
             ],
             'auth' => [
                 'user' => $request->user(),

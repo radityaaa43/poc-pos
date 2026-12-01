@@ -471,6 +471,18 @@ return [
         'ready_minutes' => 'The timeout must be 1 to 120 minutes.',
     ],
 
+    'ready_screen' => [
+        'name_required' => 'The screen name is required.',
+        'name_taken' => 'This screen name is already used in this outlet.',
+        'language' => 'Pick Indonesian or English.',
+        'limit' => 'At most 10 active screens per outlet.',
+        'disabled' => 'Turn on the order-ready display in the outlet settings first.',
+        'already_revoked' => 'This screen is already revoked.',
+        'created' => 'Screen created.',
+        'regenerated' => 'New screen link created.',
+        'revoked' => 'Screen revoked.',
+    ],
+
     'dine_reservations' => [
         'clash' => 'This table is already reserved for :name on :time. Leave at least 2 hours between bookings.',
         'not_booked' => 'This reservation is already marked and can no longer be changed.',
