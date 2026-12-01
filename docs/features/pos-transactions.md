@@ -122,8 +122,12 @@ recovers the sale from its receipt (`transactions.print`) instead of cancelling 
   sale into a **partly paid split** (`payment_method = split`, Belum Lunas) and leaves the rest to **Bayar selisih**, by
   any method. The money counts in the shift that holds the transfer while it is open, else in the confirming user's open
   shift at the sale's outlet (refused without one); a closed recap never changes. The sale holds its shift close like any
-  partly paid split. A short receipt on a split sale, a sale with a completed return, a sale awaiting discount approval,
+  partly paid split. A short receipt on a sale awaiting discount approval,
   a Bayar Belakangan bill or a dine-in bill is still refused and records nothing (#507 BR-6).
+- **Split and returned sales** (#647): on a split sale only the transfer part is short and the other parts stay as they
+  are; after a return the amount is measured against what the sale still owes, and a partly paid sale with a return keeps
+  **Bayar selisih** and holds its close. A completed return that brings what is owed to or below the money received makes
+  the sale **Lunas**, with any excess flagged "Bayar ganda - refund manual". Such sales are no longer refused.
 - **Paid more than owed after a return** (#444): when a waiting gateway charge or bank transfer makes a sale paid for more
   than `Transaction::owedAfterReturns()` (total less the completed returns that refunded nothing), the sale is paid, the
   excess goes to `overpaid_amount`, "Bayar ganda — refund manual" is set, the sale page names the amount and one audit

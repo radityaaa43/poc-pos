@@ -70,8 +70,8 @@ const isFailedGatewayBill = (transaction) =>
     isPosBill(transaction) &&
     ["failed", "expired"].includes(transaction.payment_status);
 // A split sale that holds some money but has a failed or pending rest: the rest is collected on its receipt (#530).
-// The server decides it (the partly paid split scope), so a failed dine split, a returned one or one waiting for
-// discount approval is not offered Bayar here.
+// The server decides it (the partly paid split scope), so a failed dine split or one waiting for discount approval is
+// not offered Bayar here; a returned one with money received is (#647).
 const isSplitRest = (transaction) => transaction.partly_paid_split === true;
 // An unsettled bill: a dine-in order still in progress (the same states as Belum Lunas), a POS pay-later sale whose
 // gateway claim was abandoned or failed, or a partly paid split. A live pending transfer or gateway claim keeps its

@@ -7,6 +7,7 @@ All notable application releases are listed here. Git tags using the same
 
 ### Added
 
+- **Short transfer receipts on split and returned sales**: only the transfer part of a split is short; after a return the rest is measured on what is still owed, and a return that covers the money received settles the sale with the excess flagged. `#647`.
 - **Record a short transfer receipt** on a Bayar sekarang transfer sale: confirming less than it asked records what arrived, the sale stays Belum Lunas and **Bayar selisih** collects the rest; each shift counts the money it received. `#646`.
 - **Reject a pending bank transfer**: a user with the transfer permission rejects it with an audited reason from the confirm dialog (**Tolak transfer**; web and API). The sale becomes failed and is paid by any method; the short-receipt refusal now names this action. `TransactionTenderService::rejectTransfer`, `#599`.
 - `manager` role and `manager@gmail.com` demo account (scoped to outlets MAL + TKB) to demonstrate multi-outlet RBAC without super-admin privileges.

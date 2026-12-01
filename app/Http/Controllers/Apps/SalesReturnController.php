@@ -24,6 +24,7 @@ use App\Services\OutletAccessService;
 use App\Services\ReturnBillShareService;
 use App\Services\SalesReturnProfitService;
 use App\Services\SalesReturnRestockService;
+use App\Services\TransactionTenderService;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -333,6 +334,9 @@ class SalesReturnController extends Controller
                 'status' => 'completed',
                 'completed_at' => now(),
             ]);
+
+            // #647: the money already received may now cover what the sale owes.
+            app(TransactionTenderService::class)->settleIfCovered($sale);
 
             if ($salesReturn->transaction->payment_method === 'pay_later' && $salesReturn->transaction->receivable) {
                 $receivable = $salesReturn->transaction->receivable()->lockForUpdate()->first();

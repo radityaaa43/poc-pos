@@ -106,10 +106,9 @@ describe("ConfirmPaymentModal: a short receipt (#646)", () => {
     it.each([
         ["zero", single, "0"],
         ["the full amount", single, "10000"],
-        ["a split sale", { ...single, payment_method: "split" }, "6000"],
         ["a pay-later bill", { ...single, is_pay_later: true }, "6000"],
         ["a dine-in bill", { ...single, dine_order: { id: 1 } }, "6000"],
-        ["a returned sale", { ...single, amount_due: 8000 }, "6000"],
+        ["a returned sale that receives what it still owes", { ...single, amount_due: 8000 }, "9000"],
         ["a sale awaiting approval", { ...single, payment_status: "pending_approval" }, "6000"],
     ])("promises nothing for %s", async (_name, sale, amount) => {
         const user = userEvent.setup();
@@ -118,6 +117,19 @@ describe("ConfirmPaymentModal: a short receipt (#646)", () => {
         await type(user, amount);
 
         expect(screen.queryByRole("status")).not.toBeInTheDocument();
+    });
+
+    // #647: a split's transfer part, and a sale that already has a return.
+    it.each([
+        ["a split sale's transfer part", { ...single, payment_method: "split", grand_total: 20000, transfer_due: 15000 }, "10000", "5.000"],
+        ["a returned sale", { ...single, amount_due: 7000 }, "5000", "2.000"],
+    ])("says how much is short on %s", async (_name, sale, amount, short) => {
+        const user = userEvent.setup();
+        render(<ConfirmPaymentModal transaction={sale} onClose={vi.fn()} />);
+
+        await type(user, amount);
+
+        expect(screen.getByRole("status")).toHaveTextContent(`Jumlah diterima kurang Rp ${short}.`);
     });
 
     it("announces a part payment with the server's message", async () => {

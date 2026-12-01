@@ -38,10 +38,10 @@ test.describe('POS checkout: confirm a transfer with the amount received', () =>
         expect(arrange('shiftclose.sale-state', { invoice }).payment_status).toBe('paid');
     });
 
-    // #646: a single transfer now takes a short receipt (step 14); a split sale still refuses it.
-    test('a receipt below a split sale\'s transfer ask is refused with BR-6 wording', { tag: ['@BR-5', '@BR-6', '@BR-8'] }, async ({ arrange, browser }) => {
+    // #646, #647: pay-now sales take a short receipt (steps 14 and 17); a Bayar Belakangan bill still refuses it.
+    test('a receipt below a bill\'s transfer ask is refused with BR-6 wording', { tag: ['@BR-4', '@BR-5', '@BR-6', '@BR-8'] }, async ({ arrange, browser }) => {
         arrange('pos.open-shift', { cash: 100000 });
-        const { invoice } = arrange('shiftclose.split-sale');
+        const { invoice } = arrange('posretry.pay-later-transfer');
 
         const boss = await (await browser.newContext({ locale: 'id-ID', serviceWorkers: 'block' })).newPage();
         await login(boss, manager.email);
@@ -52,7 +52,7 @@ test.describe('POS checkout: confirm a transfer with the amount received', () =>
         await confirmTransfer(boss, { url: boss.url(), amount: 4000 });
 
         // The wording business fixed, word for word, under the field; nothing is recorded.
-        await expect(boss.getByRole('alert')).toContainText('Jumlah diterima kurang dari tagihan transfer (Rp 15.000). Biarkan menunggu sampai kekurangannya masuk, atau tolak transfernya dan terima pembayaran dengan metode lain.');
+        await expect(boss.getByRole('alert')).toContainText('Jumlah diterima kurang dari tagihan transfer (Rp 10.000). Biarkan menunggu sampai kekurangannya masuk, atau tolak transfernya dan terima pembayaran dengan metode lain.');
         expect(arrange('shiftclose.sale-state', { invoice }).payment_status).toBe('pending');
     });
 });
