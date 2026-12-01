@@ -99,6 +99,8 @@ class PaymentFeeRateTest extends TestCase
     #[DataProvider('refusals')]
     public function test_refusals(array $input, string $field, string $indonesian, string $english): void
     {
+        // Set it: the test client sends Accept-Language en, which wins when the user has no locale.
+        $this->user->update(['locale' => 'id']);
         $this->save($input)->assertSessionHasErrors([$field => $indonesian]);
 
         $this->user->update(['locale' => 'en']);
