@@ -99,9 +99,11 @@ After seeding, a default `PUSAT` warehouse is created and existing product stock
 `main` is the only long-lived branch. CI/CD does not deploy; deploying to the VPS is done by hand
 (ADR 0001).
 
-1. Bump `APP_VERSION` in `.env.example` (and the server `.env`) in a `chore(release): vX.Y.Z` PR.
-2. After it merges: `git tag -a vX.Y.Z -m "vX.Y.Z"` on `main` and push the tag.
-3. Create the GitHub Release from the tag.
+1. In a `chore(release): vX.Y.Z` PR: run `python3 .github/scripts/join_changelog.py` (joins the
+   `changelog.d/` fragments into `CHANGELOG.md`), then rename `## [Unreleased]` to the version and date.
+2. In the same PR, bump `APP_VERSION` in `.env.example` (and the server `.env`).
+3. After it merges: `git tag -a vX.Y.Z -m "vX.Y.Z"` on `main` and push the tag.
+4. Create the GitHub Release from the tag.
 
 ## Frontend
 
@@ -140,6 +142,7 @@ Master-data API routes (`/api/v1/products`, `/customers`, `/categories`, `/wareh
 | suppliers (all verbs) | `suppliers-access` |
 | `/api/v1/pos/*` (all verbs) | `pos-access` |
 | `/api/v1/transactions/{transaction}/confirm-payment` | `transactions-access` + `transactions-confirm-payment` (checked before `api_step_up`, the web route's twin) |
+| `/api/v1/transactions/{transaction}/reject-transfer` | `transactions-access` + `transactions-confirm-payment` (checked before `api_step_up`, the web route's twin) |
 | `/api/v1/cashier-shifts` (POST) / `…/{cashierShift}/close` | `cashier-shifts-access` + `cashier-shifts-open` / `cashier-shifts-close` (the close ability before the step-up) |
 | inventory writes: `/api/v1/goods-receivings`, `/purchase-orders` (POST), `/stock-opnames` (POST, PATCH, and its item POST/PATCH), `/stock-transfers` (POST), `/supplier-returns` (POST) | the group's `*-access` + the web route's `*-create`, as their dashboard twins |
 | every other `/api/v1/*` write | the dashboard twin's non-access `permission:` via `abilities:`; `ApiAbilityAlignmentTest` fails CI when one is missing |

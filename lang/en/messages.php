@@ -114,7 +114,9 @@ return [
         'share_success' => 'Transaction shared successfully.',
         'print_success' => 'Receipt ready to print.',
         // BR-6 (#507): a transfer receipt below what it asked is refused with this, in both languages.
-        'received_below_ask' => 'The amount received is less than the transfer asked (Rp :amount). Leave it pending until the rest arrives.',
+        'received_below_ask' => 'The amount received is less than the transfer asked (Rp :amount). Leave it pending until the rest arrives, or reject the transfer and take the payment another way.',
+        'transfer_rejected' => 'Transfer for invoice :invoice rejected. The sale can be paid another way.',
+        'reject_reason_required' => 'A reason of at least 3 characters is required.',
     ],
 
     /*
@@ -456,6 +458,13 @@ return [
         'tax_kind' => 'Tax type must be PPN or PB1.',
         'pb1_rate' => 'The PB1 rate must be 0 to 100, with at most 2 decimals.',
         'cash_rounding_unit' => 'Cash rounding must be None, 100 or 500.',
+    ],
+
+    'outlet_queue' => [
+        'prefix' => 'The queue prefix must be 0 to 2 letters.',
+        'digits' => 'Digits must be 2 to 4.',
+        'reset_time' => 'The reset time must look like HH:MM.',
+        'ready_minutes' => 'The timeout must be 1 to 120 minutes.',
     ],
 
     'dine_reservations' => [
