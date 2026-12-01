@@ -10,6 +10,7 @@ import { useOnlineStatus } from "@/Context/OnlineStatusContext";
 import { cashAdjustment } from "@/Utils/cashRounding";
 import ItemSplitPanel from "@/Components/Dine/ItemSplitPanel";
 import LateRefundBadge from "@/Pages/Dashboard/Transactions/LateRefundBadge";
+import { useAuthorization } from "@/Utils/authorization";
 
 const formatCurrency = (value = 0) =>
     new Intl.NumberFormat("id-ID", {
@@ -43,7 +44,7 @@ const PART_STATUS = {
 };
 
 /** A table's unpaid bills, its equal split, per-part payment (#427; #429 gateway/transfer) and tables paid together (#430). */
-export default function TableBill({ table, tables = [], otherTables = [], selected = [], bills = [], split = null, total = 0, flash = {}, lines = [], gateways = {}, bankAccounts = [] }) {
+export default function TableBill({ table, tables = [], otherTables = [], selected = [], bills = [], split = null, total = 0, flash = {}, lines = [], gateways = {}, bankAccounts = [], togetherTransfers = [] }) {
     const { t } = useTranslation();
     const online = useOnlineStatus();
     // REQ-010: a cash part is paid at the outlet's rounded due; the server computes the change the same way.
@@ -60,9 +61,14 @@ export default function TableBill({ table, tables = [], otherTables = [], select
     const [bankAccount, setBankAccount] = useState("");
     const [payingPart, setPayingPart] = useState(null);
     const [togetherCash, setTogetherCash] = useState("");
+    const [togetherMethod, setTogetherMethod] = useState("cash");
+    const [togetherBank, setTogetherBank] = useState("");
     const [payingTogether, setPayingTogether] = useState(false);
     const [receipt, setReceipt] = useState(flash?.togetherReceipt ?? flash?.partReceipt ?? null);
     const [itemSplit, setItemSplit] = useState(false);
+    const { can } = useAuthorization();
+    // #663: a waiting pay-together transfer holds its bills; the server refuses every other way to pay them.
+    const heldBills = new Set(togetherTransfers.flatMap((transfer) => transfer.bill_ids));
 
     // A live gateway charge (QRIS QR / hosted page) or a waiting transfer: poll the split so the page follows it.
     const hasLiveCharge = Boolean(split?.parts?.some((part) => part.charge?.state === "pending"));
@@ -196,6 +202,18 @@ export default function TableBill({ table, tables = [], otherTables = [], select
         });
     };
 
+    // action: "confirm-together" or "cancel-together".
+    const decideTogether = (action, transfer) => {
+        router.post(route(`dine.table-bill.${action}`, transfer.id), {}, {
+            preserveScroll: true,
+            onSuccess: (page) => {
+                if (page?.props?.flash?.togetherReceipt) setReceipt(page.props.flash.togetherReceipt);
+                if (page?.props?.flash?.success) toast.success(page.props.flash.success);
+            },
+            onError: refuse,
+        });
+    };
+
     const submitTogether = (event) => {
         event.preventDefault();
         if (payingTogether) return;
@@ -210,7 +228,11 @@ export default function TableBill({ table, tables = [], otherTables = [], select
             {
                 with: picked,
                 expected_total: total,
-                tenders: [{ method: "cash", amount: total, cash_received: Number(togetherCash || 0) }],
+                tenders: [
+                    togetherMethod === "cash"
+                        ? { method: "cash", amount: total, cash_received: Number(togetherCash || 0) }
+                        : { method: togetherMethod, amount: total, bank_account_id: togetherBank || null },
+                ],
             },
             {
                 preserveScroll: true,
@@ -266,14 +288,16 @@ export default function TableBill({ table, tables = [], otherTables = [], select
                                             {formatCurrency(bill.owed)}
                                         </td>
                                         <td className="px-4 py-2 text-right">
-                                            <button
-                                                type="button"
-                                                data-testid={`pay-full-${bill.id}`}
-                                                onClick={() => setPayBill(bill)}
-                                                className="rounded-lg border border-primary-500 px-3 py-1 text-sm font-medium text-primary-700 hover:bg-slate-50 dark:text-primary-300"
-                                            >
-                                                {t("dine.tableBill.payFull")}
-                                            </button>
+                                            {!heldBills.has(bill.id) && (
+                                                <button
+                                                    type="button"
+                                                    data-testid={`pay-full-${bill.id}`}
+                                                    onClick={() => setPayBill(bill)}
+                                                    className="rounded-lg border border-primary-500 px-3 py-1 text-sm font-medium text-primary-700 hover:bg-slate-50 dark:text-primary-300"
+                                                >
+                                                    {t("dine.tableBill.payFull")}
+                                                </button>
+                                            )}
                                         </td>
                                     </tr>
                                 ))}
@@ -286,6 +310,44 @@ export default function TableBill({ table, tables = [], otherTables = [], select
                         <span>{formatCurrency(total)}</span>
                     </div>
                 </section>
+
+                {togetherTransfers.map((transfer) => (
+                    <section
+                        key={transfer.id}
+                        data-testid="together-transfer"
+                        className="space-y-2 rounded-lg border border-amber-300 bg-white px-4 py-3 dark:border-amber-700 dark:bg-slate-900"
+                    >
+                        <h2 className="font-semibold text-slate-700 dark:text-slate-200">
+                            {transfer.tables.join(", ")} · {formatCurrency(transfer.amount)}
+                        </h2>
+                        <p className="text-sm text-slate-600 dark:text-slate-300">{t("dine.tableBill.gateway.waitingTransfer")}</p>
+                        {can("transactions-confirm-payment") && (
+                            <>
+                                <p className="text-sm text-slate-500 dark:text-slate-400">
+                                    {t("dine.tableBill.gateway.fullAmountOnly", { amount: formatCurrency(transfer.amount) })}
+                                </p>
+                                <div className="flex flex-wrap gap-3">
+                                    <button
+                                        type="button"
+                                        data-testid="confirm-together"
+                                        onClick={() => decideTogether("confirm-together", transfer)}
+                                        className="rounded-lg bg-emerald-600 px-3 py-1 text-sm font-semibold text-white hover:bg-emerald-700"
+                                    >
+                                        {t("dine.tableBill.gateway.confirmTransfer")}
+                                    </button>
+                                    <button
+                                        type="button"
+                                        data-testid="cancel-together"
+                                        onClick={() => decideTogether("cancel-together", transfer)}
+                                        className="rounded-lg border border-rose-300 px-3 py-1 text-sm font-medium text-rose-700 hover:bg-rose-50 dark:border-rose-800 dark:text-rose-300"
+                                    >
+                                        {t("dine.tableBill.gateway.cancelTransfer")}
+                                    </button>
+                                </div>
+                            </>
+                        )}
+                    </section>
+                ))}
 
                 {tables.length > 1 && (
                     <section className="rounded-lg border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
@@ -305,34 +367,71 @@ export default function TableBill({ table, tables = [], otherTables = [], select
 
                 {!split && <TogetherTablesPicker table={table} otherTables={otherTables} selected={picked} />}
 
-                {tables.length > 1 && bills.length > 0 && !split && (
+                {tables.length > 1 && bills.length > 0 && !split && heldBills.size === 0 && (
                     <section className="rounded-lg border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
                         <h2 className="border-b border-slate-200 px-4 py-3 font-semibold text-slate-700 dark:border-slate-700 dark:text-slate-200">
                             {t("dine.together.title")}
                         </h2>
                         <form onSubmit={submitTogether} className="flex flex-wrap items-end gap-3 px-4 py-3">
                             <div>
-                                <label className="mb-1 block text-sm text-slate-600 dark:text-slate-300" htmlFor="together-cash">
-                                    {t("dine.tableBill.cashReceived")}
+                                <label className="mb-1 block text-sm text-slate-600 dark:text-slate-300" htmlFor="together-method">
+                                    {t("dine.tableBill.gateway.method")}
                                 </label>
-                                <input
-                                    id="together-cash"
-                                    type="number"
-                                    inputMode="numeric"
-                                    min="0"
-                                    value={togetherCash}
-                                    onChange={(event) => setTogetherCash(event.target.value)}
-                                    className="h-10 w-40 rounded-lg border border-slate-200 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-white"
-                                />
+                                <select
+                                    id="together-method"
+                                    value={togetherMethod}
+                                    onChange={(event) => setTogetherMethod(event.target.value)}
+                                    className="h-10 rounded-lg border border-slate-200 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                                >
+                                    <option value="cash">{t("dine.tableBill.gateway.cash")}</option>
+                                    {bankAccounts.length > 0 && <option value="bank_transfer">{t("dine.tableBill.gateway.bank_transfer")}</option>}
+                                </select>
                             </div>
-                            {cashAdjustment(total, cashRoundingUnit) !== 0 && (
-                                <span className="text-sm text-slate-500 dark:text-slate-400" role="status">
-                                    {t("pos.cashRounding.rounding")} {formatCurrency(cashAdjustment(total, cashRoundingUnit))} · {t("pos.cashRounding.cashDue")} {formatCurrency(dueFor(total))}
-                                </span>
+                            {togetherMethod === "bank_transfer" ? (
+                                <div>
+                                    <label className="mb-1 block text-sm text-slate-600 dark:text-slate-300" htmlFor="together-bank">
+                                        {t("dine.tableBill.gateway.bankAccount")}
+                                    </label>
+                                    <select
+                                        id="together-bank"
+                                        value={togetherBank}
+                                        onChange={(event) => setTogetherBank(event.target.value)}
+                                        className="h-10 rounded-lg border border-slate-200 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                                    >
+                                        <option value="">—</option>
+                                        {bankAccounts.map((account) => (
+                                            <option key={account.id} value={account.id}>
+                                                {account.bank_name} · {account.account_number}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </div>
+                            ) : (
+                                <>
+                                    <div>
+                                        <label className="mb-1 block text-sm text-slate-600 dark:text-slate-300" htmlFor="together-cash">
+                                            {t("dine.tableBill.cashReceived")}
+                                        </label>
+                                        <input
+                                            id="together-cash"
+                                            type="number"
+                                            inputMode="numeric"
+                                            min="0"
+                                            value={togetherCash}
+                                            onChange={(event) => setTogetherCash(event.target.value)}
+                                            className="h-10 w-40 rounded-lg border border-slate-200 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                                        />
+                                    </div>
+                                    {cashAdjustment(total, cashRoundingUnit) !== 0 && (
+                                        <span className="text-sm text-slate-500 dark:text-slate-400" role="status">
+                                            {t("pos.cashRounding.rounding")} {formatCurrency(cashAdjustment(total, cashRoundingUnit))} · {t("pos.cashRounding.cashDue")} {formatCurrency(dueFor(total))}
+                                        </span>
+                                    )}
+                                    <span className="text-sm text-slate-500 dark:text-slate-400">
+                                        {t("dine.tableBill.change")}: {formatCurrency(Math.max(Number(togetherCash || 0) - dueFor(total), 0))}
+                                    </span>
+                                </>
                             )}
-                            <span className="text-sm text-slate-500 dark:text-slate-400">
-                                {t("dine.tableBill.change")}: {formatCurrency(Math.max(Number(togetherCash || 0) - dueFor(total), 0))}
-                            </span>
                             <span className="text-sm font-medium text-slate-700 dark:text-slate-200">
                                 {t("dine.tableBill.total")}: {formatCurrency(total)}
                             </span>
@@ -348,7 +447,7 @@ export default function TableBill({ table, tables = [], otherTables = [], select
                     </section>
                 )}
 
-                {!split && bills.length > 0 && (
+                {!split && bills.length > 0 && heldBills.size === 0 && (
                     <section className="rounded-lg border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
                         <h2 className="border-b border-slate-200 px-4 py-3 font-semibold text-slate-700 dark:border-slate-700 dark:text-slate-200">
                             {t("dine.tableBill.equalSplit")}

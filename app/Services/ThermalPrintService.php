@@ -208,9 +208,11 @@ class ThermalPrintService
         $storeAddress = Setting::getForOutlet('store_address', $outlet, '');
         $maxWidth = $paperSize === '58mm' ? 32 : 48;
         $paidAt = $payment->paid_at ? Carbon::parse($payment->paid_at)->format('d/m/Y H:i') : '';
-        $methodLabel = $payment->method === 'cash'
-            ? 'Tunai'
-            : ucfirst(str_replace('_', ' ', (string) $payment->method));
+        $methodLabel = match ($payment->method) {
+            'cash' => 'Tunai',
+            'bank_transfer' => 'Transfer Bank',
+            default => ucfirst(str_replace('_', ' ', (string) $payment->method)),
+        };
 
         $lines = [];
         $lines[] = '';
