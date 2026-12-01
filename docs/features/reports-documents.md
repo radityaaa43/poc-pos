@@ -108,9 +108,15 @@ Laporan profit menampilkan **Biaya waste** sebagai baris sendiri dan **Profit se
 
 After **Profit setelah waste** the report shows one line per cost source and then **Laba bersih (sebelum pajak penghasilan)** = Profit setelah waste minus every cost line; it may be negative. Each source is a `ProfitCostLine` class in `app/Services/ProfitCost/` listed in `ProfitCostLines::PROVIDERS`. A source returns no line (`null`) while an invoice, cashier, customer or warehouse filter is set: the lines and Laba bersih are then hidden with a one-sentence note. A source that fails shows "-" and a note, and Laba bersih is not shown.
 
+**Biaya harian** is the expense list's total for the same dates (`OperatingExpenseCostLine`, `OperatingExpenseService::netTotal`):
+every expense dated in the period, whatever its status, minus the ones cancelled in it, so a period that holds only a
+cancellation is negative. An open date has no bound. A user with `expenses-record` or `expenses-void` also gets the link
+**Lihat biaya harian**; the totals themselves need only `profits-access`. The cost lines read the report's one active outlet
+and never add outlets together.
+
 **Biaya tetap** spreads each fixed cost's monthly amount over the days of its month (`FixedCostLines`, table `fixed_costs`). The part for the first `k` days of a month with `n` days is the amount x `k` / `n` rounded half up, and days `a` to `b` are that figure for `b` minus the figure for `a-1`, so a full month equals the amount and adjacent ranges add up to it. Only costs with status `active` or `ended` of the report's outlet(s) count, from their start month to their end month; an empty start date begins at each cost's start month, an empty end date is today in WIB, and a reversed or unreadable period gives 0. Without a fixed cost the line shows 0 and nothing is backfilled. `FixedCostService::create` records a cost and its audit entry; the page that adds and lists costs is not built yet (#687).
 
-The figures are also in `GET /api/v1/reports/profits` (`summary.cost_lines`, `summary.fixed_cost_total`, `summary.net_profit`; `null` when hidden).
+The figures are also in `GET /api/v1/reports/profits` (`summary.cost_lines`, `summary.operating_expense_total`, `summary.fixed_cost_total`, `summary.net_profit`; `null` when hidden).
 
 ## Profit Report: how a sale's profit is worked out
 
@@ -157,7 +163,7 @@ spending other than raw materials and lists one outlet's month, with category an
 - **Rollout**: `php artisan migrate`, `php artisan db:seed --class=PermissionSeeder`, then
   `php artisan db:seed --class=RoleSeeder`. The seeders do not grant them to a shop's own roles: the owner does that
   under Settings → Roles.
-- **Not in this release yet**: the profit report's expense line and net profit (#674).
+- The profit report shows these records as its **Biaya harian** line (see *Profit Report: cost lines* above).
 
 ## QR Payment Report (REQ-005 success metrics)
 

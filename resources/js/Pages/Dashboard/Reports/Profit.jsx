@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Head, router } from "@inertiajs/react";
 import { useTranslation } from "react-i18next";
 import DashboardLayout from "@/Layouts/DashboardLayout";
+import { useAuthorization } from "@/Utils/authorization";
 import InputSelect from "@/Components/Dashboard/InputSelect";
 import Pagination from "@/Components/Dashboard/Pagination";
 import {
@@ -64,6 +65,7 @@ const ProfitReport = ({
     customers,
 }) => {
     const { t } = useTranslation();
+    const { can } = useAuthorization();
     const [showFilters, setShowFilters] = useState(false);
     const [filterData, setFilterData] = useState({
         ...defaultFilters,
@@ -268,6 +270,17 @@ const ProfitReport = ({
                     <IconTrash size={18} />
                     {t("profitReport.waste.link")}
                 </a>
+
+                {/* The totals need only profits-access; the list needs an expense permission (REQ-013 AC-31). */}
+                {(can("expenses-record") || can("expenses-void")) && (
+                    <a
+                        href={route("expenses.index")}
+                        className="ml-4 inline-flex min-h-11 items-center gap-2 text-sm font-medium text-primary-600 hover:text-primary-700 dark:text-primary-400"
+                    >
+                        <IconReceipt size={18} />
+                        {t("profitReport.costs.operating_expenseLink")}
+                    </a>
+                )}
 
                 {/* Filters */}
                 {showFilters && (

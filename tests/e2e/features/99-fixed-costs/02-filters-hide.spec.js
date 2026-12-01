@@ -3,7 +3,7 @@ import { login } from '../../support/login.js';
 import { applyFilters, card } from '../../support/reports.js';
 
 const NET = 'Laba bersih (sebelum pajak penghasilan)';
-const NOTE = 'Biaya harian, biaya tetap, dan laba bersih tidak ditampilkan saat filter faktur, kasir, pelanggan, atau gudang aktif.';
+const NOTE = 'Biaya harian, biaya tetap, biaya transaksi pembayaran, dan laba bersih tidak ditampilkan saat filter faktur, kasir, pelanggan, atau gudang aktif.';
 
 test.describe('99-fixed-costs', () => {
     // The warehouse filter has no control on this page; FixedCostReportTest covers it.

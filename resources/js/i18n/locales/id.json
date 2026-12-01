@@ -1914,11 +1914,14 @@
     },
     "profitReport": {
         "costs": {
+            "operating_expense": "Biaya harian",
+            "operating_expenseDescription": "Dicatat dikurangi yang dibatalkan",
+            "operating_expenseLink": "Lihat biaya harian",
             "fixed_cost": "Biaya tetap",
             "fixed_costDescription": "Nominal bulanan dibagi per hari",
             "net": "Laba bersih (sebelum pajak penghasilan)",
             "netDescription": "Setelah waste dan biaya",
-            "hiddenNote": "Biaya harian, biaya tetap, dan laba bersih tidak ditampilkan saat filter faktur, kasir, pelanggan, atau gudang aktif.",
+            "hiddenNote": "Biaya harian, biaya tetap, biaya transaksi pembayaran, dan laba bersih tidak ditampilkan saat filter faktur, kasir, pelanggan, atau gudang aktif.",
             "failed": "Sebagian biaya tidak bisa dihitung; Laba bersih tidak ditampilkan."
         },
         "waste": {

@@ -9,6 +9,7 @@ final class ProfitCostLines
 {
     /** Display order: Biaya harian, Biaya tetap, Biaya transaksi. A source adds one line here. */
     private const PROVIDERS = [
+        OperatingExpenseCostLine::class,
         FixedCostLines::class,
     ];
 
