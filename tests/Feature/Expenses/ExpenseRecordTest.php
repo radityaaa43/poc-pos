@@ -126,11 +126,26 @@ class ExpenseRecordTest extends TestCase
         $input = $this->input();
         $winner = null;
         DB::connection()->beforeStartingTransaction(function () use (&$winner, $input): void {
-            $winner ??= $this->expense($this->outlet, 1000, '2026-12-15', ['client_key' => $input['client_key']]);
+            $winner ??= $this->expense($this->outlet, 1000, '2026-12-15', ['client_key' => $input['client_key'], 'created_by' => $this->user->id]);
         });
 
         $this->assertTrue(app(OperatingExpenseService::class)->record($input, $this->user)->is($winner));
         $this->assertSame(1, OperatingExpense::where('client_key', $input['client_key'])->count());
+    }
+
+    public function test_a_key_of_another_user_or_outlet_is_refused(): void
+    {
+        $other = $this->makeOutlet('OUT-B');
+        $this->user->outlets()->attach($other->id, ['is_default' => false]);
+        $colleague = $this->userWith(['expenses-record'], [$this->outlet]);
+        $input = $this->input();
+        $this->postExpense($this->user, $input)->assertSessionHas('success');
+
+        // Neither gets the first record back as if theirs had been saved.
+        $this->postExpense($colleague, $input)->assertSessionHasErrors('client_key');
+        $this->postExpense($this->user, [...$input, 'outlet_id' => $other->id])->assertSessionHasErrors('client_key');
+
+        $this->assertSame(1, OperatingExpense::count());
     }
 
     public function test_record_touches_no_stock_shift_or_cash(): void

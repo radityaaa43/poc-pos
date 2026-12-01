@@ -652,9 +652,15 @@ return [
         'note_invalid' => 'The note may hold at most 255 characters.',
         'key_invalid' => 'The form is incomplete. Reload the page and try again.',
         'audit_recorded' => 'Daily expense #:id recorded.',
+        'voided' => 'Daily expense voided.',
+        'already_voided' => ':name already voided this expense.',
+        'reason_invalid' => 'A reason is required, at most 500 characters.',
+        'audit_voided' => 'Daily expense #:id voided.',
     ],
     'menu_sold_out' => [
         'refused' => ':menu is sold out today. Remove it from the cart to continue.',
         'no_outlet' => 'The cashier shift is not linked to an outlet.',
+        'qr_refused' => 'Sorry, :menu has just sold out. Remove it from your order to continue.',
+        'accept_refused' => 'This order has :menu, which is sold out today. Reject the order or ask the guest to change it.',
     ],
 ];

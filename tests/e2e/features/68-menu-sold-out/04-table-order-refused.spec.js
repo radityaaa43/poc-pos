@@ -13,13 +13,13 @@ test.describe('68-menu-sold-out', () => {
         arrange('soldout.mark', { outlet_id: shop.a.outlet_id, product_id: shop.nasi_id });
 
         const dialog = await openTables(page);
-        await tableButton(dialog, shop.table).click();
+        await tableButton(dialog, shop.a.table).click();
         await dialog.getByRole('radio', { name: 'Bayar Belakangan' }).check();
         await dialog.getByRole('button', { name: 'Kirim pesanan' }).click();
 
         await expect(page.getByText(`${shop.nasi} sudah habis hari ini. Hapus dari keranjang untuk melanjutkan.`)).toBeVisible();
         await expect(page.getByText('Rp 10.000 × 1')).toBeVisible();
-        expect(arrange('dine.table-orders', { name: shop.table }).orders).toHaveLength(0);
+        expect(arrange('dine.table-orders', { name: shop.a.table }).orders).toHaveLength(0);
         expect(arrange('soldout.sales', { outlet_id: shop.a.outlet_id }).sales).toBe(0);
     });
 });

@@ -81,14 +81,17 @@ class MenuSoldOutService
         return $deleted;
     }
 
-    /** @param Collection<int, Product> $products */
-    public function refuseMarked(Collection $products, ?Outlet $outlet, string $field = 'cart'): void
+    /**
+     * @param  Collection<array-key, Product>  $products
+     * @param  string  $message  the key under `messages.menu_sold_out`: who is told differs, the check does not
+     */
+    public function refuseMarked(Collection $products, ?Outlet $outlet, string $field = 'cart', string $message = 'refused'): void
     {
         $marked = $this->markedIds($outlet, $products->pluck('id'));
         $product = $products->first(fn (Product $product) => isset($marked[$product->id]));
 
         if ($product) {
-            throw ValidationException::withMessages([$field => __('messages.menu_sold_out.refused', ['menu' => $product->title])]);
+            throw ValidationException::withMessages([$field => __("messages.menu_sold_out.$message", ['menu' => $product->title])]);
         }
     }
 

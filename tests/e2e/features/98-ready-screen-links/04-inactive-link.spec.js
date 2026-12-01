@@ -46,6 +46,6 @@ test.describe('order-ready screens: a dead link', () => {
         const live = await page.request.get(`/layar/${token}/state`);
         expect(live.status()).toBe(200);
         guarded(live);
-        expect(Object.keys(await live.json()).sort()).toEqual(['clock', 'outlet', 'preparing', 'preparing_more', 'ready', 'ready_more', 'state']);
+        expect(Object.keys(await live.json()).sort()).toEqual(['chime', 'clock', 'outlet', 'preparing', 'preparing_more', 'ready', 'ready_more', 'state']);
     });
 });

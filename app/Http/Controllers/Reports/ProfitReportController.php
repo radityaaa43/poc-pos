@@ -97,8 +97,8 @@ class ProfitReportController extends Controller
 
         // REQ-013: the cost lines after waste, and the net profit that is left when every one of them can be shown.
         $costs = app(ProfitCostLines::class)->compute(new ProfitCostScope(
-            // The outlet(s) the profit lines cover: the active one, else every one the user may see.
-            outletIds: $activeOutlet ? [$activeOutlet->id] : $outletAccessService->accessibleOutlets($request->user())->modelKeys(),
+            // The report's one active outlet; never a total across outlets (REQ-013 AC-30).
+            outletIds: $activeOutlet ? [$activeOutlet->id] : [],
             start: $filters['start_date'] ?: null,
             end: $filters['end_date'] ?: null,
             wholeOutlet: ! $wasteHidden && ! filled($filters['warehouse_id']),

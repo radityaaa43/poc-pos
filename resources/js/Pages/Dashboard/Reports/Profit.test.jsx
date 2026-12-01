@@ -9,6 +9,10 @@ vi.mock("@inertiajs/react", async (importActual) => ({
     Head: () => null,
 }));
 vi.mock("@/Layouts/DashboardLayout", () => ({ default: ({ children }) => children }));
+const permissions = vi.hoisted(() => ({ granted: [] }));
+vi.mock("@/Utils/authorization", () => ({
+    useAuthorization: () => ({ can: (name) => permissions.granted.includes(name) }),
+}));
 
 const summary = (over = {}) => ({
     profit_total: 15000,
@@ -246,7 +250,10 @@ describe("Profit report page: cost lines", () => {
         vi.spyOn(router, "get").mockImplementation(() => {});
         await i18n.changeLanguage("id");
     });
-    afterEach(() => vi.restoreAllMocks());
+    afterEach(() => {
+        vi.restoreAllMocks();
+        permissions.granted = [];
+    });
 
     const card = (title) => screen.getByText(title, { exact: true }).closest("div.relative");
     const line = (over = {}) => ({ key: "fixed_cost", amount: 4000, failed: false, ...over });
@@ -285,10 +292,35 @@ describe("Profit report page: cost lines", () => {
         expect(screen.queryByText(HIDDEN)).not.toBeInTheDocument();
     });
 
+    it("shows Biaya harian with its sign when only a cancellation falls in the period", () => {
+        const reversal = line({ key: "operating_expense", amount: -1000 });
+        render(<Profit {...props({ summary: summary({ cost_lines: [reversal], net_profit: 14000 }) })} />);
+
+        expect(within(card("Biaya harian")).getByText(/-\s?Rp\s?1\.000/)).toBeInTheDocument();
+        expect(within(card("Biaya harian")).getByText("Dicatat dikurangi yang dibatalkan")).toBeInTheDocument();
+    });
+
+    it.each(["expenses-record", "expenses-void"])("links to the expense list with %s", (permission) => {
+        permissions.granted = [permission];
+        render(<Profit {...props()} />);
+
+        expect(screen.getByRole("link", { name: "Lihat biaya harian" })).toHaveAttribute("href", "/expenses.index");
+    });
+
+    it("has no expense list link without an expense permission", () => {
+        render(<Profit {...props()} />);
+
+        expect(screen.queryByRole("link", { name: "Lihat biaya harian" })).not.toBeInTheDocument();
+    });
+
     it("reads in English", async () => {
         await i18n.changeLanguage("en");
-        render(<Profit {...props({ summary: summary({ cost_lines: [line()], net_profit: 9000 }) })} />);
+        permissions.granted = ["expenses-record"];
+        const daily = line({ key: "operating_expense" });
+        render(<Profit {...props({ summary: summary({ cost_lines: [daily, line()], net_profit: 5000 }) })} />);
 
+        expect(card("Daily expenses")).toHaveTextContent("Recorded minus cancelled");
+        expect(screen.getByRole("link", { name: "View daily expenses" })).toBeInTheDocument();
         expect(card("Fixed costs")).toHaveTextContent("Monthly amounts spread per day");
         expect(card("Net profit (before income tax)")).toHaveTextContent("After waste and costs");
     });

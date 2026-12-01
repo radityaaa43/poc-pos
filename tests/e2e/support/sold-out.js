@@ -5,6 +5,9 @@ import { productCard } from './pos.js';
 // The image button of a menu card: a press adds the menu to the cart.
 export const addButton = (page, title) => productCard(page, title).locator('button').first();
 
+// The card of a menu on the guest's QR page.
+export const qrCard = (page, title) => page.locator('div.rounded-xl', { has: page.getByRole('heading', { name: title, exact: true }) });
+
 export const actionsButton = (page, title, label = 'Atur ketersediaan') => productCard(page, title).getByRole('button', { name: label, exact: true });
 
 // Opens the menu card's options and picks `action`.

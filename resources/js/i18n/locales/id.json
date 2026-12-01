@@ -1536,7 +1536,8 @@
             "clear": "Tersedia lagi",
             "marked": "{{menu}} ditandai habis sampai akhir hari ini.",
             "cleared": "{{menu}} tersedia lagi.",
-            "failed": "Gagal mengubah status menu."
+            "failed": "Gagal mengubah status menu.",
+            "filter": "Habis hari ini ({{count}})"
         }
     },
     "outlets": {
@@ -1938,6 +1939,9 @@
     },
     "profitReport": {
         "costs": {
+            "operating_expense": "Biaya harian",
+            "operating_expenseDescription": "Dicatat dikurangi yang dibatalkan",
+            "operating_expenseLink": "Lihat biaya harian",
             "fixed_cost": "Biaya tetap",
             "fixed_costDescription": "Nominal bulanan dibagi per hari",
             "payment_fee": "Biaya transaksi pembayaran",
@@ -2098,6 +2102,10 @@
         "voidedBy": "Dibatalkan {{date}} oleh {{name}}: {{reason}}",
         "empty": "Belum ada biaya harian bulan ini.",
         "noOutlet": "Anda belum punya outlet yang bisa diakses.",
+        "void": "Batalkan",
+        "voidTitle": "Batalkan biaya harian",
+        "reason": "Alasan",
+        "voidConfirm": "Simpan",
         "statuses": {
             "recorded": "Tercatat",
             "voided": "Dibatalkan"
@@ -2162,7 +2170,10 @@
             "ready": "Siap diambil",
             "updated": "Diperbarui {{time}}",
             "inactive": "Layar ini sudah tidak aktif",
-            "disabled": "Layar pesanan siap dimatikan untuk outlet ini"
+            "disabled": "Layar pesanan siap dimatikan untuk outlet ini",
+            "soundOn": "Nyalakan suara",
+            "more": "+{{count}} lagi",
+            "disconnected": "Koneksi terputus, data mungkin tidak terbaru"
         },
         "uptime": {
             "figure": "Layar terhubung (7 hari terakhir): {{percent}}% dari jam buka",

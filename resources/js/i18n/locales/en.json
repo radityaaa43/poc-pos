@@ -1536,7 +1536,8 @@
             "clear": "Available again",
             "marked": "{{menu}} is marked sold out until the end of today.",
             "cleared": "{{menu}} is available again.",
-            "failed": "Could not change the menu status."
+            "failed": "Could not change the menu status.",
+            "filter": "Sold out today ({{count}})"
         }
     },
     "outlets": {
@@ -1938,6 +1939,9 @@
     },
     "profitReport": {
         "costs": {
+            "operating_expense": "Daily expenses",
+            "operating_expenseDescription": "Recorded minus cancelled",
+            "operating_expenseLink": "View daily expenses",
             "fixed_cost": "Fixed costs",
             "fixed_costDescription": "Monthly amounts spread per day",
             "payment_fee": "Payment transaction fees",
@@ -2098,6 +2102,10 @@
         "voidedBy": "Voided {{date}} by {{name}}: {{reason}}",
         "empty": "No daily expenses this month yet.",
         "noOutlet": "You have no outlet you can access yet.",
+        "void": "Void",
+        "voidTitle": "Void daily expense",
+        "reason": "Reason",
+        "voidConfirm": "Save",
         "statuses": {
             "recorded": "Recorded",
             "voided": "Voided"
@@ -2162,7 +2170,10 @@
             "ready": "Ready for pickup",
             "updated": "Updated {{time}}",
             "inactive": "This screen is no longer active",
-            "disabled": "The order-ready screen is turned off for this outlet"
+            "disabled": "The order-ready screen is turned off for this outlet",
+            "soundOn": "Turn on sound",
+            "more": "+{{count}} more",
+            "disconnected": "Connection lost, data may be out of date"
         },
         "uptime": {
             "figure": "Screens connected (last 7 days): {{percent}}% of opening hours",

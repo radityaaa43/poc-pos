@@ -19,7 +19,7 @@ On the outlet's row, **Layar Pesanan Siap** (`outlets-update`, own outlets only;
 
 | State | When | Answer |
 |---|---|---|
-| `active` | the link is live and the display is on | 200 `{state, outlet, clock, preparing, ready, preparing_more, ready_more}` |
+| `active` | the link is live and the display is on | 200 `{state, outlet, clock, preparing, ready, preparing_more, ready_more, chime}` |
 | `disabled` | the display is off, or the outlet is inactive or not selling | 200, the same keys, both lists empty |
 | `inactive` | unknown, wrong or revoked link | 404 `{state}` and nothing else |
 
@@ -43,6 +43,19 @@ On the outlet's row, **Layar Pesanan Siap** (`outlets-update`, own outlets only;
 - A hidden number changes nothing on the order: it stays on the kitchen display and can be handed over. An add-on brings it back.
 - Sales without a queue number never show.
 - Each list holds at most 30 numbers; `preparing_more` and `ready_more` count the rest.
+
+## On the TV
+
+Texts are in the screen's language, never the browser's.
+
+- Numbers are very large. A column is told apart by its title and icon.
+- A column shows as many numbers as fit whole, never more than 30, newest ready first. **+N lagi** / **+N more** beside the title counts every number not on screen.
+- A number that just turned ready is marked for 5 seconds with a bell and a frame, and pulses unless the device asks for reduced motion.
+- With more than 30 ready, only numbers ahead of the first one already shown are new (no mark or chime for one that moves
+  into the 30 listed because another left).
+- **Chime:** one per answer that brings new ready numbers, only with the outlet's sound setting on and after **Nyalakan suara** / **Turn on sound** was tapped on that device since the page loaded. Browsers allow sound only after a tap; nothing is stored. The tones come from Web Audio (`Utils/readyChime.js`).
+- After 20 seconds without a good answer: **Koneksi terputus, data mungkin tidak terbaru** / **Connection lost, data may be out of date**, with dimmed columns. Polling goes on and the next answer clears it.
+- The first answer after a load, one more than 60 seconds after the last, and the first after the screen was switched back on mark and chime nothing.
 
 ## Screens connected
 
