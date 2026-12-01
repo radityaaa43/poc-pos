@@ -82,12 +82,31 @@ class TableBillController extends Controller
                     'amount' => $part->amount,
                     'status' => $part->status,
                     'charge' => $this->partCharge($part),
+                    'receipt' => $this->partReceipt($part, $split),
                 ])->values(),
             ] : null,
             'gateways' => $gateways,
             'bankAccounts' => $bankAccounts,
             'total' => (int) $bills->sum('owed'),
         ]);
+    }
+
+    /** A paid part's receipt text, so the page offers Cetak struk for an asynchronous (webhook) or transfer payment. */
+    private function partReceipt(BillSplitPart $part, BillSplit $split): ?string
+    {
+        if ($part->status !== BillSplitPart::STATUS_PAID) {
+            return null;
+        }
+
+        $payment = $part->billPayment()->with(['cashier', 'outlet', 'cashierShift.warehouse.outlet'])->first();
+        if (! $payment) {
+            return null;
+        }
+
+        $split->loadMissing('dineTable');
+        $part->setRelation('billSplit', $split);
+
+        return $this->thermalPrintService->generatePartReceiptText($part, $payment);
     }
 
     /** The active charge a part shows (#429): pending (gateway QR/URL or a waiting transfer), expired or failed. */

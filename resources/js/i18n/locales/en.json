@@ -1640,6 +1640,7 @@
             "print": "Print",
             "close": "Close",
             "payFailed": "Payment failed",
+            "printReceipt": "Print receipt",
             "gateway": {
                 "method": "Payment method",
                 "cash": "Cash",

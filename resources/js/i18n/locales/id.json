@@ -1640,6 +1640,7 @@
             "print": "Cetak",
             "close": "Tutup",
             "payFailed": "Pembayaran gagal",
+            "printReceipt": "Cetak struk",
             "gateway": {
                 "method": "Metode pembayaran",
                 "cash": "Tunai",

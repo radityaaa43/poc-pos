@@ -311,6 +311,16 @@ export default function TableBill({ table, bills = [], split = null, total = 0, 
                                                     {t("dine.tableBill.pay")}
                                                 </button>
                                             )}
+                                            {part.status === "paid" && part.receipt && (
+                                                <button
+                                                    type="button"
+                                                    data-testid={`print-receipt-${part.position}`}
+                                                    onClick={() => setReceipt(part.receipt)}
+                                                    className="rounded-lg border border-slate-200 px-3 py-1 text-sm font-medium text-slate-600 dark:border-slate-700 dark:text-slate-300"
+                                                >
+                                                    {t("dine.tableBill.printReceipt")}
+                                                </button>
+                                            )}
                                         </span>
                                     </div>
 
