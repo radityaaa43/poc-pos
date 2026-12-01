@@ -7,8 +7,6 @@ All notable application releases are listed here. Git tags using the same
 
 ### Added
 
-- **Order-ready screens: add, replace and revoke links** (#678): from an outlet's row, a user with `outlets-update` adds up to ten screens while the outlet's order-ready display is on; each link shows once, only its hash is stored, and creating, replacing and revoking are audited. The page the link opens follows. `ReadyScreenService`, `REQ-012 AC-03`.
-- **Queue number settings per outlet** (Layar Pesanan Siap): switch, prefix, digits, daily reset, ready timeout and chime in the outlet form and the outlet API, with a preview and an audit row. Every outlet is off; numbering at checkout follows. `QueueNumberSettingsService`, `#655`.
 - **Queue number settings per outlet** (Layar Pesanan Siap): switch, prefix, digits, daily reset, ready timeout and chime in the outlet form and the outlet API, with a preview and an audit row. Every outlet is off; numbering at checkout follows. `QueueNumberSettingsService`, `#655`.
 - **Saving the store settings needs `settings-manage`** (#650): the store profile, loyalty, printer and sales-target writes, web and API, answer 403 without it, and the pages are read-only with no save button. `manager`, `super-admin` and every role holding `roles-update` get it on release; API users log in again for a new token.
 - **A rounded cash split part prints Pembulatan** (#649): its receipt shows the cash due and the rounding, like the sale and pay-together receipts. `ThermalPrintService`, `REQ-010 AC-08`.
