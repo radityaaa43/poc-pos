@@ -198,6 +198,9 @@ class PermissionSeeder extends Seeder
         // store, loyalty, printer and sales-target writes (#650)
         $create('settings-manage');
 
+        // outlet monthly fixed costs (REQ-013)
+        $create('fixed-costs-manage');
+
         app(PermissionRegistrar::class)->forgetCachedPermissions();
     }
 }

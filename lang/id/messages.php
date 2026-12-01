@@ -553,6 +553,16 @@ return [
         'points_short' => 'Poin pelanggan tidak cukup lagi (tersisa :n). Ulangi tanpa penukaran poin atau dengan poin lebih sedikit.',
     ],
 
+    'fixed_costs' => [
+        'created' => 'Biaya tetap berhasil ditambahkan.',
+        'outlet' => 'Pilih outlet yang bisa Anda akses.',
+        'name_required' => 'Nama biaya wajib diisi.',
+        'name_max' => 'Nama biaya maksimal 100 karakter.',
+        'amount' => 'Nominal harus angka bulat 1 sampai 1.000.000.000.',
+        'start_month' => 'Bulan mulai wajib diisi dan tidak boleh sebelum bulan lalu.',
+        'end_month' => 'Bulan akhir tidak boleh sebelum bulan mulai.',
+    ],
+
     /*
     |--------------------------------------------------------------------------
     | Validation Messages

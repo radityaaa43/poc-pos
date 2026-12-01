@@ -26,6 +26,7 @@ Menyediakan visibilitas operasional melalui laporan dan dokumen siap cetak / sha
 - `dashboard/reports/waste`
 - `dashboard/reports/tax`
 - `dashboard/reports/insights`
+- `dashboard/fixed-costs` (Biaya tetap)
 - `pdf.transactions.invoice`
 - `pdf.transactions.receipt`
 - `pdf.transactions.shipping`
@@ -37,6 +38,7 @@ Menyediakan visibilitas operasional melalui laporan dan dokumen siap cetak / sha
 - `reports-access`
 - `profits-access`
 - `reports-insights-access`
+- `fixed-costs-manage` (halaman Biaya tetap)
 - akses dokumen mengikuti modul asal seperti `transactions-access`, `receivables-access`, dan `payables-access`
 
 ## Alur User
@@ -104,7 +106,7 @@ Laporan profit menampilkan **Biaya waste** sebagai baris sendiri dan **Profit se
 
 After **Profit setelah waste** the report shows one line per cost source and then **Laba bersih (sebelum pajak penghasilan)** = Profit setelah waste minus every cost line; it may be negative. Each source is a `ProfitCostLine` class in `app/Services/ProfitCost/` listed in `ProfitCostLines::PROVIDERS`. A source returns no line (`null`) while an invoice, cashier, customer or warehouse filter is set: the lines and Laba bersih are then hidden with a one-sentence note. A source that fails shows "-" and a note, and Laba bersih is not shown.
 
-**Biaya tetap** spreads each fixed cost's monthly amount over the days of its month (`FixedCostLines`, table `fixed_costs`). The part for the first `k` days of a month with `n` days is the amount x `k` / `n` rounded half up, and days `a` to `b` are that figure for `b` minus the figure for `a-1`, so a full month equals the amount and adjacent ranges add up to it. Only costs with status `active` or `ended` of the report's outlet(s) count, from their start month to their end month; an empty start date begins at each cost's start month, an empty end date is today in WIB, and a reversed or unreadable period gives 0. Without a fixed cost the line shows 0 and nothing is backfilled. `FixedCostService::create` records a cost and its audit entry; the page that adds and lists costs is not built yet (#687).
+**Biaya tetap** spreads each fixed cost's monthly amount over the days of its month (`FixedCostLines`, table `fixed_costs`). The part for the first `k` days of a month with `n` days is the amount x `k` / `n` rounded half up, and days `a` to `b` are that figure for `b` minus the figure for `a-1`, so a full month equals the amount and adjacent ranges add up to it. Only costs with status `active` or `ended` of the report's outlet(s) count, from their start month to their end month; an empty start date begins at each cost's start month, an empty end date is today in WIB, and a reversed or unreadable period gives 0. Without a fixed cost the line shows 0 and nothing is backfilled. Costs are added and listed on **Biaya tetap** (`/dashboard/fixed-costs`, menu and both routes behind `fixed-costs-manage`; there is no API write route). The form takes a name (at most 100 characters), an outlet the user can access, a monthly amount of 1 to 1,000,000,000, a start month no earlier than last month (WIB) and an optional end month not before it. The list shows the accessible outlets' costs, newest start month first, with filters by outlet and status; an `active` cost whose end month has passed shows **Berakhir**. `FixedCostService::create` records the cost and its `fixed_cost.created` audit entry. Nothing blocks the same cost being saved twice except the disabled button while saving. An outlet with any fixed cost, cancelled ones too, cannot be deleted. Changing and cancelling a cost are not built yet (#675).
 
 The figures are also in `GET /api/v1/reports/profits` (`summary.cost_lines`, `summary.fixed_cost_total`, `summary.net_profit`; `null` when hidden).
 

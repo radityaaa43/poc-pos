@@ -190,6 +190,10 @@ class OutletController extends Controller
         if (DB::table('dine_reservations')->where('outlet_id', $outlet->id)->exists()) {
             return true;
         }
+        // Fixed costs belong to the outlet, cancelled ones too (REQ-013 AC-33).
+        if (DB::table('fixed_costs')->where('outlet_id', $outlet->id)->exists()) {
+            return true;
+        }
 
         $warehouseIds = $outlet->warehouses()->pluck('id');
         if ($warehouseIds->isEmpty()) {

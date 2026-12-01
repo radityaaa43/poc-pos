@@ -320,7 +320,8 @@
             "qrPaymentReport": "QR Online Payment",
             "doublePpnReport": "Double PPN Report",
             "splitBillReport": "Split Bill Report",
-            "taxReport": "Tax Report"
+            "taxReport": "Tax Report",
+            "fixedCosts": "Fixed costs"
         },
         "menu": {
             "overview": "Overview",
@@ -1950,5 +1951,27 @@
     },
     "cart": {
         "shiftClosed": "Shift closed"
+    },
+    "fixedCosts": {
+        "title": "Fixed costs",
+        "add": "Add fixed cost",
+        "empty": "No fixed costs yet.",
+        "outlet": "Outlet",
+        "allOutlets": "All outlets",
+        "chooseOutlet": "Choose an outlet",
+        "status": "Status",
+        "allStatuses": "All statuses",
+        "statuses": {
+            "active": "Active",
+            "ended": "Ended",
+            "cancelled": "Cancelled"
+        },
+        "name": "Name",
+        "amount": "Amount per month",
+        "startMonth": "Start month",
+        "endMonth": "End month (optional)",
+        "perMonth": "{{amount}} per month",
+        "period": "{{start}} to {{end}}",
+        "periodOpen": "From {{start}}"
     }
 }

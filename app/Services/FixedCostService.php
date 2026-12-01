@@ -5,6 +5,8 @@ namespace App\Services;
 use App\Models\FixedCost;
 use App\Models\Outlet;
 use App\Models\User;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -13,6 +15,12 @@ use Illuminate\Support\Facades\DB;
 class FixedCostService
 {
     public function __construct(private readonly AuditLogService $auditLogService) {}
+
+    /** The first day of the running month, in the business time zone (WIB). */
+    public static function currentMonth(): CarbonImmutable
+    {
+        return CarbonImmutable::now('Asia/Jakarta')->startOfMonth();
+    }
 
     /**
      * Adds a cost from its start month. The caller has validated the input and the outlet.
@@ -40,7 +48,7 @@ class FixedCostService
                 module: 'fixed_costs',
                 auditable: $cost,
                 description: __('audit.fixed_costs.created'),
-                after: $cost->only(['monthly_amount', 'start_month', 'end_month', 'status']),
+                after: Arr::only($cost->attributesToArray(), ['monthly_amount', 'start_month', 'end_month', 'status']),
                 meta: ['outlet_id' => $outlet->id, 'outlet' => $outlet->name],
                 actor: $actor,
             );

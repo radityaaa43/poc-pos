@@ -48,6 +48,8 @@ Setiap modul memakai permission sendiri, contohnya:
 - **`modifiers-manage`** — pengaturan modifier (`docs/features/modifiers.md`); default: role ber-`products-edit`.
 - **`settings-manage`** — menyimpan profil toko, target penjualan, printer, dan loyalty (`docs/features/settings-payments.md`);
   default: `manager`, `super-admin`, dan role ber-`roles-update`.
+- **`fixed-costs-manage`** — halaman Biaya tetap (`docs/features/reports-documents.md`); default hanya `super-admin`
+  (`manager` tidak mendapatnya). Di production jalankan ulang `PermissionSeeder` lalu `RoleSeeder`.
 - Role per modul lain (mis. `products-access`, `transactions-access`) dibuat otomatis dari pola
   permission.
 

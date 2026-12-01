@@ -37,7 +37,8 @@ final class FixedCostLines implements ProfitCostLine
         return (int) FixedCost::query()
             ->counted()
             ->whereIn('outlet_id', $scope->outletIds)
-            ->where('start_month', '<=', $end->toDateString())
+            // Before the next day, not "up to": SQLite may hold a month with a time part, which sorts after the plain day.
+            ->where('start_month', '<', $end->addDay()->toDateString())
             ->when($start, fn ($query) => $query->where(fn ($open) => $open
                 ->whereNull('end_month')
                 ->orWhere('end_month', '>=', $start->startOfMonth()->toDateString())))
@@ -48,8 +49,8 @@ final class FixedCostLines implements ProfitCostLine
     /** One row's cost between the two days, both included; an open start is the row's own first day. */
     private function share(FixedCost $cost, ?CarbonImmutable $start, CarbonImmutable $end): int
     {
-        $from = $this->date(substr((string) $cost->start_month, 0, 10));
-        $until = $cost->end_month ? $this->date(substr((string) $cost->end_month, 0, 10))->endOfMonth()->startOfDay() : null;
+        $from = $this->date($cost->start_month->toDateString());
+        $until = $cost->end_month ? $this->date($cost->end_month->toDateString())->endOfMonth()->startOfDay() : null;
 
         $from = $start && $start->gt($from) ? $start : $from;
         $to = $until && $until->lt($end) ? $until : $end;

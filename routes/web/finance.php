@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Apps\CrmCampaignController;
+use App\Http\Controllers\Apps\FixedCostController;
 use App\Http\Controllers\Apps\PayableController;
 use App\Http\Controllers\Apps\ReceivableController;
 use App\Http\Controllers\Apps\SupplierController;
@@ -38,3 +39,7 @@ Route::get('/documents/transactions/{invoice}/print/thermal', [DocumentControlle
 Route::get('/documents/transactions/{invoice}/pdf/shipping', [DocumentController::class, 'shipping'])->middleware('permission:transactions-access')->name('pdf.transactions.shipping');
 Route::get('/documents/receivables/{receivable}/pdf', [DocumentController::class, 'receivable'])->middleware('permission:receivables-access')->name('pdf.receivables.show');
 Route::get('/documents/payables/{payable}/pdf', [DocumentController::class, 'payable'])->middleware('permission:payables-access')->name('pdf.payables.show');
+
+// outlet monthly fixed costs (REQ-013)
+Route::get('/fixed-costs', [FixedCostController::class, 'index'])->middleware('permission:fixed-costs-manage')->name('fixed-costs.index');
+Route::post('/fixed-costs', [FixedCostController::class, 'store'])->middleware('permission:fixed-costs-manage')->name('fixed-costs.store');
