@@ -135,7 +135,8 @@ recovers the sale from its receipt (`transactions.print`) instead of cancelling 
   method pays it. The money received is never deleted or asked again: paying the rest keeps its paid tender (also when
   that payment fails or its transfer is rejected), and the guest is sent to the counter. Such a bill is not split or
   paid together (`messages.bill_split.has_received`, naming its invoice) and is not retried from its receipt. A completed return that
-  covers what is still owed makes it **Lunas**, with any excess flagged.
+  covers what is still owed makes it **Lunas**, with any excess flagged. That decision locks the sale's tenders after the
+  sale, so a transfer confirmed while the return waited for the sale is counted (#726).
 - **Split and returned sales** (#647): on a split sale only the transfer part is short and the other parts stay as they
   are; after a return the amount is measured against what the sale still owes, and a partly paid sale with a return keeps
   **Bayar selisih** and holds its close. A completed return that brings what is owed to or below the money received makes
