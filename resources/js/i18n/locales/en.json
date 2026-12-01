@@ -296,6 +296,7 @@
             "modifierSalesReport": "Sales per Option",
             "cashierShifts": "Cashier Shifts",
             "auditLogs": "Audit Logs",
+            "dailyExpenses": "Daily Expenses",
             "permissions": "Permissions",
             "roles": "Access Groups",
             "users": "Users",
@@ -1849,6 +1850,7 @@
         }
     },
     "receipt": {
+        "queueNumber": "Queue number",
         "orderName": "Order name"
     },
     "waste": {
@@ -1913,6 +1915,14 @@
         }
     },
     "profitReport": {
+        "costs": {
+            "fixed_cost": "Fixed costs",
+            "fixed_costDescription": "Monthly amounts spread per day",
+            "net": "Net profit (before income tax)",
+            "netDescription": "After waste and costs",
+            "hiddenNote": "Daily expenses, fixed costs and net profit are not shown while an invoice, cashier, customer or warehouse filter is active.",
+            "failed": "Some costs could not be calculated; net profit is not shown."
+        },
         "waste": {
             "cost": "Waste Cost",
             "costDescription": "Not included in sales HPP",
@@ -1996,6 +2006,29 @@
     "cart": {
         "shiftClosed": "Shift closed"
     },
+    "readyScreen": {
+        "admin": {
+            "title": "Order-ready screens",
+            "back": "Back to outlets",
+            "add": "Add screen",
+            "name": "Screen name",
+            "language": "Language",
+            "create": "Create screen",
+            "off": "Turn on the order-ready display in the outlet settings first.",
+            "empty": "No screens yet.",
+            "active": "Active",
+            "revoked": "Revoked",
+            "lastSeen": "Last connected",
+            "never": "Never",
+            "revoke": "Revoke",
+            "regenerate": "New link",
+            "linkTitle": "Screen link (shown once)",
+            "linkHint": "Copy this link now. It will not be shown again.",
+            "copy": "Copy link",
+            "copied": "Link copied.",
+            "failed": "The screen change could not be saved."
+        }
+    },
     "paymentFees": {
         "title": "Payment fees",
         "subtitle": "What each payment provider takes, per method. A rate effective today also applies to today's earlier payments.",
@@ -2017,5 +2050,41 @@
         "history": "Rate history",
         "rateHeading": "Rate",
         "offline": "No connection. The rate was not saved."
+    },
+    "expenses": {
+        "title": "Daily Expenses",
+        "subtitle": "The outlet's daily spending other than raw materials.",
+        "outlet": "Outlet",
+        "month": "Month",
+        "category": "Category",
+        "allCategories": "All categories",
+        "status": "Status",
+        "allStatuses": "All statuses",
+        "total": "Month total",
+        "formTitle": "Record a new expense",
+        "date": "Date",
+        "amount": "Amount (Rp)",
+        "note": "Note (optional)",
+        "chooseCategory": "Choose a category",
+        "notice": "This expense does not change the cashier's cash drawer.",
+        "submit": "Record expense",
+        "recordedBy": "Recorded by {{name}}",
+        "voidedBy": "Voided {{date}} by {{name}}: {{reason}}",
+        "empty": "No daily expenses this month yet.",
+        "noOutlet": "You have no outlet you can access yet.",
+        "statuses": {
+            "recorded": "Recorded",
+            "voided": "Voided"
+        },
+        "categories": {
+            "utilities": "Electricity and water",
+            "fuel": "Gas and fuel",
+            "cleaning": "Cleaning",
+            "maintenance": "Maintenance and repairs",
+            "transport": "Transport",
+            "supplies": "Packaging and supplies",
+            "marketing": "Marketing",
+            "other": "Other"
+        }
     }
 }

@@ -70,4 +70,7 @@ return [
     'payment_settings' => [
         'updated' => 'Pengaturan payment diperbarui',
     ],
+    'fixed_costs' => [
+        'created' => 'Biaya tetap dibuat',
+    ],
 ];

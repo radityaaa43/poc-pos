@@ -8,6 +8,7 @@ All notable application releases are listed here. Git tags using the same
 ### Added
 
 - **Record a short transfer receipt** on a Bayar sekarang transfer sale: confirming less than it asked records what arrived, the sale stays Belum Lunas and **Bayar selisih** collects the rest; each shift counts the money it received. `#646`.
+- **Queue numbers at checkout**: counter and takeaway sales with food to prepare get the outlet's next number (web and API), shown on the sale, the sales list and its search; a held number is skipped and an add-on keeps its order's number. `QueueNumberService`, `#670`.
 - **Reject a pending bank transfer**: a user with the transfer permission rejects it with an audited reason from the confirm dialog (**Tolak transfer**; web and API). The sale becomes failed and is paid by any method; the short-receipt refusal now names this action. `TransactionTenderService::rejectTransfer`, `#599`.
 - **Queue number settings per outlet** (Layar Pesanan Siap): switch, prefix, digits, daily reset, ready timeout and chime in the outlet form and the outlet API, with a preview and an audit row. Every outlet is off; numbering at checkout follows. `QueueNumberSettingsService`, `#655`.
 - **Saving the store settings needs `settings-manage`** (#650): the store profile, loyalty, printer and sales-target writes, web and API, answer 403 without it, and the pages are read-only with no save button. `manager`, `super-admin` and every role holding `roles-update` get it on release; API users log in again for a new token.

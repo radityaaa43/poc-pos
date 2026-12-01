@@ -296,6 +296,7 @@
             "modifierSalesReport": "Penjualan per Opsi",
             "cashierShifts": "Shift Kasir",
             "auditLogs": "Audit Log",
+            "dailyExpenses": "Biaya Harian",
             "permissions": "Hak Akses",
             "roles": "Akses Group",
             "users": "Pengguna",
@@ -1849,6 +1850,7 @@
         }
     },
     "receipt": {
+        "queueNumber": "Nomor antrean",
         "orderName": "Nama pesanan"
     },
     "waste": {
@@ -1913,6 +1915,14 @@
         }
     },
     "profitReport": {
+        "costs": {
+            "fixed_cost": "Biaya tetap",
+            "fixed_costDescription": "Nominal bulanan dibagi per hari",
+            "net": "Laba bersih (sebelum pajak penghasilan)",
+            "netDescription": "Setelah waste dan biaya",
+            "hiddenNote": "Biaya harian, biaya tetap, dan laba bersih tidak ditampilkan saat filter faktur, kasir, pelanggan, atau gudang aktif.",
+            "failed": "Sebagian biaya tidak bisa dihitung; Laba bersih tidak ditampilkan."
+        },
         "waste": {
             "cost": "Biaya waste",
             "costDescription": "Tidak termasuk HPP penjualan",
@@ -1996,6 +2006,29 @@
     "cart": {
         "shiftClosed": "Shift ditutup"
     },
+    "readyScreen": {
+        "admin": {
+            "title": "Layar Pesanan Siap",
+            "back": "Kembali ke Outlet",
+            "add": "Tambah layar",
+            "name": "Nama layar",
+            "language": "Bahasa",
+            "create": "Buat layar",
+            "off": "Nyalakan Layar Pesanan Siap di pengaturan outlet dulu.",
+            "empty": "Belum ada layar.",
+            "active": "Aktif",
+            "revoked": "Dicabut",
+            "lastSeen": "Terakhir terhubung",
+            "never": "Belum pernah",
+            "revoke": "Cabut",
+            "regenerate": "Buat ulang tautan",
+            "linkTitle": "Tautan layar (hanya tampil sekali)",
+            "linkHint": "Salin tautan ini sekarang. Tautan tidak akan ditampilkan lagi.",
+            "copy": "Salin tautan",
+            "copied": "Tautan disalin.",
+            "failed": "Perubahan layar gagal disimpan."
+        }
+    },
     "paymentFees": {
         "title": "Biaya pembayaran",
         "subtitle": "Potongan penyedia pembayaran per metode bayar. Tarif yang berlaku hari ini juga dipakai untuk pembayaran hari ini yang sudah masuk.",
@@ -2017,5 +2050,41 @@
         "history": "Riwayat tarif",
         "rateHeading": "Tarif",
         "offline": "Tidak ada koneksi. Tarif belum disimpan."
+    },
+    "expenses": {
+        "title": "Biaya Harian",
+        "subtitle": "Pengeluaran harian outlet di luar bahan baku.",
+        "outlet": "Outlet",
+        "month": "Bulan",
+        "category": "Kategori",
+        "allCategories": "Semua kategori",
+        "status": "Status",
+        "allStatuses": "Semua status",
+        "total": "Total bulan",
+        "formTitle": "Catat biaya baru",
+        "date": "Tanggal",
+        "amount": "Jumlah (Rp)",
+        "note": "Catatan (opsional)",
+        "chooseCategory": "Pilih kategori",
+        "notice": "Biaya ini tidak mengubah kas laci kasir.",
+        "submit": "Catat biaya",
+        "recordedBy": "Dicatat oleh {{name}}",
+        "voidedBy": "Dibatalkan {{date}} oleh {{name}}: {{reason}}",
+        "empty": "Belum ada biaya harian bulan ini.",
+        "noOutlet": "Anda belum punya outlet yang bisa diakses.",
+        "statuses": {
+            "recorded": "Tercatat",
+            "voided": "Dibatalkan"
+        },
+        "categories": {
+            "utilities": "Listrik dan air",
+            "fuel": "Gas dan bahan bakar",
+            "cleaning": "Kebersihan",
+            "maintenance": "Perawatan dan perbaikan",
+            "transport": "Transport",
+            "supplies": "Kemasan dan perlengkapan",
+            "marketing": "Pemasaran",
+            "other": "Lainnya"
+        }
     }
 }
