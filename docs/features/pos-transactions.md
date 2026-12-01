@@ -122,6 +122,13 @@ recovers the sale from its receipt (`transactions.print`) instead of cancelling 
   default the amount due): the tender becomes `paid` with that amount, the sale's status follows
   `aggregateStatus`, and what is still owed is collected as the rest (#507). A pending transfer on a sale that a denied
   discount made `unpaid` is confirmed the same way (BR-5).
+- **A transfer received short** (#646): on a Bayar sekarang sale paid by one bank transfer, a *Jumlah diterima* below
+  what the sale owes (the dialog warns before submitting) records that amount as a paid `bank_transfer` tender, turns the
+  sale into a **partly paid split** (`payment_method = split`, Belum Lunas) and leaves the rest to **Bayar selisih**, by
+  any method. The money counts in the shift that holds the transfer while it is open, else in the confirming user's open
+  shift at the sale's outlet (refused without one); a closed recap never changes. The sale holds its shift close like any
+  partly paid split. A short receipt on a split sale, a sale with a completed return, a sale awaiting discount approval,
+  a Bayar Belakangan bill or a dine-in bill is still refused and records nothing (#507 BR-6).
 - **Paid more than owed after a return** (#444): when a waiting gateway charge or bank transfer makes a sale paid for more
   than `Transaction::owedAfterReturns()` (total less the completed returns that refunded nothing), the sale is paid, the
   excess goes to `overpaid_amount`, "Bayar ganda — refund manual" is set, the sale page names the amount and one audit
