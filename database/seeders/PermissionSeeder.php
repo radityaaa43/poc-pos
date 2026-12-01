@@ -106,6 +106,10 @@ class PermissionSeeder extends Seeder
         $create('stock-waste-create');
         $create('stock-waste-approve');
 
+        // daily operating expenses
+        $create('expenses-record');
+        $create('expenses-void');
+
         // sales returns
         $create('sales-returns-access');
         $create('sales-returns-create');

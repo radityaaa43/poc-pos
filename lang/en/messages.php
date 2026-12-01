@@ -588,6 +588,16 @@ return [
         'integer' => 'The :attribute must be an integer.',
         'positive' => 'The :attribute must be a positive number.',
     ],
+    'expense' => [
+        'recorded' => 'Daily expense recorded.',
+        'outlet_invalid' => 'Choose an outlet you can access.',
+        'date_invalid' => 'The expense date must be between the 1st of last month and today.',
+        'category_invalid' => 'Choose a category from the list.',
+        'amount_invalid' => 'The amount must be a whole number from 1 to 1,000,000,000 rupiah.',
+        'note_invalid' => 'The note may hold at most 255 characters.',
+        'key_invalid' => 'The form is incomplete. Reload the page and try again.',
+        'audit_recorded' => 'Daily expense #:id recorded.',
+    ],
     'menu_sold_out' => [
         'refused' => ':menu is sold out today. Remove it from the cart to continue.',
         'no_outlet' => 'The cashier shift is not linked to an outlet.',
