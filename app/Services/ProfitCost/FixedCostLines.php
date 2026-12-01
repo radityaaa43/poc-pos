@@ -37,8 +37,9 @@ final class FixedCostLines implements ProfitCostLine
         return (int) FixedCost::query()
             ->counted()
             ->whereIn('outlet_id', $scope->outletIds)
-            // Before the next day, not "up to": SQLite may hold a month with a time part, which sorts after the plain day.
-            ->where('start_month', '<', $end->addDay()->toDateString())
+            // Up to the day's last second: SQLite may hold a month with a time part, which sorts after the plain day.
+            // Not "before the next day": after 9999-12-31 comes '10000-01-01', which sorts first as text.
+            ->where('start_month', '<=', $end->toDateString().' 23:59:59')
             ->when($start, fn ($query) => $query->where(fn ($open) => $open
                 ->whereNull('end_month')
                 ->orWhere('end_month', '>=', $start->startOfMonth()->toDateString())))
