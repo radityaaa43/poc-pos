@@ -1868,6 +1868,31 @@
             "afterWasteDescription": "Setelah dikurangi waste",
             "hiddenNote": "Biaya waste tidak ditampilkan saat filter faktur, kasir atau pelanggan aktif",
             "link": "Lihat laporan waste"
+        },
+        "costs": {
+            "payment_fee": "Biaya transaksi pembayaran",
+            "payment_feeDescription": "Dari tarif dan pembayaran yang diterima",
+            "net": "Laba bersih (sebelum pajak penghasilan)",
+            "netDescription": "Setelah waste dan biaya",
+            "hiddenNote": "Biaya harian, biaya tetap, dan laba bersih tidak ditampilkan saat filter faktur, kasir, pelanggan, atau gudang aktif.",
+            "failed": "Sebagian biaya tidak bisa dihitung; Laba bersih tidak ditampilkan."
+        },
+        "paymentFee": {
+            "title": "Rincian biaya transaksi",
+            "method": "Metode bayar",
+            "payments": "Jumlah pembayaran",
+            "received": "Uang diterima",
+            "fee": "Biaya",
+            "notSet": "Belum diatur",
+            "empty": "Belum ada pembayaran pada periode ini",
+            "methods": {
+                "cash": "Tunai",
+                "bank_transfer": "Transfer Bank",
+                "qris": "QRIS",
+                "midtrans": "Midtrans",
+                "xendit": "Xendit",
+                "other": "Metode lain"
+            }
         }
     },
     "wasteReport": {

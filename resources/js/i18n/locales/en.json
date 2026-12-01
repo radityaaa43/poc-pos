@@ -1868,6 +1868,31 @@
             "afterWasteDescription": "Profit minus waste cost",
             "hiddenNote": "Waste cost is hidden while an invoice, cashier or customer filter is active",
             "link": "View waste report"
+        },
+        "costs": {
+            "payment_fee": "Payment transaction fees",
+            "payment_feeDescription": "From the rates and the payments received",
+            "net": "Net profit (before income tax)",
+            "netDescription": "After waste and costs",
+            "hiddenNote": "Daily expenses, fixed costs and net profit are not shown while an invoice, cashier, customer or warehouse filter is active.",
+            "failed": "Some costs could not be calculated; net profit is not shown."
+        },
+        "paymentFee": {
+            "title": "Payment fee breakdown",
+            "method": "Payment method",
+            "payments": "Payments",
+            "received": "Received",
+            "fee": "Fee",
+            "notSet": "Not set",
+            "empty": "No payments in this period",
+            "methods": {
+                "cash": "Cash",
+                "bank_transfer": "Bank Transfer",
+                "qris": "QRIS",
+                "midtrans": "Midtrans",
+                "xendit": "Xendit",
+                "other": "Other methods"
+            }
         }
     },
     "wasteReport": {
