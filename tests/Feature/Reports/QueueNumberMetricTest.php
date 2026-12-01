@@ -187,14 +187,26 @@ class QueueNumberMetricTest extends TestCase
         $this->order([['served', 0, 40], ['cancelled', null, null]]);
         $this->order([['served', 0, 40], ['not_collected', 0, null]]);
         $this->order([['served', 0, 40], ['ready', 0, null]]);
+
+        $this->assertSame(7.0, $this->figures()['median_handover']);
+    }
+
+    /** BR-3: a handed-over order with a completed sales return is left out; a draft return changes nothing. */
+    public function test_a_returned_order_is_left_out_of_the_median_and_a_draft_return_is_not(): void
+    {
+        $this->order([['served', 0, 4]]);
         $returned = $this->order([['served', 0, 40]]);
-        $return = SalesReturn::create(['code' => 'RTR-1', 'transaction_id' => $returned->id, 'status' => 'completed']);
+        $return = SalesReturn::create(['code' => 'RTR-1', 'transaction_id' => $returned->id, 'status' => 'draft']);
         $return->items()->create([
             'transaction_detail_id' => $returned->details()->value('id'), 'product_id' => $this->nasi->id,
             'qty_sold' => 1, 'qty_return' => 1, 'unit_price' => 10000, 'subtotal' => 10000, 'return_reason' => 'salah menu',
         ]);
 
-        $this->assertSame(7.0, $this->figures()['median_handover']);
+        $this->assertSame(22.0, $this->figures()['median_handover']);
+
+        $return->update(['status' => 'completed']);
+
+        $this->assertSame(4.0, $this->figures()['median_handover']);
     }
 
     public function test_left_by_the_time_limit(): void
