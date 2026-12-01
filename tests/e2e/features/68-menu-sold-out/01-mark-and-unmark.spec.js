@@ -1,7 +1,7 @@
 import { test, expect } from '../../support/fixtures.js';
 import { roles } from '../../support/roles.js';
 import { addToCart, openPos, productCard } from '../../support/pos.js';
-import { confirmPassword, signIn } from '../../support/platform.js';
+import { signIn } from '../../support/platform.js';
 import { addButton, chooseAction } from '../../support/sold-out.js';
 
 const superAdmin = roles.find((role) => role.key === 'super-admin');
@@ -51,7 +51,6 @@ test.describe('68-menu-sold-out', () => {
         await expect(addButton(page, shop.nasi)).toBeEnabled();
 
         const admin = await asRole(superAdmin);
-        await confirmPassword(admin);
         await admin.goto('/dashboard/audit-logs');
         const search = admin.getByPlaceholder('Cari target atau deskripsi');
         await search.fill(shop.nasi);

@@ -5,7 +5,7 @@ import i18n from "@/i18n";
 import Outlets from "./Index";
 
 const router = vi.hoisted(() => ({ put: vi.fn(), post: vi.fn(), delete: vi.fn() }));
-vi.mock("@inertiajs/react", () => ({ Head: () => null, router, usePage: () => ({ props: { flash: {} } }) }));
+vi.mock("@inertiajs/react", () => ({ Head: () => null, Link: ({ href, children }) => <a href={href}>{children}</a>, router, usePage: () => ({ props: { flash: {} } }) }));
 vi.mock("@/Layouts/DashboardLayout", () => ({ default: ({ children }) => <div>{children}</div> }));
 vi.mock("@/Utils/authorization", () => ({ useAuthorization: () => ({ can: () => true }) }));
 globalThis.route = (name) => name;

@@ -393,6 +393,8 @@ Pembayaran online untuk dine-in **dinonaktifkan** — hanya `pay_at_counter` yan
 
 Sales report, profit report (dari tabel `profits`), advanced insights (penjualan per jam, performa kasir, repeat customer). Dokumen PDF via dompdf di `DocumentController`: invoice, struk 58/80mm, label pengiriman, piutang, hutang. Invoice publik dibagikan lewat `/share/transactions/{invoice}?token={access_token}` (throttle 10/menit).
 
+Profit report cost lines: `app/Services/ProfitCost/` holds one `ProfitCostLine` class per cost source (`key()`, `amount(ProfitCostScope)`; `null` = hidden by a filter). `ProfitCostLines::PROVIDERS` lists them, and `ProfitReportController::reportData` adds `cost_lines`, `<key>_total` and `net_profit` to the summary for the web page and the API. A new source is one class, one `PROVIDERS` entry and its `profitReport.costs.*` texts.
+
 ---
 
 ## 8. Model Data

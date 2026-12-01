@@ -40,6 +40,12 @@ class CheckoutContext
         public readonly bool $offlineSync = false,
     ) {}
 
+    /** A sale rung up offline and sent later: the one caller that audits a capped redemption (PosApiController::syncOne). */
+    public function isOfflineSync(): bool
+    {
+        return $this->pointsShortfall === 'cap_audit';
+    }
+
     public function isSplit(): bool
     {
         return $this->useTenders;

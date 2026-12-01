@@ -38,7 +38,7 @@ class MenuSoldOutGrantTest extends TestCase
         Role::create(['name' => 'gudang']);
         Role::create(['name' => 'super-admin']);
 
-        (require database_path('migrations/2027_01_02_300002_grant_menu_sold_out_manage_permission.php'))->up();
+        (require database_path('migrations/2027_01_03_800001_grant_menu_sold_out_manage_permission.php'))->up();
 
         $this->assertSame([true, false, true], [$this->may('kasir-toko'), $this->may('gudang'), $this->may('super-admin')]);
     }

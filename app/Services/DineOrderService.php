@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Jobs\ExpireSupersededGatewayCharge;
+use App\Models\BillPayment;
 use App\Models\BillSplit;
 use App\Models\CashierShift;
 use App\Models\DineOrder;
@@ -398,6 +399,11 @@ class DineOrderService
                 throw ValidationException::withMessages([
                     'order' => 'Tagihan ini sedang di-split — bayar per bagian atau batalkan split',
                 ]);
+            }
+
+            // #663: a pay-together transfer waiting for its confirm holds the bill.
+            if (BillPayment::heldBillIds([$transaction->id], locking: true) !== []) {
+                throw ValidationException::withMessages(['order' => __('messages.bill_together.waiting')]);
             }
 
             // The guest's online charge does not hold the bill: the cashier can always take the money (takeover below).

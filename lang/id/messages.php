@@ -460,11 +460,27 @@ return [
         'cash_rounding_unit' => 'Pembulatan tunai harus Tanpa, 100, atau 500.',
     ],
 
+    'queue_number' => [
+        'exhausted' => 'Nomor antrean habis, pilih format dengan lebih banyak digit',
+    ],
+
     'outlet_queue' => [
         'prefix' => 'Awalan nomor antrean harus 0 sampai 2 huruf.',
         'digits' => 'Jumlah digit harus 2 sampai 4.',
         'reset_time' => 'Jam reset harus berformat JJ:MM.',
         'ready_minutes' => 'Batas waktu harus 1 sampai 120 menit.',
+    ],
+
+    'ready_screen' => [
+        'name_required' => 'Nama layar wajib diisi.',
+        'name_taken' => 'Nama layar sudah dipakai di outlet ini.',
+        'language' => 'Pilih bahasa Indonesia atau English.',
+        'limit' => 'Maksimal 10 layar aktif per outlet.',
+        'disabled' => 'Nyalakan Layar Pesanan Siap di pengaturan outlet dulu.',
+        'already_revoked' => 'Layar ini sudah dicabut.',
+        'created' => 'Layar berhasil dibuat.',
+        'regenerated' => 'Tautan layar baru dibuat.',
+        'revoked' => 'Layar dicabut.',
     ],
 
     'dine_reservations' => [
@@ -487,7 +503,14 @@ return [
         'split' => 'Ada tagihan yang sudah di-split. Batalkan split yang terbuka dulu.',
         'total_changed' => 'Total berubah, muat ulang halaman.',
         'one_method' => 'Satu metode pembayaran untuk bayar bersama.',
-        'method' => 'Bayar bersama menerima tunai saja.',
+        'method' => 'Bayar bersama menerima tunai atau transfer bank saja.',
+        'waiting' => 'Tagihan ini sedang menunggu konfirmasi transfer bayar bersama. Konfirmasi atau batalkan transfer itu dulu.',
+        'transfer_recorded' => 'Transfer dicatat. Konfirmasi setelah uang masuk.',
+        'transfer_confirmed' => 'Transfer dikonfirmasi. Semua tagihan lunas.',
+        'transfer_cancelled' => 'Transfer dibatalkan. Tagihan bisa dibayar dengan metode lain.',
+        'no_transfer' => 'Tidak ada transfer yang menunggu.',
+        'transfer_stale' => 'Tagihan sudah berubah. Batalkan transfer ini lalu bayar ulang.',
+        'full_amount' => 'Transfer hanya bisa dikonfirmasi untuk jumlah penuh. Batalkan transfer lalu bayar dengan cara lain.',
     ],
     'dine_split' => [
         'foreign_line' => 'Item ini bukan bagian dari tagihan meja ini.',
