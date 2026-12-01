@@ -11,18 +11,21 @@ use App\Models\Transaction;
 use App\Services\BillPaymentService;
 use App\Services\BillSplitService;
 use App\Services\OutletAccessService;
+use App\Services\TableStatusService;
 use App\Services\ThermalPrintService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 
-/** A table's unpaid bills and its equal split (#427). Part payment and receipts are later slices. */
+/** A table's unpaid bills and its equal split (#427), over one table or several together (#430). */
 class TableBillController extends Controller
 {
     public function __construct(
         private readonly BillSplitService $service,
         private readonly BillPaymentService $paymentService,
         private readonly OutletAccessService $outletAccessService,
+        private readonly TableStatusService $tableStatusService,
         private readonly ThermalPrintService $thermalPrintService,
     ) {}
 
@@ -30,7 +33,10 @@ class TableBillController extends Controller
     {
         $this->ensureTableAccess($request, $table);
 
-        $bills = $this->service->openBillsFor(collect([$table->id]))
+        $tables = collect([$table])->concat($this->withTables($request, $table));
+        $tableNames = $tables->keyBy('id')->map(fn (DiningTable $diningTable) => $diningTable->name);
+
+        $bills = $this->service->openBillsFor($tables->pluck('id'))
             ->with('dineOrder:id,transaction_id,dine_table_id,source')
             ->orderBy('transactions.id')
             ->get()
@@ -39,20 +45,33 @@ class TableBillController extends Controller
                 'order_id' => $bill->dineOrder?->id,
                 'invoice' => $bill->invoice,
                 'source' => $bill->dineOrder?->source,
+                'table_id' => (int) $bill->dineOrder?->dine_table_id,
+                'table_name' => $tableNames[$bill->dineOrder?->dine_table_id] ?? null,
                 'owed' => $bill->owedTotal(),
             ])
             ->filter(fn (array $bill) => $bill['owed'] > 0)
             ->values();
 
+        // Found through the bills, so a split opened at any table of the union shows on every page of it.
+        $billIds = $bills->pluck('id')->all();
         $split = BillSplit::query()
-            ->where('dine_table_id', $table->id)
             ->where('status', BillSplit::STATUS_OPEN)
+            ->where(fn ($query) => $query
+                ->whereIn('dine_table_id', $tables->pluck('id'))
+                ->orWhereHas('billSplitTransactions', fn ($pivot) => $pivot->whereIn('transaction_id', $billIds)))
             ->with(['parts' => fn ($parts) => $parts->orderBy('position')])
             ->latest('id')
             ->first();
 
         return Inertia::render('Dashboard/DineIn/TableBill', [
             'table' => ['id' => $table->id, 'name' => $table->name],
+            'tables' => $tables->map(fn (DiningTable $diningTable) => [
+                'id' => $diningTable->id,
+                'name' => $diningTable->name,
+                'subtotal' => (int) $bills->where('table_id', $diningTable->id)->sum('owed'),
+            ])->values(),
+            'otherTables' => $this->otherTables($table),
+            'selected' => $tables->where('id', '!=', $table->id)->pluck('id')->values(),
             'bills' => $bills,
             'split' => $split ? [
                 'id' => $split->id,
@@ -86,16 +105,48 @@ class TableBillController extends Controller
             ]);
 
             $this->service->createByItems($table, $this->assignment($validated['parts']), $request->user());
-        } else {
-            $validated = $request->validate([
-                'type' => ['required', Rule::in([BillSplit::TYPE_EQUAL])],
-                'parts' => ['required', 'integer', 'between:2,20'],
-            ]);
 
-            $this->service->create($table, (int) $validated['parts'], $request->user());
+            return to_route('dine.table-bill.show', $table)->with('success', 'Split tagihan berhasil dibuat.');
         }
 
-        return to_route('dine.table-bill.show', $table)->with('success', 'Split tagihan berhasil dibuat.');
+        $validated = $request->validate([
+            'type' => ['required', Rule::in([BillSplit::TYPE_EQUAL])],
+            'parts' => ['required', 'integer', 'between:2,20'],
+            'with' => ['array', 'max:9'],
+            'with.*' => ['integer'],
+        ]);
+
+        $tables = collect([$table])->concat($this->withTables($request, $table));
+        $this->service->createForTables($tables, (int) $validated['parts'], $request->user());
+
+        $route = ['table' => $table];
+        if ($with = $this->requestedWith($request, $table)->all()) {
+            $route['with'] = $with;
+        }
+
+        return redirect()->route('dine.table-bill.show', $route)->with('success', 'Split tagihan berhasil dibuat.');
+    }
+
+    /** Pay the selected tables' open bills in one payment (#430, AC-14). */
+    public function payTogether(Request $request, DiningTable $table)
+    {
+        $this->ensureTableAccess($request, $table);
+
+        $validated = $request->validate([
+            'with' => ['array', 'max:9'],
+            'with.*' => ['integer'],
+            'expected_total' => ['required', 'integer', 'min:1'],
+            'tenders' => ['required', 'array'],
+            'tenders.*' => ['array'],
+        ]);
+
+        $tables = collect([$table])->concat($this->withTables($request, $table));
+        $payment = $this->paymentService->payBills($tables, (int) $validated['expected_total'], $validated['tenders'], $request->user());
+        $payment->loadMissing(['cashier', 'outlet']);
+
+        return back()
+            ->with('success', 'Pembayaran beberapa meja berhasil.')
+            ->with('togetherReceipt', $this->thermalPrintService->generateTogetherReceiptText($payment));
     }
 
     /** The per-item math for the assignment panel (#428): no locks and no writes; unassigned units are reported. */
@@ -143,16 +194,20 @@ class TableBillController extends Controller
         return to_route('dine.table-bill.show', $split->dine_table_id)->with('success', 'Split tagihan dibatalkan.');
     }
 
-    /** The equal-split amounts for N parts, computed on the server and writing nothing (AC-08). */
+    /** The equal-split amounts for N parts over the chosen tables, computed on the server and writing nothing (AC-08). */
     public function preview(Request $request, DiningTable $table)
     {
         $this->ensureTableAccess($request, $table);
 
         $validated = $request->validate([
             'parts' => ['required', 'integer', 'between:2,20'],
+            'with' => ['array', 'max:9'],
+            'with.*' => ['integer'],
         ]);
 
-        $total = (int) $this->service->openBillsFor(collect([$table->id]))
+        $tables = collect([$table])->concat($this->withTables($request, $table));
+
+        $total = (int) $this->service->openBillsFor($tables->pluck('id'))
             ->get()
             ->sum(fn (Transaction $bill) => $bill->owedTotal());
 
@@ -181,6 +236,56 @@ class TableBillController extends Controller
         return back()
             ->with('success', 'Pembayaran bagian berhasil.')
             ->with('partReceipt', $this->thermalPrintService->generatePartReceiptText($part, $payment));
+    }
+
+    /** The extra tables the cashier picked with `with[]`, kept to the anchor's outlet and nine at most. */
+    private function withTables(Request $request, DiningTable $table): Collection
+    {
+        $ids = $this->requestedWith($request, $table);
+
+        if ($ids->isEmpty()) {
+            return collect();
+        }
+
+        return DiningTable::active()
+            ->with('area')
+            ->forOutlet($table->area?->outlet)
+            ->whereIn('id', $ids)
+            ->get();
+    }
+
+    /** @return Collection<int, int> */
+    private function requestedWith(Request $request, DiningTable $table): Collection
+    {
+        return collect($request->input('with', []))
+            ->filter(fn ($id) => is_numeric($id))
+            ->map(fn ($id) => (int) $id)
+            ->unique()
+            ->reject(fn (int $id) => $id === (int) $table->id)
+            ->take(9)
+            ->values();
+    }
+
+    /** The outlet's other active tables that still have a Belum Lunas bill, for the together picker. */
+    private function otherTables(DiningTable $table): Collection
+    {
+        $candidates = DiningTable::active()
+            ->with('area')
+            ->forOutlet($table->area?->outlet)
+            ->whereKeyNot($table->id)
+            ->get();
+
+        $states = $this->tableStatusService->forTables($candidates);
+
+        return $candidates
+            ->filter(fn (DiningTable $candidate) => $states[$candidate->id]['open_bills'] > 0)
+            ->map(fn (DiningTable $candidate) => [
+                'id' => $candidate->id,
+                'name' => $candidate->name,
+                'area_name' => $candidate->area?->name,
+                'open_bills' => $states[$candidate->id]['open_bills'],
+            ])
+            ->values();
     }
 
     /** The table must be in one of the cashier's outlets; a legacy table without an area falls back to single-outlet installs. */

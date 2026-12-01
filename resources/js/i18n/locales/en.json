@@ -210,11 +210,7 @@
             "registerLink": "Register Now",
             "heroTitle": "Manage Your Business with Ease",
             "heroDescription": "A modern Point of Sale system that helps you manage transactions, inventory, and financial reports efficiently.",
-            "features": [
-                "Fast Transactions",
-                "Real-time Reports",
-                "Multi User"
-            ]
+            "features": ["Fast Transactions", "Real-time Reports", "Multi User"]
         },
         "register": {
             "title": "Register",
@@ -1680,6 +1676,15 @@
             "estimateNote": "Estimate. The final total is set when staff accept your order.",
             "menuNote": "Service charge and tax, if any, are added to your bill.",
             "includes": "Includes {{amounts}}"
+        },
+        "together": {
+            "pickTitle": "Pay with other tables",
+            "pick": "Choose",
+            "openBills": "Unpaid bills: {{total}}",
+            "perTable": "Per table",
+            "title": "Pay together",
+            "pay": "Pay together",
+            "offline": "No connection. Nothing was paid."
         },
         "move": {
             "button": "Move table",
