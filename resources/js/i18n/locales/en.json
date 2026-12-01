@@ -1939,6 +1939,9 @@
     },
     "profitReport": {
         "costs": {
+            "operating_expense": "Daily expenses",
+            "operating_expenseDescription": "Recorded minus cancelled",
+            "operating_expenseLink": "View daily expenses",
             "fixed_cost": "Fixed costs",
             "fixed_costDescription": "Monthly amounts spread per day",
             "payment_fee": "Payment transaction fees",
@@ -2099,6 +2102,10 @@
         "voidedBy": "Voided {{date}} by {{name}}: {{reason}}",
         "empty": "No daily expenses this month yet.",
         "noOutlet": "You have no outlet you can access yet.",
+        "void": "Void",
+        "voidTitle": "Void daily expense",
+        "reason": "Reason",
+        "voidConfirm": "Save",
         "statuses": {
             "recorded": "Recorded",
             "voided": "Voided"

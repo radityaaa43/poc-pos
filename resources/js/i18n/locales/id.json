@@ -1939,6 +1939,9 @@
     },
     "profitReport": {
         "costs": {
+            "operating_expense": "Biaya harian",
+            "operating_expenseDescription": "Dicatat dikurangi yang dibatalkan",
+            "operating_expenseLink": "Lihat biaya harian",
             "fixed_cost": "Biaya tetap",
             "fixed_costDescription": "Nominal bulanan dibagi per hari",
             "payment_fee": "Biaya transaksi pembayaran",
@@ -2099,6 +2102,10 @@
         "voidedBy": "Dibatalkan {{date}} oleh {{name}}: {{reason}}",
         "empty": "Belum ada biaya harian bulan ini.",
         "noOutlet": "Anda belum punya outlet yang bisa diakses.",
+        "void": "Batalkan",
+        "voidTitle": "Batalkan biaya harian",
+        "reason": "Alasan",
+        "voidConfirm": "Simpan",
         "statuses": {
             "recorded": "Tercatat",
             "voided": "Dibatalkan"

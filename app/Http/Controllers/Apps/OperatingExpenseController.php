@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Apps;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreOperatingExpenseRequest;
+use App\Http\Requests\VoidOperatingExpenseRequest;
 use App\Models\OperatingExpense;
 use App\Services\OperatingExpenseService;
 use App\Services\OutletAccessService;
@@ -75,5 +76,14 @@ class OperatingExpenseController extends Controller
         $this->expenseService->record($request->validated(), $request->user());
 
         return back()->with('success', __('messages.expense.recorded'));
+    }
+
+    public function void(VoidOperatingExpenseRequest $request, OperatingExpense $expense): RedirectResponse
+    {
+        abort_unless($this->outletAccessService->accessibleOutlets($request->user())->contains('id', $expense->outlet_id), 403);
+
+        $this->expenseService->voidExpense($expense, $request->user(), $request->validated('reason'));
+
+        return back()->with('success', __('messages.expense.voided'));
     }
 }

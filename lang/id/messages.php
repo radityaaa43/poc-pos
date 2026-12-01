@@ -650,6 +650,10 @@ return [
         'note_invalid' => 'Catatan maksimal 255 karakter.',
         'key_invalid' => 'Formulir tidak lengkap. Muat ulang halaman lalu coba lagi.',
         'audit_recorded' => 'Biaya harian #:id dicatat.',
+        'voided' => 'Biaya harian dibatalkan.',
+        'already_voided' => 'Biaya ini sudah dibatalkan oleh :name.',
+        'reason_invalid' => 'Alasan wajib diisi, maksimal 500 karakter.',
+        'audit_voided' => 'Biaya harian #:id dibatalkan.',
     ],
     'menu_sold_out' => [
         'refused' => ':menu sudah habis hari ini. Hapus dari keranjang untuk melanjutkan.',

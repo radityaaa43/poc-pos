@@ -114,9 +114,15 @@ Laporan profit menampilkan **Biaya waste** sebagai baris sendiri dan **Profit se
 
 After **Profit setelah waste** the report shows one line per cost source and then **Laba bersih (sebelum pajak penghasilan)** = Profit setelah waste minus every cost line; it may be negative. Each source is a `ProfitCostLine` class in `app/Services/ProfitCost/` listed in `ProfitCostLines::PROVIDERS`. A source returns no line (`null`) while an invoice, cashier, customer or warehouse filter is set: the lines and Laba bersih are then hidden with a one-sentence note. A source that fails shows "-" and a note, and Laba bersih is not shown.
 
+**Biaya harian** is the expense list's total for the same dates (`OperatingExpenseCostLine`, `OperatingExpenseService::netTotal`):
+every expense dated in the period, whatever its status, minus the ones cancelled in it, so a period that holds only a
+cancellation is negative. An open date has no bound. A user with `expenses-record` or `expenses-void` also gets the link
+**Lihat biaya harian**; the totals themselves need only `profits-access`. The cost lines read the report's one active outlet
+and never add outlets together.
+
 **Biaya tetap** spreads each fixed cost's monthly amount over the days of its month (`FixedCostLines`, table `fixed_costs`). The part for the first `k` days of a month with `n` days is the amount x `k` / `n` rounded half up, and days `a` to `b` are that figure for `b` minus the figure for `a-1`, so a full month equals the amount and adjacent ranges add up to it. Only costs with status `active` or `ended` of the report's outlet(s) count, from their start month to their end month; an empty start date begins at each cost's start month, an empty end date is today in WIB, and a reversed or unreadable period gives 0. Without a fixed cost the line shows 0 and nothing is backfilled. Costs are added and listed on **Biaya tetap** (`/dashboard/fixed-costs`, menu and both routes behind `fixed-costs-manage`; there is no API write route). The form takes a name (at most 100 characters), an outlet the user can access, a monthly amount of 1 to 1,000,000,000, a start month no earlier than last month (WIB) and an optional end month not before it. The list shows the accessible outlets' costs, newest start month first, with filters by outlet and status; an `active` cost whose end month has passed shows **Berakhir**. `FixedCostService::create` records the cost and its `fixed_cost.created` audit entry. Nothing blocks the same cost being saved twice except the disabled button while saving. An outlet with any fixed cost, cancelled ones too, cannot be deleted. Each row offers only what it allows, and the server checks again on the row under a lock (`FixedCostService`). **Ubah nominal mulai bulan X** (`change-amount`): X this month or later, after the start month and not after the end month; the old row ends the month before X and a new row takes the new amount from X to the old end month. X may also be the row's own start month while that is last month or later: the old row becomes **Dibatalkan** (reason *diganti*) and the new one starts the same month. **Akhiri** (`end`) sets the last month, this month or later, and only ever moves an existing end month earlier; an extension is a new cost. **Batalkan** (`cancel`, reason required) is allowed while the start month is last month or later (WIB), also for a one-month cost that has run out; an older cost is ended instead. Past months never change after Ubah nominal or Akhiri. The three actions write `fixed_cost.amount_changed`, `fixed_cost.ended` and `fixed_cost.cancelled` audit entries with the values before and after.
 
-The figures are also in `GET /api/v1/reports/profits` (`summary.cost_lines`, `summary.fixed_cost_total`, `summary.net_profit`; `null` when hidden).
+The figures are also in `GET /api/v1/reports/profits` (`summary.cost_lines`, `summary.operating_expense_total`, `summary.fixed_cost_total`, `summary.net_profit`; `null` when hidden).
 
 ## Profit Report: how a sale's profit is worked out
 
@@ -154,10 +160,10 @@ new rate never rewrites an earlier day.
 
 ## Daily Operating Expenses (REQ-013)
 
-**Biaya Harian** (`dashboard/expenses`, route names `expenses.index` and `expenses.store`) records an outlet's daily
+**Biaya Harian** (`dashboard/expenses`, route names `expenses.index`, `expenses.store` and `expenses.void`) records an outlet's daily
 spending other than raw materials and lists one outlet's month, with category and status filters.
 
-- **Permissions**: `expenses-record` records and reads the list; `expenses-void` reads the list. `manager` and
+- **Permissions**: `expenses-record` records and reads the list; `expenses-void` reads the list and cancels records. `manager` and
   `super-admin` get both from the seeders, `cashier` gets neither. A user lists and records only for the active outlets
   they can access.
 - **Date window**: from the 1st of last month to today, both in the application time zone (`APP_TIMEZONE`).
@@ -165,7 +171,12 @@ spending other than raw materials and lists one outlet's month, with category an
   (Perawatan dan perbaikan), `transport` (Transport), `supplies` (Kemasan dan perlengkapan), `marketing` (Pemasaran),
   `other` (Lainnya).
 - **Amount** is whole rupiah from 1 to 1,000,000,000; the note is optional, up to 255 characters. A record cannot be
-  edited or deleted, and one form sent twice stores one record (`client_key`).
+  edited or deleted, and one form sent twice stores one record (`client_key`; the key of another user or outlet is
+  refused).
+- **Batalkan** (`expenses-void`, an outlet the user can access): needs a reason of up to 500 characters. The record
+  shows **Dibatalkan** with who, when and why; the cost reverses on the day it is cancelled. Only the first of two
+  cancellations counts, and the second user is told who cancelled it. Audit event `operating_expense.voided` adds the
+  reason and the cancellation date.
 - **Total bulan** is every record dated in the month, whatever its status, minus the records cancelled in the month: a
   record cancelled in a later month stays in its own month and reverses in the cancellation month, so a total can be
   negative. The list shows the records dated or cancelled in the month; the filters narrow the rows, not the total.
@@ -175,8 +186,7 @@ spending other than raw materials and lists one outlet's month, with category an
 - **Rollout**: `php artisan migrate`, `php artisan db:seed --class=PermissionSeeder`, then
   `php artisan db:seed --class=RoleSeeder`. The seeders do not grant them to a shop's own roles: the owner does that
   under Settings → Roles.
-- **Not in this release**: cancelling a record, and the profit report's expense line and net profit, arrive with PR B of
-  #674.
+- The profit report shows these records as its **Biaya harian** line (see *Profit Report: cost lines* above).
 
 ## QR Payment Report (REQ-005 success metrics)
 
