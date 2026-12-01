@@ -8,6 +8,7 @@ use App\Models\BillSplit;
 use App\Models\BillSplitPart;
 use App\Models\BillSplitPartItem;
 use App\Models\BillSplitTransaction;
+use App\Models\Outlet;
 use App\Models\Transaction;
 use App\Models\TransactionTender;
 use App\Models\User;
@@ -65,7 +66,7 @@ class BillPaymentService
                 throw ValidationException::withMessages(['part' => 'Tamu sedang membayar online. Tunggu pembayarannya atau ambil alih pembayaran.']);
             }
 
-            $tender = $this->tender($tenderInput, $part->amount);
+            $tender = $this->tender($tenderInput, $part->amount, $shift->warehouse?->outlet);
 
             $payment = BillPayment::create([
                 'outlet_id' => $split->outlet_id ?? $shift->warehouse?->outlet_id,
@@ -76,6 +77,7 @@ class BillPaymentService
                 'status' => BillPayment::STATUS_PAID,
                 'cash_received' => $tender['cash_received'],
                 'change' => $tender['change'],
+                'rounding' => $tender['rounding'],
                 'paid_at' => now(),
             ]);
 
@@ -228,9 +230,9 @@ class BillPaymentService
      * Exactly one cash tender (decision 20). Transfer and gateway methods are #429's (A3), and a part never goes on credit.
      *
      * @param  array<int, array<string, mixed>>  $input
-     * @return array{method: string, cash_received: ?int, change: ?int}
+     * @return array{method: string, cash_received: ?int, change: ?int, rounding: int}
      */
-    private function tender(array $input, int $amount): array
+    private function tender(array $input, int $amount, ?Outlet $outlet): array
     {
         if (count($input) !== 1) {
             throw ValidationException::withMessages(['tenders' => 'Satu metode pembayaran per bagian.']);
@@ -247,12 +249,13 @@ class BillPaymentService
             throw ValidationException::withMessages(['tenders' => self::NOT_THIS_TICKET]);
         }
 
-        $normalized = $this->tenderService->normalize($input, $amount, allowEmpty: false);
+        $normalized = $this->tenderService->normalize($input, $amount, allowEmpty: false, outlet: $outlet);
 
         return [
             'method' => $normalized[0]['method'],
             'cash_received' => $normalized[0]['cash_received'],
             'change' => $normalized[0]['change'],
+            'rounding' => (int) $normalized[0]['rounding'],
         ];
     }
 }

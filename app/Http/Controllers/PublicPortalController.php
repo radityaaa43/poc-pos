@@ -36,6 +36,7 @@ class PublicPortalController extends Controller
                 'service_charge' => (int) $transaction->service_charge,
                 'cash' => (int) $transaction->cash,
                 'change' => (int) $transaction->change,
+                'cash_rounding' => (int) $transaction->cash_rounding,
                 'customer_name' => $transaction->customer?->name ?? 'Umum',
                 'cashier_name' => $transaction->cashier?->name ?? '-',
                 'details' => $transaction->details->map(fn ($d) => [

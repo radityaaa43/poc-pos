@@ -13,6 +13,7 @@ use App\Models\Receivable;
 use App\Models\Transaction;
 use App\Models\TransactionTender;
 use App\Services\Modifiers\ModifierSelection;
+use App\Support\CashRounding;
 use App\Support\Checkout\CheckoutContext;
 use App\Support\Checkout\CheckoutResult;
 use Illuminate\Database\Eloquent\Builder;
@@ -102,7 +103,12 @@ class CheckoutService
             $subtotalAfterPromo = (int) data_get($pricingPreview, 'summary.subtotal_after_promo', 0);
             $voucherDiscount = (int) data_get($checkoutPreview, 'summary.voucher_discount_total', 0);
 
-            if ($ctx->isCashPayment && $ctx->cashAmount < $grandTotal) {
+            // REQ-010: only cash is rounded, and the difference is kept apart from the sale value.
+            $cashRounding = $ctx->isCashPayment && ! $ctx->useTenders
+                ? CashRounding::adjustment($grandTotal, CashRounding::unitFor($ctx->outlet))
+                : 0;
+
+            if ($ctx->isCashPayment && $ctx->cashAmount < $grandTotal + $cashRounding) {
                 throw ValidationException::withMessages([
                     'cash' => 'Uang tunai kurang dari total belanja.',
                 ]);
@@ -111,6 +117,10 @@ class CheckoutService
             $tenders = $ctx->useTenders
                 ? $this->tenderService->normalize($ctx->tenderInput, $grandTotal, allowEmpty: false, outlet: $ctx->outlet)
                 : [];
+
+            if ($ctx->useTenders) {
+                $cashRounding = (int) collect($tenders)->sum('rounding');
+            }
 
             $tenderCash = (int) collect($tenders)->where('method', TransactionTender::METHOD_CASH)->sum('cash_received');
             $tenderChange = (int) collect($tenders)->sum('change');
@@ -132,7 +142,8 @@ class CheckoutService
                 'customer_id' => $ctx->customer?->id,
                 'invoice' => 'TRX-'.strtoupper(Str::random(10)),
                 'cash' => $ctx->useTenders ? $tenderCash : $ctx->cashAmount,
-                'change' => $ctx->useTenders ? $tenderChange : max(0, $ctx->cashAmount - $grandTotal),
+                'change' => $ctx->useTenders ? $tenderChange : max(0, $ctx->cashAmount - $grandTotal - $cashRounding),
+                'cash_rounding' => $cashRounding,
                 'discount' => $appliedManualDiscount,
                 'loyalty_points_redeemed' => (int) data_get($checkoutPreview, 'summary.applied_redeem_points', 0),
                 'loyalty_discount_total' => $loyaltyDiscount,

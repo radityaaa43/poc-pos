@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from "react";
 import DashboardLayout from "@/Layouts/DashboardLayout";
-import { Head, router } from "@inertiajs/react";
+import { Head, router, usePage } from "@inertiajs/react";
 import { useTranslation } from "react-i18next";
 import axios from "axios";
 import toast from "react-hot-toast";
 import OpenBillPayModal from "@/Components/POS/OpenBillPayModal";
+import { cashAdjustment } from "@/Utils/cashRounding";
 import ItemSplitPanel from "@/Components/Dine/ItemSplitPanel";
 
 const formatCurrency = (value = 0) =>
@@ -25,6 +26,9 @@ const PART_STATUS = {
 /** A table's unpaid bills, its equal split, and per-part payment (#427, AC-06..AC-11). */
 export default function TableBill({ table, bills = [], split = null, total = 0, flash = {}, lines = [] }) {
     const { t } = useTranslation();
+    // REQ-010: a cash part is paid at the outlet's rounded due; the server computes the change the same way.
+    const cashRoundingUnit = usePage().props.activeCashierShift?.cash_rounding_unit ?? 0;
+    const dueFor = (amount) => amount + cashAdjustment(amount, cashRoundingUnit);
     const [payBill, setPayBill] = useState(null);
     const [parts, setParts] = useState(split?.parts_count ?? 2);
     const [preview, setPreview] = useState([]);
@@ -295,8 +299,13 @@ export default function TableBill({ table, bills = [], split = null, total = 0, 
                                                     className="h-10 w-40 rounded-lg border border-slate-200 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-white"
                                                 />
                                             </div>
+                                            {cashAdjustment(part.amount, cashRoundingUnit) !== 0 && (
+                                                <span className="text-sm text-slate-500 dark:text-slate-400" role="status">
+                                                    {t("pos.cashRounding.rounding")} {formatCurrency(cashAdjustment(part.amount, cashRoundingUnit))} · {t("pos.cashRounding.cashDue")} {formatCurrency(dueFor(part.amount))}
+                                                </span>
+                                            )}
                                             <span className="text-sm text-slate-500 dark:text-slate-400">
-                                                {t("dine.tableBill.change")}: {formatCurrency(Math.max(Number(cashReceived || 0) - part.amount, 0))}
+                                                {t("dine.tableBill.change")}: {formatCurrency(Math.max(Number(cashReceived || 0) - dueFor(part.amount), 0))}
                                             </span>
                                             <div className="ml-auto flex gap-2">
                                                 <button

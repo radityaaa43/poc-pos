@@ -181,6 +181,16 @@
     <pre style="margin:4px 0;">{{ $dash }}</pre>
 
     <div class="section">
+        @if((int) $transaction->cash_rounding !== 0)
+            <div style="display:flex; justify-content:space-between;">
+                <span>{{ $l('receipt.cash_due') }}</span>
+                <span>{{ $formatPrice($cash - $change) }}</span>
+            </div>
+            <div style="display:flex; justify-content:space-between;">
+                <span>{{ $l('receipt.cash_rounding') }}</span>
+                <span>{{ $transaction->cash_rounding > 0 ? '+' : '-' }}{{ $formatPrice(abs((int) $transaction->cash_rounding)) }}</span>
+            </div>
+        @endif
         <div style="display:flex; justify-content:space-between;">
             <span>{{ $l('receipt.amount_tendered') }} ({{ $paymentMethod }})</span>
             <span>{{ $formatPrice($cash) }}</span>

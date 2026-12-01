@@ -7,7 +7,9 @@ import toast from "react-hot-toast";
 import i18n from "@/i18n";
 import TableBill from "./TableBill";
 
+let roundingUnit = 0;
 vi.mock("@inertiajs/react", () => ({
+    usePage: () => ({ props: { activeCashierShift: { cash_rounding_unit: roundingUnit } } }),
     Head: () => null,
     Link: ({ children }) => <a>{children}</a>,
     router: { post: vi.fn(), delete: vi.fn() },
@@ -24,6 +26,7 @@ const splitWith = (parts) => ({ id: 5, parts_count: parts.length, parts });
 beforeAll(() => i18n.changeLanguage("id"));
 beforeEach(() => {
     vi.clearAllMocks();
+    roundingUnit = 0;
     axios.get.mockResolvedValue({ data: { total: 100000, parts: [50000, 50000] } });
 });
 
@@ -116,5 +119,18 @@ describe("TableBill parts", () => {
         await user.click(screen.getByTestId("pay-part-submit-2"));
 
         expect(toast.error).toHaveBeenCalledWith("Bagian ini sudah dibayar.");
+    });
+});
+
+// REQ-010: a part paid in cash shows the rounded due and the change from it.
+describe("TableBill part rounding", () => {
+    it("shows Pembulatan and Total tunai for a part at a rounding outlet", async () => {
+        roundingUnit = 100;
+        render(<TableBill table={table} bills={[]} split={splitWith([{ id: 11, position: 1, amount: 12565, status: "unpaid" }])} />);
+
+        await userEvent.click(screen.getByTestId("pay-part-open-1"));
+
+        expect(screen.getByRole("status")).toHaveTextContent(/Pembulatan/);
+        expect(screen.getByRole("status")).toHaveTextContent(/Rp\s*12\.600/);
     });
 });

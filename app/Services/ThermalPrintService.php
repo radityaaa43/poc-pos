@@ -86,6 +86,12 @@ class ThermalPrintService
             ? $transaction->tenders
             : $transaction->tenders()->get();
 
+        if ((int) $transaction->cash_rounding !== 0) {
+            $sign = $transaction->cash_rounding > 0 ? '+' : '-';
+            $lines[] = $this->leftRight(__('pdf/labels.receipt.cash_due'), number_format((int) $transaction->cash - (int) $transaction->change, 0, ',', '.'), $maxWidth);
+            $lines[] = $this->leftRight(__('pdf/labels.receipt.cash_rounding'), $sign.number_format(abs((int) $transaction->cash_rounding), 0, ',', '.'), $maxWidth);
+        }
+
         if ($tenders->isNotEmpty()) {
             foreach ($tenders as $tender) {
                 $label = match ($tender->method) {
@@ -220,6 +226,11 @@ class ThermalPrintService
         $lines[] = $this->leftRight('Penjualan Non Tunai', number_format((int) $shift->non_cash_sales_total, 0, ',', '.'), $maxWidth);
         $lines[] = $this->leftRight('Retur Tunai', '-'.number_format((int) $shift->cash_refund_total, 0, ',', '.'), $maxWidth);
         $lines[] = $this->leftRight('Retur Non Tunai', '-'.number_format((int) $shift->non_cash_refund_total, 0, ',', '.'), $maxWidth);
+
+        if ((int) $shift->cash_rounding_total !== 0) {
+            $sign = $shift->cash_rounding_total > 0 ? '+' : '-';
+            $lines[] = $this->leftRight(__('pdf/labels.receipt.shift_cash_rounding'), $sign.number_format(abs((int) $shift->cash_rounding_total), 0, ',', '.'), $maxWidth);
+        }
 
         if ($shift->relationLoaded('cashMovements')) {
             $movements = $shift->cashMovements;

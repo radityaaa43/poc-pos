@@ -650,7 +650,8 @@
             "closedAt": "Closed",
             "note": "Note",
             "viewShift": "View shift #{{id}}"
-        }
+        },
+        "cashRoundingTotal": "Cash rounding"
     },
     "stock": {
         "opname": {
@@ -1494,6 +1495,10 @@
             "incomplete": "Complete your choices: {{group}}",
             "noteLine": "Note: {{note}}",
             "offline": "A sale with options or notes cannot be saved offline yet"
+        },
+        "cashRounding": {
+            "rounding": "Rounding",
+            "cashDue": "Cash total"
         }
     },
     "outlets": {

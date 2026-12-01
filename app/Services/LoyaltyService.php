@@ -9,6 +9,7 @@ use App\Models\Outlet;
 use App\Models\SalesReturn;
 use App\Models\Setting;
 use App\Models\Transaction;
+use App\Support\CashRounding;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
@@ -239,6 +240,8 @@ class LoyaltyService
                 'applied_redeem_points' => $appliedRedeemPoints,
                 'points_value' => $redeemPointValue,
                 'points_earned_preview' => $pointsEarnedPreview,
+                // The cash due on top of grand_total (REQ-010); a client shows it before the cashier types.
+                'cash_rounding_unit' => CashRounding::unitFor($outlet),
             ],
             'customer' => $customer ? [
                 'id' => $customer->id,

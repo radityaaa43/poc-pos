@@ -39,11 +39,6 @@
       "count": 1
     }
   },
-  "resources/js/Components/POS/BarcodeScanner.jsx": {
-    "no-unused-vars": {
-      "count": 1
-    }
-  },
   "resources/js/Components/TextInput.jsx": {
     "react-hooks/rules-of-hooks": {
       "count": 1
@@ -158,11 +153,6 @@
     }
   },
   "resources/js/Pages/Dashboard/Suppliers/Index.jsx": {
-    "no-unused-vars": {
-      "count": 1
-    }
-  },
-  "resources/js/Pages/Dashboard/Transactions/History.jsx": {
     "no-unused-vars": {
       "count": 1
     }

@@ -2,6 +2,13 @@
     $line = str_repeat('=', 32);
     $dash = str_repeat('-', 32);
     $formatPrice = fn($v) => 'Rp ' . number_format($v ?? 0, 0, ',', '.');
+    // This receipt is Indonesian by design (lang="id"); its words come from the id label file.
+    $l = function ($key) {
+        $labels = include base_path('lang/id/pdf/labels.php');
+        $value = $labels;
+        foreach (explode('.', $key) as $k) { $value = $value[$k] ?? $key; }
+        return $value;
+    };
 @endphp
 <!DOCTYPE html>
 <html lang="id">
@@ -167,6 +174,16 @@
     <pre style="margin:3px 0;">{{ $dash }}</pre>
 
     <div class="section">
+        @if((int) $transaction->cash_rounding !== 0)
+            <div style="display:flex; justify-content:space-between;">
+                <span>{{ $l('receipt.cash_due') }}</span>
+                <span>{{ $formatPrice($cash - $change) }}</span>
+            </div>
+            <div style="display:flex; justify-content:space-between;">
+                <span>{{ $l('receipt.cash_rounding') }}</span>
+                <span>{{ $transaction->cash_rounding > 0 ? '+' : '-' }}{{ $formatPrice(abs((int) $transaction->cash_rounding)) }}</span>
+            </div>
+        @endif
         <div style="display:flex; justify-content:space-between;">
             <span>Bayar ({{ $paymentMethod }})</span>
             <span>{{ $formatPrice($cash) }}</span>
