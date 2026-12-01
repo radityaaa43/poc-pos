@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import Loyalty from "./Loyalty";
 import Printer from "./Printer";
 import Store from "./Store";
@@ -39,5 +39,15 @@ describe.each(pages)("%s settings", (name, page) => {
 
         expect(container.querySelector('button[type="submit"]')).toBeEnabled();
         expect(container.querySelector("fieldset")).toBeEnabled();
+    });
+});
+
+// #660: Dashboard/Button renders only its icon and label props, so text passed as children never showed.
+describe("Target save button", () => {
+    it("is named Simpan Target", () => {
+        permissions = { "settings-manage": true };
+        render(<Target settings={{}} />);
+
+        expect(screen.getByRole("button", { name: "Simpan Target" })).toBeInTheDocument();
     });
 });
