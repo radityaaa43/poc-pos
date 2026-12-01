@@ -43,8 +43,8 @@ class BillPaymentGatewayService
     ) {}
 
     /**
-     * Claim a gateway charge for a part: open shift -> the split's bills by id -> the split and its parts (the A2/#427
-     * order), no network call. Inserts one pending row and returns it with the locked models the charge needs.
+     * Claim a gateway charge for a part: open shift -> the split's bills newest first (#638) -> the split and its parts,
+     * no network call. Inserts one pending row and returns it with the locked models the charge needs.
      *
      * @param  array<int, array<string, mixed>>  $tenderInput  exactly one gateway tender
      * @return array{payment: BillPayment, part: BillSplitPart, split: BillSplit, bills: EloquentCollection<int, Transaction>, outlet: ?Outlet, cashier: User}
@@ -56,9 +56,9 @@ class BillPaymentGatewayService
         return DB::transaction(function () use ($part, $tenderInput, $cashier) {
             $shift = $this->cashierShiftService->requireActiveShiftForUser($cashier->id, lockForUpdate: true);
 
-            // #427 A2 lock order, never a second order: the split's bills by id, then the split and its parts.
+            // The one lock order, never a second: the split's bills newest first (#638), then the split and its parts.
             $billIds = BillSplitTransaction::where('bill_split_id', $part->bill_split_id)->sharedLock()->pluck('transaction_id')->all();
-            $bills = Transaction::whereIn('id', $billIds)->orderBy('id')->lockForUpdate()->get();
+            $bills = Transaction::whereIn('id', $billIds)->orderByDesc('id')->lockForUpdate()->get()->sortBy('id')->values();
             $split = BillSplit::whereKey($part->bill_split_id)->lockForUpdate()->firstOrFail();
             $lockedPart = $split->parts()->orderBy('id')->lockForUpdate()->get()->keyBy('id')->get($part->id)
                 ?? throw ValidationException::withMessages(['part' => 'Bagian tidak ditemukan.']);
@@ -218,7 +218,7 @@ class BillPaymentGatewayService
     }
 
     /**
-     * Apply a gateway notification to a split-part charge under the shift (shared) -> bills (id) -> split and parts -> row lock.
+     * Apply a gateway notification to a split-part charge under the shift (shared) -> bills (newest first, #638) -> split and parts -> row lock.
      * Books when it is safe, flags otherwise, never drops money (BR-1). No network call inside.
      */
     public function applyNotification(BillPayment $payment, string $gateway, string $orderId, string $newStatus, bool $expired, ?string $reference, mixed $amount): void
@@ -231,7 +231,7 @@ class BillPaymentGatewayService
             CashierShift::whereKey($payment->cashier_shift_id)->sharedLock()->first();
 
             $billIds = BillSplitTransaction::where('bill_split_id', $splitId)->sharedLock()->pluck('transaction_id')->all();
-            $bills = Transaction::whereIn('id', $billIds)->orderBy('id')->lockForUpdate()->get();
+            $bills = Transaction::whereIn('id', $billIds)->orderByDesc('id')->lockForUpdate()->get()->sortBy('id')->values();
             $split = BillSplit::whereKey($splitId)->lockForUpdate()->firstOrFail();
             $part = $split->parts()->orderBy('id')->lockForUpdate()->get()->keyBy('id')->get($payment->bill_split_part_id)
                 ?? throw ValidationException::withMessages(['part' => 'Bagian tidak ditemukan.']);
@@ -409,7 +409,7 @@ class BillPaymentGatewayService
             $shift = $this->cashierShiftService->requireActiveShiftForUser($cashier->id, lockForUpdate: true);
 
             $billIds = BillSplitTransaction::where('bill_split_id', $part->bill_split_id)->sharedLock()->pluck('transaction_id')->all();
-            $bills = Transaction::whereIn('id', $billIds)->orderBy('id')->lockForUpdate()->get();
+            $bills = Transaction::whereIn('id', $billIds)->orderByDesc('id')->lockForUpdate()->get()->sortBy('id')->values();
             $split = BillSplit::whereKey($part->bill_split_id)->lockForUpdate()->firstOrFail();
             $lockedPart = $split->parts()->orderBy('id')->lockForUpdate()->get()->keyBy('id')->get($part->id)
                 ?? throw ValidationException::withMessages(['part' => 'Bagian tidak ditemukan.']);
@@ -453,7 +453,7 @@ class BillPaymentGatewayService
             $this->cashierShiftService->requireActiveShiftForUser($cashier->id, lockForUpdate: true);
 
             $billIds = BillSplitTransaction::where('bill_split_id', $part->bill_split_id)->sharedLock()->pluck('transaction_id')->all();
-            Transaction::whereIn('id', $billIds)->orderBy('id')->lockForUpdate()->get();
+            Transaction::whereIn('id', $billIds)->orderByDesc('id')->lockForUpdate()->get();
             $split = BillSplit::whereKey($part->bill_split_id)->lockForUpdate()->firstOrFail();
             $lockedPart = $split->parts()->orderBy('id')->lockForUpdate()->get()->keyBy('id')->get($part->id)
                 ?? throw ValidationException::withMessages(['part' => 'Bagian tidak ditemukan.']);
