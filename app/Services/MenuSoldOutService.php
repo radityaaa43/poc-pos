@@ -32,6 +32,23 @@ class MenuSoldOutService
             ->all();
     }
 
+    /**
+     * The POS product rows with today's mark on them, read once for the whole list.
+     *
+     * @param  Collection<array-key, mixed>  $rows  each an array with `id` and `sold_out`
+     * @return Collection<array-key, mixed>
+     */
+    public function flagRows(?Outlet $outlet, Collection $rows): Collection
+    {
+        $marked = $this->markedIds($outlet, $rows->pluck('id'));
+
+        return $rows->map(function (array $row) use ($marked) {
+            $today = isset($marked[$row['id']]);
+
+            return [...$row, 'sold_out' => $row['sold_out'] || $today, 'sold_out_today' => $today];
+        });
+    }
+
     /** False when the menu was already marked: only a real change is audited. */
     public function mark(Outlet $outlet, Product $product, User $by): bool
     {

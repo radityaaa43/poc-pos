@@ -61,7 +61,6 @@ class TransactionController extends Controller
         protected readonly CheckoutService $checkoutService,
         protected readonly TransactionPaymentRetryService $paymentRetryService,
         protected readonly CheckoutPreviewService $checkoutPreviewService,
-        protected readonly MenuSoldOutService $menuSoldOut,
     ) {}
 
     public function index()
@@ -104,14 +103,12 @@ class TransactionController extends Controller
             ->values();
         $pricingBadges = $this->pricingService->previewProducts($products, null, null, $outlet);
         $modifierGroups = ModifierSelection::forPos($products->pluck('id'), $outlet, $warehouseId);
-        $marked = $this->menuSoldOut->markedIds($outlet, $products->pluck('id'));
-        $products = $products->map(function (Product $product) use ($pricingBadges, $warehouseId, $modifierGroups, $marked) {
+        $products = $products->map(function (Product $product) use ($pricingBadges, $warehouseId, $modifierGroups) {
             $pricing = $pricingBadges->get($product->id);
 
             return [
                 ...collect($product->toArray())->except(['warehouses', 'components'])->all(),
-                'stock' => ($stock = $product->stockIn($warehouseId)), 'sold_out' => ($product->is_composite && $stock < 1) || isset($marked[$product->id]),
-                'sold_out_today' => isset($marked[$product->id]),
+                'stock' => ($stock = $product->stockIn($warehouseId)), 'sold_out' => $product->is_composite && $stock < 1,
                 'sell_price' => $product->is_composite ? $product->compositeSellPrice() : (int) $product->sell_price,
                 'menu_price' => $product->is_composite ? $product->compositeSellPrice() : $pricing['base_unit_price'],
                 'modifiers_sold_out' => ModifierSelection::isSoldOut($modifierGroups->get($product->id, [])),
@@ -164,8 +161,7 @@ class TransactionController extends Controller
             'openBills' => app(OpenBillListService::class)->rowsFor(auth()->user()),
             'payLaterEnabled' => $outlet ? Setting::getBoolForOutlet('pay_later_enabled', $outlet) : false,
             'customers' => $customers,
-            'products' => $products,
-            'modifierGroups' => $modifierGroups,
+            'products' => app(MenuSoldOutService::class)->flagRows($outlet, $products), 'modifierGroups' => $modifierGroups,
             'categories' => $categories,
             'initialPricingPreview' => $initialPricingPreview,
             'paymentGateways' => $paymentSetting?->enabledGateways($outlet) ?? [],
