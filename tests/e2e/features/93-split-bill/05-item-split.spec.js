@@ -53,8 +53,9 @@ test.describe('93-split-bill', () => {
         await expect(part1).toContainText('1 × Rujak');
         await expect(part1).toContainText('1 × Air');
         await expect(part1).toContainText('Subtotal');
-        await expect(part1).toContainText(/Rp\s*15\.000/);
-        await expect(part1).toContainText(/Rp\s*15\.000/); // no charge on these bills: the total equals the subtotal
+        // Both products cost 10.000: part 1 holds two units, and with no charge its total equals the subtotal.
+        await expect(part1).toContainText(/Rp\s*20\.000/);
+        await expect(part1).toContainText(/Rp\s*20\.000/);
         await expect(part2).toContainText('1 × Rujak');
         await expect(part2).toContainText(/Rp\s*10\.000/);
 
