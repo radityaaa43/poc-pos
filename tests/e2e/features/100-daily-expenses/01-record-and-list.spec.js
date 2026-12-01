@@ -1,7 +1,7 @@
 import { test, expect } from '../../support/fixtures.js';
 import { signIn } from '../../support/platform.js';
 
-test.describe('99-daily-expenses', () => {
+test.describe('100-daily-expenses', () => {
     test('a recorded expense shows in the month list and in Total bulan, for the own outlet only', { tag: ['@REQ-013-AC-01', '@REQ-013-AC-06'] }, async ({ page, arrange, uniq }) => {
         const data = arrange('expenses.setup');
         await signIn(page, data.email);

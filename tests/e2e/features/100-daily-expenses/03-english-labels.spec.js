@@ -6,7 +6,7 @@ const CATEGORIES = [
     'Transport', 'Packaging and supplies', 'Marketing', 'Other',
 ];
 
-test.describe('99-daily-expenses', () => {
+test.describe('100-daily-expenses', () => {
     test('the daily expenses page is also in English', { tag: ['@REQ-013-AC-32'] }, async ({ page, arrange, uniq }) => {
         const { email } = arrange('expenses.setup');
         // Sign in first: the login helper reads the Indonesian login page.

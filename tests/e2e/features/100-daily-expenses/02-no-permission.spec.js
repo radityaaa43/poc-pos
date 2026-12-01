@@ -1,7 +1,7 @@
 import { test, expect } from '../../support/fixtures.js';
 import { role } from '../../support/inventory.js';
 
-test.describe('99-daily-expenses', () => {
+test.describe('100-daily-expenses', () => {
     test('without an expense permission the menu is hidden and the server answers 403', { tag: ['@REQ-013-AC-08', '@TC-1'] }, async ({ asRole }) => {
         const page = await asRole(role('cashier'));
 
