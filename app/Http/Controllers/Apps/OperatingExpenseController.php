@@ -26,11 +26,12 @@ class OperatingExpenseController extends Controller
         $active = $this->outletAccessService->activeOutlet($request);
         // Only an accessible outlet: the asked one, else the active one, else the first.
         $outletId = collect([$request->integer('outlet_id'), $active?->id])
-            ->first(fn ($id) => $id && $outlets->contains('id', $id)) ?? $outlets->first()?->id;
+            ->first(fn ($id) => $id && $outlets->contains('id', $id)) ?? $outlets->first()?->getKey();
 
         $today = $this->expenseService->today();
-        $month = (string) $request->input('month');
-        if (preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $month) !== 1) {
+        $month = $request->input('month');
+        // A hand-typed address (?month[]=1) falls back too, instead of failing the page.
+        if (! is_string($month) || preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $month) !== 1) {
             $month = substr($today, 0, 7);
         }
         $from = "{$month}-01";
@@ -52,7 +53,7 @@ class OperatingExpenseController extends Controller
             ->with(['creator:id,name', 'voider:id,name'])
             ->orderByDesc('expense_date')
             ->orderByDesc('id')
-            ->paginate($this->perPage(15))
+            ->paginate($this->perPage())
             ->withQueryString();
 
         return Inertia::render('Dashboard/Expenses/Index', [
