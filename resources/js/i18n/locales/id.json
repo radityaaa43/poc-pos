@@ -1850,6 +1850,7 @@
         }
     },
     "receipt": {
+        "queueNumber": "Nomor antrean",
         "orderName": "Nama pesanan"
     },
     "waste": {
@@ -2084,5 +2085,28 @@
         "history": "Riwayat tarif",
         "rateHeading": "Tarif",
         "offline": "Tidak ada koneksi. Tarif belum disimpan."
+    },
+    "readyScreen": {
+        "admin": {
+            "title": "Layar Pesanan Siap",
+            "back": "Kembali ke Outlet",
+            "add": "Tambah layar",
+            "name": "Nama layar",
+            "language": "Bahasa",
+            "create": "Buat layar",
+            "off": "Nyalakan Layar Pesanan Siap di pengaturan outlet dulu.",
+            "empty": "Belum ada layar.",
+            "active": "Aktif",
+            "revoked": "Dicabut",
+            "lastSeen": "Terakhir terhubung",
+            "never": "Belum pernah",
+            "revoke": "Cabut",
+            "regenerate": "Buat ulang tautan",
+            "linkTitle": "Tautan layar (hanya tampil sekali)",
+            "linkHint": "Salin tautan ini sekarang. Tautan tidak akan ditampilkan lagi.",
+            "copy": "Salin tautan",
+            "copied": "Tautan disalin.",
+            "failed": "Perubahan layar gagal disimpan."
+        }
     }
 }

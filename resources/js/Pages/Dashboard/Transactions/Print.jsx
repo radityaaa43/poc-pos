@@ -26,6 +26,8 @@ import AddOnButton, { InvoiceNumber } from "@/Components/POS/AddOnButton";
 import { LateRefundNotice } from "./LateRefundBadge";
 import InvoiceTotal from "./InvoiceTotal";
 import ConfirmPaymentModal from "@/Components/Transactions/ConfirmPaymentModal";
+import { paymentStatusColors } from "@/Components/Transactions/paymentStatusColors";
+import QueueNumberBadge from "@/Components/Receipt/QueueNumber";
 import OrderNameLine, { ORDER_TYPE_LABELS, useOrderNameLine } from "@/Components/Receipt/OrderName";
 import { useAuthorization } from "@/Utils/authorization";
 import { hasCachedPrinter, kickDrawer, printReceipt } from "@/Utils/escpos";
@@ -152,20 +154,7 @@ export default function Print({ transaction, retryable, bankAccounts, paymentGat
         paymentStatuses[paymentStatusKey] ??
         (paymentMethodKey === "cash" ? "Lunas" : "Menunggu");
 
-    const statusColors = {
-        paid: "bg-success-100 text-success-700 dark:bg-success-900/50 dark:text-success-400",
-        pending:
-            "bg-warning-100 text-warning-700 dark:bg-warning-900/50 dark:text-warning-400",
-        unpaid:
-            "bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-400",
-        partial:
-            "bg-primary-100 text-primary-700 dark:bg-primary-900/40 dark:text-primary-400",
-        failed: "bg-danger-100 text-danger-700 dark:bg-danger-900/50 dark:text-danger-400",
-        expired:
-            "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-400",
-    };
-    const paymentStatusColor =
-        statusColors[paymentStatusKey] ?? statusColors.paid;
+    const paymentStatusColor = paymentStatusColors[paymentStatusKey] ?? paymentStatusColors.paid;
 
     const isNonCash = paymentMethodKey !== "cash";
     const showPaymentLink = isNonCash && transaction.payment_url;
@@ -612,6 +601,7 @@ export default function Print({ transaction, retryable, bankAccounts, paymentGat
                                             </div>
                                             <InvoiceNumber transaction={transaction} />
                                             <OrderNameLine name={transaction.order_name} className="text-sm font-semibold print:hidden" />
+                                            <QueueNumberBadge transaction={transaction} />
                                             <p className="text-xs sm:text-sm opacity-80 print:opacity-100 mt-1">
                                                 {formatDateTime(
                                                     transaction.created_at
