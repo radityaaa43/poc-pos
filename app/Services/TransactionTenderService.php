@@ -478,8 +478,8 @@ class TransactionTenderService
 
     /**
      * A return can bring what a partly paid split or a bill holding money owes to or below the money received (#647
-     * BR-3, #648): it is then paid and the excess flagged. A pending sale is left to its waiting payment. Call it with
-     * the sale (and its dine order) locked, after the return is saved as completed.
+     * BR-3, #648): it is then paid and the excess flagged. A pending sale is left to its waiting payment, so a rejected
+     * one is checked again. Call it with the sale (and its dine order) locked, after the change is saved.
      */
     public function settleIfCovered(Transaction $sale): void
     {
@@ -596,6 +596,9 @@ class TransactionTenderService
             );
 
             Log::info('Transfer rejected', ['invoice' => $bill->invoice, 'asked' => $asked]);
+
+            // A return that completed while the rest waited may already be covered by the money received (#648).
+            $this->settleIfCovered($bill);
         });
     }
 

@@ -51,7 +51,8 @@ class OpenBillListService
                 'amount' => $bill->getAttribute('holds_money')
                     ? $bill->owedTotal()
                     : max(0, (int) $bill->grand_total - (int) $bill->getAttribute('sales_returns_sum_total_return_amount')),
-                'short' => $bill->payment_status === 'unpaid' && $bill->transfer_received_amount !== null,
+                // Also after the rest's transfer failed or expired: the money received stays on the bill (#648 BR-5).
+                'short' => in_array($bill->payment_status, Transaction::OPEN_BILL_PAYABLE, true) && $bill->transfer_received_amount !== null,
                 // REQ-010: what the total already includes, so the cashier sees why it is higher than the items.
                 'service_charge' => (int) $bill->service_charge,
                 'tax_kind' => $bill->tax_kind,
@@ -96,7 +97,7 @@ class OpenBillListService
                 // A denied discount's rest is asked for with Bayar selisih (#509), not the generic Bayar sisa.
                 'denied' => $split->discount_approval_status === 'denied',
                 // A transfer received short (#646) also asks for the difference.
-                'short' => $split->payment_status === 'unpaid' && $split->transfer_received_amount !== null,
+                'short' => in_array($split->payment_status, Transaction::OPEN_BILL_PAYABLE, true) && $split->transfer_received_amount !== null,
             ]);
 
         return $bills->concat($splits);

@@ -18,6 +18,7 @@ use App\Services\TransactionSettlementService;
 use Database\Seeders\PermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Testing\TestResponse;
+use Laravel\Sanctum\Sanctum;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Feature\DineIn\Concerns\MakesDineBills;
 use Tests\TestCase;
@@ -81,7 +82,7 @@ class BillPartialTransferTest extends TestCase
         $this->assertSame(0, (int) $bill->overpaid_amount);
     }
 
-    /** BR-2: the rest is claimed by transfer again and rejected: the money received stays and the bill is payable. */
+    /** BR-2, BR-5: the rest is claimed by transfer again and rejected: the money received stays and the bill is payable. */
     public function test_a_rejected_rest_transfer_keeps_the_money_received(): void
     {
         $bill = $this->billByTransfer('pay_later');
@@ -93,6 +94,8 @@ class BillPartialTransferTest extends TestCase
             ->assertSessionHas('success');
 
         $this->assertSame(['failed', 10000], [$bill->fresh()->payment_status, $bill->fresh()->owedTotal()]);
+        $row = app(OpenBillListService::class)->rowsFor($this->cashier)->where('id', $bill->id)->sole();
+        $this->assertSame([10000, true], [$row['amount'], $row['short']]);
         $this->payRest($bill->fresh(), 'pay_later', 10000, $this->cashier);
         $this->assertSame('paid', $bill->fresh()->payment_status);
         $this->assertSame(25000, (int) $bill->tenders()->where('payment_status', 'paid')->sum('amount'));
@@ -130,7 +133,8 @@ class BillPartialTransferTest extends TestCase
         $bill->refresh();
         $this->assertSame(['unpaid', 10000], [$bill->payment_status, $bill->owedTotal()]);
         $this->assertNotNull($bill->late_superseded_payment_at);
-        $this->assertFalse(AuditLog::where('event', 'payment.late_after_failed')->sole()->meta['booked']);
+        $meta = AuditLog::where('event', 'payment.late_after_failed')->sole()->meta;
+        $this->assertSame([false, 'still_held'], [$meta['booked'], $meta['reason']]);
         $this->assertSame(15000, (int) $bill->tenders()->where('payment_status', 'paid')->sum('amount'));
     }
 
@@ -202,6 +206,48 @@ class BillPartialTransferTest extends TestCase
         $this->assertSame(1, AuditLog::where('event', 'payment.overpaid_after_return')->count());
         $this->assertSame(DineOrder::STATUS_COMPLETED, $order->fresh()->status);
         $this->assertSame([0, 15000], $this->received($bill->cashier_shift_id));
+    }
+
+    /**
+     * A return completes while the rest waits by transfer: the pending bill is left alone, and rejecting the transfer
+     * then pays it from the 15000 received. 20000 is returned, so 5000 is owed and 10000 is the excess.
+     */
+    #[DataProvider('bills')]
+    public function test_rejecting_the_rest_after_a_covering_return_settles_the_bill(string $kind): void
+    {
+        $bill = $this->billByTransfer($kind);
+        $this->confirm($bill, 15000)->assertSessionHasNoErrors();
+        $this->payRest($bill->fresh(), $kind, 10000, $this->cashier, 'bank_transfer');
+        $order = $bill->dineOrder()->first();
+        if ($order) {
+            KitchenItem::query()->update(['status' => KitchenItem::STATUS_SERVED, 'served_at' => now()]);
+            $order->update(['status' => DineOrder::STATUS_SERVED, 'served_at' => now()]);
+        }
+        $this->returnFromBill($bill->fresh(), $this->flagged, 2);
+        $this->assertNotSame('paid', $bill->fresh()->payment_status);
+
+        $this->actingAs($this->cashier)->withSession(['auth.password_confirmed_at' => time()])
+            ->patch(route('transactions.reject-transfer', $bill), ['reason' => 'Pelanggan batal'])
+            ->assertSessionHas('success');
+
+        $this->assertSame(['paid', 10000], [$bill->fresh()->payment_status, (int) $bill->fresh()->overpaid_amount]);
+        $this->assertSame(1, AuditLog::where('event', 'payment.overpaid_after_return')->count());
+        $this->assertSame($order ? DineOrder::STATUS_COMPLETED : null, $order?->fresh()->status);
+    }
+
+    /** BR-1: a short receipt sent through the API is recorded on a pay-later bill as on the web. */
+    public function test_the_api_records_a_short_receipt_on_a_pay_later_bill(): void
+    {
+        $bill = $this->billByTransfer('pay_later');
+        Sanctum::actingAs($this->cashier, ['*']);
+        cache()->put('api_step_up:user:'.$this->cashier->id, time());
+
+        $this->postJson('/api/v1/transactions/'.$bill->id.'/confirm-payment', ['received_amount' => 15000])
+            ->assertOk()
+            ->assertJsonPath('data.payment_status', 'unpaid');
+
+        $this->assertSame([['bank_transfer', 15000, 'paid', (int) $bill->cashier_shift_id]], $this->tenders($bill));
+        $this->assertSame(10000, $bill->fresh()->owedTotal());
     }
 
     private function billByTransfer(string $kind): Transaction
