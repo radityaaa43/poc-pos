@@ -2,7 +2,7 @@
 
 - **Status:** ready
 - **Owner:** @radityaaa43
-- **Module:** module:platform
+- **Module:** module:reports
 - **Updated:** 2026-12-01
 
 ## User stories
@@ -34,11 +34,11 @@ REQ ini sengaja dipecah menjadi tiga sumber biaya yang berdiri sendiri (tabel, h
 6. **Tanggal biaya harian tidak boleh di masa depan dan tidak boleh lebih tua dari tanggal 1 bulan lalu (WIB).** Alasan: membatasi cerita ulang laba yang sudah ditutup. (Business/PM, 2026-12-01; usulan default Q4)
 7. **Biaya tetap dihitung per hari di laporan:** bulan penuh memuat nominal bulanan utuh; periode sebagian memuat nominal × hari yang tercakup ÷ hari dalam bulan itu, dibulatkan ke rupiah penuh (setengah ke atas) per biaya per bulan. (Business/PM, 2026-12-01)
 8. **Biaya tetap berubah ke depan saja:** "Ubah nominal mulai bulan X" mengakhiri baris lama dan membuat baris baru dalam satu transaksi; bulan yang sudah lewat tidak berubah. "Akhiri" hanya untuk bulan berjalan atau setelahnya; "Batalkan" (alasan wajib) hanya selama bulan awalnya belum lewat. (Business/PM, 2026-12-01)
-9. **Tarif biaya pembayaran berlaku ke depan saja.** Satu baris tarif per outlet dan metode bayar: persen (0-100, dua desimal) dan biaya tetap per pembayaran (rupiah, default 0), dengan tanggal **berlaku mulai** (hari ini atau lebih). Baris lama tidak diubah; tarif yang dipakai untuk sebuah penjualan adalah baris terbaru yang berlaku pada tanggal penjualan itu. Penjualan sebelum tarif pertama tidak kena biaya. (Business/PM, 2026-12-01)
+9. **Tarif biaya pembayaran berlaku ke depan saja.** Satu baris tarif per outlet dan metode bayar: persen (0-100, dua desimal) dan biaya tetap per pembayaran (rupiah, default 0), dengan tanggal **berlaku mulai** (hari ini atau lebih). Baris lama tidak diubah; tarif yang dipakai untuk sebuah pembayaran adalah baris terbaru yang berlaku pada **tanggal uang diterima**, dan biayanya masuk periode laporan tanggal itu juga (pada penjualan yang lunas di kasir, tanggal itu sama dengan tanggal penjualan). Pembayaran sebelum tarif pertama tidak kena biaya. (Disatukan 2026-12-01, peer review #672.) (Business/PM, 2026-12-01)
 10. **Biaya transaksi dihitung per uang yang diterima lewat sebuah metode, di semua jalur bayar:** penjualan satu metode (yang hari ini tidak punya baris tender, hanya `payment_method` dan status lunas), setiap tender lunas pada penjualan split, setiap bagian tagihan meja yang lunas (`bill_payments`), dan pelunasan piutang atau tagihan Bayar Belakangan. Transfer yang diterima kurang (#646) kena biaya atas jumlah yang diterima. Biaya per pembayaran: pembulatan (jumlah × persen) setengah ke atas ke rupiah penuh, ditambah biaya tetap. Pembayaran sebagian, gagal, kedaluwarsa, atau menunggu tidak kena biaya. **Retur atau pembatalan setelah bayar tidak mengembalikan biaya**, karena penyedia pembayaran biasanya tidak mengembalikannya. (Business/PM, 2026-12-01; usulan default Q2)
 11. **Kas keluar kasir tidak otomatis menjadi biaya harian.** Pengeluaran tunai dari laci tetap tercatat di shift; manajer yang ingin memasukkannya ke laba mencatat biaya harian sendiri. Risiko hitung ganda dicatat di Risks. (Business/PM, 2026-12-01; usulan default Q3)
 12. **Izin baru per langkah, bukan per peran tetap:** `expenses-record` (mencatat dan melihat daftar biaya harian), `expenses-void` (membatalkan), `fixed-costs-manage` (melihat dan mengelola biaya tetap), `payment-fees-manage` (melihat dan mengubah tarif). Melihat baris biaya dan Laba bersih di laporan laba tetap lewat `profits-access` yang ada. Setiap toko mengatur siapa memegang izin lewat peran. (Business/PM, 2026-12-01)
-13. **Laba bersih disembunyikan bila angkanya akan salah,** seperti baris waste hari ini: filter faktur, kasir, pelanggan, atau gudang mematikan baris Biaya harian, Biaya tetap, dan Laba bersih. Biaya transaksi tetap tampil karena bisa dihitung per penjualan yang tersaring. (Business/PM, 2026-12-01)
+13. **Laba bersih disembunyikan bila angkanya akan salah:** filter faktur, kasir, pelanggan, atau gudang yang terisi menyembunyikan baris Biaya harian, Biaya tetap, dan Laba bersih (biaya itu milik outlet, bukan milik penjualan yang tersaring). Biaya transaksi tetap tampil karena bisa dihitung per penjualan yang tersaring. (Business/PM, 2026-12-01)
 
 ## Process
 
@@ -57,7 +57,7 @@ REQ ini sengaja dipecah menjadi tiga sumber biaya yang berdiri sendiri (tabel, h
 | 1 | Buka **Biaya harian**, pilih outlet | Manajer | Daftar bulan ini dengan total; pilihan outlet hanya yang bisa diakses | AC-06 | Pengguna tanpa izin: menu tidak tampil, server 403 (AC-08) |
 | 2 | Isi tanggal, kategori, jumlah, catatan opsional | Manajer | Teks "Biaya ini tidak mengubah kas laci kasir." | AC-01 | Tanggal masa depan atau terlalu lama, jumlah 0: ditolak dengan pesan (AC-02) |
 | 3 | Simpan | Manajer | Baris baru status **Tercatat**, total bulan naik | AC-01 | Ketuk dua kali: satu catatan (AC-03) |
-| 4 | Lihat total | Manajer | Total bulan = Tercatat dikurangi pembatalan di bulan itu | AC-06 | — |
+| 4 | Lihat total | Manajer | Total bulan = semua catatan bertanggal di bulan itu (apa pun statusnya) dikurangi catatan yang dibatalkan di bulan itu | AC-06 | — |
 
 **J2. Membatalkan biaya harian** (pemegang `expenses-void`)
 
@@ -103,7 +103,7 @@ flowchart TD
     A[Pemilik buka Laporan Laba] --> B{Filter faktur, kasir, pelanggan, gudang?}
     B -->|ya| C[Biaya transaksi tampil; Biaya harian, Biaya tetap, Laba bersih disembunyikan]
     B -->|tidak| D[Profit setelah waste]
-    D --> E[Biaya harian: Tercatat dikurangi pembatalan di periode]
+    D --> E[Biaya harian: semua catatan bertanggal di periode dikurangi yang dibatalkan di periode]
     D --> F[Biaya tetap: nominal bulanan dibagi per hari]
     D --> G[Biaya transaksi: pembayaran lunas x tarif yang berlaku]
     E --> H[Laba bersih = Profit setelah waste dikurangi tiga biaya]
@@ -155,7 +155,7 @@ Tarif biaya pembayaran tidak punya status: baris tidak pernah diubah, hanya dita
 - **AC-03:** Given formulir yang sama terkirim dua kali (ketuk ganda atau ulang), when keduanya sampai ke server, then hanya satu catatan tersimpan.
 - **AC-04:** Given catatan **Tercatat** dan pengguna dengan `expenses-void`, when memilih **Batalkan** dengan alasan, then status menjadi **Dibatalkan** dengan siapa, kapan, dan alasan, biaya terbalik di periode tanggal pembatalan (WIB), dan catatan tidak bisa diedit atau dihapus.
 - **AC-05:** Given dua pengguna membatalkan catatan yang sama bersamaan atau satu pengguna membatalkan dua kali, when keduanya diproses, then hanya yang pertama berlaku dan yang kedua melihat status sudah **Dibatalkan** tanpa pembalikan kedua.
-- **AC-06:** Given daftar Biaya harian untuk satu outlet dan satu bulan, when dibuka, then tampil catatan dengan saringan kategori dan status, dan **Total bulan** = jumlah catatan Tercatat bertanggal di bulan itu dikurangi jumlah catatan yang dibatalkan di bulan itu; hanya outlet yang bisa diakses pengguna yang bisa dipilih.
+- **AC-06:** Given daftar Biaya harian untuk satu outlet dan satu bulan, when dibuka, then tampil catatan dengan saringan kategori dan status, dan **Total bulan** = jumlah **semua** catatan bertanggal di bulan itu, apa pun statusnya, dikurangi jumlah catatan yang dibatalkan di bulan itu (catatan yang dicatat dan dibatalkan di bulan yang sama bernilai 0; yang dibatalkan bulan berikutnya tetap terhitung di bulannya sendiri dan membalik di bulan pembatalan); hanya outlet yang bisa diakses pengguna yang bisa dipilih.
 - **AC-07:** Given catatan biaya harian pada sebuah outlet dan periode, when Laporan Laba dibuka untuk outlet dan periode yang sama, then baris **Biaya harian** sama dengan Total bulan daftar untuk rentang itu.
 - **AC-08:** Given pengguna tanpa `expenses-record` dan `expenses-void`, when membuka halaman, mengirim catatan, atau membatalkan, then menu dan tombol tidak tampil dan server menolak (403).
 - **AC-09:** Given catatan dibuat atau dibatalkan, when diperiksa di audit log, then tercatat siapa, kapan, outlet, kategori, tanggal biaya, jumlah, dan alasan pembatalan; isi catatan bebas tidak pernah masuk audit log.
@@ -165,9 +165,9 @@ Tarif biaya pembayaran tidak punya status: baris tidak pernah diubah, hanya dita
 - **AC-10:** Given pengguna dengan `fixed-costs-manage`, when menambah biaya tetap dengan nama (sampai 100 karakter), outlet, nominal per bulan (1 sampai 1.000.000.000), bulan mulai, dan bulan akhir opsional, then tersimpan berstatus **Aktif**.
 - **AC-11:** Given pengguna dengan `fixed-costs-manage`, when bulan mulai lebih tua dari bulan lalu (WIB), bulan akhir sebelum bulan mulai, nominal 0, nama kosong, atau outlet tidak bisa diakses, then server menolak dengan pesan.
 - **AC-12:** Given biaya tetap Aktif untuk sebuah outlet, when Laporan Laba dibuka untuk satu bulan penuh, then baris **Biaya tetap** memuat nominal bulanan utuh; untuk rentang sebagian bulan memuat nominal × hari tercakup ÷ hari dalam bulan itu, dibulatkan setengah ke atas per biaya per bulan; bulan di luar bulan mulai dan bulan akhir memuat 0.
-- **AC-13:** Given biaya tetap Aktif, when **Ubah nominal mulai bulan X** (X bulan berjalan atau setelahnya), then baris lama berakhir pada bulan sebelum X dan baris baru dengan nominal baru mulai bulan X dalam satu transaksi, dan laporan bulan sebelum X tidak berubah.
+- **AC-13:** Given biaya tetap Aktif, when **Ubah nominal mulai bulan X** (X bulan berjalan atau setelahnya, atau X = bulan mulai baris itu sendiri), then baris lama berakhir pada bulan sebelum X dan baris baru dengan nominal baru mulai bulan X dalam satu transaksi, dan laporan bulan sebelum X tidak berubah. Bila X = bulan mulai baris itu, baris lama **diganti** (berstatus Dibatalkan dengan alasan "diganti") dan baris baru mulai di bulan yang sama, tanpa celah.
 - **AC-14:** Given biaya tetap Aktif, when **Akhiri** pada bulan akhir yang dipilih (bulan berjalan atau setelahnya), then status **Berakhir** dan bulan sesudahnya tidak memuat biaya itu; bulan akhir yang sudah lewat ditolak.
-- **AC-15:** Given biaya tetap yang bulan awalnya belum lewat, when **Batalkan** dengan alasan, then status **Dibatalkan** dan tidak pernah masuk laporan; bila bulan awalnya sudah lewat, then ditolak dengan pesan memakai **Akhiri**.
+- **AC-15:** Given biaya tetap yang bulan mulainya bulan berjalan, bulan lalu, atau sesudahnya (WIB), when **Batalkan** dengan alasan, then status **Dibatalkan** dan tidak pernah masuk laporan (termasuk bulan lalu, sehingga biaya yang salah ketik saat dicatat mundur bisa dikoreksi); bila bulan mulainya lebih tua dari bulan lalu, then ditolak dengan pesan memakai **Akhiri**.
 - **AC-16:** Given pengguna tanpa `fixed-costs-manage`, when membuka atau mengirim aksinya, then menu dan tombol tidak tampil dan server menolak (403).
 - **AC-17:** Given biaya tetap dibuat, diubah nominal, diakhiri, atau dibatalkan, when diperiksa di audit log, then tercatat siapa, kapan, outlet, nama, nominal sebelum dan sesudah, dan alasan pembatalan.
 
@@ -175,7 +175,7 @@ Tarif biaya pembayaran tidak punya status: baris tidak pernah diubah, hanya dita
 
 - **AC-18:** Given pengguna dengan `payment-fees-manage`, when menyimpan tarif untuk satu outlet dan satu metode bayar (persen 0-100 dua desimal, biaya tetap per pembayaran 0 sampai 1.000.000, berlaku mulai hari ini atau setelahnya), then tersimpan sebagai baris baru, baris lama tidak berubah, dan layar menampilkan contoh hitung.
 - **AC-19:** Given pengguna dengan `payment-fees-manage`, when mengirim persen di luar 0-100 atau lebih dari dua desimal, biaya tetap di luar batas, tanggal berlaku sudah lewat, metode di luar daftar, atau outlet tidak bisa diakses, then server menolak dengan pesan.
-- **AC-20:** Given penjualan dengan pembayaran lunas (satu metode atau split, termasuk bagian tagihan meja dan pelunasan piutang) dan tarif berlaku pada tanggal penjualannya, when Laporan Laba dihitung, then biaya penjualan itu = pembulatan setengah ke atas (jumlah pembayaran × persen ÷ 100) + biaya tetap, dan baris **Biaya transaksi pembayaran** menjumlahkannya.
+- **AC-20:** Given penjualan dengan pembayaran lunas (satu metode atau split, termasuk bagian tagihan meja dan pelunasan piutang) dan tarif berlaku pada tanggal uang diterima, when Laporan Laba dihitung, then biaya penjualan itu = pembulatan setengah ke atas (jumlah pembayaran × persen ÷ 100) + biaya tetap, dan baris **Biaya transaksi pembayaran** menjumlahkannya.
 - **AC-21:** Given penjualan dengan pembayaran terpisah (split payment) beberapa metode, when dihitung, then setiap pembayaran memakai tarif metodenya sendiri.
 - **AC-22:** Given pembayaran berstatus menunggu, gagal, atau kedaluwarsa, penjualan yang dibatalkan sebelum dibayar, atau penjualan Belum Lunas yang belum dibayar, when dihitung, then tidak ada biaya; biaya muncul saat pembayarannya lunas.
 - **AC-23:** Given penjualan yang sudah lunas lalu diretur atau dibatalkan, when Laporan Laba dihitung, then biaya pembayaran penjualan itu tetap dihitung (tidak dikembalikan).
@@ -186,9 +186,9 @@ Tarif biaya pembayaran tidak punya status: baris tidak pernah diubah, hanya dita
 ### Laporan laba bersih
 
 - **AC-27:** Given laporan laba tanpa filter faktur, kasir, pelanggan, atau gudang, when dibuka untuk outlet dan periode, then **Laba bersih** = Profit setelah waste − Biaya harian − Biaya tetap − Biaya transaksi pembayaran, ketiga baris biaya tampil terpisah, dan angkanya boleh negatif; baris yang sumbernya belum diisi bernilai 0.
-- **AC-28:** Given filter faktur, kasir, atau pelanggan terisi, when laporan dibuka, then Biaya harian, Biaya tetap, dan Laba bersih disembunyikan dengan penjelasan satu kalimat, dan Biaya transaksi pembayaran dihitung dari penjualan yang tersaring; given filter gudang saja, then hasilnya sama.
+- **AC-28:** Given filter faktur, kasir, atau pelanggan terisi, when laporan dibuka, then Biaya harian, Biaya tetap, dan Laba bersih disembunyikan dengan penjelasan satu kalimat, dan Biaya transaksi pembayaran dihitung dari penjualan yang tersaring; given filter gudang saja, then baris yang sama disembunyikan.
 - **AC-29:** Given token API dengan kemampuan profit, when memanggil `GET /api/v1/reports/profits`, then ringkasannya memuat bidang yang sama dengan halaman (biaya harian, biaya tetap, biaya transaksi, laba bersih) dengan aturan sembunyi yang sama (null).
-- **AC-30:** Given periode tanpa tanggal mulai atau akhir, atau pengguna dengan banyak outlet, when laporan dibuka, then periode terbuka berarti dari catatan pertama sampai hari ini (WIB) dan total memuat semua outlet yang bisa diakses pengguna (atau hanya outlet aktif bila dipilih).
+- **AC-30:** Given periode tanpa tanggal mulai atau akhir, atau pengguna dengan banyak outlet, when laporan dibuka, then periode terbuka berarti dari penjualan, catatan biaya, biaya tetap, atau tarif yang paling awal sampai hari ini (WIB) dan total memuat semua outlet yang bisa diakses pengguna (atau hanya outlet aktif bila dipilih).
 - **AC-31:** Given pengguna dengan `profits-access` tanpa izin biaya apa pun, when membuka laporan laba, then ia melihat total tiap baris tetapi bukan daftar catatan; given pengguna tanpa `profits-access`, then halaman tidak tersedia seperti sekarang.
 
 ### Teks, data lama, outlet
@@ -198,7 +198,7 @@ Tarif biaya pembayaran tidak punya status: baris tidak pernah diubah, hanya dita
 - **AC-34:** Given rilis pertama, when laporan laba lama dibuka, then tidak ada backfill: tanpa catatan biaya, tarif, atau biaya tetap, ketiga baris bernilai 0 dan Laba bersih sama dengan Profit setelah waste; tarif dan biaya tetap tidak berlaku mundur ke periode sebelum bulan mulai atau tanggal berlakunya.
 
 <!-- Edge cases:
-     - offline (POS queued sale): n/a untuk pencatatan biaya, halaman back-office butuh server. Untuk biaya transaksi: penjualan antrean offline yang masuk kemudian ikut dihitung pada tanggal penjualannya saat tendernya lunas, mengikuti dasar yang dipakai laporan laba hari ini (AC-20, AC-22)
+     - offline (POS queued sale): n/a untuk pencatatan biaya, halaman back-office butuh server. Untuk biaya transaksi: penjualan antrean offline yang masuk kemudian ikut dihitung pada tanggal uang diterima, yaitu tanggal penjualan offline itu, setelah sinkron sebagai lunas (AC-20, AC-22)
      - split payment: AC-21
      - insufficient stock: n/a — biaya tidak menyentuh stok (keputusan 4, AC-01)
      - cancellation before payment: AC-22
@@ -218,7 +218,7 @@ Tarif biaya pembayaran tidak punya status: baris tidak pernah diubah, hanya dita
 
 ## Business rules
 
-- **Money:** semua jumlah rupiah penuh (bilangan bulat). Biaya harian terhitung pada tanggal biayanya; pembatalan membalik pada tanggal pembatalan (WIB). Biaya tetap: nominal bulanan × hari tercakup ÷ hari dalam bulan, dibulatkan setengah ke atas per biaya per bulan. Biaya transaksi: per pembayaran lunas, pembulatan setengah ke atas (jumlah × persen ÷ 100) + biaya tetap; tidak dikembalikan saat retur. Laba bersih = Profit setelah waste − tiga baris biaya; boleh negatif. Tidak ada piutang atau hutang: biaya dianggap sudah dibayar (dasar kas), bukan hutang usaha. Pajak penghasilan tidak dihitung.
+- **Money:** semua jumlah rupiah penuh (bilangan bulat). Biaya harian: semua catatan bertanggal di periode, apa pun statusnya, dikurangi catatan yang dibatalkan di periode (tanggal pembatalan, WIB). Biaya tetap: nominal bulanan × hari tercakup ÷ hari dalam bulan, dibulatkan setengah ke atas per biaya per bulan. Biaya transaksi: per pembayaran lunas, pada tanggal uang diterima (tarif dan periode laporan sama-sama memakai tanggal itu), pembulatan setengah ke atas (jumlah × persen ÷ 100) + biaya tetap; tidak dikembalikan saat retur. Laba bersih = Profit setelah waste − tiga baris biaya; boleh negatif. Tidak ada piutang atau hutang: biaya dianggap sudah dibayar (dasar kas), bukan hutang usaha. Pajak penghasilan tidak dihitung.
 - **Stock:** n/a — biaya tidak mengambil atau mengembalikan stok dan tidak memilih gudang.
 - **Permissions:** `expenses-record`, `expenses-void`, `fixed-costs-manage`, `payment-fees-manage`, masing-masing per langkah dan dapat diberikan lewat peran per toko; baris di laporan lewat `profits-access`; server memeriksa setiap aksi dan membatasi data ke outlet pengguna (`OutletAccessService::accessibleOutlets`).
 - **Settings:** biaya dan tarif disimpan per outlet; tidak ada pengaturan baru per toko di versi ini. Batas tanggal mundur (bulan lalu) adalah konstanta, bukan pengaturan.
@@ -233,7 +233,7 @@ Tarif biaya pembayaran tidak punya status: baris tidak pernah diubah, hanya dita
 
 ## Data and integrations
 
-- **Data:** tabel baru `operating_expenses` (outlet, kategori, tanggal biaya, jumlah, catatan, status, pencatat, waktu, token kirim, pembatal, waktu batal, alasan); `fixed_costs` (outlet, nama, nominal bulanan, bulan mulai, bulan akhir, status, pembuat, alasan batal); `payment_fee_rates` (outlet, metode, persen, biaya tetap, berlaku mulai, pembuat). Sumber hitung: `transactions` dan `transaction_tenders` (status lunas, metode, jumlah; `app/Models/TransactionTender.php`), dibaca saja. Data lama: tidak ada, tanpa backfill (AC-34). Baris laporan baru ditambahkan di `ProfitReportController::reportData` (`app/Http/Controllers/Reports/ProfitReportController.php:26,85-94`) dan tampil di `resources/js/Pages/Dashboard/Reports/Profit.jsx:120-180`.
+- **Data:** tabel baru `operating_expenses` (outlet, kategori, tanggal biaya, jumlah, catatan, status, pencatat, waktu, token kirim, pembatal, waktu batal, alasan); `fixed_costs` (outlet, nama, nominal bulanan, bulan mulai, bulan akhir, status, pembuat, alasan batal); `payment_fee_rates` (outlet, metode, persen, biaya tetap, berlaku mulai, pembuat). Sumber hitung biaya transaksi (dibaca saja, keputusan 10): kolom penjualan satu metode (`transactions.payment_method` dan status lunas; tanpa baris tender, `CheckoutService.php:177`), `transaction_tenders` lunas pada penjualan split, `bill_payments` lunas (bagian tagihan meja), dan pelunasan piutang. Data lama: tidak ada, tanpa backfill (AC-34). Baris laporan baru ditambahkan di `ProfitReportController::reportData` (`app/Http/Controllers/Reports/ProfitReportController.php:26,85-94`) dan tampil di `resources/js/Pages/Dashboard/Reports/Profit.jsx:120-180`.
 - **Integrations:** none new. Tidak ada pembacaan data dari Midtrans, Xendit, atau bank; tarif diisi manual.
 
 ## Success metrics
@@ -258,7 +258,7 @@ Tarif biaya pembayaran tidak punya status: baris tidak pernah diubah, hanya dita
 | Manajer mencatat kas keluar kasir sebagai biaya harian, padahal kas keluar sudah tercatat di shift | Biaya terhitung dua kali di Laba bersih (tidak di kas laci) | Teks di formulir; Q3; laporan Pembatalan biaya harian membantu menangkap koreksi |
 | Tarif biaya pembayaran salah atau tidak diperbarui saat penyedia mengubah tarif | Laba bersih meleset sedikit | Tarif punya riwayat dan contoh hitung; pemilik memperbarui berlaku mulai tanggal baru |
 | Hitung ulang biaya transaksi lambat pada banyak penjualan | Laporan laba melambat | Satu kueri grup per metode dan tanggal; tech-lead memeriksa indeks (Q7) |
-| Perubahan kode pembayaran yang sedang berjalan mengganti kolom `transaction_tenders` | Biaya transaksi salah atau galat | Hanya membaca `method`, `amount`, `payment_status`, `transaction_id`; satu kelas kueri; uji PHPUnit memakai pabrik tender |
+| Uang masuk tersebar di empat sumber, dan kode pembayaran sedang berubah (split, transfer kurang, tagihan meja) | Biaya transaksi kurang hitung bila satu sumber terlewat | Satu kelas kueri membaca keempat sumber (keputusan 10); PHPUnit per sumber; plan T3 memetakan kolom tiap sumber pada `main` saat itu |
 | Tiga tiket menyentuh `ProfitReportController` dan `Profit.jsx` bersamaan | Konflik gabung | Seam kecil di tiket yang merge pertama; tiket lain hanya menambah satu entri (lihat Usulan pemecahan tiket) |
 | Batas tanggal WIB berbeda dari tanggal laporan laba lama (`whereDate` pada `created_at`) | Satu hari bergeser antara omzet dan biaya | Q5 |
 
@@ -268,7 +268,7 @@ Tarif biaya pembayaran tidak punya status: baris tidak pernah diubah, hanya dita
 
 ## Open questions
 
-Semua tetap  sampai dijawab; kolom "Usulan" dipakai bila tidak ada keberatan.
+Semua tetap terbuka sampai dijawab; kolom "Usulan" dipakai bila tidak ada keberatan.
 
 - **Q1:** **Dijawab business, 2026-12-01: usulan diterima.** Apakah kategori biaya harian cukup daftar tetap delapan? — decides: business. Usulan: ya (keputusan 3); kategori buatan pemilik menjadi REQ terpisah bila diminta. 
 - **Q2:** **Dijawab business, 2026-12-01: usulan diterima.** Apakah biaya pembayaran tidak dikembalikan saat retur atau pembatalan setelah bayar? — decides: business. Usulan: tidak dikembalikan (keputusan 10, AC-23). 
@@ -288,7 +288,7 @@ Penghitungan: baris tercacah = (kode + PHPUnit 25 baris per kasus + e2e 50 baris
 |---|---|---|---|---|
 | **T1. Biaya harian + seam Laba bersih** | Tabel `operating_expenses`; halaman catat, daftar, batalkan; izin `expenses-record` dan `expenses-void`; seam `ProfitReportController` (daftar baris biaya, Laba bersih, aturan sembunyi, paritas API) dan kartu di `Profit.jsx` | AC-01 sampai AC-09, AC-27 sampai AC-31, AC-32, AC-33, AC-34 (bagian biaya harian dan seam) | Kode ±560, PHPUnit 10 kasus (250), e2e 4 AC (200: AC-01, AC-04, AC-08, AC-27), vitest ±30 = ±1.040; ×1,4 = **±1.460** | `main` |
 | **T2. Biaya tetap bulanan** | Tabel `fixed_costs`; halaman tambah, ubah nominal, akhiri, batalkan; layanan hitung per hari; izin `fixed-costs-manage`; baris Biaya tetap di laporan | AC-10 sampai AC-17; menumpang AC-27, AC-28, AC-32 sampai AC-34 | Kode ±545, PHPUnit 9 kasus (225), e2e 4 AC (200: AC-10, AC-12, AC-13, AC-16), vitest ±30 = ±1.000; ×1,4 = **±1.400** (±1.540 bila merge pertama) | `main` |
-| **T3. Tarif biaya pembayaran** | Tabel `payment_fee_rates`; halaman tarif per outlet per metode dengan riwayat dan contoh hitung; layanan hitung dari tender lunas; izin `payment-fees-manage`; baris Biaya transaksi dan rincian per metode | AC-18 sampai AC-26; menumpang AC-27, AC-28, AC-32 sampai AC-34 | Kode ±530, PHPUnit 9 kasus (225), e2e 4 AC (200: AC-18, AC-21, AC-22, AC-25), vitest ±30 = ±985; ×1,4 = **±1.380** (±1.520 bila merge pertama) | `main` |
+| **T3. Tarif biaya pembayaran** | Tabel `payment_fee_rates`; halaman tarif per outlet per metode dengan riwayat dan contoh hitung; layanan hitung dari keempat sumber uang masuk (keputusan 10); izin `payment-fees-manage`; baris Biaya transaksi dan rincian per metode | AC-18 sampai AC-26; menumpang AC-27, AC-28, AC-32 sampai AC-34 | Kode ±650 (empat sumber), PHPUnit 12 kasus (300), e2e 4 AC (200: AC-18, AC-21, AC-22, AC-25), vitest ±30 = ±1.180; ×1,4 = **±1.650** (±1.790 bila merge pertama; Tech Lead boleh memecah jadi dua PR: sumber penjualan, lalu tagihan meja dan piutang) | `main` |
 
 Ketergantungan: tidak ada rantai. T1, T2, T3 saling independen dan bisa dibangun paralel oleh tiga pengembang; yang kedua dan ketiga yang merge cukup rebase pada seam T1. AC yang tidak punya e2e (misalnya AC-02, AC-03, AC-05, AC-09, AC-17, AC-19, AC-26, AC-33) membawa `E2E: AC-nn none — <alasan>` (diuji PHPUnit di sisi server). Tiap tiket menambah entri GLOSSARY (Biaya harian, Biaya tetap, Biaya transaksi pembayaran, Laba bersih) dan folder e2e fitur sendiri. Total ±4.240 baris tercacah.
 
