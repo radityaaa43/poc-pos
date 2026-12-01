@@ -30,6 +30,10 @@ class ThermalPrintService
             $lines[] = $this->center('Telp: '.$storePhone, $maxWidth);
         }
         $lines[] = $this->line($maxWidth);
+        // Plain text cannot scale, so the queue number stands on its own centred line (REQ-012, #655 Q6).
+        if (filled($transaction->queue_number)) {
+            $lines[] = $this->center(__('pdf/labels.receipt.queue_number').': '.$transaction->queue_number, $maxWidth);
+        }
         $lines[] = $this->left('No: '.($transaction->invoice ?? ''), $maxWidth);
         if (filled($transaction->order_name)) {
             $lines[] = $this->left(__('pdf/labels.receipt.order_name').': '.$transaction->order_name, $maxWidth);
@@ -145,9 +149,12 @@ class ThermalPrintService
         $maxWidth = $paperSize === '58mm' ? 32 : 48;
         $split = $part->billSplit;
         $paidAt = $payment->paid_at ? Carbon::parse($payment->paid_at)->format('d/m/Y H:i') : '';
-        $methodLabel = $payment->method === 'cash'
-            ? 'Tunai'
-            : ucfirst(str_replace('_', ' ', (string) $payment->method));
+        $methodLabel = match ($payment->method) {
+            'cash' => 'Tunai',
+            'bank_transfer' => 'Transfer Bank',
+            'qris' => 'QRIS',
+            default => ucfirst((string) $payment->method),
+        };
 
         $lines = [];
         $lines[] = '';
@@ -205,9 +212,11 @@ class ThermalPrintService
         $storeAddress = Setting::getForOutlet('store_address', $outlet, '');
         $maxWidth = $paperSize === '58mm' ? 32 : 48;
         $paidAt = $payment->paid_at ? Carbon::parse($payment->paid_at)->format('d/m/Y H:i') : '';
-        $methodLabel = $payment->method === 'cash'
-            ? 'Tunai'
-            : ucfirst(str_replace('_', ' ', (string) $payment->method));
+        $methodLabel = match ($payment->method) {
+            'cash' => 'Tunai',
+            'bank_transfer' => 'Transfer Bank',
+            default => ucfirst(str_replace('_', ' ', (string) $payment->method)),
+        };
 
         $lines = [];
         $lines[] = '';

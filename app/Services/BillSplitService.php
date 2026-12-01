@@ -472,6 +472,14 @@ class BillSplitService
             }
 
             $parts = $split->parts()->orderBy('id')->lockForUpdate()->get();
+
+            // #429: a live gateway charge or a pending transfer holds the split against cancel (AC-12, TC-12). Stale
+            // gateway rows are failed first, so an abandoned QR does not block cancelling forever.
+            BillPayment::failStale($parts->modelKeys());
+            if (BillPayment::whereIn('bill_split_part_id', $parts->modelKeys())->live()->exists()) {
+                throw ValidationException::withMessages(['split' => 'Ada pembayaran gateway atau transfer yang menunggu; tunggu sampai berhasil, gagal atau kedaluwarsa.']);
+            }
+
             $anyPaid = $parts->contains(fn (BillSplitPart $part) => $part->status === BillSplitPart::STATUS_PAID);
 
             $unpaid = $parts->where('status', BillSplitPart::STATUS_UNPAID);
@@ -711,6 +719,11 @@ class BillSplitService
         // The cashier's own gateway charge or unconfirmed transfer holds the bill, as DineOrderService::pay reads it.
         if ($bills->contains(fn (Transaction $bill) => $bill->payment_status === 'pending' && ! $bill->tenders()->abandonedClaim()->exists())) {
             throw ValidationException::withMessages(['bill' => 'Tagihan ini sedang menunggu pembayaran — selesaikan pembayaran itu dulu']);
+        }
+
+        // #663: a pay-together transfer waiting for its confirm holds its bills.
+        if (BillPayment::heldBillIds($bills->pluck('id')->all(), $locking) !== []) {
+            throw ValidationException::withMessages(['bill' => __('messages.bill_together.waiting')]);
         }
 
         if ($bills->contains(fn (Transaction $bill) => $this->isInOpenSplit($bill, $locking))) {

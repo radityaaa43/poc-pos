@@ -2,9 +2,12 @@
 
 namespace App\Services;
 
+use App\Models\BillPayment;
+use App\Models\BillPaymentAllocation;
 use App\Models\CashierShift;
 use App\Models\KitchenItem;
 use App\Models\Transaction;
+use App\Models\TransactionTender;
 use Illuminate\Database\Eloquent\Collection;
 
 /**
@@ -13,7 +16,7 @@ use Illuminate\Database\Eloquent\Collection;
  */
 class ShiftCloseBlockerService
 {
-    /** @return array{items: Collection<int, KitchenItem>, bills: Collection<int, Transaction>, splits: Collection<int, Transaction>, discounts: Collection<int, Transaction>} */
+    /** @return array{items: Collection<int, KitchenItem>, bills: Collection<int, Transaction>, splits: Collection<int, Transaction>, discounts: Collection<int, Transaction>, transfers: Collection<int, BillPayment>} */
     public function blockersFor(CashierShift $shift): array
     {
         // openBills() is the POS "Belum Lunas" list: dine-in bills and guest pay-later sales. A credit customer's
@@ -56,11 +59,20 @@ class ShiftCloseBlockerService
             ->orderBy('id')
             ->get();
 
-        return ['items' => $items, 'bills' => $bills, 'splits' => $splits, 'discounts' => $discounts];
+        // #429 BR-3, #663: a bank transfer (a split part's or several tables') this shift took that nobody confirmed or cancelled yet.
+        $transfers = BillPayment::query()
+            ->where('cashier_shift_id', $shift->id)
+            ->where('method', TransactionTender::METHOD_BANK_TRANSFER)
+            ->where('status', BillPayment::STATUS_PENDING)
+            ->with(['part.billSplit.dineTable:id,name', 'allocations.transaction.dineOrder.table:id,name'])
+            ->orderBy('id')
+            ->get();
+
+        return ['items' => $items, 'bills' => $bills, 'splits' => $splits, 'discounts' => $discounts, 'transfers' => $transfers];
     }
 
     /**
-     * @param  array{items: Collection<int, KitchenItem>, bills: Collection<int, Transaction>, splits: Collection<int, Transaction>, discounts: Collection<int, Transaction>}  $blockers
+     * @param  array{items: Collection<int, KitchenItem>, bills: Collection<int, Transaction>, splits: Collection<int, Transaction>, discounts: Collection<int, Transaction>, transfers: Collection<int, BillPayment>}  $blockers
      * @return array<int, array{type: string, order: string, label: ?string, amount: int, id?: int}>
      */
     public function rows(array $blockers): array
@@ -96,6 +108,18 @@ class ShiftCloseBlockerService
             'amount' => (int) $sale->discount,
         ]);
 
-        return $items->concat($bills)->concat($splits)->concat($discounts)->values()->all();
+        $transfers = $blockers['transfers']->toBase()->map(fn (BillPayment $payment) => [
+            'type' => 'transfer',
+            // Language-neutral: the table and which part of how many, or the tables paid together (#663).
+            'order' => $payment->part
+                ? (string) $payment->part->billSplit?->dineTable?->name
+                : $payment->allocations->sortBy('transaction_id')
+                    ->map(fn (BillPaymentAllocation $allocation) => $allocation->transaction->dineOrder?->table?->name)
+                    ->filter()->unique()->implode(', '),
+            'label' => $payment->part ? "{$payment->part->position}/{$payment->part->billSplit?->parts_count}" : null,
+            'amount' => $payment->amount,
+        ]);
+
+        return $items->concat($bills)->concat($splits)->concat($discounts)->concat($transfers)->values()->all();
     }
 }

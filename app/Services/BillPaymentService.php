@@ -8,6 +8,7 @@ use App\Models\BillSplit;
 use App\Models\BillSplitPart;
 use App\Models\BillSplitPartItem;
 use App\Models\BillSplitTransaction;
+use App\Models\CashierShift;
 use App\Models\DineOrder;
 use App\Models\DiningTable;
 use App\Models\Outlet;
@@ -21,11 +22,12 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Pays one part of an open split from the ledger (#427 decision 10): one method, the first payment wins (BR-4),
- * and the money is counted in the shift that took it. Transfer parts arrive with #429.
+ * and the money is counted in the shift that took it. A bank transfer waits for its confirmation (#429); gateway
+ * methods go to BillPaymentGatewayService.
  */
 class BillPaymentService
 {
-    private const NOT_THIS_TICKET = 'Pembayaran transfer dan online untuk bagian split hadir di #429.';
+    private const METHOD_REFUSED = 'Metode pembayaran ini tidak bisa dipakai untuk bagian split.';
 
     public function __construct(
         private readonly TransactionTenderService $tenderService,
@@ -39,7 +41,7 @@ class BillPaymentService
      * bill in id order, all or nothing.
      *
      * @param  Collection<int, DiningTable>  $tables  the anchor table and the chosen ones
-     * @param  array<int, array<string, mixed>>  $tenderInput  exactly one cash tender
+     * @param  array<int, array<string, mixed>>  $tenderInput  exactly one tender: cash books now, a bank transfer waits
      *
      * @throws ValidationException when a bill cannot be paid or the amount changed; nothing is written then
      */
@@ -126,10 +128,10 @@ class BillPaymentService
             $allocations = $this->allocate($payment, $bills, $orders);
 
             $this->auditLogService->log(
-                event: 'bill_payment.together_paid',
+                event: $paid ? 'bill_payment.together_paid' : 'bill_payment.together_pending',
                 module: 'transactions',
                 auditable: $payment,
-                description: 'Tagihan beberapa meja dibayar bersama.',
+                description: $paid ? 'Tagihan beberapa meja dibayar bersama.' : 'Transfer bayar bersama menunggu konfirmasi.',
                 meta: [
                     'payment_id' => $payment->id,
                     'method' => $payment->method,
@@ -144,12 +146,95 @@ class BillPaymentService
     }
 
     /**
+     * Confirm a pay-together transfer (#663): every bill it was recorded for is paid, counted in the confirming shift.
+     * All or nothing, and only for the full amount, like a split part's transfer.
+     *
+     * @throws ValidationException when nothing waits, the amount is short or a bill changed; nothing is written then
+     */
+    public function confirmTogetherTransfer(BillPayment $payment, User $cashier, ?int $received = null): BillPayment
+    {
+        return DB::transaction(function () use ($payment, $cashier, $received) {
+            [$shift, $bills, $row, $amounts] = $this->lockTogetherTransfer($payment, $cashier);
+
+            if ($received !== null && $received !== (int) $row->amount) {
+                throw ValidationException::withMessages(['received_amount' => __('messages.bill_together.full_amount')]);
+            }
+
+            foreach ($bills as $bill) {
+                if ($bill->payment_status === 'paid' || $bill->wasRestocked(locking: true)
+                    || $bill->owedTotal() !== (int) $amounts[$bill->id]) {
+                    throw ValidationException::withMessages(['payment' => __('messages.bill_together.transfer_stale')]);
+                }
+            }
+
+            // The row first: the bills' paid hook reads what is paid.
+            $row->update(['status' => BillPayment::STATUS_PAID, 'paid_at' => now(), 'cashier_shift_id' => $shift->id, 'confirmed_at' => now(), 'confirmed_by' => $cashier->id]);
+            $bills->each(fn (Transaction $bill) => $this->markBillPaid($bill));
+
+            $this->auditLogService->log(event: 'bill_payment.transfer_confirmed', module: 'transactions', auditable: $row, description: 'Transfer bayar bersama dikonfirmasi.', meta: ['payment_id' => $row->id, 'bill_ids' => $bills->modelKeys(), 'amount' => $row->amount, 'shift_id' => $shift->id], actor: $cashier);
+
+            return $row;
+        }, 3);
+    }
+
+    /** Cancel an unconfirmed pay-together transfer (#663): the row fails and its bills are payable again. */
+    public function cancelTogetherTransfer(BillPayment $payment, User $cashier): void
+    {
+        DB::transaction(function () use ($payment, $cashier) {
+            [, $bills, $row] = $this->lockTogetherTransfer($payment, $cashier);
+
+            $row->update(['status' => BillPayment::STATUS_FAILED, 'failure_reason' => BillPayment::FAILURE_CANCELLED]);
+
+            $this->auditLogService->log(event: 'bill_payment.transfer_cancelled', module: 'transactions', auditable: $row, description: 'Transfer bayar bersama dibatalkan kasir.', meta: ['payment_id' => $row->id, 'bill_ids' => $bills->modelKeys(), 'amount' => $row->amount, 'cancelled_by' => $cashier->id, 'cancelled_at' => now()->toIso8601String()], actor: $cashier);
+        }, 3);
+    }
+
+    /**
+     * The one lock order (#638): the shift, the orders newest first, the bills newest first, then the payment row.
+     * Returns the shift, the bills oldest first, the waiting row and its amount per bill id.
+     *
+     * @return array{0: CashierShift, 1: EloquentCollection<int, Transaction>, 2: BillPayment, 3: Collection<int, int>}
+     *
+     * @throws ValidationException when no transfer waits or the shift is at another outlet
+     */
+    private function lockTogetherTransfer(BillPayment $payment, User $cashier): array
+    {
+        $shift = $this->cashierShiftService->requireActiveShiftForUser($cashier->id, lockForUpdate: true);
+
+        // A locking read: a plain one would fix the REPEATABLE READ view before the bills lock.
+        $amounts = BillPaymentAllocation::where('bill_payment_id', $payment->id)->sharedLock()->pluck('amount', 'transaction_id');
+        DineOrder::whereIn('transaction_id', $amounts->keys())->orderByDesc('id')->lockForUpdate()->get(['id']);
+        $bills = Transaction::whereIn('id', $amounts->keys())->orderByDesc('id')->lockForUpdate()->get()->sortBy('id')->values();
+
+        $row = BillPayment::whereKey($payment->id)
+            ->whereNull('bill_split_part_id')
+            ->where('method', TransactionTender::METHOD_BANK_TRANSFER)
+            ->where('status', BillPayment::STATUS_PENDING)
+            ->lockForUpdate()
+            ->first()
+            ?? throw ValidationException::withMessages(['payment' => __('messages.bill_together.no_transfer')]);
+
+        if ($row->outlet_id !== null && (int) $row->outlet_id !== (int) $shift->warehouse()->value('outlet_id')) {
+            throw ValidationException::withMessages(['shift' => 'Shift kasir harus berada di outlet yang sama dengan tagihan.']);
+        }
+
+        return [$shift, $bills, $row, $amounts];
+    }
+
+    /**
      * @param  array<int, array<string, mixed>>  $tenderInput  exactly one tender (decision 20)
      *
-     * @throws ValidationException when the part is not unpaid, the shift is not open, the method is not cash, or the amount does not match
+     * @throws ValidationException when the part is not unpaid or is held, the shift is not open, or the tender is refused
      */
     public function payPart(BillSplitPart $part, array $tenderInput, User $cashier): BillPayment
     {
+        // Gateway methods take their own claim+charge path (#429); cash and bank transfer share the locked ledger path.
+        if (in_array($this->methodOf($tenderInput), TransactionTenderService::GATEWAY_METHODS, true)) {
+            $gateway = app(BillPaymentGatewayService::class);
+
+            return $gateway->charge($gateway->claim($part, $tenderInput, $cashier));
+        }
+
         return DB::transaction(function () use ($part, $tenderInput, $cashier) {
             // The one lock order: shift -> the split's bills, newest first (#638) -> the split and its parts (as cancel does).
             // Read the shift as an ACTIVE shift under the lock, so a close cannot race this payment into a closed recap.
@@ -158,6 +243,7 @@ class BillPaymentService
             // A locking read, not a plain pluck: a plain read here would fix the REPEATABLE READ read view before the
             // bills lock, so allocate()'s owedTotal() would miss a payment committed while this waited on that lock.
             $billIds = BillSplitTransaction::where('bill_split_id', $part->bill_split_id)->sharedLock()->pluck('transaction_id')->all();
+            DineOrder::lockForBills($billIds); // before the bills (#664)
             $bills = Transaction::whereIn('id', $billIds)->orderByDesc('id')->lockForUpdate()->get()->sortBy('id')->values();
 
             $split = BillSplit::whereKey($part->bill_split_id)->lockForUpdate()->firstOrFail();
@@ -167,6 +253,11 @@ class BillPaymentService
             // BR-4: the first payment wins. The lock above makes the second cashier see paid here.
             if (! $part || $part->status !== BillSplitPart::STATUS_UNPAID) {
                 throw ValidationException::withMessages(['part' => 'Bagian ini sudah dibayar.']);
+            }
+
+            // AC-12: a live gateway charge holds the part against cash or transfer too.
+            if ($live = $part->payments()->live()->first()) {
+                throw ValidationException::withMessages(['part' => $live->waitingMessage()]);
             }
 
             $shift->load('warehouse');
@@ -180,6 +271,11 @@ class BillPaymentService
             }
 
             $tender = $this->tender($tenderInput, $part->amount, $shift->warehouse?->outlet);
+            $isCash = $tender['method'] === TransactionTender::METHOD_CASH;
+            // A transfer books at its confirm: refuse a stale split now, before the guest sends money.
+            if (! $isCash && ! $this->allocatable($part, $split, $bills)) {
+                throw ValidationException::withMessages(['part' => __('messages.dine_split.stale')]);
+            }
 
             $payment = BillPayment::create([
                 'outlet_id' => $split->outlet_id ?? $shift->warehouse?->outlet_id,
@@ -187,63 +283,105 @@ class BillPaymentService
                 'cashier_id' => $cashier->id,
                 'amount' => $part->amount,
                 'method' => $tender['method'],
-                'status' => BillPayment::STATUS_PAID,
+                'status' => $isCash ? BillPayment::STATUS_PAID : BillPayment::STATUS_PENDING,
                 'cash_received' => $tender['cash_received'],
                 'change' => $tender['change'],
                 'rounding' => $tender['rounding'],
-                'paid_at' => now(),
+                'bank_account_id' => $tender['bank_account_id'],
+                'bill_split_part_id' => $isCash ? null : $part->id,
+                'paid_at' => $isCash ? now() : null,
             ]);
 
-            // An item part is allocated by its own rows per sale, not by the bill-id waterfall (#428).
-            if ($split->type === BillSplit::TYPE_ITEM) {
-                $this->allocateByItems($payment, $bills, $part);
-            } else {
-                $this->allocate($payment, $bills);
+            // Cash books now; a bank transfer waits for its confirmation (#429 TC-12), so the part stays unpaid.
+            if ($isCash) {
+                $this->markPaid($payment, $part, $split, $bills, $cashier);
             }
-
-            $part->update(['status' => BillSplitPart::STATUS_PAID, 'bill_payment_id' => $payment->id]);
-
-            $completed = $split->parts()->where('status', '!=', BillSplitPart::STATUS_PAID)->doesntExist();
-            if ($completed) {
-                // Every sale's rows were allocated in full, so its owed total must be 0 (#428 §7).
-                if ($split->type === BillSplit::TYPE_ITEM) {
-                    foreach ($bills as $bill) {
-                        if ($bill->owedTotal() !== 0) {
-                            throw ValidationException::withMessages(['part' => __('messages.dine_split.stale')]);
-                        }
-                    }
-                }
-                $split->update(['status' => BillSplit::STATUS_COMPLETED]);
-            }
-
-            $this->auditLogService->log(
-                event: 'bill_split.part_paid',
-                module: 'transactions',
-                auditable: $part,
-                description: "Bagian {$part->position} dari split {$split->id} dibayar.",
-                meta: [
-                    'split_id' => $split->id,
-                    'part_id' => $part->id,
-                    'position' => $part->position,
-                    'amount' => $payment->amount,
-                    'method' => $payment->method,
-                    'bill_ids' => $bills->modelKeys(),
-                    'completed' => $completed,
-                ],
-                actor: $cashier,
-            );
 
             return $payment;
         });
     }
 
     /**
-     * An item part's allocation is the part's own rows grouped by sale (#428 §7), not the waterfall: each sale
-     * is charged what its items in this part are worth, so a part spanning two sales pays both in proportion.
+     * Book a paid row: allocate it to the bills, mark the part paid, complete the split, audit. Runs inside the
+     * caller's locked transaction (the cash path, and #429's gateway webhook and transfer confirm). The caller passes
+     * the models it already locked; a cash payment row has no bill_split_part_id (#427 links via the part).
      *
      * @param  EloquentCollection<int, Transaction>  $bills
      */
-    private function allocateByItems(BillPayment $payment, EloquentCollection $bills, BillSplitPart $part): void
+    public function markPaid(BillPayment $payment, BillSplitPart $part, BillSplit $split, EloquentCollection $bills, ?User $actor, ?string $reference = null): void
+    {
+        // An item part is allocated by its own rows per sale, not by the bill-id waterfall (#428).
+        if ($split->type === BillSplit::TYPE_ITEM) {
+            $this->allocateByItems($payment, $bills, $part);
+        } else {
+            $this->allocate($payment, $bills);
+        }
+
+        $part->update(['status' => BillSplitPart::STATUS_PAID, 'bill_payment_id' => $payment->id]);
+
+        $completed = $split->parts()->where('status', '!=', BillSplitPart::STATUS_PAID)->doesntExist();
+        if ($completed) {
+            // Every sale's rows were allocated in full, so its owed total must be 0 (#428 §7).
+            if ($split->type === BillSplit::TYPE_ITEM) {
+                foreach ($bills as $bill) {
+                    if ($bill->owedTotal() !== 0) {
+                        throw ValidationException::withMessages(['part' => __('messages.dine_split.stale')]);
+                    }
+                }
+            }
+            $split->update(['status' => BillSplit::STATUS_COMPLETED]);
+        }
+
+        $this->auditLogService->log(
+            event: 'bill_split.part_paid',
+            module: 'transactions',
+            auditable: $part,
+            description: "Bagian {$part->position} dari split {$split->id} dibayar.",
+            meta: [
+                'split_id' => $split->id,
+                'part_id' => $part->id,
+                'position' => $part->position,
+                'amount' => $payment->amount,
+                'method' => $payment->method,
+                'bill_ids' => $bills->modelKeys(),
+                'completed' => $completed,
+                ...($reference !== null ? ['reference' => $reference] : []),
+            ],
+            actor: $actor,
+        );
+    }
+
+    /**
+     * Whether markPaid can book this part now. Reads only, so a webhook flags a stale part instead of throwing, and a
+     * charge or transfer is refused before the guest pays.
+     *
+     * @param  EloquentCollection<int, Transaction>  $bills
+     */
+    public function allocatable(BillSplitPart $part, BillSplit $split, EloquentCollection $bills): bool
+    {
+        if ($split->type !== BillSplit::TYPE_ITEM) {
+            return (int) $bills->sum(fn (Transaction $bill) => $bill->owedTotal()) >= (int) $part->amount;
+        }
+
+        $allocations = $this->itemAllocations($part, $bills);
+        if ($allocations === null) {
+            return false;
+        }
+
+        $last = $split->parts()->where('status', '!=', BillSplitPart::STATUS_PAID)->whereKeyNot($part->id)->doesntExist();
+
+        return ! $last || $bills->every(fn (Transaction $bill) => $bill->owedTotal() === ($allocations[$bill->id] ?? 0));
+    }
+
+    /**
+     * An item part's allocation is the part's own rows grouped by sale (#428 §7), not the waterfall: each sale is
+     * charged what its items in this part are worth. Null when the rows no longer fit the sales (a return, or a sale
+     * paid another way).
+     *
+     * @param  EloquentCollection<int, Transaction>  $bills
+     * @return array<int, int>|null amount per sale id
+     */
+    private function itemAllocations(BillSplitPart $part, EloquentCollection $bills): ?array
     {
         $rows = BillSplitPartItem::query()
             ->join('transaction_details', 'transaction_details.id', '=', 'bill_split_part_items.transaction_detail_id')
@@ -258,39 +396,46 @@ class BillPaymentService
             ->groupBy('transaction_id')
             ->map(fn ($group) => (int) $group->sum(fn ($row) => (int) $row->amount + (int) $row->adjustment));
 
-        // Both checks run before any write: a stale split (a return, or a part paid another way) is refused whole.
-        if ((int) $allocations->sum() !== (int) $part->amount) {
-            throw ValidationException::withMessages(['part' => __('messages.dine_split.stale')]);
+        if ((int) $allocations->sum() !== (int) $part->amount
+            || $bills->contains(fn (Transaction $bill) => (int) ($allocations[$bill->id] ?? 0) > $bill->owedTotal())) {
+            return null;
         }
 
-        $owedById = [];
-        foreach ($bills as $bill) {
-            $owed = $bill->owedTotal();
-            if ((int) ($allocations[$bill->id] ?? 0) > $owed) {
-                throw ValidationException::withMessages(['part' => __('messages.dine_split.stale')]);
-            }
-            $owedById[$bill->id] = $owed;
-        }
+        return $allocations->all();
+    }
+
+    /** The paid hook fires on this update: kitchen already took the order at accept, so it does not run twice. */
+    private function markBillPaid(Transaction $bill): void
+    {
+        $bill->update([
+            'payment_status' => 'paid',
+            'payment_method' => Transaction::METHOD_BILL_SPLIT,
+            'paid_at' => now(),
+        ]);
+    }
+
+    /** @param  EloquentCollection<int, Transaction>  $bills */
+    private function allocateByItems(BillPayment $payment, EloquentCollection $bills, BillSplitPart $part): void
+    {
+        // The check runs before any write: a stale split is refused whole.
+        $allocations = $this->itemAllocations($part, $bills)
+            ?? throw ValidationException::withMessages(['part' => __('messages.dine_split.stale')]);
 
         foreach ($bills as $bill) {
-            $take = (int) ($allocations[$bill->id] ?? 0);
+            $take = $allocations[$bill->id] ?? 0;
             if ($take < 1) {
                 continue;
             }
 
+            $owed = $bill->owedTotal();
             BillPaymentAllocation::create([
                 'bill_payment_id' => $payment->id,
                 'transaction_id' => $bill->id,
                 'amount' => $take,
             ]);
 
-            if ($take === $owedById[$bill->id]) {
-                // The paid hook fires on this update: kitchen already took the order at accept, so it does not run twice.
-                $bill->update([
-                    'payment_status' => 'paid',
-                    'payment_method' => Transaction::METHOD_BILL_SPLIT,
-                    'paid_at' => now(),
-                ]);
+            if ($take === $owed) {
+                $this->markBillPaid($bill);
             }
         }
     }
@@ -332,12 +477,7 @@ class BillPaymentService
             $remaining -= $take;
 
             if ($markPaid && $take === $owed) {
-                // The paid hook fires on this update: kitchen already took the order at accept, so it does not run twice.
-                $bill->update([
-                    'payment_status' => 'paid',
-                    'payment_method' => Transaction::METHOD_BILL_SPLIT,
-                    'paid_at' => now(),
-                ]);
+                $this->markBillPaid($bill);
             }
 
             if ($remaining === 0) {
@@ -370,20 +510,12 @@ class BillPaymentService
             }
         }
 
-        // No EXISTS subquery (pre-review rule): read the allocations, then the pending payments, both locking.
-        $allocations = BillPaymentAllocation::whereIn('transaction_id', $bills->modelKeys())
-            ->sharedLock()
-            ->get(['transaction_id', 'bill_payment_id']);
-        $pendingPaymentIds = BillPayment::whereIn('id', $allocations->pluck('bill_payment_id')->unique()->all())
-            ->where('status', BillPayment::STATUS_PENDING)
-            ->sharedLock()
-            ->pluck('id')
-            ->all();
-        $pendingLedger = $allocations->whereIn('bill_payment_id', $pendingPaymentIds)->pluck('transaction_id')->all();
+        if (BillPayment::heldBillIds($bills->modelKeys(), locking: true) !== []) {
+            throw ValidationException::withMessages(['bill' => __('messages.bill_together.waiting')]);
+        }
 
         foreach ($bills as $bill) {
-            if (in_array($bill->id, $pendingLedger, true)
-                || ($bill->payment_status === 'pending' && ! $bill->tenders()->abandonedClaim()->exists())) {
+            if ($bill->payment_status === 'pending' && ! $bill->tenders()->abandonedClaim()->exists()) {
                 throw ValidationException::withMessages(['bill' => __('messages.bill_together.pending')]);
             }
 
@@ -394,7 +526,7 @@ class BillPaymentService
     }
 
     /**
-     * Exactly one cash tender for the whole union; transfer arrives with #429.
+     * Exactly one tender for the whole union: cash, or a bank transfer to an outlet account (#663).
      *
      * @param  array<int, array<string, mixed>>  $input
      * @return array{method: string, cash_received: ?int, change: int, rounding: int, bank_account_id: ?int}
@@ -406,7 +538,7 @@ class BillPaymentService
         }
 
         $method = strtolower(trim((string) ($input[0]['method'] ?? '')));
-        if ($method !== TransactionTender::METHOD_CASH) {
+        if (! in_array($method, [TransactionTender::METHOD_CASH, TransactionTender::METHOD_BANK_TRANSFER], true)) {
             throw ValidationException::withMessages(['tenders' => __('messages.bill_together.method')]);
         }
 
@@ -422,10 +554,11 @@ class BillPaymentService
     }
 
     /**
-     * Exactly one cash tender (decision 20). Transfer and gateway methods are #429's (A3), and a part never goes on credit.
+     * Exactly one tender (decision 20): cash books now, a bank transfer waits for its confirmation, and gateway methods
+     * take their own path before this transaction. A part never goes on credit.
      *
      * @param  array<int, array<string, mixed>>  $input
-     * @return array{method: string, cash_received: ?int, change: ?int, rounding: int}
+     * @return array{method: string, cash_received: ?int, change: ?int, bank_account_id: ?int, rounding: int}
      */
     private function tender(array $input, int $amount, ?Outlet $outlet): array
     {
@@ -439,9 +572,8 @@ class BillPaymentService
             throw ValidationException::withMessages(['tenders' => 'Bagian split tidak bisa dijadikan piutang.']);
         }
 
-        // The codebase has no paid-at-once non-cash method: transfer and gateway parts wait, so they arrive with #429.
-        if ($method !== TransactionTender::METHOD_CASH) {
-            throw ValidationException::withMessages(['tenders' => self::NOT_THIS_TICKET]);
+        if (! in_array($method, [TransactionTender::METHOD_CASH, TransactionTender::METHOD_BANK_TRANSFER], true)) {
+            throw ValidationException::withMessages(['tenders' => self::METHOD_REFUSED]);
         }
 
         $normalized = $this->tenderService->normalize($input, $amount, allowEmpty: false, outlet: $outlet);
@@ -450,7 +582,14 @@ class BillPaymentService
             'method' => $normalized[0]['method'],
             'cash_received' => $normalized[0]['cash_received'],
             'change' => $normalized[0]['change'],
+            'bank_account_id' => $normalized[0]['bank_account_id'] ?? null,
             'rounding' => (int) $normalized[0]['rounding'],
         ];
+    }
+
+    /** The single tender's method, lowercased, read before the transaction so a gateway method takes its own path. */
+    private function methodOf(array $tenderInput): string
+    {
+        return strtolower(trim((string) ($tenderInput[0]['method'] ?? '')));
     }
 }

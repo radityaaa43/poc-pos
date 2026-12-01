@@ -114,7 +114,14 @@ return [
         'share_success' => 'Transaksi berhasil dishare.',
         'print_success' => 'Struk siap dicetak.',
         // BR-6 (#507): a transfer receipt below what it asked is refused with this, in both languages.
-        'received_below_ask' => 'Jumlah diterima kurang dari tagihan transfer (Rp :amount). Biarkan menunggu sampai kekurangannya masuk.',
+        'received_below_ask' => 'Jumlah diterima kurang dari tagihan transfer (Rp :amount). Biarkan menunggu sampai kekurangannya masuk, atau tolak transfernya dan terima pembayaran dengan metode lain.',
+        'transfer_rejected' => 'Transfer untuk invoice :invoice ditolak. Penjualan dapat dibayar dengan metode lain.',
+        'reject_reason_required' => 'Alasan penolakan wajib diisi (minimal 3 huruf).',
+        // #646: a short receipt on a pay-now single transfer is recorded; the rest is collected later.
+        'partial_received' => 'Pembayaran sebagian untuk invoice :invoice dicatat: Rp :received dari Rp :asked. Sisa Rp :rest ditagih dengan Bayar selisih.',
+        'short_receipt_needs_shift' => 'Buka shift dulu untuk mencatat transfer setelah shift ditutup.',
+        'short_receipt_other_outlet' => 'Buka shift di outlet penjualan ini.',
+        'received_at_least_one' => 'Jumlah diterima harus angka bulat minimal Rp 1.',
     ],
 
     /*
@@ -458,6 +465,30 @@ return [
         'cash_rounding_unit' => 'Pembulatan tunai harus Tanpa, 100, atau 500.',
     ],
 
+    'queue_number' => [
+        'exhausted' => 'Nomor antrean habis, pilih format dengan lebih banyak digit',
+    ],
+
+    'outlet_queue' => [
+        'prefix' => 'Awalan nomor antrean harus 0 sampai 2 huruf.',
+        'digits' => 'Jumlah digit harus 2 sampai 4.',
+        'reset_time' => 'Jam reset harus berformat JJ:MM.',
+        'ready_minutes' => 'Batas waktu harus 1 sampai 120 menit.',
+    ],
+
+    'ready_screen' => [
+        'name_required' => 'Nama layar wajib diisi.',
+        'name_taken' => 'Nama layar sudah dipakai di outlet ini.',
+        'language' => 'Pilih bahasa Indonesia atau English.',
+        'limit' => 'Maksimal 10 layar aktif per outlet.',
+        'disabled' => 'Nyalakan Layar Pesanan Siap di pengaturan outlet dulu.',
+        'already_revoked' => 'Layar ini sudah dicabut.',
+        'too_many' => 'Terlalu banyak percobaan. Coba lagi sebentar lagi.',
+        'created' => 'Layar berhasil dibuat.',
+        'regenerated' => 'Tautan layar baru dibuat.',
+        'revoked' => 'Layar dicabut.',
+    ],
+
     'dine_reservations' => [
         'clash' => 'Meja ini sudah direservasi atas nama :name pada :time. Beri jarak minimal 2 jam.',
         'not_booked' => 'Reservasi ini sudah ditandai dan tidak bisa diubah lagi.',
@@ -478,7 +509,14 @@ return [
         'split' => 'Ada tagihan yang sudah di-split. Batalkan split yang terbuka dulu.',
         'total_changed' => 'Total berubah, muat ulang halaman.',
         'one_method' => 'Satu metode pembayaran untuk bayar bersama.',
-        'method' => 'Bayar bersama menerima tunai saja.',
+        'method' => 'Bayar bersama menerima tunai atau transfer bank saja.',
+        'waiting' => 'Tagihan ini sedang menunggu konfirmasi transfer bayar bersama. Konfirmasi atau batalkan transfer itu dulu.',
+        'transfer_recorded' => 'Transfer dicatat. Konfirmasi setelah uang masuk.',
+        'transfer_confirmed' => 'Transfer dikonfirmasi. Semua tagihan lunas.',
+        'transfer_cancelled' => 'Transfer dibatalkan. Tagihan bisa dibayar dengan metode lain.',
+        'no_transfer' => 'Tidak ada transfer yang menunggu.',
+        'transfer_stale' => 'Tagihan sudah berubah. Batalkan transfer ini lalu bayar ulang.',
+        'full_amount' => 'Transfer hanya bisa dikonfirmasi untuk jumlah penuh. Batalkan transfer lalu bayar dengan cara lain.',
     ],
     'dine_split' => [
         'foreign_line' => 'Item ini bukan bagian dari tagihan meja ini.',
@@ -582,6 +620,15 @@ return [
     | Validation Messages
     |--------------------------------------------------------------------------
     */
+    'payment_fees' => [
+        'saved' => 'Tarif biaya pembayaran disimpan.',
+        'outlet' => 'Outlet tidak bisa diakses.',
+        'method' => 'Metode pembayaran tidak dikenal.',
+        'rate_percent' => 'Persen harus 0 sampai 100, paling banyak dua angka desimal.',
+        'fixed_amount' => 'Biaya tetap harus rupiah bulat dari 0 sampai 1.000.000.',
+        'effective_from' => 'Tanggal berlaku paling awal hari ini.',
+    ],
+
     'validation' => [
         'required' => 'Field :attribute wajib diisi.',
         'email' => 'Format email tidak valid.',
@@ -593,5 +640,19 @@ return [
         'date' => 'Format tanggal tidak valid.',
         'integer' => 'Field :attribute harus berupa bilangan bulat.',
         'positive' => 'Field :attribute harus bernilai positif.',
+    ],
+    'expense' => [
+        'recorded' => 'Biaya harian dicatat.',
+        'outlet_invalid' => 'Pilih outlet yang bisa Anda akses.',
+        'date_invalid' => 'Tanggal biaya harus antara tanggal 1 bulan lalu dan hari ini.',
+        'category_invalid' => 'Pilih kategori dari daftar.',
+        'amount_invalid' => 'Jumlah harus angka bulat dari 1 sampai 1.000.000.000 rupiah.',
+        'note_invalid' => 'Catatan maksimal 255 karakter.',
+        'key_invalid' => 'Formulir tidak lengkap. Muat ulang halaman lalu coba lagi.',
+        'audit_recorded' => 'Biaya harian #:id dicatat.',
+    ],
+    'menu_sold_out' => [
+        'refused' => ':menu sudah habis hari ini. Hapus dari keranjang untuk melanjutkan.',
+        'no_outlet' => 'Shift kasir tidak terhubung ke outlet.',
     ],
 ];

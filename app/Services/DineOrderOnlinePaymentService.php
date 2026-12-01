@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Jobs\ExpireSupersededGatewayCharge;
+use App\Models\BillPayment;
 use App\Models\BillSplit;
 use App\Models\DineOrder;
 use App\Models\Outlet;
@@ -196,7 +197,8 @@ class DineOrderOnlinePaymentService
         }
 
         // Decision 23: while a split is open the guest pays at the cashier, so the status page shows the counter.
-        if (BillSplit::openFor($bill->id) !== null) {
+        // #663: the same while a pay-together transfer waits for its confirm.
+        if (BillSplit::openFor($bill->id) !== null || BillPayment::heldBillIds([$bill->id]) !== []) {
             return self::COUNTER;
         }
 

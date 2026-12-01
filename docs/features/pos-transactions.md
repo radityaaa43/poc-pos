@@ -28,13 +28,17 @@ Menyediakan alur kasir cepat untuk pencarian produk, pengelolaan cart, checkout,
 - clear held cart
 - checkout tunai, split payment (maksimal dua tender), bank transfer, Midtrans, Xendit, pay later
 - transfer tunggal dan bagian transfer pada split payment menunggu konfirmasi: transaksi tetap `pending` ("Menunggu") sampai user dengan izin `transactions-confirm-payment` mengonfirmasi; konfirmasi menandai tender transfer dan transaksi `paid`, dan transfer tunggal baru masuk rekap non-cash shiftnya saat itu (selama menunggu ia dihitung Rp 0; shift yang sudah ditutup memakai rekap tersimpannya). Bagian tunai langsung tercatat dan masuk ke kas laci shift
+- **Tolak transfer** / "Reject transfer" (#599): user dengan izin `transactions-confirm-payment` menolak transfer yang masih menunggu, dari dialog konfirmasinya, dengan alasan 3 sampai 255 karakter (web dan `POST /api/v1/transactions/{transaction}/reject-transfer`, keduanya dengan step-up). Transaksi dan tender transfernya menjadi `failed` ("Gagal") dan dibayar dengan metode apa pun lewat jalur yang sudah ada (bayar ulang, Bayar selisih untuk split yang sudah menerima uang, atau Belum Lunas untuk tagihan). Tidak ada stok atau uang yang berubah; alasannya hanya tersimpan di audit log (`transaction.transfer_rejected`). Ditolak bila transfernya sudah diterima, sudah dilunasi, atau diskonnya masih menunggu persetujuan. Penjualan Bayar sekarang yang ditolak dan belum menerima uang dibatalkan saat shift ditutup, seperti pembayaran gagal lain
 - print invoice / receipt / shipping label
 - **Nama pesanan** / "Order name": optional, max 20 characters (a customer or buzzer number), typed under the order type at checkout (web, mobile API and offline sync, field `order_name`; blank is stored empty). The unpaid-bills list (**Belum Lunas**) leads the row with it. It prints on the receipts ("Nama pesanan: X": invoice view, 58/80 mm preview and PDF, printer and thermal browser preview; not on the A4 PDF invoice, the public invoice or the customer portal) and is the number on the kitchen card and ticket. It is set once at checkout, is cleared whenever the cart empties (so a held cart does not keep it), and table orders keep the table name
 - share invoice publik
 - pelanggan berbatas piutang yang ditolak: dialog bayar sekarang atau minta pengecualian persetujuan (lihat `receivables.md`)
 - add customer langsung dari POS
+- **Menu habis hari ini** (#695): user dengan `menu-sold-out-manage` menandai sebuah menu **Tandai habis hari ini** dari kartu menu POS untuk outlet shift-nya; kartunya berlabel **Habis hari ini** dan tidak bisa ditambahkan, sampai **Tersedia lagi** atau tanggal berganti (`APP_TIMEZONE`). Keranjang yang sudah memuatnya ditolak saat checkout (semua metode, termasuk persetujuan kredit), saat dikirim sebagai pesanan meja, dan di API mobile (`sold_out` juga `true` di daftar produknya), sebelum ada pembayaran yang ditulis; keranjangnya tetap. Penjualan offline yang memuatnya tetap diterima saat sinkronisasi. Tanda tidak mengubah stok atau HPP; setiap perubahan tercatat di audit log (`menu.sold_out_marked`, `menu.sold_out_cleared`)
 - penjualan walk-in: tunai, QRIS, dan transfer selesai tanpa memilih pelanggan; pelanggan wajib hanya untuk memakai poin, voucher, atau harga member; pay later (Bayar Belakangan) tidak lagi butuh pelanggan: tamu cukup mengisi catatan minimal 2 karakter
 - Bill settings (**Tagihan**: service charge, PPN or PB1, cash rounding) are set per outlet; see [tax management](tax-management.md#bill-settings-tagihan-per-outlet). The service charge and the tax type change the total ([how](tax-management.md#how-a-bill-is-computed)); cash rounding changes only the cash handed over: at a rounding outlet the checkout button asks the rounded due (and refuses cash below it), the receipt prints **Pembulatan** and **Total tunai**, and the sale, its tax and every non-cash payment stay as computed. Cash rounding is computed per cash payment, so a split's cash tender rounds on its own amount and a retry or a settled bill rounds what it asks.
+- **Layar Pesanan Siap** / "Order-ready display" settings are set per outlet (Settings → Outlets → edit, or `PUT /api/v1/settings/outlets/{outlet}`; `outlets-update` and a recent password confirmation): `queue_enabled` (default off), `queue_prefix` (0 to 2 letters, stored upper case; empty clears it), `queue_digits` (2 to 4, default 3), `queue_reset_time` (HH:MM, default 00:00), `queue_ready_minutes` (1 to 120, default 15) and `queue_chime` (default on). An absent field is unchanged. Each effective change writes one `outlet.queue_settings_updated` audit row with the old and new values; the outlet lists return them as `queue_settings`. Only `QueueNumberSettingsService` reads or writes them.
+- **Nomor antrean** / "Queue number" (REQ-012): at an outlet with the feature on, a counter or takeaway sale (`in_store`, `takeaway`; web and API) with at least one item for the kitchen gets the next number at checkout, shown on its page, in the sales list (the invoice search finds it too) and as `queue_number` in the API. Delivery, a sale without an order type, table orders and sales synced from offline get none. Numbers start at 1 each business day (reset time, app time zone), per outlet, and start again at 1 after the highest. A number is skipped while another order of the outlet holds it: food accepted, being made or ready and not handed over, or payment awaited before the kitchen, for at most 48 hours. An add-on carries the number of the order it joins. When every number is held the sale goes through without one and the cashier is told (**"Nomor antrean habis, pilih format dengan lebih banyak digit"**; API `meta.queue_warning`). `QueueNumberService`; the counter row (`queue_counters`) is the last lock of the checkout. The number prints large on the thermal receipts (screen preview, ESC/POS, 58 and 80 mm PDF; the text preview has the line "Nomor antrean: A012") and never on the A4 or public invoice or the customer portal. An order queued offline says "Pesanan ini tidak memiliki nomor antrean." where the outlet numbers orders.
 - The pricing preview takes `order_type` and its summary returns `service_charge`, `tax_kind`, `tax_base` and `bill_basis` (the inputs of the total) beside the tax and total. The POS previews again when the order type changes, so the Service charge row follows Di Tempat / Bawa Pulang / Diantar.
 
 ## Halaman dan Route
@@ -54,10 +58,12 @@ Menyediakan alur kasir cepat untuk pencarian produk, pengelolaan cart, checkout,
 - `transactions.tables` and `transactions.table-orders.store` (table orders: `docs/features/dine-in.md` "Pesanan meja dari POS")
 - `transactions.public`
 - `transactions.sync`, `transactions.offline-discard` (antrean offline: `docs/features/offline-mode.md`)
+- `transactions.menu-sold-out.store`, `transactions.menu-sold-out.destroy` (menu habis hari ini; `menu-sold-out-manage` dan shift aktif)
 
 ## Permission
 
 - `transactions-access`
+- `menu-sold-out-manage` (tandai dan batalkan menu habis hari ini)
 
 Operasi transaksional tertentu juga mewajibkan middleware `active_shift`.
 
@@ -116,6 +122,13 @@ recovers the sale from its receipt (`transactions.print`) instead of cancelling 
   default the amount due): the tender becomes `paid` with that amount, the sale's status follows
   `aggregateStatus`, and what is still owed is collected as the rest (#507). A pending transfer on a sale that a denied
   discount made `unpaid` is confirmed the same way (BR-5).
+- **A transfer received short** (#646): on a Bayar sekarang sale paid by one bank transfer, a *Jumlah diterima* below
+  what the sale owes (the dialog warns before submitting) records that amount as a paid `bank_transfer` tender, turns the
+  sale into a **partly paid split** (`payment_method = split`, Belum Lunas) and leaves the rest to **Bayar selisih**, by
+  any method. The money counts in the shift that holds the transfer while it is open, else in the confirming user's open
+  shift at the sale's outlet (refused without one); a closed recap never changes. The sale holds its shift close like any
+  partly paid split. A short receipt on a split sale, a sale with a completed return, a sale awaiting discount approval,
+  a Bayar Belakangan bill or a dine-in bill is still refused and records nothing (#507 BR-6).
 - **Paid more than owed after a return** (#444): when a waiting gateway charge or bank transfer makes a sale paid for more
   than `Transaction::owedAfterReturns()` (total less the completed returns that refunded nothing), the sale is paid, the
   excess goes to `overpaid_amount`, "Bayar ganda — refund manual" is set, the sale page names the amount and one audit

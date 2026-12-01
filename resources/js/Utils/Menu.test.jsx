@@ -172,6 +172,18 @@ describe("sidebar Menu", () => {
         expect(granted).toHaveLength(count);
     });
 
+    it.each([
+        [["expenses-record"], 1],
+        [["expenses-void"], 1],
+        [["stock-opnames-access"], 0],
+    ])("shows the daily expenses entry for %j: %i entry", (perms, count) => {
+        const permissions = Object.fromEntries(perms.map((p) => [p, true]));
+        const granted = leaves(renderMenu({ auth: { super: false, permissions } }))
+            .filter((i) => i.href === "/expenses.index" && i.permissions === true);
+
+        expect(granted).toHaveLength(count);
+    });
+
     it("every menu permission exists in PermissionSeeder", () => {
         const read = (p) => readFileSync(join(process.cwd(), p), "utf8");
         const menu = read("resources/js/Utils/Menu.jsx");

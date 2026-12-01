@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Services\AuditLogService;
 use App\Services\BillSettingsService;
 use App\Services\OutletAccessService;
+use App\Services\QueueNumberSettingsService;
 use App\Services\StockWasteService;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\RedirectResponse;
@@ -26,6 +27,7 @@ class OutletController extends Controller
         protected readonly OutletAccessService $outletAccessService,
         protected readonly AuditLogService $auditLogService,
         protected readonly BillSettingsService $billSettings,
+        protected readonly QueueNumberSettingsService $queueSettings,
     ) {}
 
     public function index(): Response
@@ -37,6 +39,7 @@ class OutletController extends Controller
                 $model->setAttribute('pay_later_enabled', Setting::getBoolForOutlet('pay_later_enabled', $model));
                 $model->setAttribute('waste_approval_limit', app(StockWasteService::class)->approvalLimit($model));
                 $model->setAttribute('bill_settings', $this->billSettings->get($model));
+                $model->setAttribute('queue_settings', $this->queueSettings->get($model));
             });
 
         return Inertia::render('Dashboard/Settings/Outlets/Index', ['outlets' => $outlets]);
@@ -105,6 +108,7 @@ class OutletController extends Controller
         $this->updatePayLater($outlet, $data);
         $this->updateWasteLimit($outlet, $data);
         $this->billSettings->update($outlet, $data);
+        $this->queueSettings->update($outlet, $data);
 
         return back()->with('success', 'Outlet berhasil diperbarui.');
     }
@@ -186,8 +190,15 @@ class OutletController extends Controller
 
     protected function hasOperationalHistory(Outlet $outlet): bool
     {
-        // Reservations cascade with their outlet, and an outlet without a warehouse can hold them (#431 BR-3).
-        if (DB::table('dine_reservations')->where('outlet_id', $outlet->id)->exists()) {
+        // An outlet without a warehouse can hold reservations (they cascade with it, #431 BR-3) and
+        // payment-fee rates (REQ-013 AC-33).
+        foreach (['dine_reservations', 'payment_fee_rates'] as $table) {
+            if (DB::table($table)->where('outlet_id', $outlet->id)->exists()) {
+                return true;
+            }
+        }
+        // Expenses belong to the outlet, voided ones too (REQ-013 AC-33).
+        if (DB::table('operating_expenses')->where('outlet_id', $outlet->id)->exists()) {
             return true;
         }
         // Fixed costs belong to the outlet, cancelled ones too (REQ-013 AC-33).

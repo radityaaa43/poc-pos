@@ -321,7 +321,9 @@
             "doublePpnReport": "Laporan PPN Ganda",
             "splitBillReport": "Laporan Split Bill",
             "taxReport": "Laporan Pajak",
-            "fixedCosts": "Biaya tetap"
+            "fixedCosts": "Biaya tetap",
+            "dailyExpenses": "Biaya Harian",
+            "paymentFees": "Biaya pembayaran"
         },
         "menu": {
             "overview": "Overview",
@@ -499,6 +501,10 @@
         "addToCart": "Tambah ke Keranjang",
         "checkout": "Bayar",
         "receivedAmount": "Jumlah diterima",
+        "rejectTransfer": "Tolak transfer",
+        "rejectReason": "Alasan penolakan",
+        "confirmRejection": "Konfirmasi Tolak",
+        "receivedShort": "Jumlah diterima kurang Rp {{amount}}. Sisanya ditagih lewat Bayar selisih.",
         "hold": "Tahan",
         "resume": "Lanjutkan",
         "clearHold": "Hapus Hold",
@@ -623,7 +629,8 @@
             "discount": "Diskon menunggu persetujuan — {{amount}}",
             "approve": "Setujui",
             "deny": "Tolak",
-            "decideFailed": "Keputusan gagal disimpan."
+            "decideFailed": "Keputusan gagal disimpan.",
+            "transfer": "Transfer menunggu konfirmasi — {{amount}}"
         },
         "forced": {
             "submit": "Tutup paksa",
@@ -647,6 +654,19 @@
             "closedAt": "Ditutup",
             "note": "Catatan",
             "viewShift": "Lihat shift #{{id}}"
+        },
+        "roundingMetric": {
+            "title": "Selisih kas sebelum dan sesudah pembulatan",
+            "startedOn": "Pembulatan dimulai {{tanggal}}",
+            "off": "Pembulatan tunai tidak aktif di outlet ini.",
+            "unknown": "Tanggal mulai pembulatan tidak diketahui.",
+            "before": "Sebelum",
+            "after": "Sesudah",
+            "shiftsCounted": "Shift dihitung",
+            "averageDifference": "Rata-rata selisih kas (mutlak)",
+            "withDifference": "Shift dengan selisih",
+            "afterDays": "Periode sesudah baru {{n}} hari.",
+            "billRuleOutlets": "Outlet dengan service charge atau PB1 aktif: {{n}} dari {{m}}"
         },
         "cashRoundingTotal": "Pembulatan tunai"
     },
@@ -1287,6 +1307,7 @@
         }
     },
     "kitchen": {
+        "queueNumber": "Nomor antrean",
         "title": "Layar Dapur",
         "empty": "Belum ada pesanan",
         "noOutlet": "Pilih outlet terlebih dahulu",
@@ -1433,6 +1454,7 @@
             "tableBill": "Tagihan meja"
         },
         "offlineKitchen": {
+            "noQueueNumber": "Pesanan ini tidak memiliki nomor antrean.",
             "notice": "Dapur belum menerima pesanan ini. Sampaikan langsung ke dapur.",
             "close": "Tutup",
             "pending": "Pesanan offline yang belum diterima dapur: {{count}}"
@@ -1496,6 +1518,15 @@
         "cashRounding": {
             "rounding": "Pembulatan",
             "cashDue": "Total tunai"
+        },
+        "soldOutToday": {
+            "badge": "Habis hari ini",
+            "actions": "Atur ketersediaan",
+            "mark": "Tandai habis hari ini",
+            "clear": "Tersedia lagi",
+            "marked": "{{menu}} ditandai habis sampai akhir hari ini.",
+            "cleared": "{{menu}} tersedia lagi.",
+            "failed": "Gagal mengubah status menu."
         }
     },
     "outlets": {
@@ -1506,6 +1537,17 @@
         "wasteLimit": {
             "label": "Batas persetujuan waste (Rp)",
             "hint": "Waste di atas nilai ini menunggu persetujuan"
+        },
+        "queue": {
+            "title": "Layar Pesanan Siap",
+            "enabled": "Beri nomor antrean untuk pesanan di kasir",
+            "prefix": "Awalan",
+            "prefixHint": "0 sampai 2 huruf",
+            "digits": "Jumlah digit",
+            "resetTime": "Jam reset harian",
+            "readyMinutes": "Batas waktu Siap diambil (menit)",
+            "chime": "Bunyi saat pesanan siap",
+            "preview": "Contoh nomor: {{number}}"
         },
         "bill": {
             "title": "Tagihan",
@@ -1646,6 +1688,29 @@
             "print": "Cetak",
             "close": "Tutup",
             "payFailed": "Pembayaran gagal",
+            "printReceipt": "Cetak struk",
+            "gateway": {
+                "method": "Metode pembayaran",
+                "cash": "Tunai",
+                "bank_transfer": "Transfer bank",
+                "qris": "QRIS",
+                "midtrans": "Midtrans",
+                "xendit": "Xendit",
+                "bankAccount": "Rekening tujuan",
+                "chooseBank": "Pilih rekening tujuan dulu.",
+                "waiting": "Menunggu pembayaran",
+                "waitingTransfer": "Menunggu transfer, lalu konfirmasi",
+                "confirmTransfer": "Konfirmasi transfer",
+                "cancelTransfer": "Batalkan transfer",
+                "openPayment": "Buka halaman pembayaran",
+                "expired": "Kedaluwarsa",
+                "failed": "Gagal",
+                "expiresIn": "Kedaluwarsa dalam {{time}}",
+                "scan": "Pindai QR untuk membayar",
+                "received": "Pembayaran bagian diterima",
+                "held": "Ada pembayaran yang menunggu. Tunggu sampai berhasil, gagal atau kedaluwarsa, atau batalkan transfernya, sebelum membatalkan split.",
+                "fullAmountOnly": "Konfirmasi hanya jika transfer masuk penuh ({{amount}}). Jika kurang, batalkan transfer lalu bayar dengan cara lain."
+            },
             "itemSplit": {
                 "title": "Split per item",
                 "addGuest": "Tambah tamu",
@@ -1797,6 +1862,7 @@
         }
     },
     "receipt": {
+        "queueNumber": "Nomor antrean",
         "orderName": "Nama pesanan"
     },
     "waste": {
@@ -1864,9 +1930,11 @@
         "costs": {
             "fixed_cost": "Biaya tetap",
             "fixed_costDescription": "Nominal bulanan dibagi per hari",
+            "payment_fee": "Biaya transaksi pembayaran",
+            "payment_feeDescription": "Dari tarif dan pembayaran yang diterima",
             "net": "Laba bersih (sebelum pajak penghasilan)",
             "netDescription": "Setelah waste dan biaya",
-            "hiddenNote": "Biaya harian, biaya tetap, dan laba bersih tidak ditampilkan saat filter faktur, kasir, pelanggan, atau gudang aktif.",
+            "hiddenNote": "Biaya harian, biaya tetap, biaya transaksi pembayaran, dan laba bersih tidak ditampilkan saat filter faktur, kasir, pelanggan, atau gudang aktif.",
             "failed": "Sebagian biaya tidak bisa dihitung; Laba bersih tidak ditampilkan."
         },
         "waste": {
@@ -1876,6 +1944,23 @@
             "afterWasteDescription": "Setelah dikurangi waste",
             "hiddenNote": "Biaya waste tidak ditampilkan saat filter faktur, kasir atau pelanggan aktif",
             "link": "Lihat laporan waste"
+        },
+        "paymentFee": {
+            "title": "Rincian biaya transaksi",
+            "method": "Metode bayar",
+            "payments": "Jumlah pembayaran",
+            "received": "Uang diterima",
+            "fee": "Biaya",
+            "notSet": "Belum diatur",
+            "empty": "Belum ada pembayaran pada periode ini",
+            "methods": {
+                "cash": "Tunai",
+                "bank_transfer": "Transfer Bank",
+                "qris": "QRIS",
+                "midtrans": "Midtrans",
+                "xendit": "Xendit",
+                "other": "Metode lain"
+            }
         }
     },
     "wasteReport": {
@@ -1981,5 +2066,93 @@
         "cancel": "Batalkan",
         "reason": "Alasan pembatalan",
         "reasonShown": "Alasan: {{reason}}"
+    },
+    "expenses": {
+        "title": "Biaya Harian",
+        "subtitle": "Pengeluaran harian outlet di luar bahan baku.",
+        "outlet": "Outlet",
+        "month": "Bulan",
+        "category": "Kategori",
+        "allCategories": "Semua kategori",
+        "status": "Status",
+        "allStatuses": "Semua status",
+        "total": "Total bulan",
+        "formTitle": "Catat biaya baru",
+        "date": "Tanggal",
+        "amount": "Jumlah (Rp)",
+        "note": "Catatan (opsional)",
+        "chooseCategory": "Pilih kategori",
+        "notice": "Biaya ini tidak mengubah kas laci kasir.",
+        "submit": "Catat biaya",
+        "recordedBy": "Dicatat oleh {{name}}",
+        "voidedBy": "Dibatalkan {{date}} oleh {{name}}: {{reason}}",
+        "empty": "Belum ada biaya harian bulan ini.",
+        "noOutlet": "Anda belum punya outlet yang bisa diakses.",
+        "statuses": {
+            "recorded": "Tercatat",
+            "voided": "Dibatalkan"
+        },
+        "categories": {
+            "utilities": "Listrik dan air",
+            "fuel": "Gas dan bahan bakar",
+            "cleaning": "Kebersihan",
+            "maintenance": "Perawatan dan perbaikan",
+            "transport": "Transport",
+            "supplies": "Kemasan dan perlengkapan",
+            "marketing": "Pemasaran",
+            "other": "Lainnya"
+        }
+    },
+    "paymentFees": {
+        "title": "Biaya pembayaran",
+        "subtitle": "Potongan penyedia pembayaran per metode bayar. Tarif yang berlaku hari ini juga dipakai untuk pembayaran hari ini yang sudah masuk.",
+        "outlet": "Outlet",
+        "noOutlet": "Belum ada outlet yang bisa Anda akses.",
+        "methods": {
+            "cash": "Tunai",
+            "bank_transfer": "Transfer bank",
+            "midtrans": "Midtrans",
+            "xendit": "Xendit",
+            "qris": "QRIS"
+        },
+        "notSet": "Belum diatur",
+        "rate": "{{percent}} % + {{fixed}}",
+        "rate_percent": "Persen",
+        "fixed_amount": "Biaya tetap per pembayaran (Rp)",
+        "effective_from": "Berlaku mulai",
+        "example": "{{amount}} → biaya {{fee}}",
+        "history": "Riwayat tarif",
+        "rateHeading": "Tarif",
+        "offline": "Tidak ada koneksi. Tarif belum disimpan."
+    },
+    "readyScreen": {
+        "admin": {
+            "title": "Layar Pesanan Siap",
+            "back": "Kembali ke Outlet",
+            "add": "Tambah layar",
+            "name": "Nama layar",
+            "language": "Bahasa",
+            "create": "Buat layar",
+            "off": "Nyalakan Layar Pesanan Siap di pengaturan outlet dulu.",
+            "empty": "Belum ada layar.",
+            "active": "Aktif",
+            "revoked": "Dicabut",
+            "lastSeen": "Terakhir terhubung",
+            "never": "Belum pernah",
+            "revoke": "Cabut",
+            "regenerate": "Buat ulang tautan",
+            "linkTitle": "Tautan layar (hanya tampil sekali)",
+            "linkHint": "Salin tautan ini sekarang. Tautan tidak akan ditampilkan lagi.",
+            "copy": "Salin tautan",
+            "copied": "Tautan disalin.",
+            "failed": "Perubahan layar gagal disimpan."
+        },
+        "public": {
+            "preparing": "Sedang dibuat",
+            "ready": "Siap diambil",
+            "updated": "Diperbarui {{time}}",
+            "inactive": "Layar ini sudah tidak aktif",
+            "disabled": "Layar pesanan siap dimatikan untuk outlet ini"
+        }
     }
 }

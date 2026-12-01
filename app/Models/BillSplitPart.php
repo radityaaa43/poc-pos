@@ -44,6 +44,12 @@ class BillSplitPart extends Model
         return $this->belongsTo(BillPayment::class);
     }
 
+    /** @return HasMany<BillPayment, $this> */
+    public function payments(): HasMany
+    {
+        return $this->hasMany(BillPayment::class, 'bill_split_part_id');
+    }
+
     /** @return HasMany<BillSplitPartItem, $this> */
     public function partItems(): HasMany
     {

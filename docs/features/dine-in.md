@@ -214,6 +214,8 @@ Dikontrol via `Setting` table:
 | POST | `/dashboard/dine-orders/{order}/pay` | permission:dine-orders-process, active_shift |
 | POST | `/dashboard/dine-orders/{order}/reject` | permission:dine-orders-process |
 | POST | `/dashboard/dine/tables/{table}/pay-together` | permission:dine-orders-process, active_shift |
+| POST | `/dashboard/dine/pay-together/{payment}/confirm-transfer` | permission:transactions-confirm-payment, step_up, active_shift |
+| POST | `/dashboard/dine/pay-together/{payment}/cancel-transfer` | permission:transactions-confirm-payment, step_up, active_shift |
 | GET | `/dashboard/dine-orders/{order}/move-targets` | permission:dine-orders-move (JSON: the outlet's other active tables) |
 | POST | `/dashboard/dine-orders/{order}/move` | permission:dine-orders-move |
 | GET | `/dashboard/transactions/tables` | permission:transactions-access (JSON: the POS table list) |
@@ -479,10 +481,29 @@ jumlah terutang dan total, serta menawarkan **Bayar penuh** per tagihan dan **Ba
   bagian = total. Angka pratinjau dihitung server (`GET .../bill/preview`, tanpa menulis); split dibuat oleh
   `POST /dashboard/dine/tables/{table}/splits` (`BillSplitService`) dan butuh shift aktif di outlet meja.
 - **Bagian** (`bill_split_parts`) berstatus `unpaid`, `paid`, atau `cancelled`. Tiap bagian dibayar dengan
-  **satu** metode; di v1 hanya tunai (transfer dan pembayaran online menyusul di #429) dan tidak bisa dijadikan piutang.
+  **satu** metode — tunai, transfer bank, atau QRIS/Midtrans/Xendit — dan tidak bisa dijadikan piutang.
   Pembayaran masuk ke `bill_payments` lalu dialokasikan berurutan (waterfall) ke tagihan berdasarkan id;
   sebuah tagihan menjadi `paid` dengan `payment_method = bill_split` saat terutangnya 0. Pembayar pertama
   menang: pembayaran kedua atas bagian yang sama ditolak ("Bagian ini sudah dibayar").
+- **Gateway (#429):** QRIS/Midtrans/Xendit membuat satu baris `bill_payments` `pending` per percobaan
+  (`order BP{id}`, nominal = bagian, kedaluwarsa 15 menit), ditagih ke gateway **tanpa** transaksi DB terbuka.
+  Kasir melihat QR/tautan pembayaran dan halaman memantau; webhook `BP{id}` (ditandatangani) membukukan lewat
+  `BillPaymentService::markPaid` bila bagian masih `unpaid`, jumlah cocok, dan tidak ada pembayaran lain —
+  selain itu ditandai **Bayar ganda — refund manual**, tidak pernah hilang. Notifikasi `pending`/tak dikenal
+  diabaikan; charge `pending` lebih dari 20 menit kedaluwarsa pada percobaan berikutnya. Selama charge aktif
+  atau transfer menunggu, bagian tidak bisa dibatalkan, diubah, dibayar tunai, atau ditagih ulang (AC-12).
+  Split yang tidak lagi cocok dengan tagihannya (retur, atau tagihan dibayar cara lain) ditolak sebelum tamu
+  ditagih. Layar menampilkan hitung mundur, dan bagian bertanda refund memakai badge yang sama dengan Riwayat.
+  Charge tidak menahan tutup shift; pembayaran yang masuk setelah shiftnya ditutup dibukukan dengan
+  `paid_after_close_at` tanpa mengubah rekap tertutup.
+- **Transfer (#429):** bagian transfer berupa baris `bill_payments` `bank_transfer` `pending` sampai kasir
+  mengonfirmasinya (permission `transactions-confirm-payment` + step-up, seperti konfirmasi transfer penjualan);
+  uangnya dihitung di shift yang mengonfirmasi (`confirmed_by`, `confirmed_at`), dan kasir bisa membatalkannya
+  (bagian bisa dibayar lagi, BR-4). Konfirmasi hanya untuk jumlah penuh bagian; uang yang kurang tidak bisa
+  dikonfirmasi (BR-5): batalkan lalu bayar dengan cara lain. Transfer yang masih menunggu menahan tutup shift yang menerimanya
+  ([Cashier shifts](cashier-shifts.md#closing-a-shift-hold-force-close-auto-cancel)).
+  Bagian yang sudah dibayar — termasuk lewat webhook — punya tombol **Cetak struk**. Split yang lunas lewat gateway
+  atau transfer tetap tampil satu jam selama meja tidak punya tagihan terbuka, agar struk bagian terakhir bisa dicetak.
 - **Struk bagian** menampilkan meja, "Bagian k dari N", porsi, tunai/kembalian, kasir, waktu, dan total
   (`ThermalPrintService::generatePartReceiptText`); split rata mencetak "Porsi", bukan item. Bagian tunai yang
   dibulatkan (REQ-010 AC-08) juga mencetak **Total tunai** dan **Pembulatan**.
@@ -499,18 +520,28 @@ jumlah terutang dan total, serta menawarkan **Bayar penuh** per tagihan dan **Ba
 Halaman **Tagihan meja** bisa memilih meja lain yang masih punya Belum Lunas (**Pilih** menyegarkan halaman dengan
 `with[]`). Tagihan ditampilkan per meja dengan subtotal dan total gabungan. **Bayar bersama** membayar semuanya
 dalam satu pembayaran (`POST /dashboard/dine/tables/{table}/pay-together`, `BillPaymentService::payBills`): satu
-`bill_payments` + satu alokasi per tagihan (waterfall, urut id), tunai saja, dan semua-atau-tidak-sama-sekali.
-Transfer menyusul di #429.
+`bill_payments` + satu alokasi per tagihan (waterfall, urut id), tunai atau transfer bank, dan
+semua-atau-tidak-sama-sekali.
 
 - Tagihan harus dua meja atau lebih yang masih terutang; `expected_total` yang dikirim klien hanya pengecekan basi,
   bukan nominal. Total dari server.
 - Ditolak: tagihan sudah lunas (pembayaran kedua), tamu sedang membayar online (diambil alih lewat **Bayar penuh**
-  dulu, bukan lewat sini), tagihan di split terbuka, dan meja di luar outlet shift. Metode selain tunai ditolak
-  (422) sampai transfer tersedia di #429.
+  dulu, bukan lewat sini), tagihan di split terbuka, dan meja di luar outlet shift. Metode selain tunai dan transfer
+  bank ditolak (422).
+- **Transfer (#663):** kasir memilih rekening tujuan milik outlet; baris `bill_payments` dan alokasinya tersimpan
+  `pending`, tagihan tetap Belum Lunas, belum ada uang yang dihitung dan belum ada struk. Selama menunggu
+  (`BillPayment::heldBillIds`), tagihan itu menolak tunai, transfer lain, **Bayar penuh**, split, retur, tagih sisa, dan
+  bayar online tamu (halaman status: bayar di kasir); pembayaran tamu yang terlambat tidak dicatat dan ditandai untuk
+  refund manual; tutup shift tertahan (baris transfer berisi nama meja). **Konfirmasi transfer** / **Batalkan
+  transfer** di halaman tagihan meja memakai `transactions-confirm-payment` + step-up dan shift aktif outlet yang sama:
+  konfirmasi hanya untuk jumlah penuh dan hanya bila setiap tagihan masih terutang persis sebesar alokasinya, lalu
+  semua tagihan lunas dan uangnya dihitung di shift pengonfirmasi; pembatalan menandai baris `failed` dan tagihan bisa
+  dibayar lagi.
 - **Bagi rata** atas pilihan yang sama memakai `BillSplitService::createForTables`, mencakup tagihan semua meja;
   `BillSplitService::create` meneruskan ke sana. Pembayaran bagian, pembatalan, dan rekap tidak berubah.
 - Struk (`ThermalPrintService::generateTogetherReceiptText`) menampilkan satu blok per meja (nama, invoice, nominal),
-  lalu metode, kembalian, kasir, waktu, dan total. Audit `bill_payment.together_paid` (module `transactions`).
+  lalu metode, kembalian, kasir, waktu, dan total. Audit `bill_payment.together_paid` (module `transactions`); transfer:
+  `bill_payment.together_pending`, lalu `bill_payment.transfer_confirmed` atau `bill_payment.transfer_cancelled`.
 - Pembulatan tunai outlet berlaku sekali atas total gabungan (REQ-010): `bill_payments.amount` tetap nilai
   penjualan, selisihnya di `bill_payments.rounding`; form dan struk menampilkan **Pembulatan** dan **Total tunai**.
 - Offline: kedua tombol menolak dengan pesan dan tidak mengantre apa pun.

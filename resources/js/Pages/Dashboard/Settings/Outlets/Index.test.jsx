@@ -5,7 +5,7 @@ import i18n from "@/i18n";
 import Outlets from "./Index";
 
 const router = vi.hoisted(() => ({ put: vi.fn(), post: vi.fn(), delete: vi.fn() }));
-vi.mock("@inertiajs/react", () => ({ Head: () => null, router, usePage: () => ({ props: { flash: {} } }) }));
+vi.mock("@inertiajs/react", () => ({ Head: () => null, Link: ({ href, children }) => <a href={href}>{children}</a>, router, usePage: () => ({ props: { flash: {} } }) }));
 vi.mock("@/Layouts/DashboardLayout", () => ({ default: ({ children }) => <div>{children}</div> }));
 vi.mock("@/Utils/authorization", () => ({ useAuthorization: () => ({ can: () => true }) }));
 globalThis.route = (name) => name;
@@ -13,6 +13,7 @@ globalThis.route = (name) => name;
 const outlet = {
     id: 1, name: "Cabang", code: "CBG", is_active: true, is_sales_enabled: true,
     bill_settings: { service_charge_rate: 0, tax_kind: "ppn", pb1_rate: 10, cash_rounding_unit: 0 },
+    queue_settings: { queue_enabled: false, queue_prefix: "", queue_digits: 3, queue_reset_time: "00:00", queue_ready_minutes: 15, queue_chime: true },
 };
 
 describe("outlet edit form", () => {
@@ -48,5 +49,20 @@ describe("outlet edit form", () => {
         expect(sent).toMatchObject({ service_charge_rate: "5", cash_rounding_unit: "500" });
         expect(sent).not.toHaveProperty("tax_kind");
         expect(sent).not.toHaveProperty("pb1_rate");
+    });
+
+    it("leaves out the queue fields nobody changed and sends the ones that did", async () => {
+        const untouched = await openAndSave();
+        Object.keys(outlet.queue_settings).forEach((key) => expect(untouched).not.toHaveProperty(key));
+        router.put.mockClear();
+        document.body.innerHTML = "";
+
+        const sent = await openAndSave(async () => {
+            await userEvent.click(screen.getByRole("checkbox", { name: "Beri nomor antrean untuk pesanan di kasir" }));
+            await userEvent.type(screen.getByLabelText("Awalan"), "a");
+        });
+
+        expect(sent).toMatchObject({ queue_enabled: true, queue_prefix: "A" });
+        ["queue_digits", "queue_reset_time", "queue_ready_minutes", "queue_chime"].forEach((key) => expect(sent).not.toHaveProperty(key));
     });
 });

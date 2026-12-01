@@ -2,7 +2,9 @@
 
 use App\Http\Controllers\Apps\CrmCampaignController;
 use App\Http\Controllers\Apps\FixedCostController;
+use App\Http\Controllers\Apps\OperatingExpenseController;
 use App\Http\Controllers\Apps\PayableController;
+use App\Http\Controllers\Apps\PaymentFeeController;
 use App\Http\Controllers\Apps\ReceivableController;
 use App\Http\Controllers\Apps\SupplierController;
 use App\Http\Controllers\DocumentController;
@@ -39,6 +41,14 @@ Route::get('/documents/transactions/{invoice}/print/thermal', [DocumentControlle
 Route::get('/documents/transactions/{invoice}/pdf/shipping', [DocumentController::class, 'shipping'])->middleware('permission:transactions-access')->name('pdf.transactions.shipping');
 Route::get('/documents/receivables/{receivable}/pdf', [DocumentController::class, 'receivable'])->middleware('permission:receivables-access')->name('pdf.receivables.show');
 Route::get('/documents/payables/{payable}/pdf', [DocumentController::class, 'payable'])->middleware('permission:payables-access')->name('pdf.payables.show');
+
+// payment fees (REQ-013): what each payment method costs an outlet
+Route::get('/payment-fees', [PaymentFeeController::class, 'index'])->middleware('permission:payment-fees-manage')->name('payment-fees.index');
+Route::post('/payment-fees', [PaymentFeeController::class, 'store'])->middleware('permission:payment-fees-manage')->name('payment-fees.store');
+
+// daily operating expenses (REQ-013): recorded, never edited
+Route::get('/expenses', [OperatingExpenseController::class, 'index'])->middleware('permission:expenses-record|expenses-void')->name('expenses.index');
+Route::post('/expenses', [OperatingExpenseController::class, 'store'])->middleware('permission:expenses-record')->name('expenses.store');
 
 // outlet monthly fixed costs (REQ-013)
 Route::get('/fixed-costs', [FixedCostController::class, 'index'])->middleware('permission:fixed-costs-manage')->name('fixed-costs.index');

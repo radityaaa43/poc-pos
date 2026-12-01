@@ -11,6 +11,7 @@ use App\Models\PaymentSetting;
 use App\Models\Receivable;
 use App\Models\Transaction;
 use App\Models\TransactionTender;
+use App\Models\User;
 use App\Support\CashRounding;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -315,30 +316,31 @@ class TransactionTenderService
     /**
      * Mark the transfer tender paid, then store and return the sale's new status: a split sale with another pending
      * tender (a gateway) stays pending. Under the sale's row lock, because a shift close, the expiry command or a return
-     * may have changed it since the page was read. Locks in the webhook's order
-     * (PaymentWebhookController::applyNotification): every involved shift (shared, ascending id), dine order (marking the
-     * bill paid may complete it), receivable, sale.
+     * may have changed it since the page was read. Locks as lockTransferSale() orders them. A receipt below what a
+     * pay-now single transfer owes is recorded as a partly paid split (#646); every other short receipt is refused
+     * (#507 BR-6).
      */
-    public function confirmTransfer(Transaction $transaction, mixed $receivedAmount = null): string
+    public function confirmTransfer(Transaction $transaction, mixed $receivedAmount = null, ?User $actor = null): string
     {
         // The dialog's Jumlah diterima (web and API): one validation for both. Missing or blank keeps today's
         // behaviour; 0 is refused by min:1, like any other amount that is not a whole rupiah of at least 1.
         if (in_array($receivedAmount, [null, ''], true)) {
             $receivedAmount = null;
         } else {
+            $wording = __('messages.transactions.received_at_least_one');
             $receivedAmount = (int) Validator::make(['received_amount' => $receivedAmount], [
                 'received_amount' => ['required', 'integer', 'min:1'],
-            ])->validate()['received_amount'];
+            ], ['received_amount.integer' => $wording, 'received_amount.min' => $wording])->validate()['received_amount'];
         }
 
-        // The shifts whose recaps this confirmation may change: the sale's and the one that took a transfer part (#552).
-        $shiftIds = $this->shiftIdsFor($transaction, TransactionTender::METHOD_BANK_TRANSFER);
+        // The shifts whose recaps this confirmation may change: the sale's, the one that took a transfer part (#552)
+        // and the confirming cashier's open one, where a short receipt for a closed shift is booked (#646).
+        $actorShiftId = $actor ? app(CashierShiftService::class)->getActiveShiftForUser($actor->id)?->id : null;
+        $shiftIds = collect($this->shiftIdsFor($transaction, TransactionTender::METHOD_BANK_TRANSFER))
+            ->push($actorShiftId)->filter()->unique()->sort()->values()->all();
 
-        return DB::transaction(function () use ($transaction, $receivedAmount, $shiftIds) {
-            CashierShift::whereIn('id', $shiftIds)->orderBy('id')->sharedLock()->pluck('id');
-            DineOrder::where('transaction_id', $transaction->id)->lockForUpdate()->first();
-            Receivable::where('transaction_id', $transaction->id)->lockForUpdate()->value('id'); // no row is fine
-            $bill = Transaction::whereKey($transaction->id)->lockForUpdate()->firstOrFail();
+        return DB::transaction(function () use ($transaction, $receivedAmount, $shiftIds, $actorShiftId) {
+            $bill = $this->lockTransferSale($transaction, $shiftIds);
 
             // A denied discount leaves the sale unpaid with its transfer tender pending; that can still be confirmed
             // with Jumlah diterima (business BR-5, #507 TC-4). A sale that moved to another shift meanwhile is refused
@@ -348,9 +350,10 @@ class TransactionTenderService
             }
 
             // BR-6 (#507, business 2026-11-29): a receipt below what the transfer asked is refused and nothing is
-            // recorded. One wording for the web and the API, in both languages.
+            // recorded, unless the sale takes it as a part payment (#646). One wording for the web and the API.
             $asked = $this->transferDue($bill);
-            if ($receivedAmount !== null && $receivedAmount < $asked) {
+            $takesShort = $this->takesShortReceipt($bill);
+            if ($receivedAmount !== null && $receivedAmount < $asked && ! $takesShort) {
                 throw ValidationException::withMessages(['received_amount' => __('messages.transactions.received_below_ask', [
                     'amount' => number_format($asked, 0, ',', '.'),
                 ])]);
@@ -366,6 +369,12 @@ class TransactionTenderService
                 throw ValidationException::withMessages(['payment' => 'Status transaksi tidak dapat dikonfirmasi saat ini.']);
             }
 
+            // Short is measured against what the sale owes, not the ask (#646). Its money belongs to one shift's recap.
+            $short = $takesShort && $receivedAmount !== null && $receivedAmount < $bill->owedAfterReturns();
+            $shortShiftId = $short
+                ? $this->shortReceiptShiftId($bill, reset($stamped) ?: $bill->cashier_shift_id, $actorShiftId, $shiftIds)
+                : null;
+
             // What this confirmation collects, read before it does: what the sale was asked (a return recorded while it
             // waited changes nothing, #405) less the parts already received.
             $owed = max(0, $transaction->amountDue()
@@ -377,10 +386,21 @@ class TransactionTenderService
             if ($receivedAmount !== null) {
                 $tenderUpdate['amount'] = $receivedAmount;
             }
-            $transaction->tenders()
+            if ($short) {
+                $tenderUpdate['cashier_shift_id'] = $shortShiftId;
+            }
+            $updated = $transaction->tenders()
                 ->where('method', TransactionTender::METHOD_BANK_TRANSFER)
                 ->where('payment_status', TransactionTender::STATUS_PENDING)
                 ->update($tenderUpdate);
+
+            // A single-method checkout wrote no tender: the money received becomes one, as a denied discount's does (#509).
+            if ($short && $updated === 0) {
+                $transaction->tenders()->create($tenderUpdate + [
+                    'method' => TransactionTender::METHOD_BANK_TRANSFER,
+                    'bank_account_id' => $bill->bank_account_id,
+                ]);
+            }
 
             $tenders = $transaction->tenders()->get();
             $newStatus = $tenders->isEmpty() ? 'paid' : $this->aggregateStatus($tenders);
@@ -402,7 +422,8 @@ class TransactionTenderService
                     ?? CashierShift::find($transaction->cashier_shift_id),
                 $newStatus, $owed, null, ['source' => 'transfer'],
             );
-            $transaction->update(['payment_status' => $newStatus]);
+            // A short sale is counted by its tenders from now on: recap, close hold and Bayar selisih follow the split rules.
+            $transaction->update(['payment_status' => $newStatus] + ($short ? ['payment_method' => 'split'] : []));
             if ($received !== null) {
                 $bill->update(['transfer_received_amount' => $received]);
             }
@@ -420,8 +441,151 @@ class TransactionTenderService
                 $this->flagOverpayment($bill, $bill->transferSettledAmount((int) $inferred), ['source' => 'transfer']);
             }
 
+            if ($short) {
+                Log::info('Transfer confirmed short', ['invoice' => $bill->invoice, 'asked' => $asked, 'received' => $receivedAmount]);
+            }
+
             return $newStatus;
         });
+    }
+
+    /**
+     * What a confirm's audit row records beside the statuses (#646). Call it after confirmTransfer() with the same
+     * model: only a short receipt turns a single transfer into a split.
+     *
+     * @return array{asked: int, received: ?int, short: bool, shift_id: ?int}
+     */
+    public function confirmationMeta(Transaction $transaction, string $methodBefore, int $asked, mixed $received): array
+    {
+        $shiftId = $transaction->tenders()->where('method', TransactionTender::METHOD_BANK_TRANSFER)
+            ->whereNotNull('cashier_shift_id')->latest('paid_at')->value('cashier_shift_id') ?? $transaction->cashier_shift_id;
+
+        return [
+            'asked' => $asked,
+            'received' => in_array($received, [null, ''], true) ? null : (int) $received,
+            'short' => $methodBefore === TransactionTender::METHOD_BANK_TRANSFER && $transaction->payment_method === 'split',
+            'shift_id' => $shiftId === null ? null : (int) $shiftId,
+        ];
+    }
+
+    /** A Bayar sekarang sale paid by one bank transfer, nothing returned and no discount waiting (#646 BR-1, BR-5). */
+    private function takesShortReceipt(Transaction $bill): bool
+    {
+        return $bill->payment_method === TransactionTender::METHOD_BANK_TRANSFER
+            && $bill->payment_status !== 'pending_approval'
+            && Transaction::payNow()->whereKey($bill->id)->exists();
+    }
+
+    /**
+     * The shift that counts a short receipt (#646 BR-2): the one holding the transfer while it is open, else the
+     * confirming cashier's open shift at the sale's outlet. A closed recap never changes.
+     *
+     * @param  array<int, int>  $lockedShiftIds  locked shared by the caller; read again, locking, to see a committed close
+     */
+    private function shortReceiptShiftId(Transaction $bill, ?int $holderId, ?int $actorShiftId, array $lockedShiftIds): ?int
+    {
+        // A sale that never had a shift is in no recap, short or not: nothing to move.
+        if ($holderId === null) {
+            return null;
+        }
+
+        $shifts = CashierShift::whereIn('id', $lockedShiftIds)->orderBy('id')->sharedLock()->get()->keyBy('id');
+
+        if ($shifts->get($holderId)?->isOpen()) {
+            return (int) $holderId;
+        }
+
+        $mine = $shifts->get($actorShiftId);
+
+        if (! $mine?->isOpen()) {
+            throw ValidationException::withMessages(['received_amount' => __('messages.transactions.short_receipt_needs_shift')]);
+        }
+
+        if ($mine->warehouse?->outlet_id !== $bill->warehouse?->outlet_id) {
+            throw ValidationException::withMessages(['received_amount' => __('messages.transactions.short_receipt_other_outlet')]);
+        }
+
+        return $mine->id;
+    }
+
+    /**
+     * Reject a pending transfer (#599 BR-5): nothing arrived, so the sale becomes a failed sale, which the existing
+     * retry, collect-rest and open-bill payment already take by any method. No money, stock or shift row changes.
+     * The tenders are read with a lock after the sale, so a confirm or a payment that got there first is seen.
+     *
+     * @throws ValidationException without a reason, or when no transfer waits to be rejected any more
+     */
+    public function rejectTransfer(Transaction $transaction, User $actor, mixed $reason): void
+    {
+        $missing = __('messages.transactions.reject_reason_required');
+        $reason = Validator::make(['reason' => $reason], ['reason' => ['required', 'string', 'min:3', 'max:255']], [
+            'reason.required' => $missing, 'reason.string' => $missing, 'reason.min' => $missing,
+        ])->validate()['reason'];
+
+        $shiftIds = $this->shiftIdsFor($transaction, TransactionTender::METHOD_BANK_TRANSFER);
+
+        DB::transaction(function () use ($transaction, $actor, $reason, $shiftIds) {
+            $bill = $this->lockTransferSale($transaction, $shiftIds);
+            $tenders = $bill->tenders()->lockForUpdate()->get();
+            $transfers = $tenders->where('method', TransactionTender::METHOD_BANK_TRANSFER);
+            // values(): the audit stores the ids as a list, and a filtered collection keeps its keys.
+            $pending = $transfers->where('payment_status', TransactionTender::STATUS_PENDING)->values();
+
+            if ($bill->payment_status === 'pending_approval') {
+                throw ValidationException::withMessages(['payment' => 'Diskon penjualan ini masih menunggu persetujuan.']);
+            }
+
+            // Something must still wait: a pending transfer tender, or a single transfer that has no tender at all. A
+            // split whose transfer arrived and still waits for its gateway part passes the confirm guard, not this one.
+            if (! $this->canConfirmTransferWith($bill, $bill->payment_method === TransactionTender::METHOD_BANK_TRANSFER || $transfers->isNotEmpty(), $pending->isNotEmpty())
+                || ($pending->isEmpty() && $tenders->isNotEmpty())
+                || $bill->cashier_shift_id !== $transaction->cashier_shift_id
+                || array_diff($pending->pluck('cashier_shift_id')->filter()->map(fn ($id) => (int) $id)->all(), $shiftIds) !== []) {
+                throw ValidationException::withMessages(['payment' => 'Status transaksi tidak dapat dikonfirmasi saat ini.']);
+            }
+
+            // Read before the status changes: a failed sale's amount due follows another rule.
+            $asked = $pending->isNotEmpty() ? (int) $pending->sum('amount') : $bill->amountDue();
+            $before = $bill->payment_status;
+
+            TransactionTender::whereKey($pending->modelKeys())->update(['payment_status' => TransactionTender::STATUS_FAILED]);
+            $bill->update(['payment_status' => 'failed']);
+
+            app(AuditLogService::class)->log(
+                event: 'transaction.transfer_rejected',
+                module: 'transactions',
+                auditable: $bill,
+                description: "Transfer untuk invoice {$bill->invoice} ditolak.",
+                before: ['payment_status' => $before],
+                after: ['payment_status' => 'failed'],
+                meta: [
+                    'invoice' => $bill->invoice,
+                    'asked' => $asked,
+                    'reason' => $reason,
+                    'tender_ids' => $pending->modelKeys(),
+                    'bank_account_id' => $bill->bank_account_id ?: $pending->first()?->bank_account_id,
+                ],
+                actor: $actor,
+            );
+
+            Log::info('Transfer rejected', ['invoice' => $bill->invoice, 'asked' => $asked]);
+        });
+    }
+
+    /**
+     * The sale under its row lock for a transfer action, taking the locks in the webhook's order
+     * (PaymentWebhookController::applyNotification): every involved shift (shared, ascending id), dine order, receivable,
+     * sale. Call it first inside a transaction.
+     *
+     * @param  array<int, int>  $shiftIds
+     */
+    private function lockTransferSale(Transaction $transaction, array $shiftIds): Transaction
+    {
+        CashierShift::whereIn('id', $shiftIds)->orderBy('id')->sharedLock()->pluck('id');
+        DineOrder::where('transaction_id', $transaction->id)->lockForUpdate()->first();
+        Receivable::where('transaction_id', $transaction->id)->lockForUpdate()->value('id'); // no row is fine
+
+        return Transaction::whereKey($transaction->id)->lockForUpdate()->firstOrFail();
     }
 
     /**
