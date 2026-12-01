@@ -62,7 +62,8 @@ class QueueNumber
                 $target = $outlet($options);
                 $seq = (int) $options['seq'];
                 $day = self::counter($target, $seq - 1)->queue_day;
-                $invoice = Scenarios::registry()['kitchen-sale'](['prefix' => 'Antre '.Str::upper(Str::random(5))])['invoice'];
+                $held = Scenarios::registry()['kitchen-sale'](['prefix' => 'Antre '.Str::upper(Str::random(5))]);
+                $invoice = $held['invoice'];
                 $sale = self::sales($target)->where('invoice', $invoice)->firstOrFail();
 
                 if ($sale->queue_seq !== $seq || ! $sale->kitchenItems()->open()->exists()) {
@@ -73,7 +74,7 @@ class QueueNumber
                     $sale->forceFill(['queue_day' => Carbon::parse($day)->subDay()->toDateString()])->save();
                 }
 
-                return ['invoice' => $invoice, 'queue_number' => $sale->queue_number];
+                return ['invoice' => $invoice, 'queue_number' => $sale->queue_number, 'title' => $held['flagged'][0]];
             },
 
             // The outlet's sale count, today's counter (null when none), its numbered sales oldest first and, with

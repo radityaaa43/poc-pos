@@ -91,6 +91,7 @@ const dropOne = (ids, id) => {
 const reprintTicket = (order, key) => ({
     key,
     number: order.number,
+    ...(order.queue_number ? { queue_number: order.queue_number } : {}),
     type: order.type,
     ...(order.kind ? { kind: order.kind } : {}),
     unpaid: order.unpaid,

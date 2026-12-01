@@ -1305,6 +1305,7 @@
         }
     },
     "kitchen": {
+        "queueNumber": "Queue number",
         "title": "Kitchen display",
         "empty": "No orders yet",
         "noOutlet": "Select an outlet first",
@@ -1451,6 +1452,7 @@
             "tableBill": "Table bill"
         },
         "offlineKitchen": {
+            "noQueueNumber": "This order has no queue number.",
             "notice": "The kitchen has not received this order. Tell the kitchen directly.",
             "close": "Close",
             "pending": "Offline orders not received by the kitchen: {{count}}"

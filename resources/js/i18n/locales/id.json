@@ -1305,6 +1305,7 @@
         }
     },
     "kitchen": {
+        "queueNumber": "Nomor antrean",
         "title": "Layar Dapur",
         "empty": "Belum ada pesanan",
         "noOutlet": "Pilih outlet terlebih dahulu",
@@ -1451,6 +1452,7 @@
             "tableBill": "Tagihan meja"
         },
         "offlineKitchen": {
+            "noQueueNumber": "Pesanan ini tidak memiliki nomor antrean.",
             "notice": "Dapur belum menerima pesanan ini. Sampaikan langsung ke dapur.",
             "close": "Tutup",
             "pending": "Pesanan offline yang belum diterima dapur: {{count}}"

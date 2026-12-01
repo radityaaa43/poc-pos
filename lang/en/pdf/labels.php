@@ -108,6 +108,7 @@ return [
         'item_discount' => 'Discount',
         'item_charges' => 'Tax and charges',
         'order_name' => 'Order name',
+        'queue_number' => 'Queue number',
     ],
 
     /*
