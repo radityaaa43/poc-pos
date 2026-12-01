@@ -11,6 +11,7 @@ vi.mock("@inertiajs/react", () => ({
     Head: () => null,
     Link: ({ children }) => <a>{children}</a>,
     router: { post: vi.fn(), delete: vi.fn() },
+    usePoll: vi.fn(),
 }));
 vi.mock("@/Layouts/DashboardLayout", () => ({ default: ({ children }) => children }));
 vi.mock("@/Components/POS/OpenBillPayModal", () => ({ default: () => null }));
@@ -116,5 +117,60 @@ describe("TableBill parts", () => {
         await user.click(screen.getByTestId("pay-part-submit-2"));
 
         expect(toast.error).toHaveBeenCalledWith("Bagian ini sudah dibayar.");
+    });
+});
+
+describe("TableBill part gateway and transfer", () => {
+    it("shows a live charge's QR and hides Bayar while it waits", () => {
+        render(
+            <TableBill
+                table={table}
+                total={10000}
+                split={splitWith([
+                    { id: 12, position: 2, amount: 10000, status: "unpaid", charge: { state: "pending", method: "qris", qr: "data:image/svg+xml;base64,AAA", payment_url: null, transfer: false } },
+                ])}
+            />,
+        );
+
+        expect(screen.getByText(/Menunggu pembayaran/)).toBeInTheDocument();
+        expect(screen.getByTestId("part-qr-2")).toBeInTheDocument();
+        expect(screen.queryByTestId("pay-part-open-2")).toBeNull();
+    });
+
+    it("confirms a waiting transfer", async () => {
+        render(
+            <TableBill
+                table={table}
+                total={10000}
+                split={splitWith([
+                    { id: 12, position: 2, amount: 10000, status: "unpaid", charge: { state: "pending", method: "bank_transfer", transfer: true } },
+                ])}
+            />,
+        );
+
+        const user = userEvent.setup();
+        await user.click(screen.getByTestId("confirm-transfer-2"));
+
+        expect(router.post).toHaveBeenCalledTimes(1);
+        expect(router.post.mock.calls[0][0]).toContain("confirm-transfer");
+    });
+
+    it("offers the gateway methods the outlet has ready", async () => {
+        render(
+            <TableBill
+                table={table}
+                total={10000}
+                gateways={{ qris: true, midtrans: false, xendit: false }}
+                bankAccounts={[{ id: 3, bank_name: "BCA", account_number: "123" }]}
+                split={splitWith([{ id: 12, position: 2, amount: 10000, status: "unpaid" }])}
+            />,
+        );
+
+        const user = userEvent.setup();
+        await user.click(screen.getByTestId("pay-part-open-2"));
+
+        expect(screen.getByRole("option", { name: "QRIS" })).toBeInTheDocument();
+        expect(screen.getByRole("option", { name: "Transfer bank" })).toBeInTheDocument();
+        expect(screen.queryByRole("option", { name: "Midtrans" })).toBeNull();
     });
 });

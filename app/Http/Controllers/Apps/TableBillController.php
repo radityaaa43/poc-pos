@@ -21,6 +21,7 @@ use App\Services\TransactionTenderService;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
+use SimpleSoftwareIO\QrCode\Facades\QrCode;
 
 /** A table's unpaid bills and its equal split (#427). Part payment and receipts are later slices. */
 class TableBillController extends Controller
@@ -107,7 +108,7 @@ class TableBillController extends Controller
             'state' => ($live || $pendingTransfer) ? 'pending' : ($row->failure_reason === BillPayment::FAILURE_EXPIRED ? 'expired' : 'failed'),
             'method' => $row->method,
             'attempt' => $row->attempt,
-            'qr' => $row->qr_string,
+            'qr' => filled($row->qr_string) ? 'data:image/svg+xml;base64,'.base64_encode((string) QrCode::format('svg')->size(300)->margin(2)->generate($row->qr_string)) : null,
             'payment_url' => $row->payment_url,
             'transfer' => $pendingTransfer,
             'expires_at' => $live

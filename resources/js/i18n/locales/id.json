@@ -1603,7 +1603,23 @@
             "receipt": "Struk bagian",
             "print": "Cetak",
             "close": "Tutup",
-            "payFailed": "Pembayaran gagal"
+            "payFailed": "Pembayaran gagal",
+            "gateway": {
+                "method": "Metode pembayaran",
+                "cash": "Tunai",
+                "bank_transfer": "Transfer bank",
+                "qris": "QRIS",
+                "midtrans": "Midtrans",
+                "xendit": "Xendit",
+                "bankAccount": "Rekening tujuan",
+                "chooseBank": "Pilih rekening tujuan dulu.",
+                "waiting": "Menunggu pembayaran",
+                "waitingTransfer": "Menunggu transfer, lalu konfirmasi",
+                "confirmTransfer": "Konfirmasi transfer",
+                "openPayment": "Buka halaman pembayaran",
+                "expired": "Kedaluwarsa",
+                "failed": "Gagal"
+            }
         },
         "bill": {
             "subtotal": "Subtotal",
