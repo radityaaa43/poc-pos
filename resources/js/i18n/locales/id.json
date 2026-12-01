@@ -296,6 +296,7 @@
             "modifierSalesReport": "Penjualan per Opsi",
             "cashierShifts": "Shift Kasir",
             "auditLogs": "Audit Log",
+            "dailyExpenses": "Biaya Harian",
             "permissions": "Hak Akses",
             "roles": "Akses Group",
             "users": "Pengguna",
@@ -651,6 +652,19 @@
             "closedAt": "Ditutup",
             "note": "Catatan",
             "viewShift": "Lihat shift #{{id}}"
+        },
+        "roundingMetric": {
+            "title": "Selisih kas sebelum dan sesudah pembulatan",
+            "startedOn": "Pembulatan dimulai {{tanggal}}",
+            "off": "Pembulatan tunai tidak aktif di outlet ini.",
+            "unknown": "Tanggal mulai pembulatan tidak diketahui.",
+            "before": "Sebelum",
+            "after": "Sesudah",
+            "shiftsCounted": "Shift dihitung",
+            "averageDifference": "Rata-rata selisih kas (mutlak)",
+            "withDifference": "Shift dengan selisih",
+            "afterDays": "Periode sesudah baru {{n}} hari.",
+            "billRuleOutlets": "Outlet dengan service charge atau PB1 aktif: {{n}} dari {{m}}"
         },
         "cashRoundingTotal": "Pembulatan tunai"
     },
@@ -2006,6 +2020,42 @@
     },
     "cart": {
         "shiftClosed": "Shift ditutup"
+    },
+    "expenses": {
+        "title": "Biaya Harian",
+        "subtitle": "Pengeluaran harian outlet di luar bahan baku.",
+        "outlet": "Outlet",
+        "month": "Bulan",
+        "category": "Kategori",
+        "allCategories": "Semua kategori",
+        "status": "Status",
+        "allStatuses": "Semua status",
+        "total": "Total bulan",
+        "formTitle": "Catat biaya baru",
+        "date": "Tanggal",
+        "amount": "Jumlah (Rp)",
+        "note": "Catatan (opsional)",
+        "chooseCategory": "Pilih kategori",
+        "notice": "Biaya ini tidak mengubah kas laci kasir.",
+        "submit": "Catat biaya",
+        "recordedBy": "Dicatat oleh {{name}}",
+        "voidedBy": "Dibatalkan {{date}} oleh {{name}}: {{reason}}",
+        "empty": "Belum ada biaya harian bulan ini.",
+        "noOutlet": "Anda belum punya outlet yang bisa diakses.",
+        "statuses": {
+            "recorded": "Tercatat",
+            "voided": "Dibatalkan"
+        },
+        "categories": {
+            "utilities": "Listrik dan air",
+            "fuel": "Gas dan bahan bakar",
+            "cleaning": "Kebersihan",
+            "maintenance": "Perawatan dan perbaikan",
+            "transport": "Transport",
+            "supplies": "Kemasan dan perlengkapan",
+            "marketing": "Pemasaran",
+            "other": "Lainnya"
+        }
     },
     "paymentFees": {
         "title": "Biaya pembayaran",

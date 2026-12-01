@@ -296,6 +296,7 @@
             "modifierSalesReport": "Sales per Option",
             "cashierShifts": "Cashier Shifts",
             "auditLogs": "Audit Logs",
+            "dailyExpenses": "Daily Expenses",
             "permissions": "Permissions",
             "roles": "Access Groups",
             "users": "Users",
@@ -651,6 +652,19 @@
             "closedAt": "Closed",
             "note": "Note",
             "viewShift": "View shift #{{id}}"
+        },
+        "roundingMetric": {
+            "title": "Cash difference before and after rounding",
+            "startedOn": "Rounding started {{tanggal}}",
+            "off": "Cash rounding is off at this outlet.",
+            "unknown": "The cash rounding start date is unknown.",
+            "before": "Before",
+            "after": "After",
+            "shiftsCounted": "Shifts counted",
+            "averageDifference": "Average cash difference (absolute)",
+            "withDifference": "Shifts with a difference",
+            "afterDays": "The after period has only {{n}} days so far.",
+            "billRuleOutlets": "Outlets with a service charge or PB1 on: {{n}} of {{m}}"
         },
         "cashRoundingTotal": "Cash rounding"
     },
@@ -2006,6 +2020,42 @@
     },
     "cart": {
         "shiftClosed": "Shift closed"
+    },
+    "expenses": {
+        "title": "Daily Expenses",
+        "subtitle": "The outlet's daily spending other than raw materials.",
+        "outlet": "Outlet",
+        "month": "Month",
+        "category": "Category",
+        "allCategories": "All categories",
+        "status": "Status",
+        "allStatuses": "All statuses",
+        "total": "Month total",
+        "formTitle": "Record a new expense",
+        "date": "Date",
+        "amount": "Amount (Rp)",
+        "note": "Note (optional)",
+        "chooseCategory": "Choose a category",
+        "notice": "This expense does not change the cashier's cash drawer.",
+        "submit": "Record expense",
+        "recordedBy": "Recorded by {{name}}",
+        "voidedBy": "Voided {{date}} by {{name}}: {{reason}}",
+        "empty": "No daily expenses this month yet.",
+        "noOutlet": "You have no outlet you can access yet.",
+        "statuses": {
+            "recorded": "Recorded",
+            "voided": "Voided"
+        },
+        "categories": {
+            "utilities": "Electricity and water",
+            "fuel": "Gas and fuel",
+            "cleaning": "Cleaning",
+            "maintenance": "Maintenance and repairs",
+            "transport": "Transport",
+            "supplies": "Packaging and supplies",
+            "marketing": "Marketing",
+            "other": "Other"
+        }
     },
     "paymentFees": {
         "title": "Payment fees",
