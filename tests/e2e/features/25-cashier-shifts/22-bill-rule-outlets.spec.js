@@ -5,7 +5,7 @@ import { signIn } from '../../support/platform.js';
 test.describe('25-cashier-shifts: outlets with bill rules', () => {
     test.describe.configure({ timeout: 120_000 });
 
-    test('an outlet editor sees how many active outlets have a service charge or PB1', { tag: ['@691-BR-5', '@691-BR-6'] }, async ({ arrange, page }) => {
+    test('an outlet editor sees how many active outlets have a service charge or PB1', { tag: ['@691-BR-5', '@691-BR-6', '@BR-5', '@BR-6'] }, async ({ arrange, page }) => {
         const owner = arrange('roundingmetric.rules', {});
         await signIn(page, owner.email);
         await page.goto('/dashboard/cashier-shifts');
@@ -14,7 +14,7 @@ test.describe('25-cashier-shifts: outlets with bill rules', () => {
         await expect(page.getByText('Outlet dengan service charge atau PB1 aktif: 1 dari 2')).toBeVisible();
     });
 
-    test('a manager who cannot edit outlets does not see the line', { tag: ['@691-BR-5', '@691-BR-6'] }, async ({ arrange, page }) => {
+    test('a manager who cannot edit outlets does not see the line', { tag: ['@691-BR-5', '@691-BR-6', '@BR-5', '@BR-6'] }, async ({ arrange, page }) => {
         const metric = arrange('roundingmetric.on', {});
         await signIn(page, metric.email);
         await page.goto('/dashboard/cashier-shifts');

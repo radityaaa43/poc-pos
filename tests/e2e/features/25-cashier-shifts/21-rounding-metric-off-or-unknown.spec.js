@@ -9,7 +9,7 @@ test.describe('25-cashier-shifts: rounding metric without figures', () => {
         ['off', 'Pembulatan tunai tidak aktif di outlet ini.'],
         ['unknown', 'Tanggal mulai pembulatan tidak diketahui.'],
     ]) {
-        test(`an outlet with state ${state} shows only its sentence`, { tag: ['@691-BR-1'] }, async ({ arrange, page }) => {
+        test(`an outlet with state ${state} shows only its sentence`, { tag: ['@691-BR-1', '@BR-1'] }, async ({ arrange, page }) => {
             const metric = arrange('roundingmetric.on', { state });
             await signIn(page, metric.email);
             await page.goto('/dashboard/cashier-shifts');
