@@ -23,7 +23,10 @@ Mengelola konfigurasi bisnis dan pembayaran yang dipakai aplikasi secara operasi
 ## Permission
 
 - `payment-settings-access`
-- `dashboard-access` untuk profil toko dan target
+- `dashboard-access` untuk melihat profil toko, target, printer, dan loyalty
+- `settings-manage` untuk menyimpan keempatnya, di web (`permission:`) dan API (`abilities:`). Tanpa permission itu halaman hanya bisa
+  dibaca (tanpa tombol simpan) dan server menjawab 403. Default: `manager`, `super-admin`, dan setiap role yang punya
+  `roles-update` saat rilis (migrasi `grant_settings_manage_permission`). Token API lama perlu login ulang.
 
 ## Alur User
 
