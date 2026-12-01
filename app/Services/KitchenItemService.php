@@ -158,7 +158,7 @@ class KitchenItemService
     public function lockKitchenRows(array $transactionIds): void
     {
         KitchenItem::whereIn('transaction_id', $transactionIds)->lockForUpdate()->get(['id']);
-        DineOrder::whereIn('transaction_id', $transactionIds)->lockForUpdate()->get(['id']);
+        DineOrder::whereIn('transaction_id', $transactionIds)->orderByDesc('transaction_id')->lockForUpdate()->get(['id']);
     }
 
     /**
