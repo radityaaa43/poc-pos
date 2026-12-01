@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import { IconShoppingBag, IconMinus, IconPlus } from "@tabler/icons-react";
 import { useTranslation } from "react-i18next";
 import { getProductImageUrl } from "@/Utils/imageUrl";
@@ -240,14 +240,25 @@ export default function ProductGrid({
     addingProductId,
     searchInputRef,
 }) {
+    const { t } = useTranslation();
     const normalizedSelectedCategory =
         selectedCategory === null ? null : Number(selectedCategory);
 
-    // Filter products by category and search
+    // "Habis hari ini" (REQ-014 AC-03) counts the whole list, and switches itself off once the last mark is cleared.
+    const markedCount = products.filter((product) => product.sold_out_today).length;
+    const [soldOutOnly, setSoldOutOnly] = useState(false);
+    const showSoldOut = soldOutOnly && markedCount > 0;
+    const selectCategory = (categoryId) => {
+        setSoldOutOnly(false);
+        onCategoryChange(categoryId);
+    };
+
+    // Filter products by category (or the sold-out filter) and search
     const filteredProducts = products.filter((product) => {
-        const matchesCategory =
-            normalizedSelectedCategory === null ||
-            Number(product.category_id) === normalizedSelectedCategory;
+        const matchesCategory = showSoldOut
+            ? product.sold_out_today
+            : normalizedSelectedCategory === null ||
+              Number(product.category_id) === normalizedSelectedCategory;
         const matchesSearch =
             !searchQuery ||
             product.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -277,20 +288,31 @@ export default function ProductGrid({
                 <div className="flex gap-2">
                     <CategoryTab
                         category={{ id: null, name: "Semua" }}
-                        isActive={normalizedSelectedCategory === null}
-                        onClick={() => onCategoryChange(null)}
+                        isActive={!showSoldOut && normalizedSelectedCategory === null}
+                        onClick={() => selectCategory(null)}
                     />
                     {categories.map((category) => (
                         <CategoryTab
                             key={category.id}
                             category={category}
                             isActive={
+                                !showSoldOut &&
                                 normalizedSelectedCategory ===
-                                Number(category.id)
+                                    Number(category.id)
                             }
-                            onClick={() => onCategoryChange(Number(category.id))}
+                            onClick={() => selectCategory(Number(category.id))}
                         />
                     ))}
+                    {markedCount > 0 && (
+                        <CategoryTab
+                            category={{ id: "sold-out-today", name: t("pos.soldOutToday.filter", { count: markedCount }) }}
+                            isActive={showSoldOut}
+                            onClick={() => {
+                                setSoldOutOnly(true);
+                                onCategoryChange(null);
+                            }}
+                        />
+                    )}
                 </div>
             </div>
 

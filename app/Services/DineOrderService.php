@@ -33,6 +33,7 @@ class DineOrderService
         private ComponentStockService $componentStock,
         private AddOnOrderService $addOnOrderService,
         private BillTotalService $billTotals,
+        private MenuSoldOutService $menuSoldOut,
     ) {}
 
     public function accept(DineOrder $order): void
@@ -71,6 +72,9 @@ class DineOrderService
 
             $userId = $cashierId;
             $outlet = $order->table?->area?->outlet;
+
+            // REQ-014 AC-13: the table's outlet is where the mark was made. A plain read, before any stock lock or write.
+            $this->menuSoldOut->refuseMarked($order->items->pluck('product')->filter(), $outlet, 'order', 'accept_refused');
 
             // withTrashed: an option deleted since submit still gives the recipe its snapshot row was priced with.
             $recipes = ModifierOption::withTrashed()->with('components')

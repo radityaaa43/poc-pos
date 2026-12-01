@@ -601,5 +601,7 @@ return [
     'menu_sold_out' => [
         'refused' => ':menu sudah habis hari ini. Hapus dari keranjang untuk melanjutkan.',
         'no_outlet' => 'Shift kasir tidak terhubung ke outlet.',
+        'qr_refused' => 'Maaf, :menu baru saja habis. Hapus dari pesanan untuk melanjutkan.',
+        'accept_refused' => 'Pesanan ini berisi :menu yang habis hari ini. Tolak pesanan atau minta tamu mengganti menu.',
     ],
 ];

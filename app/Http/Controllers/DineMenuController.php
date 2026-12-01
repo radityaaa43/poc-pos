@@ -7,6 +7,7 @@ use App\Models\DiningTable;
 use App\Models\Product;
 use App\Models\Setting;
 use App\Services\DineOrderOnlinePaymentService;
+use App\Services\MenuSoldOutService;
 use App\Services\Modifiers\ModifierSelection;
 use App\Services\OutletAccessService;
 use App\Services\PricingService;
@@ -18,6 +19,7 @@ class DineMenuController extends Controller
         private PricingService $pricingService,
         private DineOrderOnlinePaymentService $onlinePayment,
         private OutletAccessService $outletAccessService,
+        private MenuSoldOutService $menuSoldOut,
     ) {}
 
     public function show(string $token)
@@ -53,7 +55,9 @@ class DineMenuController extends Controller
         $catalog = ModifierSelection::forPos($products->pluck('id'), $outlet, $this->outletAccessService->outletWarehouseId($outlet));
         $modifierGroups = $catalog->flatten(1)->unique('id')->keyBy('id');
 
-        $products = $products->map(function (Product $product) use ($previews, $catalog, $outlet) {
+        $marked = $this->menuSoldOut->markedIds($outlet, $products->pluck('id'));
+
+        $products = $products->map(function (Product $product) use ($previews, $catalog, $outlet, $marked) {
             $preview = $previews->get($product->id);
 
             return [
@@ -63,8 +67,9 @@ class DineMenuController extends Controller
                 'category_id' => $product->category_id,
                 'sell_price' => (int) ($preview['effective_unit_price'] ?? $product->sell_price),
                 'modifier_group_ids' => collect($catalog->get($product->id, []))->pluck('id')->sort()->values()->all(),
-                // A recipe menu short of ingredients stays on the menu, shown Habis, not hidden (REQ-001 AC-04).
-                'sold_out' => $product->is_composite && $product->stockAtOutlet($outlet) < 1,
+                // A recipe menu short of ingredients, or one staff marked sold out today, stays on the menu, shown Habis, not
+                // hidden (REQ-001 AC-04, REQ-014 AC-11).
+                'sold_out' => ($product->is_composite && $product->stockAtOutlet($outlet) < 1) || isset($marked[$product->id]),
             ];
         })->values();
 
