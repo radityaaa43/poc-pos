@@ -117,6 +117,11 @@ return [
         'received_below_ask' => 'The amount received is less than the transfer asked (Rp :amount). Leave it pending until the rest arrives, or reject the transfer and take the payment another way.',
         'transfer_rejected' => 'Transfer for invoice :invoice rejected. The sale can be paid another way.',
         'reject_reason_required' => 'A reason of at least 3 characters is required.',
+        // #646: a short receipt on a pay-now single transfer is recorded; the rest is collected later.
+        'partial_received' => 'Partial payment for invoice :invoice recorded: Rp :received of Rp :asked. The rest, Rp :rest, is collected with Pay the difference.',
+        'short_receipt_needs_shift' => 'Open a shift first to record a transfer after the shift closed.',
+        'short_receipt_other_outlet' => 'Open a shift at the outlet of this sale.',
+        'received_at_least_one' => 'The amount received must be a whole number of at least Rp 1.',
     ],
 
     /*
@@ -586,6 +591,16 @@ return [
         'points_short' => "The customer's points are no longer enough (:n left). Try again without redeeming points, or with fewer points.",
     ],
 
+    'fixed_costs' => [
+        'created' => 'Fixed cost added.',
+        'outlet' => 'Choose an outlet you can access.',
+        'name_required' => 'The cost name is required.',
+        'name_max' => 'The cost name may be at most 100 characters.',
+        'amount' => 'The amount must be a whole number from 1 to 1,000,000,000.',
+        'start_month' => 'The start month is required and cannot be before last month.',
+        'end_month' => 'The end month cannot be before the start month.',
+    ],
+
     /*
     |--------------------------------------------------------------------------
     | Validation Messages
@@ -621,5 +636,9 @@ return [
         'note_invalid' => 'The note may hold at most 255 characters.',
         'key_invalid' => 'The form is incomplete. Reload the page and try again.',
         'audit_recorded' => 'Daily expense #:id recorded.',
+    ],
+    'menu_sold_out' => [
+        'refused' => ':menu is sold out today. Remove it from the cart to continue.',
+        'no_outlet' => 'The cashier shift is not linked to an outlet.',
     ],
 ];

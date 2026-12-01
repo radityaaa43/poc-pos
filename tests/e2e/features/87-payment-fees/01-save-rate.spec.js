@@ -9,6 +9,7 @@ test.describe('87-payment-fees: save a rate', () => {
         const page = await asRole(superAdmin);
         await page.goto('/dashboard/payment-fees');
         await expect(page.getByRole('main').getByRole('heading', { name: 'Biaya pembayaran' })).toBeVisible();
+        await expect(page.getByRole('main')).toContainText('Tarif yang berlaku hari ini juga dipakai untuk pembayaran hari ini yang sudah masuk');
         await page.getByRole('main').getByLabel('Outlet', { exact: true }).selectOption(String(outlet.id));
         await expect(page).toHaveURL(new RegExp(`outlet_id=${outlet.id}`));
 
@@ -46,6 +47,7 @@ test.describe('87-payment-fees: save a rate', () => {
         await page.goto(`/dashboard/payment-fees?outlet_id=${outlet.id}`);
 
         await expect(page.getByRole('main').getByRole('heading', { name: 'Payment fees' })).toBeVisible();
+        await expect(page.getByRole('main')).toContainText("A rate effective today also applies to today's earlier payments.");
         await expect(page.locator('nav.dashboard-scrollbar').getByRole('link', { name: 'Payment fees', exact: true })).toBeVisible();
         const qris = page.getByRole('region', { name: 'QRIS' });
         await expect(qris.getByTestId('current-rate')).toHaveText('Not set');

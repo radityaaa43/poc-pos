@@ -2,7 +2,6 @@
 
 use App\Http\Controllers\Apps\CreditApprovalController;
 use App\Http\Controllers\Apps\DiscountApprovalController;
-use App\Http\Controllers\Apps\TransactionController;
 use App\Http\Controllers\Apps\TransactionRetryController;
 use App\Http\Controllers\Apps\TransactionTransferController;
 use Illuminate\Support\Facades\Route;
@@ -10,7 +9,7 @@ use Illuminate\Support\Facades\Route;
 // Required by routes/web.php inside its /dashboard group, so the prefix and `auth` apply.
 
 // confirm payment for bank transfer
-Route::patch('/transactions/{transaction}/confirm-payment', [TransactionController::class, 'confirmPayment'])->middleware(['permission:transactions-confirm-payment', 'step_up'])->name('transactions.confirm-payment');
+Route::patch('/transactions/{transaction}/confirm-payment', [TransactionTransferController::class, 'confirm'])->middleware(['permission:transactions-confirm-payment', 'step_up'])->name('transactions.confirm-payment');
 Route::patch('/transactions/{transaction}/reject-transfer', [TransactionTransferController::class, 'reject'])->middleware(['permission:transactions-confirm-payment', 'step_up'])->name('transactions.reject-transfer');
 
 // retry a failed or expired POS payment, same method or another one

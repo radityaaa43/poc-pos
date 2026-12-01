@@ -44,6 +44,10 @@ function buildReceiptBytes(data, paperSize = "80mm") {
     if (data.store_address) center(data.store_address.slice(0, width));
     if (data.store_phone) center(`Telp: ${data.store_phone}`);
     line();
+    if (data.queue_number) {
+        center(printable(data.queue_number_label));
+        bytes.push(...bigNumber(data.queue_number, width, true));
+    }
     leftRight(`#${data.invoice}`, data.created_at || "");
     // Cashier-typed and already translated by the caller.
     wrapLines(printable(data.order_name_line), width).forEach((l) => bytes.push(...textBytes(l + "\n")));
@@ -127,6 +131,15 @@ function clockTime(iso) {
     return [date.getHours(), date.getMinutes()].map((n) => String(n).padStart(2, "0")).join(":");
 }
 
+// A queue number at triple width and height, which leaves a third of the characters per line.
+function bigNumber(value, width, centered = false) {
+    const perLine = Math.floor(width / 3);
+    const lines = wrapLines(printable(value), perLine)
+        .map((text) => (centered ? " ".repeat(Math.max(0, Math.floor((perLine - text.length) / 2))) : "") + text + "\n");
+
+    return [GS, 0x21, 0x22, ...lines.flatMap((text) => textBytes(text)), GS, 0x21, 0x00];
+}
+
 // Kitchen ticket: no prices, ever. `labels` are already translated (this file stays free of i18n).
 // `ticket.kind === "addon"` is an add-on order: `labels.addon` (TAMBAHAN) under the original order's number.
 // `ticket.kind === "cancel"` prints a DIBATALKAN ticket: `labels.cancelled` on top, `since` is the cancel
@@ -139,6 +152,9 @@ function buildKitchenTicketBytes(ticket, paperSize = "80mm", labels = {}) {
     const rule = () => write("-".repeat(width));
 
     const cancel = ticket.kind === "cancel";
+
+    // The queue number is what the kitchen calls out, so it comes first and largest (REQ-012 AC-12).
+    if (ticket.queue_number) bytes.push(...bigNumber(ticket.queue_number, width));
 
     // Double size halves the characters per line.
     bytes.push(GS, 0x21, 0x11);

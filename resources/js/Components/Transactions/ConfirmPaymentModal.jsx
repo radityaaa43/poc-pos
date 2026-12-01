@@ -18,6 +18,21 @@ export default function ConfirmPaymentModal({ transaction, onClose }) {
     const reasonField = useRef(null);
     const rejectError = errors.reason ?? errors.payment;
 
+    // A pay-now single transfer takes a short receipt as a part payment (#646). The server decides; this only warns.
+    // A completed return shows as a reduced amount_due, and keeps the server's refusal.
+    const shortBy = Number(transaction.transfer_due) - Number(receivedAmount);
+    const showShortHint =
+        transaction.payment_method === "bank_transfer" &&
+        transaction.payment_status !== "pending_approval" &&
+        !transaction.is_pay_later &&
+        !transaction.dine_order &&
+        transaction.amount_due == null &&
+        Number(receivedAmount) > 0 &&
+        shortBy > 0;
+    const describedBy = [showShortHint && "received_amount_short", errors.received_amount && "received_amount_error"]
+        .filter(Boolean)
+        .join(" ");
+
     useEffect(() => {
         if (showReject) reasonField.current?.focus();
     }, [showReject]);
@@ -126,9 +141,14 @@ export default function ConfirmPaymentModal({ transaction, onClose }) {
                             value={receivedAmount}
                             onChange={(e) => setReceivedAmount(e.target.value)}
                             aria-invalid={errors.received_amount ? "true" : undefined}
-                            aria-describedby={errors.received_amount ? "received_amount_error" : undefined}
+                            aria-describedby={describedBy || undefined}
                             className="w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-4 py-2 text-slate-900 dark:text-white"
                         />
+                        {showShortHint && (
+                            <p id="received_amount_short" role="status" className="mt-1 text-sm text-warning-800 dark:text-warning-300">
+                                {t("transactions.receivedShort", { amount: new Intl.NumberFormat("id-ID").format(shortBy) })}
+                            </p>
+                        )}
                         {errors.received_amount && (
                             <p id="received_amount_error" role="alert" className="mt-1 text-sm text-danger-600 dark:text-danger-400">
                                 {errors.received_amount}
@@ -213,7 +233,10 @@ export default function ConfirmPaymentModal({ transaction, onClose }) {
                                 ),
                                 { received_amount: receivedAmount === "" ? undefined : Number(receivedAmount) },
                                 {
-                                    onSuccess: () => {
+                                    // Only a part payment is announced: a full one shows as Lunas.
+                                    onSuccess: (page) => {
+                                        const flash = page?.props?.flash;
+                                        if (showShortHint && flash?.success) toast.success(flash.success, { duration: 8000 });
                                         onClose();
                                         setIsConfirming(false);
                                     },

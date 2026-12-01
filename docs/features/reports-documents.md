@@ -28,6 +28,7 @@ Menyediakan visibilitas operasional melalui laporan dan dokumen siap cetak / sha
 - `dashboard/reports/tax`
 - `dashboard/reports/insights`
 - `dashboard/expenses`
+- `dashboard/fixed-costs` (Biaya tetap)
 - `pdf.transactions.invoice`
 - `pdf.transactions.receipt`
 - `pdf.transactions.shipping`
@@ -40,6 +41,7 @@ Menyediakan visibilitas operasional melalui laporan dan dokumen siap cetak / sha
 - `profits-access`
 - `reports-insights-access`
 - `expenses-record`, `expenses-void`
+- `fixed-costs-manage` (halaman Biaya tetap)
 - akses dokumen mengikuti modul asal seperti `transactions-access`, `receivables-access`, dan `payables-access`
 
 ## Alur User
@@ -78,6 +80,10 @@ Read-only report **Laporan Kecepatan Dapur** (`reports.kitchen-speed.index`, men
 - One card with the average time from payment to the last item served, over orders whose live items are all served. It is order level, so the station filter does not narrow it; with a station chosen the card carries the caption *Semua pesanan dari semua stasiun*.
 - A card above the table shows the data's completeness for the same filters: the kitchen items counted, how many have both a start and a ready time (cancelled and *tidak diambil* items are left out; an item still accepted or being prepared counts as incomplete), and the share of those with both, rounded to one decimal. Below the 95% target it carries the badge **Di bawah target 95%**; the target is `KitchenSpeedReportService::COMPLETENESS_TARGET`, not a setting.
 - Medians are computed in PHP (`KitchenSpeedReportService`); minutes show with one decimal ("4,5 mnt"). An empty period says so instead of showing zeros.
+- A **Nomor antrean** section (`QueueNumberMetricService`, REQ-012 success metrics) shows for one outlet when it has queue numbers on now or had a numbered order in the period; it is order level (the station filter does not narrow it), counts an add-on as its original order and writes nothing.
+  - *Cakupan nomor*: paid or pay-later in-store and takeaway checkout sales with kitchen food that got a number. Left out: QR or table bills, offline sales sent later, sales made while the feature was off (read from the settings audit log) and sales before the outlet's first numbered sale. A sale that found no free number counts against the share.
+  - *Median siap sampai diserahkan*: last handover minus last ready, over numbered orders whose items were all handed over; an order with a cancelled, returned or *tidak diambil* item is left out.
+  - *Keluar karena batas waktu*: of the numbered orders that reached *Siap diambil*, those not handed over within the outlet's **current** time limit, which the section names.
 
 ## Sales per Option
 
@@ -108,7 +114,7 @@ Laporan profit menampilkan **Biaya waste** sebagai baris sendiri dan **Profit se
 
 After **Profit setelah waste** the report shows one line per cost source and then **Laba bersih (sebelum pajak penghasilan)** = Profit setelah waste minus every cost line; it may be negative. Each source is a `ProfitCostLine` class in `app/Services/ProfitCost/` listed in `ProfitCostLines::PROVIDERS`. A source returns no line (`null`) while an invoice, cashier, customer or warehouse filter is set: the lines and Laba bersih are then hidden with a one-sentence note. A source that fails shows "-" and a note, and Laba bersih is not shown.
 
-**Biaya tetap** spreads each fixed cost's monthly amount over the days of its month (`FixedCostLines`, table `fixed_costs`). The part for the first `k` days of a month with `n` days is the amount x `k` / `n` rounded half up, and days `a` to `b` are that figure for `b` minus the figure for `a-1`, so a full month equals the amount and adjacent ranges add up to it. Only costs with status `active` or `ended` of the report's outlet(s) count, from their start month to their end month; an empty start date begins at each cost's start month, an empty end date is today in WIB, and a reversed or unreadable period gives 0. Without a fixed cost the line shows 0 and nothing is backfilled. `FixedCostService::create` records a cost and its audit entry; the page that adds and lists costs is not built yet (#687).
+**Biaya tetap** spreads each fixed cost's monthly amount over the days of its month (`FixedCostLines`, table `fixed_costs`). The part for the first `k` days of a month with `n` days is the amount x `k` / `n` rounded half up, and days `a` to `b` are that figure for `b` minus the figure for `a-1`, so a full month equals the amount and adjacent ranges add up to it. Only costs with status `active` or `ended` of the report's outlet(s) count, from their start month to their end month; an empty start date begins at each cost's start month, an empty end date is today in WIB, and a reversed or unreadable period gives 0. Without a fixed cost the line shows 0 and nothing is backfilled. Costs are added and listed on **Biaya tetap** (`/dashboard/fixed-costs`, menu and both routes behind `fixed-costs-manage`; there is no API write route). The form takes a name (at most 100 characters), an outlet the user can access, a monthly amount of 1 to 1,000,000,000, a start month no earlier than last month (WIB) and an optional end month not before it. The list shows the accessible outlets' costs, newest start month first, with filters by outlet and status; an `active` cost whose end month has passed shows **Berakhir**. `FixedCostService::create` records the cost and its `fixed_cost.created` audit entry. Nothing blocks the same cost being saved twice except the disabled button while saving. An outlet with any fixed cost, cancelled ones too, cannot be deleted. Changing and cancelling a cost are not built yet (#675).
 
 The figures are also in `GET /api/v1/reports/profits` (`summary.cost_lines`, `summary.fixed_cost_total`, `summary.net_profit`; `null` when hidden).
 
@@ -128,6 +134,23 @@ stored rows.
 **Laporan Waste** (`reports.waste.index`, menu Reports, permission `profits-access`) menampilkan satu outlet dan satu periode (default bulan berjalan di zona waktu aplikasi): total biaya waste, jumlah dan nilai per item (menu tampil sebagai menu, nilainya dari harga pokok bahan resep) dan jumlah catatan serta nilai per alasan. Pembatalan mengurangi nilainya; sebuah item yang bersih nol pada periode itu tidak ditampilkan.
 
 Laporan yang sama juga menampilkan **waste per pencatat dan per hari** (jumlah catatan, nilai, dan berapa catatan yang nilainya di batas persetujuan outlet atau sampai 10% di bawahnya; batas yang dipakai adalah batas outlet saat ini, ditulis di tabel) supaya deretan catatan kecil di bawah batas terlihat, dan **persentase waste**: biaya waste bersih periode itu dibagi HPP penjualan periode itu (harga pokok `cost_total` penjualan, dikurangi retur yang barangnya dikembalikan ke stok; penjualan yang dibatalkan permanen tidak dihitung). Tanpa penjualan, persentase tidak ditampilkan.
+
+## Profit Report: Biaya transaksi pembayaran
+
+The cost line **Biaya transaksi pembayaran** is what the payment providers take from the money received in the period.
+Rates are set per outlet and method (Settings → Biaya pembayaran, ADR 0002) and applied when the report is read, so a
+new rate never rewrites an earlier day.
+
+- Counted: every paid sale by its own method and every paid part of a split by the part's method, on the day the money
+  arrived (`paid_at`, else the sale's `created_at`). A transfer counts the amount received. A completed return keeps
+  its fee. Pending, expired, unpaid and cancelled payments carry none.
+- Not counted yet: payments on dine-in bills and receivables (#676).
+- A method without a rate shows **Belum diatur** and adds nothing; only a saved 0 % rate shows Rp 0. An outlet with no
+  rate at all shows **Belum diatur** instead of a figure. A gateway's own method names (for example `gopay`) are summed
+  under **Metode lain** without a fee.
+- **Rincian biaya transaksi** lists payments, money received and fee per method.
+- Under an invoice, cashier, customer or warehouse filter the line, its breakdown and Laba bersih are hidden.
+- Also in `GET /api/v1/reports/profits` (`summary.cost_lines`, `summary.payment_fee_total`, `summary.net_profit`).
 
 ## Daily Operating Expenses (REQ-013)
 

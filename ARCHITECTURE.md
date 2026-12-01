@@ -169,6 +169,7 @@ Logika domain yang dipakai lebih dari satu tempat ada di sini dan di-inject lewa
 | | `BillTotalService` | Satu-satunya penyusun total tagihan: service charge dan PB1/PPN dari `BillSettingsService`; dipakai preview, checkout, dan offline sync lewat `previewCheckout()` |
 | | `UnitConversionService` | Konversi satuan (pcs ↔ box ↔ karton) ke base unit |
 | Loyalty | `LoyaltyService` | Tier (regular/silver/gold/platinum), earn/redeem poin, voucher, `previewCheckout()` + `finalizeTransaction()` |
+| Ketersediaan | `MenuSoldOutService` | Menu "habis hari ini" per outlet (`menu_sold_outs`, satu baris per outlet, menu, dan tanggal): satu-satunya pembaca dan penulis tabelnya; tandai/batal beserta audit, `markedIds()` sekali per muat daftar produk, dan `refuseMarked()` di checkout web/API, pesanan meja POS, dan tambah keranjang (sinkronisasi offline dilewati) |
 | Inventory | `StockMutationService` | Ledger stok terpusat (`recordMutation`): penjualan, dine-in, stok awal, opname, retur, inbound PO, retur supplier, expire transaksi gateway |
 | | `StockTransferService` | Draft → send → receive antar gudang |
 | | `BatchService` | Batch/expiry, alokasi FEFO, peringatan kedaluwarsa |

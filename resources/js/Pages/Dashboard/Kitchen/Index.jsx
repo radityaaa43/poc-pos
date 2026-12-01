@@ -41,7 +41,7 @@ function groupSales(order) {
         if (!item.add_on) continue;
         if (!addOns.has(item.add_on.id)) {
             addOns.set(item.add_on.id, {
-                id: item.add_on.id, number: order.number, type: item.add_on.type ?? order.type,
+                id: item.add_on.id, number: order.number, queue_number: order.queue_number, type: item.add_on.type ?? order.type,
                 unpaid: item.add_on.unpaid, since: item.add_on.since, kind: "addon", items: [],
             });
         }
@@ -50,7 +50,7 @@ function groupSales(order) {
 
     return [
         {
-            id: order.id, number: order.number, type: order.type,
+            id: order.id, number: order.number, queue_number: order.queue_number, type: order.type,
             unpaid: order.unpaid, since: order.since, kind: "order",
             items: order.items.filter((item) => !item.add_on),
         },

@@ -3,6 +3,7 @@ import { IconShoppingBag, IconMinus, IconPlus } from "@tabler/icons-react";
 import { useTranslation } from "react-i18next";
 import { getProductImageUrl } from "@/Utils/imageUrl";
 import i18n from "@/i18n";
+import SoldOutMenu from "./SoldOutMenu";
 
 const formatPrice = (value = 0) =>
     Number(value || 0).toLocaleString("id-ID", {
@@ -14,6 +15,7 @@ const formatPrice = (value = 0) =>
 // Single Product Card
 function ProductCard({ product, onAddToCart, isAdding }) {
     const { t } = useTranslation();
+    const titleId = React.useId();
     const hasStock = product.stock > 0 && !product.sold_out && !product.modifiers_sold_out;
     const lowStock = product.stock > 0 && product.stock <= 5;
     const promoBadge = product.pricing_badge;
@@ -85,7 +87,9 @@ function ProductCard({ product, onAddToCart, isAdding }) {
                 {!hasStock && (
                     <div className="absolute inset-0 bg-slate-900/60 flex items-center justify-center">
                         <span className="px-3 py-1 bg-danger-500 text-white text-xs font-semibold rounded-full">
-                            {product.modifiers_sold_out ? i18n.t("pos.modifiers.soldOut") : t("common.soldOut")}
+                            {product.sold_out_today
+                                ? t("pos.soldOutToday.badge")
+                                : product.modifiers_sold_out ? i18n.t("pos.modifiers.soldOut") : t("common.soldOut")}
                         </span>
                     </div>
                 )}
@@ -103,9 +107,12 @@ function ProductCard({ product, onAddToCart, isAdding }) {
 
             {/* Product Info */}
             <div className="flex-1 p-3 flex flex-col justify-between min-h-[80px]">
-                <h3 className="text-sm font-medium text-slate-800 dark:text-slate-200 line-clamp-2 leading-tight">
-                    {product.title}
-                </h3>
+                <div className="flex items-start justify-between gap-1">
+                    <h3 id={titleId} className="text-sm font-medium text-slate-800 dark:text-slate-200 line-clamp-2 leading-tight">
+                        {product.title}
+                    </h3>
+                    <SoldOutMenu product={product} describedBy={titleId} />
+                </div>
                 <div className="mt-2">
                     {showPromo && !selectedUnit && (
                         <p className="text-xs text-slate-400 line-through">

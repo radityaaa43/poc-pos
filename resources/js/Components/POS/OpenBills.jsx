@@ -167,7 +167,7 @@ export default function OpenBills({ openBills: initialBills = NO_BILLS, bankAcco
                                             href={route("transactions.print", bill.invoice)}
                                             className="inline-flex h-9 items-center rounded-lg bg-sky-500 px-3 text-xs font-semibold text-white hover:bg-sky-600"
                                         >
-                                            {bill.denied
+                                            {bill.denied || bill.short
                                                 ? t("pos.unpaidBills.payDifference")
                                                 : t("pos.unpaidBills.payRest")}
                                         </Link>

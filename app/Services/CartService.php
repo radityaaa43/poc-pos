@@ -10,11 +10,14 @@ use Illuminate\Validation\ValidationException;
 
 class CartService
 {
-    public function __construct(private readonly UnitConversionService $unitConversion) {}
+    public function __construct(
+        private readonly UnitConversionService $unitConversion,
+        private readonly MenuSoldOutService $menuSoldOut,
+    ) {}
 
     public function add(int $cashierId, ?int $warehouseId, ?Outlet $outlet, array $data): void
     {
-        $product = Product::find($data['product_id']);
+        $product = Product::find((int) $data['product_id']);
         $inCart = Cart::baseQtyInCart($cashierId, (int) $data['product_id']);
 
         if (! $product) {
@@ -24,6 +27,8 @@ class CartService
         if ($product->is_raw_material) {
             $this->refuse('Bahan baku tidak dapat dijual.');
         }
+
+        $this->menuSoldOut->refuseMarked(collect([$product]), $outlet, 'message');
 
         // ponytail: composite branch skips unit logic; null unit_id is fine for composite carts
         $unitId = null;

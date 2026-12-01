@@ -117,6 +117,11 @@ return [
         'received_below_ask' => 'Jumlah diterima kurang dari tagihan transfer (Rp :amount). Biarkan menunggu sampai kekurangannya masuk, atau tolak transfernya dan terima pembayaran dengan metode lain.',
         'transfer_rejected' => 'Transfer untuk invoice :invoice ditolak. Penjualan dapat dibayar dengan metode lain.',
         'reject_reason_required' => 'Alasan penolakan wajib diisi (minimal 3 huruf).',
+        // #646: a short receipt on a pay-now single transfer is recorded; the rest is collected later.
+        'partial_received' => 'Pembayaran sebagian untuk invoice :invoice dicatat: Rp :received dari Rp :asked. Sisa Rp :rest ditagih dengan Bayar selisih.',
+        'short_receipt_needs_shift' => 'Buka shift dulu untuk mencatat transfer setelah shift ditutup.',
+        'short_receipt_other_outlet' => 'Buka shift di outlet penjualan ini.',
+        'received_at_least_one' => 'Jumlah diterima harus angka bulat minimal Rp 1.',
     ],
 
     /*
@@ -586,6 +591,16 @@ return [
         'points_short' => 'Poin pelanggan tidak cukup lagi (tersisa :n). Ulangi tanpa penukaran poin atau dengan poin lebih sedikit.',
     ],
 
+    'fixed_costs' => [
+        'created' => 'Biaya tetap berhasil ditambahkan.',
+        'outlet' => 'Pilih outlet yang bisa Anda akses.',
+        'name_required' => 'Nama biaya wajib diisi.',
+        'name_max' => 'Nama biaya maksimal 100 karakter.',
+        'amount' => 'Nominal harus angka bulat 1 sampai 1.000.000.000.',
+        'start_month' => 'Bulan mulai wajib diisi dan tidak boleh sebelum bulan lalu.',
+        'end_month' => 'Bulan akhir tidak boleh sebelum bulan mulai.',
+    ],
+
     /*
     |--------------------------------------------------------------------------
     | Validation Messages
@@ -621,5 +636,9 @@ return [
         'note_invalid' => 'Catatan maksimal 255 karakter.',
         'key_invalid' => 'Formulir tidak lengkap. Muat ulang halaman lalu coba lagi.',
         'audit_recorded' => 'Biaya harian #:id dicatat.',
+    ],
+    'menu_sold_out' => [
+        'refused' => ':menu sudah habis hari ini. Hapus dari keranjang untuk melanjutkan.',
+        'no_outlet' => 'Shift kasir tidak terhubung ke outlet.',
     ],
 ];

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Apps\CrmCampaignController;
+use App\Http\Controllers\Apps\FixedCostController;
 use App\Http\Controllers\Apps\OperatingExpenseController;
 use App\Http\Controllers\Apps\PayableController;
 use App\Http\Controllers\Apps\PaymentFeeController;
@@ -48,3 +49,7 @@ Route::post('/payment-fees', [PaymentFeeController::class, 'store'])->middleware
 // daily operating expenses (REQ-013): recorded, never edited
 Route::get('/expenses', [OperatingExpenseController::class, 'index'])->middleware('permission:expenses-record|expenses-void')->name('expenses.index');
 Route::post('/expenses', [OperatingExpenseController::class, 'store'])->middleware('permission:expenses-record')->name('expenses.store');
+
+// outlet monthly fixed costs (REQ-013)
+Route::get('/fixed-costs', [FixedCostController::class, 'index'])->middleware('permission:fixed-costs-manage')->name('fixed-costs.index');
+Route::post('/fixed-costs', [FixedCostController::class, 'store'])->middleware('permission:fixed-costs-manage')->name('fixed-costs.store');

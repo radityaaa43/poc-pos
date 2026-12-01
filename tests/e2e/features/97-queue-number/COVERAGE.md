@@ -9,4 +9,6 @@
 | `05-skip-held-number` (AC-07): an open order holds A002, so the next sale gets A003 | cashier |
 | `06-add-on` (AC-09): Tambah pesanan keeps the order's A005 and the counter does not move | cashier |
 | `07-idempotent` (AC-08): a double-clicked checkout makes one sale; its number stays after reopening and reloading | cashier |
-| `08-offline` (AC-11): a sale made offline syncs without a number; the online sale before it keeps A001 | cashier |
+| `08-offline` (AC-11): a sale made offline syncs without a number; the online sale before it keeps A001. Offline, the kitchen notice adds that a dine-in order has no queue number; a delivery order gets only the kitchen sentence | cashier |
+| `09-receipt` (AC-04): the number is on the 80mm and 58mm receipt previews, hidden when the A4 invoice view is printed and absent from the public invoice page. The text of the PDF invoice and PDF receipts is PHPUnit only | cashier, guest |
+| `10-kitchen` (AC-12): the number leads the kitchen card, large above the invoice, and starts the printed ticket; an unnumbered sale's card and ticket look as before | cashier |
