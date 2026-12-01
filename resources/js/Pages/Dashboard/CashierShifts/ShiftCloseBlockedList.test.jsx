@@ -50,6 +50,20 @@ describe("ShiftCloseBlockedList", () => {
         expect(row.textContent.match(/15\.000/g)).toHaveLength(1);
         await i18n.changeLanguage("id");
     });
+
+    it.each([
+        ["id", /^Transfer menunggu konfirmasi — Rp\s12\.500$/],
+        ["en", /^Transfer awaiting confirmation — Rp\s12\.500$/],
+    ])("says in %s that a split part's transfer waits (#429), with its amount once", async (language, wording) => {
+        await i18n.changeLanguage(language);
+        render(<ShiftCloseBlockedList blockers={[{ type: "transfer", order: "Meja 7", label: "1/2", amount: 12500 }]} />);
+
+        const row = screen.getByRole("listitem");
+        expect(row).toHaveTextContent("Meja 7");
+        expect(within(row).getByText(wording)).toBeInTheDocument();
+        expect(row.textContent.match(/12\.500/g)).toHaveLength(1);
+        await i18n.changeLanguage("id");
+    });
 });
 
 describe("a discount waiting for approval (#542)", () => {

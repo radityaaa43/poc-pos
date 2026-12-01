@@ -322,6 +322,7 @@ Base URL: `https://dikasir.web.id/api/v1` (dev: `http://localhost:8000/api/v1`)
 6. **Vite tidak jalan** — pastikan `composer run dev` berjalan; command tersebut juga menjalankan Vite
 7. **WhatsApp QR tidak muncul** — pastikan `whatsapp-service/` sudah jalan (`npm start`)
 8. **WhatsApp terputus** — klik "Hubungkan Ulang" di Settings > WhatsApp, scan ulang QR
+9. **Sandbox gateway menolak "order id duplikat" untuk bagian split** — charge bagian memakai `BP{id}` dari database; setelah database sandbox di-reset, id mulai dari 1 lagi
 
 ## Kontribusi
 

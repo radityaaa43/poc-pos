@@ -158,7 +158,8 @@ class KitchenItemService
     public function lockKitchenRows(array $transactionIds): void
     {
         KitchenItem::whereIn('transaction_id', $transactionIds)->lockForUpdate()->get(['id']);
-        DineOrder::whereIn('transaction_id', $transactionIds)->lockForUpdate()->get(['id']);
+        // By the order's own id, as a move takes them (#638): a POS add-on can carry an older sale than its root's.
+        DineOrder::whereIn('transaction_id', $transactionIds)->orderByDesc('id')->lockForUpdate()->get(['id']);
     }
 
     /**
