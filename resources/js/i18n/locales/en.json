@@ -320,7 +320,8 @@
             "qrPaymentReport": "QR Online Payment",
             "doublePpnReport": "Double PPN Report",
             "splitBillReport": "Split Bill Report",
-            "taxReport": "Tax Report"
+            "taxReport": "Tax Report",
+            "paymentFees": "Payment fees"
         },
         "menu": {
             "overview": "Overview",
@@ -498,6 +499,9 @@
         "addToCart": "Add to Cart",
         "checkout": "Checkout",
         "receivedAmount": "Amount received",
+        "rejectTransfer": "Reject transfer",
+        "rejectReason": "Reason for rejection",
+        "confirmRejection": "Confirm rejection",
         "hold": "Hold",
         "resume": "Resume",
         "clearHold": "Clear Hold",
@@ -2000,5 +2004,27 @@
             "copied": "Link copied.",
             "failed": "The screen change could not be saved."
         }
+    },
+    "paymentFees": {
+        "title": "Payment fees",
+        "subtitle": "What each payment provider takes, per method. A rate effective today also applies to today's earlier payments.",
+        "outlet": "Outlet",
+        "noOutlet": "There is no outlet you can access yet.",
+        "methods": {
+            "cash": "Cash",
+            "bank_transfer": "Bank transfer",
+            "midtrans": "Midtrans",
+            "xendit": "Xendit",
+            "qris": "QRIS"
+        },
+        "notSet": "Not set",
+        "rate": "{{percent}} % + {{fixed}}",
+        "rate_percent": "Percent",
+        "fixed_amount": "Fixed fee per payment (Rp)",
+        "effective_from": "Effective from",
+        "example": "{{amount}} → fee {{fee}}",
+        "history": "Rate history",
+        "rateHeading": "Rate",
+        "offline": "No connection. The rate was not saved."
     }
 }
