@@ -472,6 +472,14 @@ class BillSplitService
             }
 
             $parts = $split->parts()->orderBy('id')->lockForUpdate()->get();
+
+            // #429: a live gateway charge or a pending transfer holds the split against cancel (AC-12, TC-12). Stale
+            // gateway rows are failed first, so an abandoned QR does not block cancelling forever.
+            BillPayment::failStale($parts->modelKeys());
+            if (BillPayment::whereIn('bill_split_part_id', $parts->modelKeys())->live()->exists()) {
+                throw ValidationException::withMessages(['split' => 'Ada pembayaran gateway atau transfer yang menunggu; tunggu sampai berhasil, gagal atau kedaluwarsa.']);
+            }
+
             $anyPaid = $parts->contains(fn (BillSplitPart $part) => $part->status === BillSplitPart::STATUS_PAID);
 
             $unpaid = $parts->where('status', BillSplitPart::STATUS_UNPAID);

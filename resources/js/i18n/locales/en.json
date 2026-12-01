@@ -321,7 +321,9 @@
             "doublePpnReport": "Double PPN Report",
             "splitBillReport": "Split Bill Report",
             "taxReport": "Tax Report",
-            "fixedCosts": "Fixed costs"
+            "fixedCosts": "Fixed costs",
+            "dailyExpenses": "Daily Expenses",
+            "paymentFees": "Payment fees"
         },
         "menu": {
             "overview": "Overview",
@@ -499,6 +501,9 @@
         "addToCart": "Add to Cart",
         "checkout": "Checkout",
         "receivedAmount": "Amount received",
+        "rejectTransfer": "Reject transfer",
+        "rejectReason": "Reason for rejection",
+        "confirmRejection": "Confirm rejection",
         "hold": "Hold",
         "resume": "Resume",
         "clearHold": "Clear Hold",
@@ -623,7 +628,8 @@
             "discount": "Discount awaiting approval — {{amount}}",
             "approve": "Approve",
             "deny": "Deny",
-            "decideFailed": "Could not save the decision."
+            "decideFailed": "Could not save the decision.",
+            "transfer": "Transfer awaiting confirmation — {{amount}}"
         },
         "forced": {
             "submit": "Force close",
@@ -647,6 +653,19 @@
             "closedAt": "Closed",
             "note": "Note",
             "viewShift": "View shift #{{id}}"
+        },
+        "roundingMetric": {
+            "title": "Cash difference before and after rounding",
+            "startedOn": "Rounding started {{tanggal}}",
+            "off": "Cash rounding is off at this outlet.",
+            "unknown": "The cash rounding start date is unknown.",
+            "before": "Before",
+            "after": "After",
+            "shiftsCounted": "Shifts counted",
+            "averageDifference": "Average cash difference (absolute)",
+            "withDifference": "Shifts with a difference",
+            "afterDays": "The after period has only {{n}} days so far.",
+            "billRuleOutlets": "Outlets with a service charge or PB1 on: {{n}} of {{m}}"
         },
         "cashRoundingTotal": "Cash rounding"
     },
@@ -1507,6 +1526,17 @@
             "label": "Waste approval limit (Rp)",
             "hint": "Waste above this value waits for approval"
         },
+        "queue": {
+            "title": "Order-ready display",
+            "enabled": "Give counter orders a queue number",
+            "prefix": "Prefix",
+            "prefixHint": "0 to 2 letters",
+            "digits": "Digits",
+            "resetTime": "Daily reset time",
+            "readyMinutes": "Ready-for-pickup timeout (minutes)",
+            "chime": "Chime when an order is ready",
+            "preview": "Example number: {{number}}"
+        },
         "bill": {
             "title": "Bill",
             "appliesToNew": "Applies to new bills only; bills already made do not change.",
@@ -1646,6 +1676,29 @@
             "print": "Print",
             "close": "Close",
             "payFailed": "Payment failed",
+            "printReceipt": "Print receipt",
+            "gateway": {
+                "method": "Payment method",
+                "cash": "Cash",
+                "bank_transfer": "Bank transfer",
+                "qris": "QRIS",
+                "midtrans": "Midtrans",
+                "xendit": "Xendit",
+                "bankAccount": "Destination account",
+                "chooseBank": "Choose a destination account first.",
+                "waiting": "Waiting for payment",
+                "waitingTransfer": "Waiting for the transfer, then confirm it",
+                "confirmTransfer": "Confirm transfer",
+                "cancelTransfer": "Cancel transfer",
+                "openPayment": "Open the payment page",
+                "expired": "Expired",
+                "failed": "Failed",
+                "expiresIn": "Expires in {{time}}",
+                "scan": "Scan the QR to pay",
+                "received": "Part payment received",
+                "held": "A payment is waiting. Wait until it succeeds, fails or expires, or cancel the transfer, before cancelling the split.",
+                "fullAmountOnly": "Confirm only when the full amount ({{amount}}) arrived. If it is short, cancel the transfer and pay another way."
+            },
             "itemSplit": {
                 "title": "Split per item",
                 "addGuest": "Add guest",
@@ -1973,5 +2026,63 @@
         "perMonth": "{{amount}} per month",
         "period": "{{start}} to {{end}}",
         "periodOpen": "From {{start}}"
+    },
+    "expenses": {
+        "title": "Daily Expenses",
+        "subtitle": "The outlet's daily spending other than raw materials.",
+        "outlet": "Outlet",
+        "month": "Month",
+        "category": "Category",
+        "allCategories": "All categories",
+        "status": "Status",
+        "allStatuses": "All statuses",
+        "total": "Month total",
+        "formTitle": "Record a new expense",
+        "date": "Date",
+        "amount": "Amount (Rp)",
+        "note": "Note (optional)",
+        "chooseCategory": "Choose a category",
+        "notice": "This expense does not change the cashier's cash drawer.",
+        "submit": "Record expense",
+        "recordedBy": "Recorded by {{name}}",
+        "voidedBy": "Voided {{date}} by {{name}}: {{reason}}",
+        "empty": "No daily expenses this month yet.",
+        "noOutlet": "You have no outlet you can access yet.",
+        "statuses": {
+            "recorded": "Recorded",
+            "voided": "Voided"
+        },
+        "categories": {
+            "utilities": "Electricity and water",
+            "fuel": "Gas and fuel",
+            "cleaning": "Cleaning",
+            "maintenance": "Maintenance and repairs",
+            "transport": "Transport",
+            "supplies": "Packaging and supplies",
+            "marketing": "Marketing",
+            "other": "Other"
+        }
+    },
+    "paymentFees": {
+        "title": "Payment fees",
+        "subtitle": "What each payment provider takes, per method. A rate effective today also applies to today's earlier payments.",
+        "outlet": "Outlet",
+        "noOutlet": "There is no outlet you can access yet.",
+        "methods": {
+            "cash": "Cash",
+            "bank_transfer": "Bank transfer",
+            "midtrans": "Midtrans",
+            "xendit": "Xendit",
+            "qris": "QRIS"
+        },
+        "notSet": "Not set",
+        "rate": "{{percent}} % + {{fixed}}",
+        "rate_percent": "Percent",
+        "fixed_amount": "Fixed fee per payment (Rp)",
+        "effective_from": "Effective from",
+        "example": "{{amount}} → fee {{fee}}",
+        "history": "Rate history",
+        "rateHeading": "Rate",
+        "offline": "No connection. The rate was not saved."
     }
 }

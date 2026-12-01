@@ -6,7 +6,9 @@ import ConfirmPaymentModal from "./ConfirmPaymentModal";
 
 const { pageProps } = vi.hoisted(() => ({ pageProps: { errors: {} } }));
 vi.mock("@inertiajs/react", () => ({ router: { patch: vi.fn() }, usePage: () => ({ props: pageProps }) }));
+vi.mock("react-hot-toast", () => ({ default: { success: vi.fn(), error: vi.fn() } }));
 import { router } from "@inertiajs/react";
+import toast from "react-hot-toast";
 
 const originalRoute = globalThis.route;
 const transaction = { id: 2, invoice: "TRX-TF", customer: null, grand_total: 25000, amount_due: 20000 };
@@ -58,7 +60,7 @@ describe("ConfirmPaymentModal (#507)", () => {
     });
 
     it("shows the server's BR-6 wording under the field when it refuses the amount", () => {
-        const message = "Jumlah diterima kurang dari tagihan transfer (Rp 10.000). Biarkan menunggu sampai kekurangannya masuk.";
+        const message = "Jumlah diterima kurang dari tagihan transfer (Rp 10.000). Biarkan menunggu sampai kekurangannya masuk, atau tolak transfernya dan terima pembayaran dengan metode lain.";
         pageProps.errors = { received_amount: [message] };
         try {
             render(<ConfirmPaymentModal transaction={{ ...transaction, transfer_due: 10000 }} onClose={vi.fn()} />);
@@ -71,3 +73,77 @@ describe("ConfirmPaymentModal (#507)", () => {
         }
     });
 })
+
+describe("ConfirmPaymentModal: reject a transfer (#599)", () => {
+    const open = async (user) => user.click(screen.getByRole("button", { name: "Tolak transfer" }));
+
+    it("asks for a reason only after Tolak transfer, with the field focused", async () => {
+        const user = userEvent.setup();
+        render(<ConfirmPaymentModal transaction={transaction} onClose={vi.fn()} />);
+        expect(screen.queryByLabelText("Alasan penolakan")).not.toBeInTheDocument();
+
+        await open(user);
+
+        expect(screen.getByLabelText("Alasan penolakan")).toHaveFocus();
+        expect(screen.getByRole("button", { name: "Tolak transfer" })).toHaveAttribute("aria-expanded", "true");
+    });
+
+    it("sends the reason, then shows the server's message and closes", async () => {
+        const user = userEvent.setup();
+        const onClose = vi.fn();
+        router.patch.mockImplementationOnce((url, data, options) => options.onSuccess({ props: { flash: { success: "Ditolak." } } }));
+        render(<ConfirmPaymentModal transaction={transaction} onClose={onClose} />);
+
+        await open(user);
+        await user.type(screen.getByLabelText("Alasan penolakan"), "Pelanggan batal transfer");
+        await user.click(screen.getByRole("button", { name: "Konfirmasi Tolak" }));
+
+        expect(router.patch).toHaveBeenCalledWith(
+            expect.stringContaining("transactions.reject-transfer"),
+            { reason: "Pelanggan batal transfer" },
+            expect.any(Object)
+        );
+        expect(toast.success).toHaveBeenCalledWith("Ditolak.", expect.any(Object));
+        expect(onClose).toHaveBeenCalled();
+    });
+
+    it("claims no success when the answer carries none (a password step-up)", async () => {
+        const user = userEvent.setup();
+        router.patch.mockImplementationOnce((url, data, options) => options.onSuccess({ props: { flash: {} } }));
+        render(<ConfirmPaymentModal transaction={transaction} onClose={vi.fn()} />);
+
+        await open(user);
+        await user.click(screen.getByRole("button", { name: "Konfirmasi Tolak" }));
+
+        expect(router.patch).toHaveBeenCalled();
+        expect(toast.success).not.toHaveBeenCalled();
+    });
+
+    it("disables both actions while the rejection is in flight", async () => {
+        const user = userEvent.setup();
+        render(<ConfirmPaymentModal transaction={transaction} onClose={vi.fn()} />);
+
+        await open(user);
+        await user.click(screen.getByRole("button", { name: "Konfirmasi Tolak" }));
+
+        expect(screen.getByRole("button", { name: "Konfirmasi Tolak" })).toBeDisabled();
+        expect(screen.getByRole("button", { name: /Memproses/ })).toBeDisabled();
+    });
+
+    it.each([
+        ["reason", "Alasan penolakan wajib diisi (minimal 3 huruf)."],
+        ["payment", "Status transaksi tidak dapat dikonfirmasi saat ini."],
+    ])("shows a refusal under the reason field (%s)", async (key, message) => {
+        const user = userEvent.setup();
+        pageProps.errors = { [key]: message };
+        try {
+            render(<ConfirmPaymentModal transaction={transaction} onClose={vi.fn()} />);
+            await open(user);
+
+            expect(screen.getByRole("alert")).toHaveTextContent(message);
+            expect(screen.getByLabelText("Alasan penolakan")).toHaveAttribute("aria-invalid", "true");
+        } finally {
+            pageProps.errors = {};
+        }
+    });
+});
