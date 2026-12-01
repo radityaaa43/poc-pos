@@ -460,6 +460,10 @@ return [
         'cash_rounding_unit' => 'Pembulatan tunai harus Tanpa, 100, atau 500.',
     ],
 
+    'queue_number' => [
+        'exhausted' => 'Nomor antrean habis, pilih format dengan lebih banyak digit',
+    ],
+
     'outlet_queue' => [
         'prefix' => 'Awalan nomor antrean harus 0 sampai 2 huruf.',
         'digits' => 'Jumlah digit harus 2 sampai 4.',
