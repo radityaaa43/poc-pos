@@ -558,6 +558,15 @@ return [
     | Validation Messages
     |--------------------------------------------------------------------------
     */
+    'payment_fees' => [
+        'saved' => 'Payment-fee rate saved.',
+        'outlet' => 'You cannot access this outlet.',
+        'method' => 'Unknown payment method.',
+        'rate_percent' => 'The percent must be 0 to 100, with at most two decimals.',
+        'fixed_amount' => 'The fixed fee must be whole rupiah from 0 to 1,000,000.',
+        'effective_from' => 'The effective date cannot be before today.',
+    ],
+
     'validation' => [
         'required' => 'The :attribute field is required.',
         'email' => 'The :attribute must be a valid email address.',
