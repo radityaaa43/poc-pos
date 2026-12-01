@@ -2,7 +2,7 @@ import { test, expect } from '../../support/fixtures.js';
 import { signIn, confirmPassword } from '../../support/platform.js';
 
 // REQ-009 AC-09/BR-3/BR-4: a split part paid by bank transfer waits pending; the cashier confirms it (step-up) and it books.
-test.describe('92-split-bill', () => {
+test.describe('96-split-bill-part', () => {
     test.describe.configure({ timeout: 180_000 });
 
     test('a part paid by bank transfer is confirmed and books', { tag: ['@REQ-009-AC-09'] }, async ({ arrange, page }) => {

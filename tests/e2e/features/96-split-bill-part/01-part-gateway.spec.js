@@ -4,7 +4,7 @@ import { midtransNotification } from '../../support/dine-bill.js';
 
 // REQ-009 AC-09/AC-22: a split part paid by QRIS gets its own gateway charge (BP{id}); the signed webhook books
 // it and the cashier's bill page follows by polling, then offers the part receipt.
-test.describe('92-split-bill', () => {
+test.describe('96-split-bill-part', () => {
     test.describe.configure({ timeout: 180_000 });
 
     test('a part paid by QRIS books on the webhook and prints its receipt', { tag: ['@REQ-009-AC-09', '@REQ-009-AC-22'] }, async ({ arrange, page, request }) => {
