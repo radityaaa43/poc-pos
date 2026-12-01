@@ -1,5 +1,5 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import toast from "react-hot-toast";
 import i18n from "@/i18n";
@@ -7,7 +7,7 @@ import ReadyScreens from "./ReadyScreens";
 
 const inertia = vi.hoisted(() => ({
     props: { flash: {}, errors: {} },
-    router: { post: vi.fn(), delete: vi.fn() },
+    router: { visit: vi.fn() },
     post: vi.fn(),
 }));
 vi.mock("@inertiajs/react", () => ({
@@ -51,7 +51,14 @@ describe("ReadyScreens", () => {
         render(<ReadyScreens outlet={outlet} screens={screens} feature_enabled />);
 
         await userEvent.click(screen.getByRole("button", { name: "Buat ulang tautan" }));
-        expect(inertia.router.post).toHaveBeenCalledWith("settings.outlets.ready-screens.regenerate/3/1", expect.any(Object));
+        expect(inertia.router.visit).toHaveBeenCalledWith("settings.outlets.ready-screens.regenerate/3/1", expect.objectContaining({ method: "post", preserveState: true }));
+
+        // Both stay off until the request ends; the callback that ends it must reach Inertia as an option.
+        expect(screen.getByRole("button", { name: "Cabut" })).toBeDisabled();
+        act(() => inertia.router.visit.mock.lastCall[1].onFinish());
+
+        await userEvent.click(screen.getByRole("button", { name: "Cabut" }));
+        expect(inertia.router.visit).toHaveBeenLastCalledWith("settings.outlets.ready-screens.revoke/3/1", expect.objectContaining({ method: "delete" }));
     });
 
     it("blocks adding while the feature is off and says why", () => {

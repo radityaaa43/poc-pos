@@ -184,6 +184,8 @@ Route::prefix('v1')->group(function () {
             // ability is checked before the step-up, so a token without it gets 403, not a password prompt.
             Route::post('/transactions/{transaction}/confirm-payment', [V1TransactionController::class, 'confirmPayment'])
                 ->middleware(['abilities:transactions-confirm-payment', 'api_step_up'])->name('api.transactions.confirm-payment');
+            Route::post('/transactions/{transaction}/reject-transfer', [V1TransactionController::class, 'rejectTransfer'])
+                ->middleware(['abilities:transactions-confirm-payment', 'api_step_up'])->name('api.transactions.reject-transfer');
         });
 
         Route::middleware('abilities:cashier-shifts-access')->group(function () {

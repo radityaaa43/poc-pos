@@ -28,6 +28,14 @@ Mengelola konfigurasi bisnis dan pembayaran yang dipakai aplikasi secara operasi
   dibaca (tanpa tombol simpan) dan server menjawab 403. Default: `manager`, `super-admin`, dan setiap role yang punya
   `roles-update` saat rilis (migrasi `grant_settings_manage_permission`). Token API lama perlu login ulang.
 
+## Tarif biaya pembayaran
+
+`dashboard/payment-fees` (permission `payment-fees-manage`) menyimpan potongan penyedia pembayaran per outlet dan
+metode: persen (0–100) + biaya tetap per pembayaran (0–1.000.000), dengan tanggal berlaku mulai hari ini
+(Asia/Jakarta) atau sesudahnya. Biaya satu pembayaran = persen dari jumlah, dibulatkan setengah ke atas, + biaya
+tetap. Tarif hanya bertambah, tidak diubah (ADR 0002); setiap simpan masuk audit log. Outlet yang punya tarif tidak
+bisa dihapus.
+
 ## Alur User
 
 1. admin mengatur gateway pembayaran
