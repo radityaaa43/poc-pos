@@ -657,7 +657,7 @@ export default function Index({
                 cart_ids: carts.map((item) => item.id),
                 items: buildQueueItems(carts),
             };
-            queueOfflineSale(payload, offlineScopeKey, carts).then(() => {
+            queueOfflineSale(payload, offlineScopeKey, carts, activeCashierShift?.queue_number_enabled).then(() => {
                 refreshPendingCount();
                 setQueuedCartIds(payload.cart_ids);
                 setPricingPreview(initialPricingPreview);

@@ -8,9 +8,13 @@ const QUEUED_EVENT = "pos:offline-kitchen-queued";
 
 export const needsKitchen = (carts = []) => carts.some((cart) => Boolean(cart.product?.needs_preparation));
 
-/** Queues an offline sale and, when the kitchen has to make part of it, says it has not arrived there (REQ-003 AC-14). */
-export async function queueOfflineSale(payload, scopeKey, carts) {
+/**
+ * Queues an offline sale and, when the kitchen has to make part of it, says it has not arrived there (REQ-003 AC-14).
+ * Where the outlet numbers counter orders, it adds that this one has none (REQ-012 AC-11).
+ */
+export async function queueOfflineSale(payload, scopeKey, carts, queueEnabled = false) {
     const kitchen = needsKitchen(carts);
+    const unnumbered = queueEnabled && ["in_store", "takeaway"].includes(payload.order_type);
     // Titles for the stuck-sales panel: a product that sells out leaves the POS list.
     const titles = Object.fromEntries(
         carts.filter((cart) => cart.product?.title).map((cart) => [cart.product_id, cart.product.title])
@@ -23,7 +27,10 @@ export async function queueOfflineSale(payload, scopeKey, carts) {
         toast(
             (notice) => (
                 <div role="alert" className="flex items-center gap-3">
-                    <span className="font-medium">{i18n.t("pos.offlineKitchen.notice")}</span>
+                    <span className="font-medium">
+                        <span className="block">{i18n.t("pos.offlineKitchen.notice")}</span>
+                        {unnumbered && <span className="block">{i18n.t("pos.offlineKitchen.noQueueNumber")}</span>}
+                    </span>
                     <button
                         type="button"
                         onClick={() => toast.dismiss(notice.id)}

@@ -10,10 +10,10 @@ class KitchenOrders
 {
     /** Relations fromItems() reads, with only the columns it needs (no prices). */
     public const RELATIONS = [
-        'transaction:id,invoice,order_type,order_name,payment_status,created_at,parent_transaction_id',
+        'transaction:id,invoice,order_type,order_name,queue_number,payment_status,created_at,parent_transaction_id',
         'transaction.dineOrder:id,transaction_id,dine_table_id',
         'transaction.dineOrder.table:id,name',
-        'transaction.parent:id,invoice,order_name', // an add-on is named after its original (#314)
+        'transaction.parent:id,invoice,order_name,queue_number', // an add-on is named after its original (#314)
         'transaction.parent.dineOrder:id,transaction_id,dine_table_id',
         'transaction.parent.dineOrder.table:id,name',
         'product:id,title',
@@ -29,7 +29,7 @@ class KitchenOrders
         return $items->groupBy('transaction_id')->map(function ($lines) {
             $first = $lines->first();
 
-            // header(): id, root_id, number (the original's for an add-on), type and unpaid (#314).
+            // header(): id, root_id, number and queue_number (the original's for an add-on), type and unpaid (#314).
             return array_merge(self::header($first->transaction), [
                 'since' => $first->accepted_at ?? $first->created_at,
                 'items' => $lines->map(fn ($item) => [
@@ -61,6 +61,7 @@ class KitchenOrders
             'root_id' => $transaction->orderRootId(),
             'number' => $original->dineOrder ? $original->dineOrder->table?->name : ($original->order_name ?? $original->invoice),
             'invoice' => $original->invoice,
+            'queue_number' => $original->queue_number, // shown before the number, when the order has one (REQ-012)
             'type' => $dineOrder ? 'dine_in' : $transaction->order_type,
             'unpaid' => $transaction->payment_status !== 'paid',
         ];

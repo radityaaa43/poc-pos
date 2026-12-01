@@ -30,6 +30,10 @@ class ThermalPrintService
             $lines[] = $this->center('Telp: '.$storePhone, $maxWidth);
         }
         $lines[] = $this->line($maxWidth);
+        // Plain text cannot scale, so the queue number stands on its own centred line (REQ-012, #655 Q6).
+        if (filled($transaction->queue_number)) {
+            $lines[] = $this->center(__('pdf/labels.receipt.queue_number').': '.$transaction->queue_number, $maxWidth);
+        }
         $lines[] = $this->left('No: '.($transaction->invoice ?? ''), $maxWidth);
         if (filled($transaction->order_name)) {
             $lines[] = $this->left(__('pdf/labels.receipt.order_name').': '.$transaction->order_name, $maxWidth);
