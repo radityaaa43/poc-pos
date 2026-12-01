@@ -133,7 +133,7 @@ class PartialTransferReceiptTest extends TestCase
         $this->confirm($sale, 15000);
         $shift = CashierShift::findOrFail($sale->cashier_shift_id);
 
-        $this->assertSame([$sale->id], app(ShiftCloseBlockerService::class)->blockers($shift)['splits']->modelKeys());
+        $this->assertSame([$sale->id], app(ShiftCloseBlockerService::class)->blockersFor($shift)['splits']->modelKeys());
         try {
             $this->close($shift);
             $this->fail('A partly paid sale holds the close.');

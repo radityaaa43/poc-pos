@@ -10,15 +10,20 @@ All notable application releases are listed here. Git tags using the same
 - **Short transfer receipts on split and returned sales**: only the transfer part of a split is short; after a return the rest is measured on what is still owed, and a return that covers the money received settles the sale with the excess flagged. `#647`.
 - **Record a short transfer receipt** on a Bayar sekarang transfer sale: confirming less than it asked records what arrived, the sale stays Belum Lunas and **Bayar selisih** collects the rest; each shift counts the money it received. `#646`.
 - **Reject a pending bank transfer**: a user with the transfer permission rejects it with an audited reason from the confirm dialog (**Tolak transfer**; web and API). The sale becomes failed and is paid by any method; the short-receipt refusal now names this action. `TransactionTenderService::rejectTransfer`, `#599`.
+- **Queue number settings per outlet** (Layar Pesanan Siap): switch, prefix, digits, daily reset, ready timeout and chime in the outlet form and the outlet API, with a preview and an audit row. Every outlet is off; numbering at checkout follows. `QueueNumberSettingsService`, `#655`.
+- **Saving the store settings needs `settings-manage`** (#650): the store profile, loyalty, printer and sales-target writes, web and API, answer 403 without it, and the pages are read-only with no save button. `manager`, `super-admin` and every role holding `roles-update` get it on release; API users log in again for a new token.
+- **A rounded cash split part prints Pembulatan** (#649): its receipt shows the cash due and the rounding, like the sale and pay-together receipts. `ThermalPrintService`, `REQ-010 AC-08`.
 - `manager` role and `manager@gmail.com` demo account (scoped to outlets MAL + TKB) to demonstrate multi-outlet RBAC without super-admin privileges.
 - `docs/demo-data.md` — single reference for the demo dataset, credentials, reset steps, and production-safety guidance. Linked from `README.md`, `docs/README.md`, and `docs/getting-started.md`.
 - Demo seeder now seeds the full settings surface: store NPWP/NIB, default tax rate, printer, WhatsApp, discount-approval thresholds, and loyalty earn/redeem + tier thresholds.
+- **Split-part payment through the gateway and by transfer**: a part of a table bill can now be paid by QRIS/Midtrans/Xendit — its own charge, order `BP{id}`, the part paid when the gateway webhook confirms — or by a bank transfer the cashier confirms. A live charge holds the part against cancel or another payment; a late or duplicate gateway payment is booked when safe, otherwise flagged **Bayar ganda — refund manual** and never dropped. A paid part offers **Cetak struk**. `BillPaymentGatewayService`, `#429`.
 - **Double PPN report**: a read-only page at `/dashboard/reports/double-ppn` lists the sales recorded before #576 that were charged PPN on top of a tax-inclusive price, with the exact overcharge when today's product tax settings reconcile with the stored `tax_total` and a "needs checking" mark for the rest. Nothing is refunded or changed. `#577`.
 - **A served table's bill is reachable from the POS Belum Lunas panel**: a dine bill row with a table gets a **Tagihan meja** link (with `dine-orders-process`) to that table's bill, so the cashier can split or pay per part after the order has left the Orders queue. `#626`.
 
 ### Added
 
 - **Split Bill report**: a read-only page at `/dashboard/reports/split-bill` gives the share of table bills paid with a split, per outlet and month (WIB): paid table bills, how many were split (Bagi rata, per item) and the percent, counting each bill once in the month of its last payment and a bill as split when any split part was paid. `SplitBillReportService`, `#557`.
+- **Pay several tables together** (#430): **Bayar bersama** pays several tables' open bills in one cash payment, or splits the union. `BillPaymentService::payBills`, `BillSplitService::createForTables`.
 - **Move a dine-in order to another table** (#430): **Pindah meja** moves an order and its add-ons to another table (the bill, kitchen card and ticket, and the guest status page follow; every move is audited). The new `dine-orders-move` permission hides the button and answers 403 without it. `DineOrderMoveService`.
 ### Changed
 
@@ -51,6 +56,7 @@ All notable application releases are listed here. Git tags using the same
 
 ### Fixed
 
+- **Two cashiers on one table no longer deadlock**: split, part payment, cancel, pay together, move, the kitchen taps and the shift close now lock an add-on group newest first, as accept and add-on payment already did. Amounts and the order bills are paid in are unchanged. `#638`.
 - **API writes now ask the same permission as their web twins**: opening/closing a shift, creating a goods receiving, a purchase order, a stock opname (and its items), a stock transfer or a supplier return each need the web route's `-create`/`-open`/`-close` ability on top of the group's `-access`; a token without it gets 403. `ApiAbilityAlignmentTest` walks the routes and fails CI when a new API write misses its twin's permission. `routes/api.php`, `#627`.
 - **The API can no longer confirm a bank transfer without the confirm permission**: `POST /api/v1/transactions/{transaction}/confirm-payment` now requires the `transactions-confirm-payment` token ability before the step-up, the same rule as the web route; a token with `transactions-access` only gets 403 and the sale is unchanged. `routes/api.php`, `#622`.
 

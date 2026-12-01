@@ -174,6 +174,8 @@ Anyone must be able to pick up any area from the repo alone, without a chat log 
 
 - Update in the **same PR** every doc the change makes stale (`README.md`, `GLOSSARY.md`,
   `docs/adr/`, the Standards files, ...). The PR's **Docs** line names them, or `n/a — <reason>`.
+- A user-visible change (feature, fix, behaviour change) adds `changelog.d/<issue>-<slug>.md` and names
+  it on the Docs line; never edit `CHANGELOG.md` in a feature PR. Format: `changelog.d/README.md`.
 - New env var, script, service or dependency → document setup where the next person looks
   (usually `README.md`) and add it to the `*.example` env file.
 - Non-obvious code (a workaround, an external constraint) gets a short *why* comment.

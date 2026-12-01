@@ -28,6 +28,7 @@ class OutletController extends AppsOutletController
             ->each(function (Model $model) {
                 /** @var Outlet $model accessibleOutlets() returns an untyped Eloquent collection of outlets */
                 $model->setAttribute('bill_settings', $this->billSettings->get($model));
+                $model->setAttribute('queue_settings', $this->queueSettings->get($model));
             });
 
         return $this->ok($outlets);
@@ -106,6 +107,7 @@ class OutletController extends AppsOutletController
         $this->updatePayLater($outlet, $data);
         $this->updateWasteLimit($outlet, $data);
         $this->billSettings->update($outlet, $data);
+        $this->queueSettings->update($outlet, $data);
 
         return $this->ok($outlet->fresh()->load(['warehouses' => fn ($query) => $query->orderBy('sort_order')->orderBy('code')]));
     }

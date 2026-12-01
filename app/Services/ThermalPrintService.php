@@ -145,9 +145,12 @@ class ThermalPrintService
         $maxWidth = $paperSize === '58mm' ? 32 : 48;
         $split = $part->billSplit;
         $paidAt = $payment->paid_at ? Carbon::parse($payment->paid_at)->format('d/m/Y H:i') : '';
-        $methodLabel = $payment->method === 'cash'
-            ? 'Tunai'
-            : ucfirst(str_replace('_', ' ', (string) $payment->method));
+        $methodLabel = match ($payment->method) {
+            'cash' => 'Tunai',
+            'bank_transfer' => 'Transfer Bank',
+            'qris' => 'QRIS',
+            default => ucfirst((string) $payment->method),
+        };
 
         $lines = [];
         $lines[] = '';
@@ -183,6 +186,7 @@ class ThermalPrintService
         } else {
             $lines[] = $this->leftRight('Porsi', number_format((int) $payment->amount, 0, ',', '.'), $maxWidth);
         }
+        array_push($lines, ...$this->cashRoundingLines($payment, $maxWidth));
         $lines[] = $this->leftRight($methodLabel, number_format((int) $payment->amount, 0, ',', '.'), $maxWidth);
         if (($payment->change ?? 0) > 0) {
             $lines[] = $this->leftRight('Kembali', number_format((int) $payment->change, 0, ',', '.'), $maxWidth);
@@ -194,6 +198,69 @@ class ThermalPrintService
         $lines[] = '';
 
         return implode("\n", $lines);
+    }
+
+    /** The receipt for one payment of several tables (#430): each table's invoice and amount, then method, change and total. */
+    public function generateTogetherReceiptText(BillPayment $payment, string $paperSize = '80mm'): string
+    {
+        $outlet = $payment->outlet ?? $payment->cashierShift?->warehouse?->outlet;
+        $storeName = Setting::getForOutlet('store_name', $outlet, 'Toko Anda');
+        $storeAddress = Setting::getForOutlet('store_address', $outlet, '');
+        $maxWidth = $paperSize === '58mm' ? 32 : 48;
+        $paidAt = $payment->paid_at ? Carbon::parse($payment->paid_at)->format('d/m/Y H:i') : '';
+        $methodLabel = $payment->method === 'cash'
+            ? 'Tunai'
+            : ucfirst(str_replace('_', ' ', (string) $payment->method));
+
+        $lines = [];
+        $lines[] = '';
+        $lines[] = $this->center(strtoupper($storeName ?? 'TOKO ANDA'), $maxWidth);
+        if ($storeAddress) {
+            $lines[] = $this->center($storeAddress, $maxWidth);
+        }
+        $lines[] = $this->line($maxWidth);
+        $lines[] = $this->left('Bayar bersama', $maxWidth);
+        $lines[] = $this->left('Waktu: '.$paidAt, $maxWidth);
+        $lines[] = $this->left('Kasir: '.$payment->cashier->name, $maxWidth);
+        $lines[] = $this->line($maxWidth);
+
+        foreach ($payment->allocations()->with('transaction.dineOrder.table')->orderBy('id')->get() as $allocation) {
+            $table = $allocation->transaction->dineOrder?->table->name ?? '-';
+            $lines[] = $this->left($table.' · '.$allocation->transaction->invoice, $maxWidth);
+            $lines[] = $this->left('  '.number_format((int) $allocation->amount, 0, ',', '.'), $maxWidth);
+        }
+
+        $lines[] = $this->line($maxWidth);
+        array_push($lines, ...$this->cashRoundingLines($payment, $maxWidth));
+        $lines[] = $this->leftRight($methodLabel, number_format((int) $payment->amount, 0, ',', '.'), $maxWidth);
+        if (($payment->change ?? 0) > 0) {
+            $lines[] = $this->leftRight('Kembali', number_format((int) $payment->change, 0, ',', '.'), $maxWidth);
+        }
+        $lines[] = $this->line($maxWidth);
+        $lines[] = $this->leftRight('TOTAL', number_format((int) $payment->amount, 0, ',', '.'), $maxWidth);
+        $lines[] = $this->center('Terima kasih', $maxWidth);
+        $lines[] = '';
+        $lines[] = '';
+
+        return implode("\n", $lines);
+    }
+
+    /**
+     * A rounded cash ledger payment's cash due and Pembulatan (REQ-010 AC-08); nothing when it was not rounded.
+     *
+     * @return array<int, string>
+     */
+    private function cashRoundingLines(BillPayment $payment, int $maxWidth): array
+    {
+        $rounding = (int) $payment->rounding;
+        if ($rounding === 0) {
+            return [];
+        }
+
+        return [
+            $this->leftRight(__('pdf/labels.receipt.cash_due'), number_format((int) $payment->amount + $rounding, 0, ',', '.'), $maxWidth),
+            $this->leftRight(__('pdf/labels.receipt.cash_rounding'), ($rounding > 0 ? '+' : '-').number_format(abs($rounding), 0, ',', '.'), $maxWidth),
+        ];
     }
 
     public function generateShiftReportText(CashierShift $shift, string $paperSize = '80mm', string $reportType = 'X'): string

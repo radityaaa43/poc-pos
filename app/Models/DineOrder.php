@@ -143,6 +143,17 @@ class DineOrder extends Model
         return $this->transaction?->payment_status === 'paid';
     }
 
+    /**
+     * Lock the dine orders of these bills, newest first (#638). A ledger payment calls it before it locks the bills:
+     * paying a bill completes its order, which takes the order and then the sale, as serving and the kitchen do (#664).
+     *
+     * @param  array<int, int>  $billIds
+     */
+    public static function lockForBills(array $billIds): void
+    {
+        static::whereIn('transaction_id', $billIds)->orderByDesc('id')->lockForUpdate()->get(['id']);
+    }
+
     /** Safety net: completed once the order is served and paid. Payment comes first (the kitchen waits for it), so serving normally completes it. */
     public function completeIfSettled(): void
     {

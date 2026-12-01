@@ -210,11 +210,7 @@
             "registerLink": "Daftar Sekarang",
             "heroTitle": "Kelola Bisnis Anda dengan Mudah",
             "heroDescription": "Sistem Point of Sale modern yang membantu Anda mengelola transaksi, inventori, dan laporan keuangan dengan efisien.",
-            "features": [
-                "Transaksi Cepat",
-                "Laporan Real-time",
-                "Multi User"
-            ]
+            "features": ["Transaksi Cepat", "Laporan Real-time", "Multi User"]
         },
         "register": {
             "title": "Daftar",
@@ -324,7 +320,8 @@
             "qrPaymentReport": "Pembayaran Online QR",
             "doublePpnReport": "Laporan PPN Ganda",
             "splitBillReport": "Laporan Split Bill",
-            "taxReport": "Laporan Pajak"
+            "taxReport": "Laporan Pajak",
+            "paymentFees": "Biaya pembayaran"
         },
         "menu": {
             "overview": "Overview",
@@ -630,7 +627,8 @@
             "discount": "Diskon menunggu persetujuan — {{amount}}",
             "approve": "Setujui",
             "deny": "Tolak",
-            "decideFailed": "Keputusan gagal disimpan."
+            "decideFailed": "Keputusan gagal disimpan.",
+            "transfer": "Transfer menunggu konfirmasi — {{amount}}"
         },
         "forced": {
             "submit": "Tutup paksa",
@@ -654,6 +652,19 @@
             "closedAt": "Ditutup",
             "note": "Catatan",
             "viewShift": "Lihat shift #{{id}}"
+        },
+        "roundingMetric": {
+            "title": "Selisih kas sebelum dan sesudah pembulatan",
+            "startedOn": "Pembulatan dimulai {{tanggal}}",
+            "off": "Pembulatan tunai tidak aktif di outlet ini.",
+            "unknown": "Tanggal mulai pembulatan tidak diketahui.",
+            "before": "Sebelum",
+            "after": "Sesudah",
+            "shiftsCounted": "Shift dihitung",
+            "averageDifference": "Rata-rata selisih kas (mutlak)",
+            "withDifference": "Shift dengan selisih",
+            "afterDays": "Periode sesudah baru {{n}} hari.",
+            "billRuleOutlets": "Outlet dengan service charge atau PB1 aktif: {{n}} dari {{m}}"
         },
         "cashRoundingTotal": "Pembulatan tunai"
     },
@@ -1514,6 +1525,17 @@
             "label": "Batas persetujuan waste (Rp)",
             "hint": "Waste di atas nilai ini menunggu persetujuan"
         },
+        "queue": {
+            "title": "Layar Pesanan Siap",
+            "enabled": "Beri nomor antrean untuk pesanan di kasir",
+            "prefix": "Awalan",
+            "prefixHint": "0 sampai 2 huruf",
+            "digits": "Jumlah digit",
+            "resetTime": "Jam reset harian",
+            "readyMinutes": "Batas waktu Siap diambil (menit)",
+            "chime": "Bunyi saat pesanan siap",
+            "preview": "Contoh nomor: {{number}}"
+        },
         "bill": {
             "title": "Tagihan",
             "appliesToNew": "Berlaku untuk tagihan berikutnya; tagihan yang sudah dibuat tidak berubah.",
@@ -1653,6 +1675,29 @@
             "print": "Cetak",
             "close": "Tutup",
             "payFailed": "Pembayaran gagal",
+            "printReceipt": "Cetak struk",
+            "gateway": {
+                "method": "Metode pembayaran",
+                "cash": "Tunai",
+                "bank_transfer": "Transfer bank",
+                "qris": "QRIS",
+                "midtrans": "Midtrans",
+                "xendit": "Xendit",
+                "bankAccount": "Rekening tujuan",
+                "chooseBank": "Pilih rekening tujuan dulu.",
+                "waiting": "Menunggu pembayaran",
+                "waitingTransfer": "Menunggu transfer, lalu konfirmasi",
+                "confirmTransfer": "Konfirmasi transfer",
+                "cancelTransfer": "Batalkan transfer",
+                "openPayment": "Buka halaman pembayaran",
+                "expired": "Kedaluwarsa",
+                "failed": "Gagal",
+                "expiresIn": "Kedaluwarsa dalam {{time}}",
+                "scan": "Pindai QR untuk membayar",
+                "received": "Pembayaran bagian diterima",
+                "held": "Ada pembayaran yang menunggu. Tunggu sampai berhasil, gagal atau kedaluwarsa, atau batalkan transfernya, sebelum membatalkan split.",
+                "fullAmountOnly": "Konfirmasi hanya jika transfer masuk penuh ({{amount}}). Jika kurang, batalkan transfer lalu bayar dengan cara lain."
+            },
             "itemSplit": {
                 "title": "Split per item",
                 "addGuest": "Tambah tamu",
@@ -1681,6 +1726,15 @@
             "estimateNote": "Perkiraan. Total akhir ditetapkan saat staf menerima pesanan Anda.",
             "menuNote": "Service charge dan pajak, bila ada, ditambahkan ke tagihan Anda.",
             "includes": "Sudah termasuk {{amounts}}"
+        },
+        "together": {
+            "pickTitle": "Bayar bersama meja lain",
+            "pick": "Pilih",
+            "openBills": "Belum lunas: {{total}}",
+            "perTable": "Per meja",
+            "title": "Bayar bersama",
+            "pay": "Bayar bersama",
+            "offline": "Tidak ada koneksi. Tidak ada yang dibayar."
         },
         "move": {
             "button": "Pindah meja",
@@ -1941,5 +1995,27 @@
     },
     "cart": {
         "shiftClosed": "Shift ditutup"
+    },
+    "paymentFees": {
+        "title": "Biaya pembayaran",
+        "subtitle": "Potongan penyedia pembayaran per metode bayar. Tarif yang berlaku hari ini juga dipakai untuk pembayaran hari ini yang sudah masuk.",
+        "outlet": "Outlet",
+        "noOutlet": "Belum ada outlet yang bisa Anda akses.",
+        "methods": {
+            "cash": "Tunai",
+            "bank_transfer": "Transfer bank",
+            "midtrans": "Midtrans",
+            "xendit": "Xendit",
+            "qris": "QRIS"
+        },
+        "notSet": "Belum diatur",
+        "rate": "{{percent}} % + {{fixed}}",
+        "rate_percent": "Persen",
+        "fixed_amount": "Biaya tetap per pembayaran (Rp)",
+        "effective_from": "Berlaku mulai",
+        "example": "{{amount}} → biaya {{fee}}",
+        "history": "Riwayat tarif",
+        "rateHeading": "Tarif",
+        "offline": "Tidak ada koneksi. Tarif belum disimpan."
     }
 }

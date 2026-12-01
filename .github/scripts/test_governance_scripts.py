@@ -98,6 +98,15 @@ class PrBody(unittest.TestCase):
     def test_refs_does_not_close(self):
         self.assertTrue(check_pr_body.problems(GOOD_PR.replace("Closes", "Refs"), cfg=cfg()))
 
+    def test_docs_line_may_name_a_fragment(self):
+        body = GOOD_PR.replace("README.md", "changelog.d/12-new-column.md")
+        self.assertEqual(check_pr_body.problems(body, cfg=cfg()), [])
+
+    def test_missing_docs_line_still_fails(self):
+        found = check_pr_body.problems(GOOD_PR.replace("- **Docs:** README.md\n", ""), cfg=cfg())
+        self.assertEqual(len(found), 1)
+        self.assertIn("Docs", found[0])
+
     def test_attribution_fails(self):
         body = GOOD_PR + "\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n"
         self.assertTrue(any("attribution" in p for p in check_pr_body.problems(body, cfg=cfg())))
