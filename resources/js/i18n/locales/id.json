@@ -622,7 +622,8 @@
             "discount": "Diskon menunggu persetujuan — {{amount}}",
             "approve": "Setujui",
             "deny": "Tolak",
-            "decideFailed": "Keputusan gagal disimpan."
+            "decideFailed": "Keputusan gagal disimpan.",
+            "transfer": "Transfer menunggu konfirmasi — {{amount}}"
         },
         "forced": {
             "submit": "Tutup paksa",
@@ -1656,6 +1657,29 @@
             "print": "Cetak",
             "close": "Tutup",
             "payFailed": "Pembayaran gagal",
+            "printReceipt": "Cetak struk",
+            "gateway": {
+                "method": "Metode pembayaran",
+                "cash": "Tunai",
+                "bank_transfer": "Transfer bank",
+                "qris": "QRIS",
+                "midtrans": "Midtrans",
+                "xendit": "Xendit",
+                "bankAccount": "Rekening tujuan",
+                "chooseBank": "Pilih rekening tujuan dulu.",
+                "waiting": "Menunggu pembayaran",
+                "waitingTransfer": "Menunggu transfer, lalu konfirmasi",
+                "confirmTransfer": "Konfirmasi transfer",
+                "cancelTransfer": "Batalkan transfer",
+                "openPayment": "Buka halaman pembayaran",
+                "expired": "Kedaluwarsa",
+                "failed": "Gagal",
+                "expiresIn": "Kedaluwarsa dalam {{time}}",
+                "scan": "Pindai QR untuk membayar",
+                "received": "Pembayaran bagian diterima",
+                "held": "Ada pembayaran yang menunggu. Tunggu sampai berhasil, gagal atau kedaluwarsa, atau batalkan transfernya, sebelum membatalkan split.",
+                "fullAmountOnly": "Konfirmasi hanya jika transfer masuk penuh ({{amount}}). Jika kurang, batalkan transfer lalu bayar dengan cara lain."
+            },
             "itemSplit": {
                 "title": "Split per item",
                 "addGuest": "Tambah tamu",
