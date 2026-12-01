@@ -55,6 +55,7 @@ class Transaction extends Model
         'cashier_id',
         'cashier_shift_id',
         'parent_transaction_id',
+        'queue_number', // the other queue_* columns are the server's own (QueueNumberService)
         'warehouse_id',
         'customer_id',
         'invoice',
@@ -106,6 +107,8 @@ class Transaction extends Model
     ];
 
     protected $casts = [
+        'queue_outlet_id' => 'integer',
+        'queue_seq' => 'integer',
         'is_pay_later' => 'boolean',
         'cashier_id' => 'integer',
         'cashier_shift_id' => 'integer',
@@ -217,6 +220,14 @@ class Transaction extends Model
     public function kitchenItems(): HasMany
     {
         return $this->hasMany(KitchenItem::class);
+    }
+
+    /** The sales search: part of the invoice or of the queue number. */
+    public function scopeMatchesInvoiceOrQueue($query, string $term)
+    {
+        return $query->where(fn ($match) => $match
+            ->where('invoice', 'like', '%'.$term.'%')
+            ->orWhere('queue_number', 'like', '%'.$term.'%'));
     }
 
     /** Statuses of an open bill the cashier may still pay: nothing paid, or a gateway attempt that failed or expired. */

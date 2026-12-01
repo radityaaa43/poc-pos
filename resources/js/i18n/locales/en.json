@@ -1849,6 +1849,7 @@
         }
     },
     "receipt": {
+        "queueNumber": "Queue number",
         "orderName": "Order name"
     },
     "waste": {
@@ -2023,6 +2024,51 @@
     "cart": {
         "shiftClosed": "Shift closed"
     },
+    "readyScreen": {
+        "admin": {
+            "title": "Order-ready screens",
+            "back": "Back to outlets",
+            "add": "Add screen",
+            "name": "Screen name",
+            "language": "Language",
+            "create": "Create screen",
+            "off": "Turn on the order-ready display in the outlet settings first.",
+            "empty": "No screens yet.",
+            "active": "Active",
+            "revoked": "Revoked",
+            "lastSeen": "Last connected",
+            "never": "Never",
+            "revoke": "Revoke",
+            "regenerate": "New link",
+            "linkTitle": "Screen link (shown once)",
+            "linkHint": "Copy this link now. It will not be shown again.",
+            "copy": "Copy link",
+            "copied": "Link copied.",
+            "failed": "The screen change could not be saved."
+        }
+    },
+    "paymentFees": {
+        "title": "Payment fees",
+        "subtitle": "What each payment provider takes, per method. A rate effective today also applies to today's earlier payments.",
+        "outlet": "Outlet",
+        "noOutlet": "There is no outlet you can access yet.",
+        "methods": {
+            "cash": "Cash",
+            "bank_transfer": "Bank transfer",
+            "midtrans": "Midtrans",
+            "xendit": "Xendit",
+            "qris": "QRIS"
+        },
+        "notSet": "Not set",
+        "rate": "{{percent}} % + {{fixed}}",
+        "rate_percent": "Percent",
+        "fixed_amount": "Fixed fee per payment (Rp)",
+        "effective_from": "Effective from",
+        "example": "{{amount}} → fee {{fee}}",
+        "history": "Rate history",
+        "rateHeading": "Rate",
+        "offline": "No connection. The rate was not saved."
+    },
     "expenses": {
         "title": "Daily Expenses",
         "subtitle": "The outlet's daily spending other than raw materials.",
@@ -2058,27 +2104,5 @@
             "marketing": "Marketing",
             "other": "Other"
         }
-    },
-    "paymentFees": {
-        "title": "Payment fees",
-        "subtitle": "What each payment provider takes, per method. A rate effective today also applies to today's earlier payments.",
-        "outlet": "Outlet",
-        "noOutlet": "There is no outlet you can access yet.",
-        "methods": {
-            "cash": "Cash",
-            "bank_transfer": "Bank transfer",
-            "midtrans": "Midtrans",
-            "xendit": "Xendit",
-            "qris": "QRIS"
-        },
-        "notSet": "Not set",
-        "rate": "{{percent}} % + {{fixed}}",
-        "rate_percent": "Percent",
-        "fixed_amount": "Fixed fee per payment (Rp)",
-        "effective_from": "Effective from",
-        "example": "{{amount}} → fee {{fee}}",
-        "history": "Rate history",
-        "rateHeading": "Rate",
-        "offline": "No connection. The rate was not saved."
     }
 }

@@ -460,11 +460,27 @@ return [
         'cash_rounding_unit' => 'Cash rounding must be None, 100 or 500.',
     ],
 
+    'queue_number' => [
+        'exhausted' => 'Queue numbers are used up; choose a format with more digits',
+    ],
+
     'outlet_queue' => [
         'prefix' => 'The queue prefix must be 0 to 2 letters.',
         'digits' => 'Digits must be 2 to 4.',
         'reset_time' => 'The reset time must look like HH:MM.',
         'ready_minutes' => 'The timeout must be 1 to 120 minutes.',
+    ],
+
+    'ready_screen' => [
+        'name_required' => 'The screen name is required.',
+        'name_taken' => 'This screen name is already used in this outlet.',
+        'language' => 'Pick Indonesian or English.',
+        'limit' => 'At most 10 active screens per outlet.',
+        'disabled' => 'Turn on the order-ready display in the outlet settings first.',
+        'already_revoked' => 'This screen is already revoked.',
+        'created' => 'Screen created.',
+        'regenerated' => 'New screen link created.',
+        'revoked' => 'Screen revoked.',
     ],
 
     'dine_reservations' => [
