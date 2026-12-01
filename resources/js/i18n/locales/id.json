@@ -1536,7 +1536,8 @@
             "clear": "Tersedia lagi",
             "marked": "{{menu}} ditandai habis sampai akhir hari ini.",
             "cleared": "{{menu}} tersedia lagi.",
-            "failed": "Gagal mengubah status menu."
+            "failed": "Gagal mengubah status menu.",
+            "filter": "Habis hari ini ({{count}})"
         }
     },
     "outlets": {

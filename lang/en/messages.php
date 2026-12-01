@@ -654,5 +654,7 @@ return [
     'menu_sold_out' => [
         'refused' => ':menu is sold out today. Remove it from the cart to continue.',
         'no_outlet' => 'The cashier shift is not linked to an outlet.',
+        'qr_refused' => 'Sorry, :menu has just sold out. Remove it from your order to continue.',
+        'accept_refused' => 'This order has :menu, which is sold out today. Reject the order or ask the guest to change it.',
     ],
 ];

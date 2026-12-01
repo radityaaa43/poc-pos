@@ -350,4 +350,51 @@ describe("ProductGrid, sold out today (REQ-014)", () => {
         expect(router.delete).toHaveBeenCalledWith("transactions.menu-sold-out.destroy/2", expect.objectContaining({ only: ["products"] }));
         expect(router.post).not.toHaveBeenCalled();
     });
+
+    // AC-03: the sold-out filter.
+    const filterTab = () => screen.queryByRole("button", { name: /^Habis hari ini \(/ });
+    const markedRoti = { ...roti, sold_out: true, sold_out_today: true };
+
+    it("shows no filter while nothing is marked", () => {
+        renderGrid({ products: [kopi, { ...teh, sold_out: true, sold_out_today: false }] });
+
+        expect(filterTab()).not.toBeInTheDocument();
+    });
+
+    it("counts every marked menu, whatever the category shown", () => {
+        renderGrid({ products: [kopi, marked, markedRoti], selectedCategory: 1 });
+
+        expect(filterTab()).toHaveTextContent("Habis hari ini (2)");
+    });
+
+    it("lists only the marked menus, and drops the filter with the last mark", async () => {
+        const user = userEvent.setup();
+        const grid = (products) => (
+            <ProductGrid products={products} categories={categories} selectedCategory={null} searchQuery="" onCategoryChange={() => {}} />
+        );
+        const { rerender } = render(grid([kopi, marked, markedRoti]));
+
+        await user.click(filterTab());
+
+        expect(title("Kopi Susu")).not.toBeInTheDocument();
+        expect(title("Teh Manis")).toBeInTheDocument();
+        expect(title("Roti")).toBeInTheDocument();
+
+        rerender(grid([kopi, teh, roti]));
+
+        expect(filterTab()).not.toBeInTheDocument();
+        expect(title("Kopi Susu")).toBeInTheDocument();
+    });
+
+    it("leaves the filter on a category tab", async () => {
+        const user = userEvent.setup();
+        const { onCategoryChange } = renderGrid({ products: [kopi, marked] });
+
+        await user.click(filterTab());
+        expect(onCategoryChange).toHaveBeenLastCalledWith(null);
+        await user.click(screen.getByRole("button", { name: "Semua" }));
+
+        expect(title("Kopi Susu")).toBeInTheDocument();
+        expect(title("Teh Manis")).toBeInTheDocument();
+    });
 });

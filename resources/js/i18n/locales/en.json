@@ -1536,7 +1536,8 @@
             "clear": "Available again",
             "marked": "{{menu}} is marked sold out until the end of today.",
             "cleared": "{{menu}} is available again.",
-            "failed": "Could not change the menu status."
+            "failed": "Could not change the menu status.",
+            "filter": "Sold out today ({{count}})"
         }
     },
     "outlets": {

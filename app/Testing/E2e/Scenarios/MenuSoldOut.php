@@ -29,8 +29,9 @@ class MenuSoldOut
     public static function registry(): array
     {
         return [
-            // Two fresh outlets, each with a cashier (open shift) who may mark menus sold out. `Nasi` and `Teh` are in
-            // stock at both; the ingredient of the recipe `Es` only at the second. Outlet A has a table and pay later.
+            // Two fresh outlets, each with a table and a cashier (open shift) who may mark menus sold out and accept QR
+            // orders. `Nasi` and `Teh` are in stock at both; the ingredient of the recipe `Es` only at the second.
+            // Outlet A has pay later.
             // --arg=locale=id|en sets the cashiers' language.
             'soldout.setup' => function (array $options): array {
                 $suffix = Str::upper(Str::random(5));
@@ -60,20 +61,21 @@ class MenuSoldOut
                         $warehouse->products()->attach([
                             $nasi->id => ['stock' => 10], $teh->id => ['stock' => 10], $ingredient->id => ['stock' => $ingredientStock],
                         ]);
-                        $cashier = self::cashier($outlet, $warehouse, ['menu-sold-out-manage'], $options['locale'] ?? 'id');
-                        $sites[$key] = ['outlet_id' => $outlet->id, 'outlet' => $outlet->name, 'email' => $cashier->email, 'cashier' => $cashier->name];
+                        $cashier = self::cashier($outlet, $warehouse, ['menu-sold-out-manage', 'dine-orders-access', 'dine-orders-process'], $options['locale'] ?? 'id');
+                        $area = DineArea::create(['name' => "Area {$code}", 'outlet_id' => $outlet->id, 'sort_order' => 0, 'is_active' => true]);
+                        $table = DiningTable::create(['dine_area_id' => $area->id, 'name' => "M{$code}", 'capacity' => 4, 'is_active' => true]);
+                        $sites[$key] = [
+                            'outlet_id' => $outlet->id, 'outlet' => $outlet->name, 'email' => $cashier->email, 'cashier' => $cashier->name,
+                            'table' => $table->name, 'table_token' => $table->token,
+                        ];
                     }
 
-                    $outlet = Outlet::findOrFail($sites['a']['outlet_id']);
-                    Setting::setForOutlet('pay_later_enabled', '1', $outlet);
-                    $area = DineArea::create(['name' => "Area SO{$suffix}", 'outlet_id' => $outlet->id, 'sort_order' => 0, 'is_active' => true]);
-                    $table = DiningTable::create(['dine_area_id' => $area->id, 'name' => "M{$suffix}", 'capacity' => 4, 'is_active' => true]);
+                    Setting::setForOutlet('pay_later_enabled', '1', Outlet::findOrFail($sites['a']['outlet_id']));
 
                     return $sites + [
                         'nasi_id' => $nasi->id, 'nasi' => $nasi->title,
-                        'teh' => $teh->title,
+                        'teh_id' => $teh->id, 'teh' => $teh->title,
                         'es_id' => $es->id, 'es' => $es->title,
-                        'table' => $table->name,
                     ];
                 });
             },
@@ -92,6 +94,14 @@ class MenuSoldOut
                 }
 
                 return ['product_id' => $product->id];
+            },
+
+            // Clears today's mark of --arg=product_id=<id> at --arg=outlet_id=<id>.
+            'soldout.clear' => function (array $options): array {
+                $outlet = Outlet::findOrFail($options['outlet_id']);
+                app(MenuSoldOutService::class)->clear($outlet, Product::findOrFail($options['product_id']));
+
+                return ['product_id' => (int) $options['product_id']];
             },
 
             // A cashier of the outlet --arg=outlet_id=<id>, with an open shift, who may NOT mark menus sold out.
