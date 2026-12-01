@@ -48,6 +48,8 @@ Setiap modul memakai permission sendiri, contohnya:
 - **`modifiers-manage`** — pengaturan modifier (`docs/features/modifiers.md`); default: role ber-`products-edit`.
 - **`settings-manage`** — menyimpan profil toko, target penjualan, printer, dan loyalty (`docs/features/settings-payments.md`);
   default: `manager`, `super-admin`, dan role ber-`roles-update`.
+- **`payment-fees-manage`** — tarif biaya pembayaran per outlet dan metode (menu Pengaturan → Biaya pembayaran);
+  default: hanya `super-admin`, bisa diberikan ke role lain di Settings → Roles.
 - Role per modul lain (mis. `products-access`, `transactions-access`) dibuat otomatis dari pola
   permission.
 
