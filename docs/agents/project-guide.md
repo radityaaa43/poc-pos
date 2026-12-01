@@ -99,9 +99,11 @@ After seeding, a default `PUSAT` warehouse is created and existing product stock
 `main` is the only long-lived branch. CI/CD does not deploy; deploying to the VPS is done by hand
 (ADR 0001).
 
-1. Bump `APP_VERSION` in `.env.example` (and the server `.env`) in a `chore(release): vX.Y.Z` PR.
-2. After it merges: `git tag -a vX.Y.Z -m "vX.Y.Z"` on `main` and push the tag.
-3. Create the GitHub Release from the tag.
+1. In a `chore(release): vX.Y.Z` PR: run `python3 .github/scripts/join_changelog.py` (joins the
+   `changelog.d/` fragments into `CHANGELOG.md`), then rename `## [Unreleased]` to the version and date.
+2. In the same PR, bump `APP_VERSION` in `.env.example` (and the server `.env`).
+3. After it merges: `git tag -a vX.Y.Z -m "vX.Y.Z"` on `main` and push the tag.
+4. Create the GitHub Release from the tag.
 
 ## Frontend
 

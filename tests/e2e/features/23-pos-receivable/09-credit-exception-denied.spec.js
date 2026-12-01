@@ -67,6 +67,8 @@ test.describe('POS: a denied credit exception', () => {
         await field(page, 'Tanggal Jatuh Tempo').fill(new Date(Date.now() + 14 * 86_400_000).toISOString().slice(0, 10));
         await page.getByRole('button', { name: 'Selesaikan Transaksi' }).click();
         await page.getByRole('dialog').getByRole('button', { name: 'Minta pengecualian' }).click();
+        // The request is saved once the dialog closes; the manager's list does not reload by itself.
+        await expect(page.getByRole('dialog')).toHaveCount(0);
 
         const manager = await asRole(roleOf(roles, 'manager'));
         await manager.goto('/dashboard/discount-approvals');
