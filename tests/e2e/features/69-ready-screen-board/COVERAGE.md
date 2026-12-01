@@ -14,5 +14,12 @@
 | `10-latency-two-screens` (AC-22, AC-29): within 10 seconds; two screens agree, one Serahkan counts | no login, cashier, manager |
 | `11-other-outlet` (AC-30): another outlet's screen stays empty | no login |
 | `12-settings-change` (AC-31): old numbers survive a prefix change and off/on; unnumbered sales never show | no login |
+| `13-chime` (AC-23, BR-2): a mark without a tap, one chime per answer after it, no chime with sound off | no login |
+| `14-layout` (AC-24): large numbers, titles with icons, the mark, reduced motion | no login |
+| `15-disconnected` (AC-28): banner and dimmed columns, recovery without a reload | no login |
+| `16-reconnect-silent` (AC-23): back after more than a minute, no chime and no mark | no login |
+| `17-english` (AC-25, BR-1): an English screen on an Indonesian browser | no login |
 
 PHPUnit only (`ReadyBoardTest`): the status matrix, timeout edges and the outlet's own minutes, the same text on two orders or two outlets, missing timestamps, the cap of 30 and its counts, the query bound of a poll.
+
+Vitest only: "+N lagi" (the cap of 30 is `ReadyBoardTest`), the 20-second and 60-second edges, a browser without `AudioContext`.

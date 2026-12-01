@@ -1,8 +1,9 @@
-import React from "react";
+import React, { useRef, useState } from "react";
 import { Head } from "@inertiajs/react";
-import { IconCircleCheck, IconClock } from "@tabler/icons-react";
+import { IconBellRinging, IconCircleCheck, IconClock, IconVolume } from "@tabler/icons-react";
 import useReadyScreenState from "@/Hooks/useReadyScreenState";
 import i18n from "@/i18n";
+import playChime from "@/Utils/readyChime";
 
 const COLUMNS = [
     ["preparing", <IconClock key="icon" size={36} aria-hidden="true" />],
@@ -10,10 +11,29 @@ const COLUMNS = [
 ];
 
 /** The order-ready screen a link opens on a TV (REQ-012). No login; it shows its own outlet only. */
-export default function ReadyScreen({ state, language, outlet, screenName, stateUrl }) {
-    const screen = useReadyScreenState(stateUrl, { state, outlet });
+export default function ReadyScreen({ state, language, outlet, screenName, stateUrl, chime }) {
+    // A browser plays sound only after a tap. Kept for this page load only: nothing is stored on the TV.
+    const audio = useRef(null);
+    const [unlocked, setUnlocked] = useState(false);
+    const Audio = globalThis.AudioContext ?? globalThis.webkitAudioContext;
+    const screen = useReadyScreenState(
+        stateUrl,
+        { state, outlet, chime },
+        {
+            onReady: (_, answer) => {
+                if (answer.chime && audio.current) playChime(audio.current);
+            },
+        },
+    );
     // The screen's own language, whatever this TV's browser prefers. changeLanguage would store a choice on the TV.
     const t = i18n.getFixedT(language ?? "id");
+    const active = screen.state === "active";
+
+    const unlock = () => {
+        audio.current = new Audio();
+        audio.current.resume();
+        setUnlocked(true);
+    };
 
     return (
         <main className="flex min-h-screen flex-col bg-slate-950 p-6 text-white">
@@ -29,31 +49,55 @@ export default function ReadyScreen({ state, language, outlet, screenName, state
                 </h1>
             ) : (
                 <>
-                    <header lang={language} className="flex items-baseline justify-between gap-4">
+                    <header lang={language} className="flex items-center justify-between gap-4">
                         <h1 className="text-3xl font-bold">{screen.outlet}</h1>
-                        {screen.clock && <p className="text-lg text-slate-300">{t("readyScreen.public.updated", { time: screen.clock })}</p>}
+                        <div className="flex items-center gap-4">
+                            {screen.clock && <p className="text-lg text-slate-300">{t("readyScreen.public.updated", { time: screen.clock })}</p>}
+                            {active && screen.chime && Audio && !unlocked && (
+                                <button type="button" onClick={unlock} className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-white px-4 text-lg font-semibold text-slate-950">
+                                    <IconVolume size={24} aria-hidden="true" />
+                                    {t("readyScreen.public.soundOn")}
+                                </button>
+                            )}
+                        </div>
                     </header>
                     {screen.state === "disabled" ? (
                         <p lang={language} role="status" className="m-auto text-center text-4xl font-bold">
                             {t("readyScreen.public.disabled")}
                         </p>
                     ) : (
-                        <div lang={language} className="mt-6 grid flex-1 grid-cols-2 gap-6">
-                            {COLUMNS.map(([column, icon]) => (
-                                <section key={column} aria-labelledby={`ready-screen-${column}`} className="rounded-2xl border border-slate-700 p-6">
-                                    <h2 id={`ready-screen-${column}`} className="flex items-center gap-3 text-3xl font-semibold">
-                                        {icon}
-                                        {t(`readyScreen.public.${column}`)}
-                                    </h2>
-                                    {/* Screen readers hear the numbers as they change. */}
-                                    <ul aria-live="polite" aria-labelledby={`ready-screen-${column}`} className="mt-6 flex flex-wrap gap-x-10 gap-y-4 text-5xl font-bold tabular-nums">
-                                        {(screen[column] ?? []).map((number) => (
-                                            <li key={number}>{number}</li>
-                                        ))}
-                                    </ul>
-                                </section>
-                            ))}
-                        </div>
+                        <>
+                            {screen.stale && (
+                                <p lang={language} role="alert" className="mt-4 rounded-lg bg-amber-500 p-4 text-center text-2xl font-semibold text-slate-950">
+                                    {t("readyScreen.public.disconnected")}
+                                </p>
+                            )}
+                            <div lang={language} className="mt-6 grid flex-1 grid-cols-2 gap-6">
+                                {COLUMNS.map(([column, icon]) => (
+                                    <section key={column} aria-labelledby={`ready-screen-${column}`} className={`rounded-2xl border border-slate-700 p-6 ${screen.stale ? "opacity-50" : ""}`}>
+                                        <h2 id={`ready-screen-${column}`} className="flex items-center gap-3 text-3xl font-semibold">
+                                            {icon}
+                                            {t(`readyScreen.public.${column}`)}
+                                        </h2>
+                                        {/* Screen readers hear the numbers as they change. */}
+                                        <ul aria-live="polite" aria-labelledby={`ready-screen-${column}`} className="mt-6 flex flex-wrap gap-x-10 gap-y-4 text-[clamp(3rem,7vw,7rem)] font-bold leading-none tabular-nums">
+                                            {(screen[column] ?? []).map((number) => {
+                                                const isNew = column === "ready" && Boolean(screen.fresh?.has(number));
+
+                                                // Marked by a bell and a frame, not by colour or movement alone.
+                                                return (
+                                                    <li key={number} data-new={isNew || undefined} className={`flex items-center gap-2 ${isNew ? "animate-pulse rounded-xl ring-4 ring-amber-300 motion-reduce:animate-none" : ""}`}>
+                                                        {isNew && <IconBellRinging className="h-[0.7em] w-[0.7em] shrink-0" aria-hidden="true" />}
+                                                        {number}
+                                                    </li>
+                                                );
+                                            })}
+                                        </ul>
+                                        {screen[`${column}_more`] > 0 && <p className="mt-4 text-3xl">{t("readyScreen.public.more", { count: screen[`${column}_more`] })}</p>}
+                                    </section>
+                                ))}
+                            </div>
+                        </>
                     )}
                 </>
             )}

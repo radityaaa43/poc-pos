@@ -1,12 +1,12 @@
 // The order-ready screen's steps (69-ready-screen-board): the E2E outlet with numbers "A001".. and screens of its own.
 
 // Starts from no numbered sale, so the screen shows only what the step sells. Returns the new screens' link tokens.
-export function openBoard(arrange, count = 1) {
+export function openBoard(arrange, count = 1, language = 'id') {
     arrange('queue.reset', {});
     arrange('queue.setting', { queue_enabled: 1, queue_prefix: 'A' });
     arrange('screen.reset', {});
 
-    return arrange('screen.create', { count }).tokens;
+    return arrange('screen.create', { count, language }).tokens;
 }
 
 // Other steps share the database and expect the outlet's queue numbers off.
@@ -31,3 +31,25 @@ export async function polled(page) {
         await page.waitForResponse((response) => response.url().endsWith('/state'));
     }
 }
+
+// Playwright cannot hear: a stand-in AudioContext counts the tones started (one chime is two).
+export const countTones = (page) =>
+    page.addInitScript(() => {
+        window.tones = 0;
+        window.AudioContext = class {
+            currentTime = 0;
+            destination = {};
+            resume() {
+                return Promise.resolve();
+            }
+            createOscillator() {
+                return { frequency: {}, connect() {}, start: () => window.tones++, stop() {} };
+            }
+            createGain() {
+                return { gain: { setValueAtTime() {}, exponentialRampToValueAtTime() {} }, connect() {} };
+            }
+        };
+    });
+
+export const tones = (page) => page.evaluate(() => window.tones);
+

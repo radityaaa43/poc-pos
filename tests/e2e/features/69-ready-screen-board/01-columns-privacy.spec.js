@@ -17,7 +17,7 @@ test.describe('69-ready-screen-board', () => {
         await expect(page.getByRole('heading', { level: 1 })).toHaveText('Outlet E2E');
         await expect(page.getByText(/^Diperbarui \d{2}:\d{2}$/)).toBeVisible();
         const answer = await (await page.request.get(`/layar/${token}/state`)).json();
-        expect(Object.keys(answer)).toEqual(['state', 'outlet', 'clock', 'preparing', 'ready', 'preparing_more', 'ready_more']);
+        expect(Object.keys(answer)).toEqual(['state', 'outlet', 'clock', 'preparing', 'ready', 'preparing_more', 'ready_more', 'chime']);
         const seen = `${await page.locator('body').innerText()}\n${JSON.stringify(answer)}`;
         for (const hidden of [sale.invoice, sale.flagged[0], 'Bayar belakangan e2e', 'E2E Cashier', 'Rp', 'unpaid']) {
             expect(seen).not.toContain(hidden);
