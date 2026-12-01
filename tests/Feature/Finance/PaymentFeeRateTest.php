@@ -151,6 +151,9 @@ class PaymentFeeRateTest extends TestCase
         $this->assertSame('2026-12-01', $logs[1]->before['effective_from']);
         $this->assertSame('1.00', $logs[1]->after['rate_percent']);
         $this->assertSame('2026-12-05', $logs[1]->after['effective_from']);
+        $this->assertSame($this->outlet->id, $logs[1]->after['outlet_id']);
+        $this->assertSame('qris', $logs[1]->after['method']);
+        $this->assertSame(0, $logs[1]->after['fixed_amount']);
     }
 
     public function test_double_submit_changes_no_fee(): void
