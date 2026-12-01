@@ -185,12 +185,29 @@ class TableBillGatewayPartTest extends TestCase
         $reference = 'mt-'.$payment->id;
 
         $this->notify('midtrans', 'BP'.$payment->id, 'paid', (int) $part->amount, $reference)->assertOk();
-        $allocations = BillPaymentAllocation::where('bill_payment_id', $payment->id)->count();
-
         $this->notify('midtrans', 'BP'.$payment->id, 'paid', (int) $part->amount, $reference)->assertOk();
 
         $this->assertSame('paid', $part->fresh()->status);
-        $this->assertSame($allocations, BillPaymentAllocation::where('bill_payment_id', $payment->id)->count());
+        $this->assertSame(1, BillPaymentAllocation::where('bill_payment_id', $payment->id)->count());
+    }
+
+    public function test_a_stale_charge_is_failed_and_a_new_attempt_starts(): void
+    {
+        $this->useGateway('midtrans');
+        $split = $this->split();
+        $part = $this->firstPart($split);
+        $this->payPart($split, $part, [['method' => 'qris', 'amount' => $part->amount]])->assertSessionHasNoErrors();
+        $first = BillPayment::latest('id')->firstOrFail();
+        $first->forceFill(['created_at' => now()->subMinutes(25)])->save();
+
+        // A charge older than 20 minutes is stale: the next attempt fails it and starts a fresh one.
+        $this->payPart($split, $part, [['method' => 'qris', 'amount' => $part->amount]])->assertSessionHasNoErrors();
+
+        $this->assertSame('failed', $first->fresh()->status);
+        $this->assertSame(BillPayment::FAILURE_EXPIRED, $first->fresh()->failure_reason);
+        $second = BillPayment::latest('id')->firstOrFail();
+        $this->assertSame('pending', $second->status);
+        $this->assertSame(2, $second->attempt);
     }
 
     public function test_a_part_paid_after_its_shift_closed_is_stamped(): void
