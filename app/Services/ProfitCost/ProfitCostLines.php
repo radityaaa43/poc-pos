@@ -8,16 +8,16 @@ use Throwable;
 final class ProfitCostLines
 {
     /** Display order: Biaya harian, Biaya tetap, Biaya transaksi. A source adds one line here. */
-    private const PROVIDERS = [];
+    private const PROVIDERS = [PaymentFeeCostLine::class];
 
     /** @param  array<int, class-string<ProfitCostLine>>  $providers  replaced by tests only */
     public function __construct(private readonly array $providers = self::PROVIDERS) {}
 
     /**
-     * A line that fails is reported and marked, so the others still show and no wrong total does.
+     * A line that fails is reported and marked, so the others still show and no wrong total does. The total is null
+     * when any line is hidden or failed.
      *
      * @return array{lines: list<array{key: string, amount: ?int, failed: bool, detail?: array<string, mixed>}>, total: ?int}
-     *                                                                                                                          total is null when any line is hidden or failed
      */
     public function compute(ProfitCostScope $scope): array
     {
