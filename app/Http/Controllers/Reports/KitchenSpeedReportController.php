@@ -8,6 +8,7 @@ use App\Models\Outlet;
 use App\Models\Warehouse;
 use App\Services\KitchenSpeedReportService;
 use App\Services\OutletAccessService;
+use App\Services\QueueNumberMetricService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rule;
@@ -18,8 +19,12 @@ class KitchenSpeedReportController extends Controller
     /**
      * Display the kitchen speed report (#243).
      */
-    public function index(Request $request, OutletAccessService $outletAccessService, KitchenSpeedReportService $service)
-    {
+    public function index(
+        Request $request,
+        OutletAccessService $outletAccessService,
+        KitchenSpeedReportService $service,
+        QueueNumberMetricService $queueMetric,
+    ) {
         $user = $request->user();
         $outlets = $outletAccessService->accessibleOutlets($user);
         $input = $request->validate([
@@ -44,12 +49,9 @@ class KitchenSpeedReportController extends Controller
         $startDate = $input['start_date'] ?? now($timezone)->startOfMonth()->toDateString();
         $endDate = $input['end_date'] ?? now($timezone)->endOfMonth()->toDateString();
         $stationId = isset($input['station_id']) ? (int) $input['station_id'] : null;
-        $report = $service->build(
-            $warehouseIds,
-            Carbon::parse($startDate, $timezone)->startOfDay(),
-            Carbon::parse($endDate, $timezone)->endOfDay(),
-            $stationId,
-        );
+        $from = Carbon::parse($startDate, $timezone)->startOfDay();
+        $to = Carbon::parse($endDate, $timezone)->endOfDay();
+        $report = $service->build($warehouseIds, $from, $to, $stationId);
 
         return Inertia::render('Dashboard/Reports/KitchenSpeed', [
             'filters' => [
@@ -64,6 +66,8 @@ class KitchenSpeedReportController extends Controller
                 ->values(),
             'outlets' => $outlets->map(fn ($accessible) => $accessible->only(['id', 'code', 'name']))->values(),
             ...$report,
+            // Order level, so the station filter does not narrow it; figures are for one outlet only.
+            'queue' => $outlet ? $queueMetric->build($outlet, $warehouseIds, $from, $to) : null,
         ]);
     }
 }
