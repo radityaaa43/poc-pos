@@ -10,10 +10,10 @@ test.describe('POS checkout: a return settles a short transfer', () => {
     test.describe.configure({ timeout: 240_000 });
 
     test('the sale becomes Lunas with the excess to refund by hand', { tag: ['@BR-3'] }, async ({ arrange, browser }) => {
-        arrange('pos.open-shift', { cash: 100000 });
-        const sale = arrange('shiftclose.transfer-sale'); // 20.000: 2 x 10.000, the transfer waiting
-        const boss = await signedIn(browser, manager.email);
+        // The manager's own sale: Riwayat lists only the signed-in user's sales, and Retur starts there.
         arrange('pos.open-shift', { cashier: manager.email, cash: 100000 });
+        const sale = arrange('shiftclose.transfer-sale', { cashier: manager.email }); // 20.000: 2 x 10.000, the transfer waiting
+        const boss = await signedIn(browser, manager.email);
         await boss.goto(`/dashboard/transactions/${sale.invoice}/print`);
         await confirmTransfer(boss, { url: boss.url(), amount: 15000 });
         await expect(boss.getByText('Belum Lunas', { exact: true })).toBeVisible();

@@ -12,6 +12,7 @@ use App\Services\CashierShiftService;
 use App\Services\ShiftCloseBlockerService;
 use Database\Seeders\PermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Inertia\Testing\AssertableInertia as Assert;
 use Laravel\Sanctum\Sanctum;
 use Tests\Feature\DineIn\Concerns\MakesDineBills;
 use Tests\TestCase;
@@ -86,13 +87,20 @@ class PartialTransferSplitReturnTest extends TestCase
     {
         $sale = $this->transferSale();
         $this->returnFromBill($sale, $this->plain);
+        // The dialog's short hint measures against what the sale owes after the return, not the 25000 asked.
+        $this->withoutVite()->actingAs($this->cashier)->get(route('transactions.print', $sale->invoice))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('transaction.transfer_short_below', 20000)
+                ->where('transaction.transfer_due', 25000));
 
         $this->confirm($sale, 12000)->assertSessionHas('success');
 
         $sale->refresh();
         $this->assertSame(['split', 'unpaid'], [$sale->payment_method, $sale->payment_status]);
         $this->assertSame(8000, $sale->unpaidAmount());
-        $this->assertSame([$sale->id], app(ShiftCloseBlockerService::class)->blockers($this->shiftOf($sale))['splits']->modelKeys());
+        // The receipt's Sisa tagihan is that rest, not the 20000 left after the return.
+        $this->assertSame(8000, $sale->reducedAmountDue());
+        $this->assertSame([$sale->id], app(ShiftCloseBlockerService::class)->blockersFor($this->shiftOf($sale))['splits']->modelKeys());
         $this->assertFalse(Transaction::unpaidPayNow()->whereKey($sale->id)->exists());
 
         $this->actingAs($this->cashier)

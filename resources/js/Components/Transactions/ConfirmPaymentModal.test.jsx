@@ -108,7 +108,8 @@ describe("ConfirmPaymentModal: a short receipt (#646)", () => {
         ["the full amount", single, "10000"],
         ["a pay-later bill", { ...single, is_pay_later: true }, "6000"],
         ["a dine-in bill", { ...single, dine_order: { id: 1 } }, "6000"],
-        ["a returned sale that receives what it still owes", { ...single, amount_due: 8000 }, "9000"],
+        ["a returned sale that receives what it still owes", { ...single, transfer_short_below: 8000 }, "9000"],
+        ["a split whose return the receipt covers", { ...single, payment_method: "split", transfer_due: 15000, transfer_short_below: 9000 }, "10000"],
         ["a sale awaiting approval", { ...single, payment_status: "pending_approval" }, "6000"],
     ])("promises nothing for %s", async (_name, sale, amount) => {
         const user = userEvent.setup();
@@ -122,7 +123,7 @@ describe("ConfirmPaymentModal: a short receipt (#646)", () => {
     // #647: a split's transfer part, and a sale that already has a return.
     it.each([
         ["a split sale's transfer part", { ...single, payment_method: "split", grand_total: 20000, transfer_due: 15000 }, "10000", "5.000"],
-        ["a returned sale", { ...single, amount_due: 7000 }, "5000", "2.000"],
+        ["a returned sale", { ...single, transfer_short_below: 7000 }, "5000", "2.000"],
     ])("says how much is short on %s", async (_name, sale, amount, short) => {
         const user = userEvent.setup();
         render(<ConfirmPaymentModal transaction={sale} onClose={vi.fn()} />);

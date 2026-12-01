@@ -314,6 +314,21 @@ class TransactionTenderService
     }
 
     /**
+     * A transfer receipt below this is a part payment, measured against what the sale owes, not the ask (#646): after a
+     * return, a receipt between the two is an excess. A split's transfer part is short only below its own ask too
+     * (#647): another part may still wait. The confirm dialog warns with the same figure.
+     */
+    public function shortBelow(Transaction $transaction, ?int $asked = null): int
+    {
+        $owed = $transaction->owedAfterReturns()
+            - (int) $transaction->tenders()->where('payment_status', TransactionTender::STATUS_PAID)->sum('amount');
+
+        return $transaction->payment_method === TransactionTender::METHOD_BANK_TRANSFER
+            ? $owed
+            : min($asked ?? $this->transferDue($transaction), $owed);
+    }
+
+    /**
      * Mark the transfer tender paid, then store and return the sale's new status: a split sale with another pending
      * tender (a gateway) stays pending. Under the sale's row lock, because a shift close, the expiry command or a return
      * may have changed it since the page was read. Locks as lockTransferSale() orders them. A receipt below what a
@@ -369,13 +384,8 @@ class TransactionTenderService
                 throw ValidationException::withMessages(['payment' => 'Status transaksi tidak dapat dikonfirmasi saat ini.']);
             }
 
-            // Short is measured against what the sale owes, not the ask (#646): after a return, a receipt between the two
-            // is an excess. A split's transfer part is short only below its own ask (#647); another part may still wait.
-            // Its money belongs to one shift's recap.
-            $short = $takesShort && $receivedAmount !== null
-                && ($bill->payment_method === TransactionTender::METHOD_BANK_TRANSFER || $receivedAmount < $asked)
-                && $receivedAmount + (int) $bill->tenders()->where('payment_status', TransactionTender::STATUS_PAID)->sum('amount')
-                    < $bill->owedAfterReturns();
+            // A short receipt's money belongs to one shift's recap.
+            $short = $takesShort && $receivedAmount !== null && $receivedAmount < $this->shortBelow($bill, $asked);
             $shortShiftId = $short
                 ? $this->shortReceiptShiftId($bill, reset($stamped) ?: $bill->cashier_shift_id, $actorShiftId, $shiftIds)
                 : null;
