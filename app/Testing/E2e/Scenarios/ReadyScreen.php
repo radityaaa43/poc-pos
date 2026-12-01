@@ -36,18 +36,37 @@ class ReadyScreen
                 return ['outlet_id' => $target->id];
             },
 
-            // --arg=count screens named "Layar 1".. on an outlet whose display is on.
+            // A selling outlet of a step's own: --arg=code (never the E2E outlet), --arg=is_active, --arg=is_sales_enabled.
+            'screen.outlet' => function (array $options): array {
+                $target = Outlet::updateOrCreate(['code' => $options['code']], [
+                    'name' => 'Outlet '.$options['code'],
+                    'is_active' => ($options['is_active'] ?? '1') === '1',
+                    'is_sales_enabled' => ($options['is_sales_enabled'] ?? '1') === '1',
+                ]);
+
+                return ['outlet_id' => $target->id];
+            },
+
+            // --arg=count screens named "Layar 1".. on an outlet whose display is on; --arg=revoked=1 revokes them.
             'screen.create' => function (array $options) use ($outlet): array {
                 $target = $outlet($options);
                 $actor = User::where('email', 'superadmin@e2e.test')->firstOrFail();
+                $service = app(ReadyScreenService::class);
                 $names = [];
+                $tokens = [];
 
                 foreach (range(1, (int) ($options['count'] ?? 1)) as $number) {
-                    [$screen] = app(ReadyScreenService::class)->create($target, "Layar {$number}", 'id', $actor);
+                    [$screen, $token] = $service->create($target, "Layar {$number}", 'id', $actor);
+
+                    if (($options['revoked'] ?? '0') === '1') {
+                        $service->revoke($screen, $actor);
+                    }
+
                     $names[] = $screen->name;
+                    $tokens[] = $token;
                 }
 
-                return ['outlet_id' => $target->id, 'names' => $names];
+                return ['outlet_id' => $target->id, 'names' => $names, 'tokens' => $tokens];
             },
 
             // The outlet's screens and their audit events; --arg=token says whether any audit or screen column holds it.

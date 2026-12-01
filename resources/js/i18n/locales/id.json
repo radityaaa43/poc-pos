@@ -2107,6 +2107,13 @@
             "copy": "Salin tautan",
             "copied": "Tautan disalin.",
             "failed": "Perubahan layar gagal disimpan."
+        },
+        "public": {
+            "preparing": "Sedang dibuat",
+            "ready": "Siap diambil",
+            "updated": "Diperbarui {{time}}",
+            "inactive": "Layar ini sudah tidak aktif",
+            "disabled": "Layar pesanan siap dimatikan untuk outlet ini"
         }
     }
 }
