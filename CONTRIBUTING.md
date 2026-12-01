@@ -129,7 +129,9 @@ A push after the status needs the Tech Lead's re-check and a new status.
 
 *Migration order*, *Glossary terms* and *Script and hook tests* are not required checks because they
 only run when migrations, the glossary or governance scripts change; a required check that never runs
-would block every other PR. All three still run and still count in review.
+would block every other PR. All three still run and still count in review. The three draft checks of
+`tests.yml` (see [CI](#ci)) are not required either: they run only on draft PRs. On a draft, **Backend**,
+**Frontend** and **E2E** show as skipped until the PR is marked ready.
 
 The guard hook is a second layer for agents only; for example it does not catch
 `git push origin HEAD:main`, which the ruleset rejects on the server.
@@ -192,6 +194,9 @@ on every turn.
 | Tests → Backend (`tests.yml`) | yes | `composer validate`, Pint on changed PHP files (`--diff=origin/main`), PHPUnit on MySQL 8.4 with pcov line coverage, summary and `backend-coverage` artifact |
 | Tests → E2E (shard i/N) (`tests.yml`) | no (informational; `E2E` is the gate) | Playwright features against the real app on MySQL, one job per shard (`tests/e2e/README.md`) |
 | Tests → E2E (`tests.yml`) | yes | Merges the shard reports into the `playwright-report` artifact and fails if any shard failed |
+| Tests → Backend (draft) (`tests.yml`) | no (drafts only) | The pull request steps of Backend: `composer validate`, Larastan, Pint on changed PHP files, PHPUnit on MySQL 8.4 |
+| Tests → Pick draft e2e specs (`tests.yml`) | no (drafts only) | Tests the picker, then lists the changed specs and the folders `tests/e2e/draft-map.json` maps to changed paths |
+| Tests → E2E (draft) (`tests.yml`) | no (drafts only) | Playwright on the picked specs in one job; skipped when nothing was picked |
 | PR checklist | yes | `Closes #`, Docs, AI used, Backlog lines; no AI attribution; a `feat` PR changes a file under `tests/e2e/features/` or says `E2E: none — <reason>`; each Backlog criterion has a tagged e2e test or a per-criterion exception (see below) |
 | Issue checklist | comments | Required sections and lines on new issues |
 | PR size / File length | above the fail limit | Counted changed lines; code files growing past the limit |

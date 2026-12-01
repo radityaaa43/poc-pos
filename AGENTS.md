@@ -93,8 +93,9 @@ issue, stdlib and native features before new libraries.
   once CI is green; every other PR needs another reviewer's approval.
   Never push to `main` or force-push a reviewed branch. After any
   post-review change, wait for green CI again.
-- **Draft first**: open every PR as a draft. Tests skip drafts, so the Tech Lead's review and its fixes cost
-  no CI run. Mark the PR ready (`gh pr ready`) once the review is VERIFIED; Tests then runs once for that head.
+- **Draft first**: open every PR as a draft. A draft runs only a light set (backend tests and picked e2e specs,
+  `tests/e2e/README.md` → In CI), so the Tech Lead's review and its fixes cost no full CI run. Mark the PR ready
+  (`gh pr ready`) once the review is VERIFIED; Tests then runs in full once for that head.
 - **E2E scope** (maintainer, 2026-11-30): the developer writes only the Playwright scenarios of the feature
   it builds (the rows of its plan's test plan) and never runs e2e locally, not one spec and not the suite;
   GitHub CI runs the whole suite. Other features' specs change only where the change breaks them, and the PR
