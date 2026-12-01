@@ -14,7 +14,8 @@ test.describe('100-daily-expenses', () => {
         await page.addInitScript(() => localStorage.setItem('i18nextLng', 'en'));
         await page.goto('/dashboard/expenses');
 
-        await expect(page.getByRole('heading', { name: 'Daily Expenses', exact: true })).toBeVisible();
+        // The page's own heading: the top bar repeats the title as a second h1.
+        await expect(page.getByRole('main').getByRole('heading', { name: 'Daily Expenses', exact: true })).toBeVisible();
         await expect(page.locator('nav.dashboard-scrollbar').getByRole('link', { name: 'Daily Expenses', exact: true })).toBeVisible();
         await expect(page.locator('label[for="outlet_id"]')).toHaveText('Outlet');
         await expect(page.getByLabel('Month', { exact: true })).toBeVisible();
