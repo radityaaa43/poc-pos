@@ -74,6 +74,74 @@ describe("ConfirmPaymentModal (#507)", () => {
     });
 })
 
+describe("ConfirmPaymentModal: a short receipt (#646)", () => {
+    const single = { ...transaction, amount_due: null, grand_total: 10000, transfer_due: 10000, payment_method: "bank_transfer", payment_status: "pending" };
+    const type = async (user, amount) => {
+        await user.clear(screen.getByLabelText("Jumlah diterima"));
+        await user.type(screen.getByLabelText("Jumlah diterima"), amount);
+    };
+
+    it("says how much is short and where the rest is collected", async () => {
+        const user = userEvent.setup();
+        render(<ConfirmPaymentModal transaction={single} onClose={vi.fn()} />);
+        expect(screen.queryByRole("status")).not.toBeInTheDocument();
+
+        await type(user, "6000");
+
+        expect(screen.getByRole("status")).toHaveTextContent("Jumlah diterima kurang Rp 4.000. Sisanya ditagih lewat Bayar selisih.");
+        expect(screen.getByLabelText("Jumlah diterima")).toHaveAccessibleDescription(/kurang Rp 4\.000/);
+    });
+
+    it("says it in English too", async () => {
+        await i18n.changeLanguage("en");
+        const user = userEvent.setup();
+        render(<ConfirmPaymentModal transaction={single} onClose={vi.fn()} />);
+
+        await user.clear(screen.getByLabelText("Amount received"));
+        await user.type(screen.getByLabelText("Amount received"), "6000");
+
+        expect(screen.getByRole("status")).toHaveTextContent("The amount received is Rp 4.000 short. The rest is collected with Pay the difference.");
+    });
+
+    it.each([
+        ["zero", single, "0"],
+        ["the full amount", single, "10000"],
+        ["a split sale", { ...single, payment_method: "split" }, "6000"],
+        ["a pay-later bill", { ...single, is_pay_later: true }, "6000"],
+        ["a dine-in bill", { ...single, dine_order: { id: 1 } }, "6000"],
+        ["a returned sale", { ...single, amount_due: 8000 }, "6000"],
+        ["a sale awaiting approval", { ...single, payment_status: "pending_approval" }, "6000"],
+    ])("promises nothing for %s", async (_name, sale, amount) => {
+        const user = userEvent.setup();
+        render(<ConfirmPaymentModal transaction={sale} onClose={vi.fn()} />);
+
+        await type(user, amount);
+
+        expect(screen.queryByRole("status")).not.toBeInTheDocument();
+    });
+
+    it("announces a part payment with the server's message", async () => {
+        const user = userEvent.setup();
+        router.patch.mockImplementationOnce((url, data, options) => options.onSuccess({ props: { flash: { success: "Sebagian." } } }));
+        render(<ConfirmPaymentModal transaction={single} onClose={vi.fn()} />);
+
+        await type(user, "6000");
+        await user.click(screen.getByRole("button", { name: /Konfirmasi Lunas/ }));
+
+        expect(toast.success).toHaveBeenCalledWith("Sebagian.", expect.any(Object));
+    });
+
+    it("announces nothing for a full receipt", async () => {
+        const user = userEvent.setup();
+        router.patch.mockImplementationOnce((url, data, options) => options.onSuccess({ props: { flash: { success: "Lunas." } } }));
+        render(<ConfirmPaymentModal transaction={single} onClose={vi.fn()} />);
+
+        await user.click(screen.getByRole("button", { name: /Konfirmasi Lunas/ }));
+
+        expect(toast.success).not.toHaveBeenCalled();
+    });
+});
+
 describe("ConfirmPaymentModal: reject a transfer (#599)", () => {
     const open = async (user) => user.click(screen.getByRole("button", { name: "Tolak transfer" }));
 

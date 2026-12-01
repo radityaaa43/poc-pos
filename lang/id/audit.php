@@ -70,4 +70,10 @@ return [
     'payment_settings' => [
         'updated' => 'Pengaturan payment diperbarui',
     ],
+    'fixed_costs' => [
+        'created' => 'Biaya tetap dibuat',
+        'amount_changed' => 'Nominal biaya tetap diubah',
+        'ended' => 'Biaya tetap diakhiri',
+        'cancelled' => 'Biaya tetap dibatalkan',
+    ],
 ];

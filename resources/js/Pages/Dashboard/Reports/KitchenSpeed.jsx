@@ -14,7 +14,7 @@ const tdClass = "px-4 py-4 text-right text-sm text-slate-600 dark:text-slate-400
 
 const columns = ["orders", "portions", "makeMedian", "makeAvg", "waitMakeMedian", "waitMakeAvg", "target", "withinTarget"];
 
-const KitchenSpeed = ({ filters, outlets = [], stations = [], rows = [], orders, empty, completeness, errors = {} }) => {
+const KitchenSpeed = ({ filters, outlets = [], stations = [], rows = [], orders, empty, completeness, queue, errors = {} }) => {
     const { t, i18n } = useTranslation();
     const [filterData, setFilterData] = useState({
         outlet_id: String(filters?.outlet_id ?? ""),
@@ -130,6 +130,31 @@ const KitchenSpeed = ({ filters, outlets = [], stations = [], rows = [], orders,
                         )}
                         <p className="text-xs text-slate-400 dark:text-slate-500 mt-2">
                             {t("reports.kitchenSpeed.completenessHint")}
+                        </p>
+                    </section>
+                )}
+
+                {queue && (
+                    <section aria-labelledby="kitchen-queue" className={`${cardClass} p-5`}>
+                        <h2 id="kitchen-queue" className="text-sm font-medium text-slate-500 dark:text-slate-400">
+                            {t("reports.kitchenSpeed.queue.title")}
+                        </h2>
+                        <dl className="grid gap-4 md:grid-cols-3 mt-3">
+                            {[
+                                ["coverage", queue.coverage.eligible > 0 && t("reports.kitchenSpeed.queue.coverageValue", queue.coverage)],
+                                ["median", queue.median_handover != null && t("reports.kitchenSpeed.queue.medianValue", { value: decimal(queue.median_handover) })],
+                                ["timeLimit", queue.time_limit.reached > 0 && t("reports.kitchenSpeed.queue.timeLimitValue", queue.time_limit)],
+                            ].map(([key, value]) => (
+                                <div key={key}>
+                                    <dt className="text-sm text-slate-500 dark:text-slate-400">
+                                        {t(`reports.kitchenSpeed.queue.${key}`)}
+                                    </dt>
+                                    <dd className="text-2xl font-bold text-slate-900 dark:text-white mt-1">{value || "-"}</dd>
+                                </div>
+                            ))}
+                        </dl>
+                        <p className="text-xs text-slate-400 dark:text-slate-500 mt-3">
+                            {t("reports.kitchenSpeed.queue.timeLimitNote", { minutes: queue.time_limit.minutes })}
                         </p>
                     </section>
                 )}

@@ -296,7 +296,6 @@
             "modifierSalesReport": "Sales per Option",
             "cashierShifts": "Cashier Shifts",
             "auditLogs": "Audit Logs",
-            "dailyExpenses": "Daily Expenses",
             "permissions": "Permissions",
             "roles": "Access Groups",
             "users": "Users",
@@ -322,6 +321,8 @@
             "doublePpnReport": "Double PPN Report",
             "splitBillReport": "Split Bill Report",
             "taxReport": "Tax Report",
+            "fixedCosts": "Fixed costs",
+            "dailyExpenses": "Daily Expenses",
             "paymentFees": "Payment fees"
         },
         "menu": {
@@ -503,6 +504,7 @@
         "rejectTransfer": "Reject transfer",
         "rejectReason": "Reason for rejection",
         "confirmRejection": "Confirm rejection",
+        "receivedShort": "The amount received is Rp {{amount}} short. The rest is collected with Pay the difference.",
         "hold": "Hold",
         "resume": "Resume",
         "clearHold": "Clear Hold",
@@ -997,7 +999,17 @@
             "completenessTitle": "Data completeness",
             "completenessSummary": "{{complete}} of {{items}} kitchen items have times up to ready",
             "completenessBelow": "Below the 95% target",
-            "completenessHint": "Open items still count; this share rises as they finish."
+            "completenessHint": "Open items still count; this share rises as they finish.",
+            "queue": {
+                "title": "Queue numbers",
+                "coverage": "Number coverage",
+                "coverageValue": "{{numbered}} of {{eligible}} orders ({{percent}}%)",
+                "median": "Median ready to handed over",
+                "medianValue": "{{value}} min",
+                "timeLimit": "Left by the time limit",
+                "timeLimitValue": "{{left}} of {{reached}} ({{percent}}%)",
+                "timeLimitNote": "Uses the current time limit ({{minutes}} min)."
+            }
         },
         "modifiers": {
             "title": "Sales per Option",
@@ -1305,6 +1317,7 @@
         }
     },
     "kitchen": {
+        "queueNumber": "Queue number",
         "title": "Kitchen display",
         "empty": "No orders yet",
         "noOutlet": "Select an outlet first",
@@ -1451,6 +1464,7 @@
             "tableBill": "Table bill"
         },
         "offlineKitchen": {
+            "noQueueNumber": "This order has no queue number.",
             "notice": "The kitchen has not received this order. Tell the kitchen directly.",
             "close": "Close",
             "pending": "Offline orders not received by the kitchen: {{count}}"
@@ -1514,6 +1528,15 @@
         "cashRounding": {
             "rounding": "Rounding",
             "cashDue": "Cash total"
+        },
+        "soldOutToday": {
+            "badge": "Sold out today",
+            "actions": "Set availability",
+            "mark": "Mark sold out for today",
+            "clear": "Available again",
+            "marked": "{{menu}} is marked sold out until the end of today.",
+            "cleared": "{{menu}} is available again.",
+            "failed": "Could not change the menu status."
         }
     },
     "outlets": {
@@ -1849,6 +1872,7 @@
         }
     },
     "receipt": {
+        "queueNumber": "Queue number",
         "orderName": "Order name"
     },
     "waste": {
@@ -1913,6 +1937,16 @@
         }
     },
     "profitReport": {
+        "costs": {
+            "fixed_cost": "Fixed costs",
+            "fixed_costDescription": "Monthly amounts spread per day",
+            "payment_fee": "Payment transaction fees",
+            "payment_feeDescription": "From the rates and the payments received",
+            "net": "Net profit (before income tax)",
+            "netDescription": "After waste and costs",
+            "hiddenNote": "Daily expenses, fixed costs, payment transaction fees and net profit are not shown while an invoice, cashier, customer or warehouse filter is active.",
+            "failed": "Some costs could not be calculated; net profit is not shown."
+        },
         "waste": {
             "cost": "Waste Cost",
             "costDescription": "Not included in sales HPP",
@@ -1920,6 +1954,23 @@
             "afterWasteDescription": "Profit minus waste cost",
             "hiddenNote": "Waste cost is hidden while an invoice, cashier or customer filter is active",
             "link": "View waste report"
+        },
+        "paymentFee": {
+            "title": "Payment fee breakdown",
+            "method": "Payment method",
+            "payments": "Payments",
+            "received": "Received",
+            "fee": "Fee",
+            "notSet": "Not set",
+            "empty": "No payments in this period",
+            "methods": {
+                "cash": "Cash",
+                "bank_transfer": "Bank Transfer",
+                "qris": "QRIS",
+                "midtrans": "Midtrans",
+                "xendit": "Xendit",
+                "other": "Other methods"
+            }
         }
     },
     "wasteReport": {
@@ -1996,6 +2047,36 @@
     "cart": {
         "shiftClosed": "Shift closed"
     },
+    "fixedCosts": {
+        "title": "Fixed costs",
+        "add": "Add fixed cost",
+        "empty": "No fixed costs yet.",
+        "outlet": "Outlet",
+        "allOutlets": "All outlets",
+        "chooseOutlet": "Choose an outlet",
+        "status": "Status",
+        "allStatuses": "All statuses",
+        "statuses": {
+            "active": "Active",
+            "ended": "Ended",
+            "cancelled": "Cancelled"
+        },
+        "name": "Name",
+        "amount": "Amount per month",
+        "startMonth": "Start month",
+        "endMonth": "End month (optional)",
+        "perMonth": "{{amount}} per month",
+        "period": "{{start}} to {{end}}",
+        "periodOpen": "From {{start}}",
+        "changeAmount": "Change amount",
+        "newAmount": "New amount per month",
+        "effectiveMonth": "From month",
+        "end": "End",
+        "endUntil": "Until month",
+        "cancel": "Cancel cost",
+        "reason": "Cancellation reason",
+        "reasonShown": "Reason: {{reason}}"
+    },
     "expenses": {
         "title": "Daily Expenses",
         "subtitle": "The outlet's daily spending other than raw materials.",
@@ -2053,5 +2134,40 @@
         "history": "Rate history",
         "rateHeading": "Rate",
         "offline": "No connection. The rate was not saved."
+    },
+    "readyScreen": {
+        "admin": {
+            "title": "Order-ready screens",
+            "back": "Back to outlets",
+            "add": "Add screen",
+            "name": "Screen name",
+            "language": "Language",
+            "create": "Create screen",
+            "off": "Turn on the order-ready display in the outlet settings first.",
+            "empty": "No screens yet.",
+            "active": "Active",
+            "revoked": "Revoked",
+            "lastSeen": "Last connected",
+            "never": "Never",
+            "revoke": "Revoke",
+            "regenerate": "New link",
+            "linkTitle": "Screen link (shown once)",
+            "linkHint": "Copy this link now. It will not be shown again.",
+            "copy": "Copy link",
+            "copied": "Link copied.",
+            "failed": "The screen change could not be saved."
+        },
+        "public": {
+            "preparing": "Preparing",
+            "ready": "Ready for pickup",
+            "updated": "Updated {{time}}",
+            "inactive": "This screen is no longer active",
+            "disabled": "The order-ready screen is turned off for this outlet"
+        },
+        "uptime": {
+            "figure": "Screens connected (last 7 days): {{percent}}% of opening hours",
+            "figureNone": "Screens connected (last 7 days): -",
+            "note": "Opening hours = time with an open cashier shift at this outlet."
+        }
     }
 }

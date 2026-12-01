@@ -204,7 +204,10 @@ class TransactionController extends AppsTransactionController
         }
 
         $beforeStatus = $transaction->payment_status;
-        $newStatus = $tenderService->confirmTransfer($transaction, $request->input('received_amount'));
+        $methodBefore = $transaction->payment_method;
+        $asked = $tenderService->transferDue($transaction);
+        $newStatus = $tenderService->confirmTransfer($transaction, $request->input('received_amount'), $request->user());
+        $meta = $tenderService->confirmationMeta($transaction, $methodBefore, $asked, $request->input('received_amount'));
 
         $this->auditLogService->log(
             event: 'transaction.payment_confirmed',
@@ -213,7 +216,7 @@ class TransactionController extends AppsTransactionController
             description: "Pembayaran untuk invoice {$transaction->invoice} dikonfirmasi.",
             before: [
                 'invoice' => $transaction->invoice,
-                'payment_method' => $transaction->payment_method,
+                'payment_method' => $methodBefore,
                 'payment_status' => $beforeStatus,
                 'bank_account_id' => $transaction->bank_account_id,
             ],
@@ -226,6 +229,7 @@ class TransactionController extends AppsTransactionController
             meta: [
                 'invoice' => $transaction->invoice,
                 'bank_account_id' => $transaction->bank_account_id,
+                ...$meta,
             ],
         );
 

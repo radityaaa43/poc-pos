@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import DashboardLayout from "@/Layouts/DashboardLayout";
 import InputSelect from "@/Components/Dashboard/InputSelect";
 import Pagination from "@/Components/Dashboard/Pagination";
+import PaymentFeeBreakdown from "./Profit/PaymentFeeBreakdown";
 import {
     IconCoin,
     IconDatabaseOff,
@@ -128,6 +129,8 @@ const ProfitReport = ({
         waste_cost_total: summary?.waste_cost_total ?? null,
         profit_after_waste: summary?.profit_after_waste ?? null,
     };
+    const costLines = summary?.cost_lines ?? [];
+    const netProfit = summary?.net_profit ?? null;
 
     const summaryCards = [
         {
@@ -180,6 +183,36 @@ const ProfitReport = ({
         );
     }
 
+    // An outlet with no payment-fee rate at all has no fee to state, so no "Rp 0" (REQ-013).
+    const costValue = (line) => {
+        if (line.failed) return "-";
+        if (line.detail?.configured === false) return t("profitReport.paymentFee.notSet");
+        return formatCurrency(line.amount);
+    };
+    const feeDetail = costLines.find((line) => line.key === "payment_fee")?.detail;
+
+    // REQ-013: one card per cost line after waste, then the net profit; a line a filter hides shows no card.
+    for (const line of costLines) {
+        if (line.amount === null && !line.failed) continue;
+        summaryCards.push({
+            title: t(`profitReport.costs.${line.key}`),
+            value: costValue(line),
+            description: line.failed ? t("profitReport.costs.failed") : t(`profitReport.costs.${line.key}Description`),
+            icon: <IconReceipt />,
+            gradient: "from-danger-500 to-danger-700",
+        });
+    }
+    if (netProfit !== null) {
+        summaryCards.push({
+            title: t("profitReport.costs.net"),
+            value: formatCurrency(netProfit),
+            description: t("profitReport.costs.netDescription"),
+            icon: <IconCoin />,
+            // The minus sign is in the amount, so the colour is not the only signal.
+            gradient: netProfit < 0 ? "from-danger-500 to-danger-700" : "from-success-500 to-success-700",
+        });
+    }
+
     return (
         <>
             <Head title="Laporan Keuntungan" />
@@ -225,6 +258,12 @@ const ProfitReport = ({
                 {stats.waste_cost_total === null && hasActiveFilters && (
                     <p className="text-sm text-slate-500 dark:text-slate-400">
                         {t("profitReport.waste.hiddenNote")}
+                    </p>
+                )}
+
+                {costLines.some((line) => line.amount === null && !line.failed) && (
+                    <p className="text-sm text-slate-500 dark:text-slate-400">
+                        {t("profitReport.costs.hiddenNote")}
                     </p>
                 )}
 
@@ -346,6 +385,8 @@ const ProfitReport = ({
                         </form>
                     </div>
                 )}
+
+                {feeDetail && <PaymentFeeBreakdown detail={feeDetail} formatCurrency={formatCurrency} />}
 
                 {/* Table & Mobile Cards */}
                 {rows.length > 0 ? (

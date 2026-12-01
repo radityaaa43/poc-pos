@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\ReadyScreenMinute;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
@@ -13,3 +14,4 @@ Schedule::command('crm:generate-reminders')->dailyAt('01:15');
 Schedule::command('reorder:generate')->dailyAt('02:00');
 Schedule::command('transactions:expire')->hourly();
 Schedule::command('kitchen:recover-intake')->everyFiveMinutes()->withoutOverlapping();
+Schedule::command('model:prune', ['--model' => [ReadyScreenMinute::class]])->dailyAt('03:00');

@@ -22,6 +22,9 @@ class RoleSeeder extends Seeder
 
         // Read before the syncs below hand modifiers-manage to any role.
         $firstModifierGrant = Permission::where('name', 'modifiers-manage')->whereHas('roles')->doesntExist();
+        $firstSoldOutGrant = Permission::where('name', 'menu-sold-out-manage')->whereHas('roles')->doesntExist();
+        $cashierMaySellOut = Role::where('name', 'cashier')
+            ->whereHas('permissions', fn ($query) => $query->where('name', 'menu-sold-out-manage'))->exists();
 
         $this->createRoleWithPermissions('users-access', '%users%');
         $this->createRoleWithPermissions('roles-access', '%roles%');
@@ -61,6 +64,7 @@ class RoleSeeder extends Seeder
         $this->createRoleWithPermissions('stock-waste-approve', 'stock-waste-approve');
         $this->createRoleWithPermissions('expenses-record', 'expenses-record');
         $this->createRoleWithPermissions('expenses-void', 'expenses-void');
+        $this->createRoleWithPermissions('fixed-costs-manage', 'fixed-costs-manage');
         $this->createRoleWithPermissions('price-lists-access', '%price-lists%');
         $this->createRoleWithPermissions('warehouses-access', '%warehouses%');
         $this->createRoleWithPermissions('units-access', '%units%');
@@ -109,6 +113,15 @@ class RoleSeeder extends Seeder
             ->get()
             ->each->givePermissionTo('modifiers-manage');
 
+        // REQ-014 BR-2: every role that works the POS may mark a menu sold out, given on the first run only. A later
+        // run restores it to the built-in cashier (re-synced above) only when the cashier still had it.
+        if ($firstSoldOutGrant || $cashierMaySellOut) {
+            Role::whereHas('permissions', fn ($query) => $query->where('name', 'pos-access'))
+                ->when(! $firstSoldOutGrant, fn ($query) => $query->where('name', 'cashier'))
+                ->get()
+                ->each->givePermissionTo(Permission::where('name', 'menu-sold-out-manage')->get());
+        }
+
         // #650 BR-2: the built-in roles-access role is re-synced above, so give it the settings save right back.
         // A shop's own roles got it once, from the migration. manager and super-admin already sync it.
         // A query, not the name: seeding roles without that permission (some tests do) must not throw.
@@ -119,14 +132,14 @@ class RoleSeeder extends Seeder
 
     /**
      * Manager: full operational scope across assigned outlets, but no
-     * user/role/permission/outlet administration or gateway secrets.
+     * user/role/permission/outlet administration, gateway secrets or fixed costs.
      */
     private function createManagerRole(): void
     {
         $managerRole = Role::firstOrCreate(['name' => 'manager']);
 
         $excluded = Permission::where(function ($query) {
-            foreach (['users-%', 'roles-%', 'permissions-%', 'outlets-%', 'whatsapp-settings-%', 'payment-settings-update', 'payment-fees-%'] as $pattern) {
+            foreach (['users-%', 'roles-%', 'permissions-%', 'outlets-%', 'whatsapp-settings-%', 'payment-settings-update', 'payment-fees-%', 'fixed-costs-%'] as $pattern) {
                 $query->orWhere('name', 'like', $pattern);
             }
         })->pluck('id');
