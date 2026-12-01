@@ -478,6 +478,7 @@ return [
         'limit' => 'Maksimal 10 layar aktif per outlet.',
         'disabled' => 'Nyalakan Layar Pesanan Siap di pengaturan outlet dulu.',
         'already_revoked' => 'Layar ini sudah dicabut.',
+        'too_many' => 'Terlalu banyak percobaan. Coba lagi sebentar lagi.',
         'created' => 'Layar berhasil dibuat.',
         'regenerated' => 'Tautan layar baru dibuat.',
         'revoked' => 'Layar dicabut.',

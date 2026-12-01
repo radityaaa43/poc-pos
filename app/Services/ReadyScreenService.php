@@ -97,6 +97,36 @@ class ReadyScreenService
         });
     }
 
+    /** The screen a link opens, or null: unknown, revoked or replaced. Only the token's hash is ever compared. */
+    public function resolve(string $token): ?ReadyScreen
+    {
+        if (strlen($token) !== 64 || ! ctype_xdigit($token)) {
+            return null;
+        }
+
+        return ReadyScreen::with('outlet:id,name,is_active,is_sales_enabled')
+            ->where('token_hash', hash('sha256', $token))
+            ->whereNull('revoked_at')
+            ->first();
+    }
+
+    /** `disabled` while the outlet's display is off, or the outlet is inactive or no longer sells. */
+    public function stateOf(ReadyScreen $screen): string
+    {
+        $outlet = $screen->outlet;
+        $on = $outlet?->is_active && $outlet->is_sales_enabled && $this->queueSettings->get($outlet)['queue_enabled'];
+
+        return $on ? 'active' : 'disabled';
+    }
+
+    /** One conditional write, so a screen that asks every few seconds is recorded at most once a minute. */
+    public function touch(ReadyScreen $screen): void
+    {
+        ReadyScreen::whereKey($screen->id)
+            ->where(fn ($query) => $query->whereNull('last_seen_at')->orWhere('last_seen_at', '<', now()->subMinute()))
+            ->update(['last_seen_at' => now()]);
+    }
+
     private function newToken(): string
     {
         return bin2hex(random_bytes(32));
