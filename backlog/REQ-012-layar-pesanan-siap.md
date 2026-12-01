@@ -78,9 +78,14 @@ Yang sudah ada dan dipakai ulang (dibaca dari kode `origin/main` a38fa3ee, 2026-
 9. **Penjualan offline tidak mendapat nomor antrean** dan tidak tampil di layar. Kasir sudah diberi
    tahu bahwa dapur belum menerima pesanan (REQ-003 AC-14), jadi menyampaikannya langsung ke dapur dan
    pelanggan (business, 2026-12-01; lihat Q1).
-10. **Nomor unik di antara pesanan yang masih terbuka** di outlet itu. Bila nomor berikutnya masih
-    dipakai pesanan yang belum selesai (misalnya setelah reset tengah malam atau putaran nomor),
-    nomor itu dilewati (business, 2026-12-01).
+10. **Nomor unik di antara pesanan yang masih terbuka** di outlet itu. Nomor **terpakai** selama
+    pesanannya masih menunggu masuk dapur (menunggu bayar atau persetujuan) atau masih punya item dapur
+    yang diterima, sedang dibuat, atau siap tapi belum diserahkan, paling lama 48 jam sejak penjualan
+    dibuat. Tagihan yang tinggal piutang setelah semua item diserahkan, dan pembayaran gagal atau
+    kedaluwarsa, tidak memegang nomor (business, 2026-12-01, #655 Q2). Bila nomor berikutnya masih terpakai (misalnya setelah putaran nomor), nomor itu
+    dilewati. Bila tidak ada nomor yang bebas, checkout tetap berhasil, penjualan tidak mendapat nomor,
+    dan kasir melihat pesan **Nomor antrean habis, pilih format dengan lebih banyak digit** (business,
+    2026-12-01, peer review #653 dan #655 Q4).
 11. **Kasir dan dapur melihat nomor yang sama**: Layar Dapur dan tiket dapur menampilkan nomor antrean
     besar di atas (REQ-004), agar staf menekan *Siap* pada pesanan yang tepat (business, 2026-12-01).
 12. Tidak ada layanan berbayar, notifikasi WA atau SMS, dan pemanggilan nama. Bunyi hanya satu
@@ -241,8 +246,8 @@ tautan lama dan menerbitkan tautan baru untuk Layar yang sama.
   bunyi aktif.
 - **AC-02:** Given pengguna tanpa izin `outlets-update`, when ia membuka pengaturan Layar Pesanan Siap
   atau mengirim perubahannya, then tombol tidak tampil dan server menolak permintaan (403).
-- **AC-03:** Given fitur menyala, when pengguna berizin menambah Layar dengan nama (unik per outlet,
-  maksimal 10 Layar per outlet), then tautan Layar tampil **sekali** dengan **Salin tautan**, daftar Layar
+- **AC-03:** Given fitur menyala, when pengguna berizin menambah Layar dengan nama (unik per outlet)
+  dan bahasa (Indonesia atau Inggris), maksimal 10 Layar per outlet, then tautan Layar tampil **sekali** dengan **Salin tautan**, daftar Layar
   menampilkan nama, status, dan waktu terakhir terhubung, serta tombol **Cabut** dan **Buat ulang
   tautan**. Mencabut atau membuat ulang tautan memutus Layar lama paling lambat 10 detik, dan audit log
   mencatat siapa, kapan, dan Layar mana, tanpa nilai token.
@@ -251,19 +256,21 @@ tautan lama dan menerbitkan tautan baru untuk Layar yang sama.
 
 - **AC-04:** Given fitur menyala di outlet, when kasir menyelesaikan penjualan online dengan jenis
   *di tempat* atau *bawa pulang*, tanpa pesanan meja, dan minimal satu item *Perlu dibuat di dapur*,
-  then penjualan mendapat nomor antrean berikutnya dengan format outlet, tampil di layar kasir dan
-  detail penjualan, dan tercetak besar di struk thermal ("Nomor antrean A012"). Struk A4, invoice
+  then penjualan mendapat nomor antrean berikutnya dengan format outlet, tampil di layar kasir,
+  daftar dan detail penjualan, dan tercetak besar di struk thermal ("Nomor antrean A012"). Struk A4, invoice
   publik, dan portal pelanggan tidak memuat nomor.
-- **AC-05:** Given pesanan meja (QR atau POS), jenis *diantar*, penjualan tanpa item yang perlu
+- **AC-05:** Given pesanan meja (QR atau POS), jenis *diantar*, penjualan API tanpa jenis pesanan, penjualan tanpa item yang perlu
   dibuat di dapur, atau outlet yang fiturnya nonaktif, when penjualan dibuat, then tidak ada nomor
   antrean dan perilaku struk, Layar Dapur, dan layar pelanggan tidak berubah.
 - **AC-06:** Given outlet dengan fitur menyala, when beberapa penjualan dibuat dalam satu hari, then
   nomor naik satu per penjualan mulai dari 1 (diisi nol sesuai jumlah digit), per outlet, dan kembali ke 1
   saat jam reset berikutnya (waktu lokal outlet). Setelah nomor tertinggi (misalnya 999), urutan
-  kembali ke 1.
+  kembali ke 1 dan nomor yang masih terpakai dilewati (keputusan 10).
 - **AC-07:** Given dua kasir mengakhiri checkout di outlet yang sama hampir bersamaan, atau nomor
   berikutnya masih dipakai pesanan yang belum selesai, when nomor diberikan, then tidak ada dua pesanan
-  terbuka dengan nomor sama di outlet itu, dan nomor yang masih dipakai dilewati.
+  terbuka dengan nomor sama di outlet itu, dan nomor yang masih terpakai (keputusan 10) dilewati. Bila
+  tidak ada nomor yang bebas, checkout tetap berhasil tanpa nomor dan kasir melihat pesan **Nomor
+  antrean habis, pilih format dengan lebih banyak digit**.
 - **AC-08:** Given checkout yang diulang (ketuk ganda atau kirim ulang), penjualan yang disinkronkan
   dua kali, atau struk yang dicetak ulang, when sistem memprosesnya, then penjualan tetap satu dan
   nomornya tetap sama, tidak ada nomor baru.
@@ -273,7 +280,7 @@ tautan lama dan menerbitkan tautan baru untuk Layar yang sama.
 - **AC-10:** Given pesanan *Bayar sekarang* yang belum lunas (transfer belum dikonfirmasi, gateway
   menunggu, split sebagian), gagal, kedaluwarsa, atau dibatalkan otomatis saat tutup shift, when layar
   pelanggan memuat, then nomornya tidak tampil di kolom mana pun. Nomor tampil di **Sedang dibuat**
-  hanya setelah item masuk dapur, dan nomor penjualan yang batal tidak dipakai ulang di hari itu.
+  hanya setelah item masuk dapur, dan nomor penjualan yang batal tidak dipakai ulang sebelum urutan kembali ke 1 (AC-06).
 - **AC-11:** Given POS offline, when kasir menjual dan penjualan masuk antrean lokal, then struk
   tidak memuat nomor antrean, kasir melihat pesan REQ-003 AC-14 ditambah bahwa pesanan ini tidak
   memiliki nomor antrean, dan setelah sinkron penjualan itu tetap tanpa nomor serta tidak tampil di layar.
@@ -291,7 +298,7 @@ tautan lama dan menerbitkan tautan baru untuk Layar yang sama.
   Belakangan, termasuk yang belum lunas), then nomornya tampil di **Sedang dibuat** paling lambat 10
   detik kemudian, diurutkan dari yang paling lama.
 - **AC-15:** Given pesanan bernomor dengan item di satu atau beberapa stasiun, when semua item yang
-  belum diserahkan atau dibatalkan berstatus ready di semua stasiun (tampilan **Semua stasiun**
+  belum diserahkan, dibatalkan, atau *Tidak diambil* berstatus ready di semua stasiun (tampilan **Semua stasiun**
   REQ-006 tidak mempengaruhi), then nomor pindah ke **Siap diambil** paling lambat 10 detik setelah
   *Siap* terakhir ditekan, dan selama masih ada item accepted atau preparing, nomor tetap di
   **Sedang dibuat**.
@@ -332,7 +339,7 @@ tautan lama dan menerbitkan tautan baru untuk Layar yang sama.
 
 ### Akses dan ketahanan
 
-- **AC-26:** Given permintaan ke Layar dengan token salah, tertukar, kedaluwarsa, atau dicabut, atau
+- **AC-26:** Given permintaan ke Layar dengan token salah, tertukar, atau dicabut, atau
   tanpa login, when server menerimanya, then tidak ada data nomor yang dikembalikan, halaman menampilkan
   **Layar ini sudah tidak aktif**, dan percobaan berulang dibatasi per token. Halaman dan respons tidak
   boleh disimpan cache dan tidak boleh diindeks mesin pencari. Token Layar hanya membaca satu outlet dan
@@ -365,7 +372,7 @@ tautan lama dan menerbitkan tautan baru untuk Layar yang sama.
      shift close with open work: AC-20, AC-10    failed or expired payment: AC-10
      permission denied: AC-02, AC-17, AC-26      two users at once: AC-07, AC-29
      existing data on release: AC-31             late or twice: AC-08, decision 5
-     same action from another channel: AC-05 (QR, meja, API/POS sama-sama bernomor), AC-08
+     same action from another channel: AC-05 (API dan POS bernomor; QR dan meja tidak), AC-08
      another outlet: AC-30                       master data deleted or renamed: AC-26, AC-27
      number collision and daily reset: AC-06, AC-07
      outlet with kitchen off: n/a, lihat rule Pengaturan   pay-later: AC-21
@@ -386,9 +393,11 @@ tautan lama dan menerbitkan tautan baru untuk Layar yang sama.
   item dapur tidak mendapat nomor.
 - **Nomor:** berurutan per outlet per hari kerja (reset pada jam reset, waktu lokal outlet), diisi nol
   sesuai jumlah digit, dengan awalan opsional. Nomor disimpan sebagai teks yang dicetak, sehingga
-  perubahan format sesudahnya tidak mengubah nomor lama. Nomor unik di antara pesanan terbuka di
-  outlet itu. Nomor penjualan yang batal tidak dipakai ulang di hari yang sama. Setelah nomor
-  tertinggi, urutan kembali ke 1.
+  perubahan format sesudahnya tidak mengubah nomor lama, dan urutan berlanjut (A012 lalu B013 setelah
+  awalan diganti; #655 Q7). Nomor unik di antara pesanan terbuka di
+  outlet itu. Nomor penjualan yang batal tidak dipakai ulang sebelum urutan
+  kembali ke 1. Setelah nomor tertinggi, urutan kembali ke 1 dan nomor yang masih terpakai dilewati.
+  Tidak ada nomor bebas: checkout berhasil tanpa nomor (keputusan 10).
 - **Pesanan siap:** tidak ada item accepted atau preparing, dan minimal satu item ready yang belum
   diserahkan. Berlaku untuk semua stasiun, pesanan asal, dan pesanan tambahan yang belum dibatalkan.
   Status ini diturunkan dari status item, tidak disimpan.
@@ -524,8 +533,8 @@ Urutan: T1 sebelum T2 dan T3; T3 bisa digabung ke T2 bila hasilnya kecil.
 
 1. **T1. Nomor antrean di kasir** (J1 langkah 1 sampai 2, J2, J3 langkah 1) — AC-01, AC-02, AC-04
    sampai AC-12, AC-31 (bagian format dan data lama). Pengaturan outlet (nyala, format, reset, batas
-   waktu, bunyi) dengan audit, penghitung nomor bebas tabrakan di checkout (web, API, dan sinkron
-   offline), tampil di struk thermal, detail dan daftar penjualan, kartu dan tiket dapur. Migrasi:
+   waktu, bunyi) dengan audit, penghitung nomor bebas tabrakan di checkout (web dan API; sinkron
+   offline tidak memberi nomor), tampil di struk thermal, detail dan daftar penjualan, kartu dan tiket dapur. Migrasi:
    kolom di `transactions` dan tabel penghitung.
 2. **T2. Layar Pesanan Siap: akses dan status** (J1 langkah 3 sampai 5, J3 langkah 2 sampai 5, J4, J5
    langkah 3 sampai 4, J6) — AC-03, AC-13 sampai AC-22, AC-26, AC-27, AC-29, AC-30, AC-31 (nomor tetap
