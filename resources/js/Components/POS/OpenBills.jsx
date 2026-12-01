@@ -185,7 +185,8 @@ export default function OpenBills({ openBills: initialBills = NO_BILLS, bankAcco
                                             onClick={() => setPayingBill(bill)}
                                             className="h-9 rounded-lg bg-sky-500 px-3 text-xs font-semibold text-white hover:bg-sky-600"
                                         >
-                                            {t("pos.unpaidBills.pay")}
+                                            {/* a bill received short asks for the difference (#648) */}
+                                            {bill.short ? t("pos.unpaidBills.payDifference") : t("pos.unpaidBills.pay")}
                                         </button>
                                     )}
                                 </div>

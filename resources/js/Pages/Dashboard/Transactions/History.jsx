@@ -65,10 +65,13 @@ const isPosBill = (transaction) =>
     transaction.can_create_sales_return !== false &&
     transaction.owed_total > 0;
 const DINE_IN_PROGRESS = ["accepted", "preparing", "ready", "served"];
-// A pay-later POS sale whose gateway attempt failed or expired still offers Bayar, as Belum Lunas does (#532 Q1).
+// A transfer received short with the rest still to be taken, also after the rest's transfer failed or expired (#648).
+const receivedShort = (transaction) =>
+    ["unpaid", "failed", "expired"].includes(transaction.payment_status) && transaction.transfer_received_amount != null;
+// A pay-later POS sale whose gateway attempt failed or expired, or whose transfer arrived short (#648), offers Bayar as Belum Lunas does (#532 Q1).
 const isFailedGatewayBill = (transaction) =>
     isPosBill(transaction) &&
-    ["failed", "expired"].includes(transaction.payment_status);
+    (["failed", "expired"].includes(transaction.payment_status) || receivedShort(transaction));
 // A split sale that holds some money but has a failed or pending rest: the rest is collected on its receipt (#530).
 // The server decides it (the partly paid split scope), so a failed dine split or one waiting for discount approval is
 // not offered Bayar here; a returned one with money received is (#647).
@@ -92,9 +95,7 @@ const OpenBillStatus = ({ transaction, canPay, onPay }) => {
     const isDine = Boolean(transaction.dine_order);
     const isSplit = Boolean(transaction.partly_paid_split);
     // Bayar selisih: a denied discount keeps the money received (#509), or a transfer was received short (#646).
-    const difference =
-        transaction.discount_approval_status === "denied" ||
-        (transaction.payment_status === "unpaid" && transaction.transfer_received_amount != null);
+    const difference = transaction.discount_approval_status === "denied" || receivedShort(transaction);
     const showQr = transaction.payment_status === "pending" && !abandoned(transaction);
     // A POS bill settles with transactions-access, which this page already requires; a dine bill needs its own permission.
     const canPayHere = isDine ? canPay : true;
@@ -146,7 +147,7 @@ const OpenBillStatus = ({ transaction, canPay, onPay }) => {
                         }
                         className="inline-flex items-center px-3 py-1 text-xs font-semibold bg-primary-500 text-white rounded-full hover:bg-primary-600 transition-colors"
                     >
-                        Bayar
+                        {difference ? t("pos.unpaidBills.payDifference") : "Bayar"}
                     </button>
                 )
             )}

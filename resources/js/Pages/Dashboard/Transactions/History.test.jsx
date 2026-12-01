@@ -121,6 +121,14 @@ describe("Transactions History", () => {
         expect(screen.getByText("post transactions.settle")).toBeInTheDocument();
     });
 
+    it.each(["failed", "expired"])("asks for the difference on a %s bill that keeps a short transfer (#648 BR-5)", (payment_status) => {
+        const short = { ...abandonedPosBill, payment_status, abandoned_claim: null, transfer_received_amount: 6000 };
+        render(<History transactions={{ data: [short], links: [] }} filters={{}} />);
+
+        expect(screen.getAllByRole("button", { name: "Bayar selisih" }).length).toBeGreaterThan(0);
+        expect(screen.queryByRole("button", { name: "Bayar" })).not.toBeInTheDocument();
+    });
+
     it("offers Bayar on a split whose rest is not paid, linking to its receipt", () => {
         const split = {
             id: 13,

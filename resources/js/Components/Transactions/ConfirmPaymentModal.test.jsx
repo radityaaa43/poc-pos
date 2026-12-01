@@ -59,8 +59,8 @@ describe("ConfirmPaymentModal (#507)", () => {
         expect(screen.getByLabelText("Jumlah diterima")).toHaveValue(10000);
     });
 
-    it("shows the server's BR-6 wording under the field when it refuses the amount", () => {
-        const message = "Jumlah diterima kurang dari tagihan transfer (Rp 10.000). Biarkan menunggu sampai kekurangannya masuk, atau tolak transfernya dan terima pembayaran dengan metode lain.";
+    it("shows the server's refusal under the field", () => {
+        const message = "Diskon penjualan ini masih menunggu persetujuan.";
         pageProps.errors = { received_amount: [message] };
         try {
             render(<ConfirmPaymentModal transaction={{ ...transaction, transfer_due: 10000 }} onClose={vi.fn()} />);
@@ -106,8 +106,6 @@ describe("ConfirmPaymentModal: a short receipt (#646)", () => {
     it.each([
         ["zero", single, "0"],
         ["the full amount", single, "10000"],
-        ["a pay-later bill", { ...single, is_pay_later: true }, "6000"],
-        ["a dine-in bill", { ...single, dine_order: { id: 1 } }, "6000"],
         ["a returned sale that receives what it still owes", { ...single, transfer_short_below: 8000 }, "9000"],
         ["a split whose return the receipt covers", { ...single, payment_method: "split", transfer_due: 15000, transfer_short_below: 9000 }, "10000"],
         ["a sale awaiting approval", { ...single, payment_status: "pending_approval" }, "6000"],
@@ -120,8 +118,10 @@ describe("ConfirmPaymentModal: a short receipt (#646)", () => {
         expect(screen.queryByRole("status")).not.toBeInTheDocument();
     });
 
-    // #647: a split's transfer part, and a sale that already has a return.
+    // #647: a split's transfer part, and a sale that already has a return. #648: bills.
     it.each([
+        ["a pay-later bill", { ...single, is_pay_later: true }, "6000", "4.000"],
+        ["a dine-in bill", { ...single, dine_order: { id: 1 } }, "6000", "4.000"],
         ["a split sale's transfer part", { ...single, payment_method: "split", grand_total: 20000, transfer_due: 15000 }, "10000", "5.000"],
         ["a returned sale", { ...single, transfer_short_below: 7000 }, "5000", "2.000"],
     ])("says how much is short on %s", async (_name, sale, amount, short) => {

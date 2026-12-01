@@ -614,7 +614,9 @@ class PaymentWebhookController extends Controller
         $priorStatus = $bill->payment_status;
         $meta = ['gateway' => $gateway, 'order_id' => $providerId, 'amount' => $amount, 'order_attempt' => $attempt, 'bill_attempt' => $bill->payment_attempt, 'prior_status' => $priorStatus];
 
-        if ($this->lateRefusal($bill, $amount, $this->replacedSplitPart($bill, $providerId) !== null) === null) {
+        $refusal = $this->lateRefusal($bill, $amount, $this->replacedSplitPart($bill, $providerId) !== null);
+
+        if ($refusal === null) {
             $this->record($bill, $shift, $gateway, $providerId, 'paid', false, $reference, $amount, late: true);
 
             // An earlier flag of this same payment (a tender was pending then) is reversed by the booking, and stays in the
@@ -635,7 +637,7 @@ class PaymentWebhookController extends Controller
             return;
         }
 
-        $this->markLatePayment($bill, 'payment.late_after_failed', "Pembayaran terlambat invoice {$bill->invoice} tidak dicatat; perlu refund manual.", [...$meta, 'booked' => false], $reference);
+        $this->markLatePayment($bill, 'payment.late_after_failed', "Pembayaran terlambat invoice {$bill->invoice} tidak dicatat; perlu refund manual.", [...$meta, 'booked' => false, 'reason' => $refusal], $reference);
     }
 
     /**
@@ -645,12 +647,10 @@ class PaymentWebhookController extends Controller
      */
     private function lateRefusal(Transaction $bill, mixed $amount, bool $splitPart = false): ?string
     {
-        // A credit sale is charged what its receivable still owes (it may be partly paid); a failed pay-now split part
-        // against what its tenders still leave unpaid; any other bill (a split-ledger bill included) against owedTotal.
+        // A credit sale is charged what its receivable still owes (it may be partly paid); any other sale or bill,
+        // a failed split part included, against owedTotal (after paid tenders and split-ledger allocations).
         $receivable = $bill->receivable()->first();
-        $owed = $receivable
-            ? (int) round($receivable->remaining)
-            : ($splitPart ? $bill->unpaidAmount() : $bill->owedTotal());
+        $owed = $receivable ? (int) round($receivable->remaining) : $bill->owedTotal();
 
         return match (true) {
             ! $splitPart && $bill->hasBlockingTenders() => 'still_held',
