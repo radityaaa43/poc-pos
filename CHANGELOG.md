@@ -9,6 +9,7 @@ All notable application releases are listed here. Git tags using the same
 
 - **Order-ready screens: add, replace and revoke links** (#678): from an outlet's row, a user with `outlets-update` adds up to ten screens while the outlet's order-ready display is on; each link shows once, only its hash is stored, and creating, replacing and revoking are audited. The page the link opens follows. `ReadyScreenService`, `REQ-012 AC-03`.
 - **Queue number settings per outlet** (Layar Pesanan Siap): switch, prefix, digits, daily reset, ready timeout and chime in the outlet form and the outlet API, with a preview and an audit row. Every outlet is off; numbering at checkout follows. `QueueNumberSettingsService`, `#655`.
+- **A rounded cash split part prints Pembulatan** (#649): its receipt shows the cash due and the rounding, like the sale and pay-together receipts. `ThermalPrintService`, `REQ-010 AC-08`.
 - `manager` role and `manager@gmail.com` demo account (scoped to outlets MAL + TKB) to demonstrate multi-outlet RBAC without super-admin privileges.
 - `docs/demo-data.md` — single reference for the demo dataset, credentials, reset steps, and production-safety guidance. Linked from `README.md`, `docs/README.md`, and `docs/getting-started.md`.
 - Demo seeder now seeds the full settings surface: store NPWP/NIB, default tax rate, printer, WhatsApp, discount-approval thresholds, and loyalty earn/redeem + tier thresholds.
