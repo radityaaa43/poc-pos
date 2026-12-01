@@ -114,7 +114,9 @@ return [
         'share_success' => 'Transaksi berhasil dishare.',
         'print_success' => 'Struk siap dicetak.',
         // BR-6 (#507): a transfer receipt below what it asked is refused with this, in both languages.
-        'received_below_ask' => 'Jumlah diterima kurang dari tagihan transfer (Rp :amount). Biarkan menunggu sampai kekurangannya masuk.',
+        'received_below_ask' => 'Jumlah diterima kurang dari tagihan transfer (Rp :amount). Biarkan menunggu sampai kekurangannya masuk, atau tolak transfernya dan terima pembayaran dengan metode lain.',
+        'transfer_rejected' => 'Transfer untuk invoice :invoice ditolak. Penjualan dapat dibayar dengan metode lain.',
+        'reject_reason_required' => 'Alasan penolakan wajib diisi (minimal 3 huruf).',
     ],
 
     /*
@@ -458,6 +460,13 @@ return [
         'cash_rounding_unit' => 'Pembulatan tunai harus Tanpa, 100, atau 500.',
     ],
 
+    'outlet_queue' => [
+        'prefix' => 'Awalan nomor antrean harus 0 sampai 2 huruf.',
+        'digits' => 'Jumlah digit harus 2 sampai 4.',
+        'reset_time' => 'Jam reset harus berformat JJ:MM.',
+        'ready_minutes' => 'Batas waktu harus 1 sampai 120 menit.',
+    ],
+
     'dine_reservations' => [
         'clash' => 'Meja ini sudah direservasi atas nama :name pada :time. Beri jarak minimal 2 jam.',
         'not_booked' => 'Reservasi ini sudah ditandai dan tidak bisa diubah lagi.',
@@ -558,6 +567,15 @@ return [
     | Validation Messages
     |--------------------------------------------------------------------------
     */
+    'payment_fees' => [
+        'saved' => 'Tarif biaya pembayaran disimpan.',
+        'outlet' => 'Outlet tidak bisa diakses.',
+        'method' => 'Metode pembayaran tidak dikenal.',
+        'rate_percent' => 'Persen harus 0 sampai 100, paling banyak dua angka desimal.',
+        'fixed_amount' => 'Biaya tetap harus rupiah bulat dari 0 sampai 1.000.000.',
+        'effective_from' => 'Tanggal berlaku paling awal hari ini.',
+    ],
+
     'validation' => [
         'required' => 'Field :attribute wajib diisi.',
         'email' => 'Format email tidak valid.',

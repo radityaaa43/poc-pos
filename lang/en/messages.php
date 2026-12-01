@@ -114,7 +114,9 @@ return [
         'share_success' => 'Transaction shared successfully.',
         'print_success' => 'Receipt ready to print.',
         // BR-6 (#507): a transfer receipt below what it asked is refused with this, in both languages.
-        'received_below_ask' => 'The amount received is less than the transfer asked (Rp :amount). Leave it pending until the rest arrives.',
+        'received_below_ask' => 'The amount received is less than the transfer asked (Rp :amount). Leave it pending until the rest arrives, or reject the transfer and take the payment another way.',
+        'transfer_rejected' => 'Transfer for invoice :invoice rejected. The sale can be paid another way.',
+        'reject_reason_required' => 'A reason of at least 3 characters is required.',
     ],
 
     /*
@@ -458,6 +460,13 @@ return [
         'cash_rounding_unit' => 'Cash rounding must be None, 100 or 500.',
     ],
 
+    'outlet_queue' => [
+        'prefix' => 'The queue prefix must be 0 to 2 letters.',
+        'digits' => 'Digits must be 2 to 4.',
+        'reset_time' => 'The reset time must look like HH:MM.',
+        'ready_minutes' => 'The timeout must be 1 to 120 minutes.',
+    ],
+
     'dine_reservations' => [
         'clash' => 'This table is already reserved for :name on :time. Leave at least 2 hours between bookings.',
         'not_booked' => 'This reservation is already marked and can no longer be changed.',
@@ -558,6 +567,15 @@ return [
     | Validation Messages
     |--------------------------------------------------------------------------
     */
+    'payment_fees' => [
+        'saved' => 'Payment-fee rate saved.',
+        'outlet' => 'You cannot access this outlet.',
+        'method' => 'Unknown payment method.',
+        'rate_percent' => 'The percent must be 0 to 100, with at most two decimals.',
+        'fixed_amount' => 'The fixed fee must be whole rupiah from 0 to 1,000,000.',
+        'effective_from' => 'The effective date cannot be before today.',
+    ],
+
     'validation' => [
         'required' => 'The :attribute field is required.',
         'email' => 'The :attribute must be a valid email address.',

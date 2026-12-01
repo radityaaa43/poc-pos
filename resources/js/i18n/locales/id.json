@@ -321,7 +321,8 @@
             "qrPaymentReport": "Pembayaran Online QR",
             "doublePpnReport": "Laporan PPN Ganda",
             "splitBillReport": "Laporan Split Bill",
-            "taxReport": "Laporan Pajak"
+            "taxReport": "Laporan Pajak",
+            "paymentFees": "Biaya pembayaran"
         },
         "menu": {
             "overview": "Overview",
@@ -499,6 +500,9 @@
         "addToCart": "Tambah ke Keranjang",
         "checkout": "Bayar",
         "receivedAmount": "Jumlah diterima",
+        "rejectTransfer": "Tolak transfer",
+        "rejectReason": "Alasan penolakan",
+        "confirmRejection": "Konfirmasi Tolak",
         "hold": "Tahan",
         "resume": "Lanjutkan",
         "clearHold": "Hapus Hold",
@@ -1508,6 +1512,17 @@
             "label": "Batas persetujuan waste (Rp)",
             "hint": "Waste di atas nilai ini menunggu persetujuan"
         },
+        "queue": {
+            "title": "Layar Pesanan Siap",
+            "enabled": "Beri nomor antrean untuk pesanan di kasir",
+            "prefix": "Awalan",
+            "prefixHint": "0 sampai 2 huruf",
+            "digits": "Jumlah digit",
+            "resetTime": "Jam reset harian",
+            "readyMinutes": "Batas waktu Siap diambil (menit)",
+            "chime": "Bunyi saat pesanan siap",
+            "preview": "Contoh nomor: {{number}}"
+        },
         "bill": {
             "title": "Tagihan",
             "appliesToNew": "Berlaku untuk tagihan berikutnya; tagihan yang sudah dibuat tidak berubah.",
@@ -2007,5 +2022,27 @@
             "marketing": "Pemasaran",
             "other": "Lainnya"
         }
+    },
+    "paymentFees": {
+        "title": "Biaya pembayaran",
+        "subtitle": "Potongan penyedia pembayaran per metode bayar. Tarif yang berlaku hari ini juga dipakai untuk pembayaran hari ini yang sudah masuk.",
+        "outlet": "Outlet",
+        "noOutlet": "Belum ada outlet yang bisa Anda akses.",
+        "methods": {
+            "cash": "Tunai",
+            "bank_transfer": "Transfer bank",
+            "midtrans": "Midtrans",
+            "xendit": "Xendit",
+            "qris": "QRIS"
+        },
+        "notSet": "Belum diatur",
+        "rate": "{{percent}} % + {{fixed}}",
+        "rate_percent": "Persen",
+        "fixed_amount": "Biaya tetap per pembayaran (Rp)",
+        "effective_from": "Berlaku mulai",
+        "example": "{{amount}} → biaya {{fee}}",
+        "history": "Riwayat tarif",
+        "rateHeading": "Tarif",
+        "offline": "Tidak ada koneksi. Tarif belum disimpan."
     }
 }
