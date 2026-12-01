@@ -304,12 +304,11 @@ class OverpaidAfterReturnTest extends TestCase
         $this->assertSame(25000, (int) $sale->tenders()->where('method', 'bank_transfer')->value('amount'));
     }
 
-    /** #507 A3/BR-6, kept for a split sale until #647 (#646 BR-5): a short receipt is refused, nothing is recorded. */
+    /** #507 A3/BR-6, kept for a Bayar Belakangan bill until #648 (#647 BR-4): a short receipt records nothing. */
     public function test_a_receipt_below_the_transfer_ask_is_refused_and_records_nothing(): void
     {
-        $sale = $this->posSale('split', 'unpaid');
-        $sale->update(['discount_approval_status' => 'denied']);
-        $sale->tenders()->create(['method' => 'cash', 'amount' => 15000, 'cash_received' => 15000, 'payment_status' => 'paid']);
+        $sale = $this->posSale('bank_transfer', 'unpaid');
+        $sale->update(['discount_approval_status' => 'denied', 'is_pay_later' => true]);
         $sale->tenders()->create(['method' => 'bank_transfer', 'amount' => 10000, 'payment_status' => 'pending', 'bank_account_id' => $this->bankAccount()->id]);
 
         // The page answers in the cashier's locale; the language files carry both wordings.

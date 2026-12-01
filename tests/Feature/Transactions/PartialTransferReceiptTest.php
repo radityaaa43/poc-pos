@@ -227,17 +227,12 @@ class PartialTransferReceiptTest extends TestCase
         $this->assertSame(1, AuditLog::where('event', 'transaction.payment_confirmed')->count());
     }
 
-    /** BR-5, TC-6: every other shape keeps #507's refusal, and nothing is written. */
+    /** BR-5, TC-6: a bill and a sale awaiting approval keep #507's refusal (split and returned sales: #647). */
     #[DataProvider('refusedShapes')]
     public function test_a_short_receipt_on_any_other_shape_is_still_refused(string $shape, int $asked): void
     {
         $sale = match ($shape) {
             'pending_approval' => $this->transferSale('pending_approval', ['discount_approval_status' => 'pending']),
-            'split' => tap($this->transferSale('pending', ['payment_method' => 'split']), function (Transaction $sale) {
-                $sale->tenders()->create(['method' => 'cash', 'amount' => 10000, 'cash_received' => 10000, 'payment_status' => 'paid']);
-                $sale->tenders()->create(['method' => 'bank_transfer', 'amount' => 15000, 'payment_status' => 'pending', 'bank_account_id' => $sale->bank_account_id]);
-            }),
-            'returned' => tap($this->transferSale(), fn (Transaction $sale) => $this->returnFromBill($sale, $this->plain)),
             'pay_later' => $this->transferSale('pending', ['is_pay_later' => true]),
             'dine' => $this->cashierPaysByTransfer(),
         };
@@ -255,8 +250,6 @@ class PartialTransferReceiptTest extends TestCase
     {
         return [
             'awaiting discount approval' => ['pending_approval', 25000],
-            'split sale' => ['split', 15000],
-            'sale with a completed return' => ['returned', 25000],
             'pay-later bill' => ['pay_later', 25000],
             'dine-in bill' => ['dine', 25000],
         ];

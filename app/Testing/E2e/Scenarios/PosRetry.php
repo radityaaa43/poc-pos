@@ -92,6 +92,19 @@ class PosRetry
                 return $sale + ['shift_id' => $shift->id];
             },
 
+            // #647 BR-4: a 10.000 Bayar Belakangan sale in the cashier's open shift whose transfer waits to be confirmed.
+            'posretry.pay-later-transfer' => function (array $options): array {
+                $sale = Scenarios::registry()['posretry.failed-sale']([...$options, 'qty' => '1', 'status' => 'pending']);
+                $accountId = Scenarios::registry()['pos.bank-account']([])['bank_account_id'];
+                Transaction::findOrFail($sale['transaction_id'])->update([
+                    'payment_method' => TransactionTender::METHOD_BANK_TRANSFER,
+                    'bank_account_id' => $accountId,
+                    'is_pay_later' => true,
+                ]);
+
+                return $sale;
+            },
+
             // Marks --arg=transaction_id as auto-expired and restocked, the way ExpirePendingTransactionsCommand leaves it.
             'posretry.restock' => function (array $options): array {
                 $transaction = Transaction::with('details')->findOrFail((int) $options['transaction_id']);
