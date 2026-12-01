@@ -215,7 +215,8 @@ class Kitchen
             // Moves item --arg=index (default 0) of the sale --arg=invoice to --arg=status=accepted|preparing|ready|served
             // (default preparing), and sets the sold quantity of its line to --arg=qty when given (the sale line, its
             // price and the kitchen item together), so a step can start a half-made item or return part of a line.
-            // --arg=accepted_ago=<seconds> dates the item's arrival in the kitchen that far back.
+            // --arg=accepted_ago=<seconds> dates the item's arrival in the kitchen that far back; --arg=ready_ago=<seconds>
+            // does the same for the moment a ready item became ready.
             'kitchen.set-item' => function (array $options): array {
                 $transaction = Transaction::where('invoice', $options['invoice'])->firstOrFail();
                 $item = KitchenItem::where('transaction_id', $transaction->id)->orderBy('id')->skip((int) ($options['index'] ?? 0))->firstOrFail();
@@ -229,6 +230,9 @@ class Kitchen
                 ]);
                 if (isset($options['accepted_ago'])) {
                     $item->accepted_at = $now->copy()->subSeconds((int) $options['accepted_ago']);
+                }
+                if (isset($options['ready_ago'])) {
+                    $item->ready_at = $now->copy()->subSeconds((int) $options['ready_ago']);
                 }
                 if (isset($options['qty'])) {
                     $qty = (int) $options['qty'];

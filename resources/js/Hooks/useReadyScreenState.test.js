@@ -46,7 +46,14 @@ describe("useReadyScreenState", () => {
         expect(fetch).toHaveBeenCalledTimes(1);
     });
 
-    it("stops for good on 404", async () => {
+    it("keeps asking on a TV browser without AbortSignal", async () => {
+        vi.stubGlobal("AbortSignal", undefined);
+        const { result } = renderHook(() => useReadyScreenState("/s", first));
+        await wait(5000);
+        expect(result.current.clock).toBe("10:00");
+        expect(fetch).toHaveBeenCalledTimes(2);
+    });
+    it("stops for good on the dead-link answer", async () => {
         fetch.mockResolvedValue(answer(404, { state: "inactive" }));
         const { result } = renderHook(() => useReadyScreenState("/s", first));
 
@@ -57,6 +64,7 @@ describe("useReadyScreenState", () => {
     });
 
     it.each([
+        ["a 404 that is not the app's answer", () => Promise.resolve(answer(404, { message: "Not Found" }))],
         ["a network error", () => Promise.reject(new TypeError("offline"))],
         ["a server error", () => Promise.resolve(answer(500, {}))],
         ["a throttled answer", () => Promise.resolve(answer(429, { message: "wait" }))],
