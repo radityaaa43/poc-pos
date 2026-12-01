@@ -5,7 +5,7 @@ import { productCard } from './pos.js';
 // The image button of a menu card: a press adds the menu to the cart.
 export const addButton = (page, title) => productCard(page, title).locator('button').first();
 
-export const actionsButton = (page, title, label = `Opsi untuk ${title}`) => productCard(page, title).getByRole('button', { name: label, exact: true });
+export const actionsButton = (page, title, label = 'Atur ketersediaan') => productCard(page, title).getByRole('button', { name: label, exact: true });
 
 // Opens the menu card's options and picks `action`.
 export async function chooseAction(page, title, action, label) {

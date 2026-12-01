@@ -12,7 +12,7 @@ test.describe('68-menu-sold-out', () => {
         await page.evaluate(() => localStorage.setItem('i18nextLng', 'en'));
         await openPos(page);
         await addToCart(page, shop.nasi);
-        const options = `Options for ${shop.nasi}`;
+        const options = 'Set availability';
 
         await chooseAction(page, shop.nasi, 'Mark sold out for today', options);
         await expect(page.getByText(`${shop.nasi} is marked sold out until the end of today.`)).toBeVisible();

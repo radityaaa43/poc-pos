@@ -287,7 +287,7 @@ describe("ProductGrid", () => {
 
 describe("ProductGrid, sold out today (REQ-014)", () => {
     const marked = { ...teh, sold_out: true, sold_out_today: true };
-    const actions = (name) => screen.queryByRole("button", { name: `Opsi untuk ${name}` });
+    const actions = (name) => screen.queryByRole("button", { name: "Atur ketersediaan", description: name });
 
     it("says so on a marked card and does not add it", async () => {
         const user = userEvent.setup();
@@ -313,6 +313,14 @@ describe("ProductGrid, sold out today (REQ-014)", () => {
 
         expect(actions("Kopi Susu")).not.toBeInTheDocument();
         expect(actions("Teh Manis")).not.toBeInTheDocument();
+    });
+
+    it("keeps the menu name out of the action's name, so the name finds only the card", () => {
+        auth.permissions = { "menu-sold-out-manage": true };
+        renderGrid({ products: [kopi] });
+
+        expect(screen.getAllByRole("button", { name: /Kopi Susu/ })).toHaveLength(1);
+        expect(actions("Kopi Susu")).toBeInTheDocument();
     });
 
     it("marks an unmarked menu", async () => {

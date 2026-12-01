@@ -1517,7 +1517,7 @@
         },
         "soldOutToday": {
             "badge": "Sold out today",
-            "actions": "Options for {{menu}}",
+            "actions": "Set availability",
             "mark": "Mark sold out for today",
             "clear": "Available again",
             "marked": "{{menu}} is marked sold out until the end of today.",

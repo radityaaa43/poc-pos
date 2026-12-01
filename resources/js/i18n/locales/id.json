@@ -1517,7 +1517,7 @@
         },
         "soldOutToday": {
             "badge": "Habis hari ini",
-            "actions": "Opsi untuk {{menu}}",
+            "actions": "Atur ketersediaan",
             "mark": "Tandai habis hari ini",
             "clear": "Tersedia lagi",
             "marked": "{{menu}} ditandai habis sampai akhir hari ini.",

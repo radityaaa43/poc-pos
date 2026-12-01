@@ -7,7 +7,7 @@ import toast from "react-hot-toast";
 import hasAnyPermission from "@/Utils/Permission";
 
 /** REQ-014: marks a menu sold out for today at the open shift's outlet, or makes it available again. */
-export default function SoldOutMenu({ product }) {
+export default function SoldOutMenu({ product, describedBy }) {
     const { t } = useTranslation();
 
     if (!hasAnyPermission(["menu-sold-out-manage"])) return null;
@@ -31,7 +31,9 @@ export default function SoldOutMenu({ product }) {
     return (
         <Menu as="div" className="shrink-0">
             <Menu.Button
-                aria-label={t("pos.soldOutToday.actions", { menu: product.title })}
+                // The menu title is the description, not the name: a lookup by title must find only the card button.
+                aria-label={t("pos.soldOutToday.actions")}
+                aria-describedby={describedBy}
                 className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"
             >
                 <IconDotsVertical size={16} aria-hidden="true" />
