@@ -16,6 +16,7 @@ All notable application releases are listed here. Git tags using the same
 ### Added
 
 - **Split Bill report**: a read-only page at `/dashboard/reports/split-bill` gives the share of table bills paid with a split, per outlet and month (WIB): paid table bills, how many were split (Bagi rata, per item) and the percent, counting each bill once in the month of its last payment and a bill as split when any split part was paid. `SplitBillReportService`, `#557`.
+- **Pay several tables together** (#430): **Bayar bersama** pays several tables' open bills in one cash payment, or splits the union. `BillPaymentService::payBills`, `BillSplitService::createForTables`.
 - **Move a dine-in order to another table** (#430): **Pindah meja** moves an order and its add-ons to another table (the bill, kitchen card and ticket, and the guest status page follow; every move is audited). The new `dine-orders-move` permission hides the button and answers 403 without it. `DineOrderMoveService`.
 ### Changed
 
