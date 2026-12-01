@@ -374,4 +374,34 @@ class BillPaymentGatewayService
             return $row;
         });
     }
+
+    /**
+     * A cashier cancels an unconfirmed transfer (BR-4): fail its pending bank-transfer row (audited) so the part is
+     * payable again by any method and no longer holds the shift close. The part stays unpaid.
+     */
+    public function cancelTransfer(BillSplitPart $part, User $cashier): void
+    {
+        DB::transaction(function () use ($part, $cashier) {
+            $this->cashierShiftService->requireActiveShiftForUser($cashier->id, lockForUpdate: true);
+
+            $billIds = BillSplitTransaction::where('bill_split_id', $part->bill_split_id)->sharedLock()->pluck('transaction_id')->all();
+            Transaction::whereIn('id', $billIds)->orderBy('id')->lockForUpdate()->get();
+            $split = BillSplit::whereKey($part->bill_split_id)->lockForUpdate()->firstOrFail();
+            $lockedPart = $split->parts()->orderBy('id')->lockForUpdate()->get()->keyBy('id')->get($part->id)
+                ?? throw ValidationException::withMessages(['part' => 'Bagian tidak ditemukan.']);
+
+            $row = $lockedPart->payments()
+                ->where('method', TransactionTender::METHOD_BANK_TRANSFER)
+                ->where('status', BillPayment::STATUS_PENDING)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $row) {
+                throw ValidationException::withMessages(['part' => 'Tidak ada transfer yang menunggu untuk dibatalkan.']);
+            }
+
+            $row->update(['status' => BillPayment::STATUS_FAILED, 'failure_reason' => BillPayment::FAILURE_CANCELLED]);
+            $this->auditLogService->log(event: 'bill_payment.transfer_cancelled', module: 'transactions', auditable: $row, description: "Transfer bagian {$lockedPart->position} split {$split->id} dibatalkan kasir.", meta: ['split_id' => $split->id, 'part_id' => $lockedPart->id, 'amount' => $row->amount, 'cancelled_by' => $cashier->id, 'cancelled_at' => now()->toIso8601String()], actor: $cashier);
+        });
+    }
 }

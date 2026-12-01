@@ -198,6 +198,17 @@ class TableBillController extends Controller
         return back()->with('success', 'Transfer dikonfirmasi. Bagian lunas.');
     }
 
+    /** A cashier cancels an unconfirmed transfer (BR-4): the part becomes payable again by any method. */
+    public function cancelTransferPart(Request $request, BillSplit $split, BillSplitPart $part)
+    {
+        $this->ensureTableAccess($request, $split->dineTable);
+        abort_unless((int) $part->bill_split_id === (int) $split->id, 404);
+
+        app(BillPaymentGatewayService::class)->cancelTransfer($part, $request->user());
+
+        return back()->with('success', 'Transfer dibatalkan. Bagian bisa dibayar dengan metode lain.');
+    }
+
     /** The table must be in one of the cashier's outlets; a legacy table without an area falls back to single-outlet installs. */
     private function ensureTableAccess(Request $request, DiningTable $table): void
     {

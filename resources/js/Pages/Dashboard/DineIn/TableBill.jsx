@@ -134,6 +134,16 @@ export default function TableBill({ table, bills = [], split = null, total = 0, 
         });
     };
 
+    const cancelTransfer = (part) => {
+        router.post(route("dine.table-bill.cancel-transfer", { split: split.id, part: part.id }), {}, {
+            preserveScroll: true,
+            onSuccess: (page) => {
+                if (page?.props?.flash?.success) toast.success(page.props.flash.success);
+            },
+            onError: refuse,
+        });
+    };
+
     const canSplit = preview.length === parts && previewTotal >= parts;
 
     return (
@@ -316,6 +326,14 @@ export default function TableBill({ table, bills = [], split = null, total = 0, 
                                                         className="rounded-lg bg-emerald-600 px-3 py-1 text-sm font-semibold text-white hover:bg-emerald-700"
                                                     >
                                                         {t("dine.tableBill.gateway.confirmTransfer")}
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        data-testid={`cancel-transfer-${part.position}`}
+                                                        onClick={() => cancelTransfer(part)}
+                                                        className="rounded-lg border border-rose-300 px-3 py-1 text-sm font-medium text-rose-700 hover:bg-rose-50 dark:border-rose-800 dark:text-rose-300"
+                                                    >
+                                                        {t("dine.tableBill.gateway.cancelTransfer")}
                                                     </button>
                                                 </div>
                                             ) : (

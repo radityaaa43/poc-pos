@@ -24,6 +24,8 @@ class BillPayment extends Model
 
     public const FAILURE_GATEWAY_ERROR = 'gateway_error';
 
+    public const FAILURE_CANCELLED = 'cancelled';
+
     protected $fillable = [
         'outlet_id',
         'cashier_shift_id',

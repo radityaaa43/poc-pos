@@ -1652,6 +1652,7 @@
                 "waiting": "Menunggu pembayaran",
                 "waitingTransfer": "Menunggu transfer, lalu konfirmasi",
                 "confirmTransfer": "Konfirmasi transfer",
+                "cancelTransfer": "Batalkan transfer",
                 "openPayment": "Buka halaman pembayaran",
                 "expired": "Kedaluwarsa",
                 "failed": "Gagal"

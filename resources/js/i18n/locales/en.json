@@ -1652,6 +1652,7 @@
                 "waiting": "Waiting for payment",
                 "waitingTransfer": "Waiting for the transfer, then confirm it",
                 "confirmTransfer": "Confirm transfer",
+                "cancelTransfer": "Cancel transfer",
                 "openPayment": "Open the payment page",
                 "expired": "Expired",
                 "failed": "Failed"

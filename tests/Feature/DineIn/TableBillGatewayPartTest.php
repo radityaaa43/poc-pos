@@ -4,8 +4,10 @@ namespace Tests\Feature\DineIn;
 
 use App\Models\BankAccount;
 use App\Models\BillPayment;
+use App\Models\BillPaymentAllocation;
 use App\Models\BillSplit;
 use App\Models\BillSplitPart;
+use App\Models\CashierShift;
 use App\Services\BillSplitService;
 use Database\Seeders\PermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -143,5 +145,81 @@ class TableBillGatewayPartTest extends TestCase
 
         $this->assertSame('paid', $payment->fresh()->status);
         $this->assertSame('paid', $part->fresh()->status);
+    }
+
+    public function test_a_cashier_cancels_an_unconfirmed_transfer_so_the_part_is_payable_again(): void
+    {
+        $split = $this->split();
+        $part = $this->firstPart($split);
+        $account = BankAccount::create(['bank_name' => 'BCA', 'account_number' => '123', 'account_name' => 'Toko', 'outlet_id' => null, 'is_active' => true]);
+
+        $this->payPart($split, $part, [['method' => 'bank_transfer', 'amount' => $part->amount, 'bank_account_id' => $account->id]])
+            ->assertSessionHasNoErrors();
+        $payment = BillPayment::latest('id')->firstOrFail();
+
+        $this->actingAs($this->cashier)->post(route('dine.table-bill.cancel-transfer', ['split' => $split->id, 'part' => $part->id]))
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame('failed', $payment->fresh()->status);
+        $this->assertSame('unpaid', $part->fresh()->status);
+
+        // BR-4: payable again by any method.
+        $this->payPart($split, $part, [['method' => 'cash', 'amount' => $part->amount, 'cash_received' => (int) $part->amount]])
+            ->assertSessionHasNoErrors();
+        $this->assertSame('paid', $part->fresh()->status);
+    }
+
+    public function test_a_redelivered_paid_notification_books_once(): void
+    {
+        $this->useGateway('midtrans');
+        $split = $this->split();
+        $part = $this->firstPart($split);
+
+        $this->payPart($split, $part, [['method' => 'qris', 'amount' => $part->amount]])->assertSessionHasNoErrors();
+        $payment = BillPayment::latest('id')->firstOrFail();
+        $reference = 'mt-'.$payment->id;
+
+        $this->notify('midtrans', 'BP'.$payment->id, 'paid', (int) $part->amount, $reference)->assertOk();
+        $allocations = BillPaymentAllocation::where('bill_payment_id', $payment->id)->count();
+
+        $this->notify('midtrans', 'BP'.$payment->id, 'paid', (int) $part->amount, $reference)->assertOk();
+
+        $this->assertSame('paid', $part->fresh()->status);
+        $this->assertSame($allocations, BillPaymentAllocation::where('bill_payment_id', $payment->id)->count());
+    }
+
+    public function test_a_part_paid_after_its_shift_closed_is_stamped(): void
+    {
+        $this->useGateway('midtrans');
+        $split = $this->split();
+        $part = $this->firstPart($split);
+
+        $this->payPart($split, $part, [['method' => 'qris', 'amount' => $part->amount]])->assertSessionHasNoErrors();
+        $payment = BillPayment::latest('id')->firstOrFail();
+        CashierShift::whereKey($payment->cashier_shift_id)->update(['status' => CashierShift::STATUS_CLOSED]);
+
+        $this->notify('midtrans', 'BP'.$payment->id, 'paid', (int) $part->amount)->assertOk();
+
+        $this->assertSame('paid', $part->fresh()->status);
+        $this->assertNotNull($payment->fresh()->paid_after_close_at);
+    }
+
+    public function test_a_late_payment_after_the_part_was_paid_another_way_is_flagged(): void
+    {
+        $this->useGateway('midtrans');
+        $split = $this->split();
+        $part = $this->firstPart($split);
+
+        $this->payPart($split, $part, [['method' => 'qris', 'amount' => $part->amount]])->assertSessionHasNoErrors();
+        $payment = BillPayment::latest('id')->firstOrFail();
+        $this->notify('midtrans', 'BP'.$payment->id, 'failed', (int) $part->amount)->assertOk();
+
+        // The part is paid in cash while the QRIS attempt is failed; a late paid notification then must be flagged, not booked.
+        $this->payPart($split, $part, [['method' => 'cash', 'amount' => $part->amount, 'cash_received' => (int) $part->amount]])
+            ->assertSessionHasNoErrors();
+        $this->notify('midtrans', 'BP'.$payment->id, 'paid', (int) $part->amount)->assertOk();
+
+        $this->assertSame('paid', $part->fresh()->status);
+        $this->assertNotNull($payment->fresh()->refund_flagged_at);
     }
 }
