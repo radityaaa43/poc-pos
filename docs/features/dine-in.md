@@ -476,10 +476,21 @@ jumlah terutang dan total, serta menawarkan **Bayar penuh** per tagihan dan **Ba
   bagian = total. Angka pratinjau dihitung server (`GET .../bill/preview`, tanpa menulis); split dibuat oleh
   `POST /dashboard/dine/tables/{table}/splits` (`BillSplitService`) dan butuh shift aktif di outlet meja.
 - **Bagian** (`bill_split_parts`) berstatus `unpaid`, `paid`, atau `cancelled`. Tiap bagian dibayar dengan
-  **satu** metode; di v1 hanya tunai (transfer dan pembayaran online menyusul di #429) dan tidak bisa dijadikan piutang.
+  **satu** metode — tunai, transfer bank, atau QRIS/Midtrans/Xendit — dan tidak bisa dijadikan piutang.
   Pembayaran masuk ke `bill_payments` lalu dialokasikan berurutan (waterfall) ke tagihan berdasarkan id;
   sebuah tagihan menjadi `paid` dengan `payment_method = bill_split` saat terutangnya 0. Pembayar pertama
   menang: pembayaran kedua atas bagian yang sama ditolak ("Bagian ini sudah dibayar").
+- **Gateway (#429):** QRIS/Midtrans/Xendit membuat satu baris `bill_payments` `pending` per percobaan
+  (`order BP{id}`, nominal = bagian, kedaluwarsa 15 menit), ditagih ke gateway **tanpa** transaksi DB terbuka.
+  Kasir melihat QR/tautan pembayaran dan halaman memantau; webhook `BP{id}` (ditandatangani) membukukan lewat
+  `BillPaymentService::markPaid` bila bagian masih `unpaid`, jumlah cocok, dan tidak ada pembayaran lain —
+  selain itu ditandai **Bayar ganda — refund manual**, tidak pernah hilang. Notifikasi `pending`/tak dikenal
+  diabaikan; charge `pending` lebih dari 20 menit kedaluwarsa pada percobaan berikutnya. Selama charge aktif
+  atau transfer menunggu, bagian tidak bisa dibatalkan, diubah, dibayar tunai, atau ditagih ulang (AC-12).
+- **Transfer (#429):** bagian transfer berupa baris `bill_payments` `bank_transfer` `pending` sampai kasir
+  mengonfirmasinya (permission `transactions-confirm-payment` + step-up, seperti konfirmasi transfer penjualan);
+  uangnya dihitung di shift yang mengonfirmasi, dan kasir bisa membatalkannya (bagian bisa dibayar lagi, BR-4).
+  Bagian yang sudah dibayar — termasuk lewat webhook — punya tombol **Cetak struk**.
 - **Struk bagian** menampilkan meja, "Bagian k dari N", porsi, tunai/kembalian, kasir, waktu, dan total
   (`ThermalPrintService::generatePartReceiptText`); split rata mencetak "Porsi", bukan item.
 - **Batalkan split** membatalkan bagian yang belum dibayar saja. Bagian yang sudah dibayar beserta alokasinya
