@@ -114,6 +114,7 @@ two words compete for one concept, pick one here and use it everywhere. `/grill-
 
 | Persentase split bill | Split bill share: of the paid table bills of an outlet and month, the share paid with a split (any split part paid, whatever the split's status is now) | How splits work: the ledger itself | `SplitBillReportService::monthSummary` |
 | Tarif biaya pembayaran | Payment-fee rate: what a payment provider takes from one outlet and method, a percent plus a fixed amount per payment, from an effective date. The newest rate in force on a day applies; a change adds a row and never edits one (ADR 0002) | Service charge and tax: they change the sale total, a fee does not | `PaymentFeeRate` / `payment_fee_rates`, `App\Support\PaymentFee`; permission `payment-fees-manage` |
+| Biaya transaksi pembayaran | The profit report's fee line: for every payment received (a paid sale or tender), the rate in force at that outlet on the day the money arrived, worked out when the report is read; a method without a rate shows "Belum diatur", never Rp 0 | Tarif biaya pembayaran: the saved rate; a gateway's settlement statement: what the provider actually took | `ProfitCost/PaymentFeeCostLine`, `ProfitCost/PaymentReceipts`, `transactions.paid_at` |
 
 ## Retired terms
 

@@ -96,6 +96,149 @@ describe("Profit report page: waste line", () => {
     });
 });
 
+describe("Profit report page: payment fee line", () => {
+    beforeEach(async () => {
+        window.route = (name) => `/${name}`;
+        vi.spyOn(router, "get").mockImplementation(() => {});
+        await i18n.changeLanguage("id");
+    });
+    afterEach(() => vi.restoreAllMocks());
+
+    const detail = (over = {}) => ({
+        configured: true,
+        methods: [
+            { method: "cash", payments: 1, received: 50000, fee: null },
+            { method: "qris", payments: 2, received: 100000, fee: 700 },
+        ],
+        other: { payments: 0, received: 0 },
+        ...over,
+    });
+    const withFee = (line = {}, over = {}) =>
+        summary({
+            cost_lines: [{ key: "payment_fee", amount: 700, failed: false, detail: detail(), ...line }],
+            net_profit: 12300,
+            ...over,
+        });
+    const card = (title) => screen.getByText(title).closest("div.relative");
+    const cells = (method) =>
+        within(screen.getByRole("rowheader", { name: method }).closest("tr"))
+            .getAllByRole("cell")
+            .map((cell) => cell.textContent.replace(/\s/g, ""));
+    const feeTitle = "Biaya transaksi pembayaran";
+    const netTitle = "Laba bersih (sebelum pajak penghasilan)";
+
+    it("shows the fee card, the net profit and one breakdown row per method", () => {
+        render(<Profit {...props({ summary: withFee() })} />);
+
+        expect(within(card(feeTitle)).getByText(/^Rp\s?700$/)).toBeInTheDocument();
+        expect(within(card(netTitle)).getByText(/^Rp\s?12\.300$/)).toBeInTheDocument();
+        expect(screen.getByRole("heading", { name: "Rincian biaya transaksi" })).toBeInTheDocument();
+        expect(cells("QRIS")).toEqual(["2", "Rp100.000", "Rp700"]);
+        // A method without a rate says so, never "Rp 0".
+        expect(cells("Tunai")).toEqual(["1", "Rp50.000", "Belumdiatur"]);
+        expect(screen.queryByRole("rowheader", { name: "Metode lain" })).not.toBeInTheDocument();
+    });
+
+    it("shows Rp 0 for a method with a saved 0 % rate", () => {
+        const zero = detail({ methods: [{ method: "cash", payments: 1, received: 50000, fee: 0 }] });
+        render(<Profit {...props({ summary: withFee({ amount: 0, detail: zero }) })} />);
+
+        expect(cells("Tunai")).toEqual(["1", "Rp50.000", "Rp0"]);
+    });
+
+    it("says Belum diatur, with no fee number, when the outlet has no rate", () => {
+        const unrated = detail({
+            configured: false,
+            methods: [{ method: "cash", payments: 1, received: 50000, fee: null }],
+        });
+        render(<Profit {...props({ summary: withFee({ amount: 0, detail: unrated }, { net_profit: 13000 }) })} />);
+
+        expect(within(card(feeTitle)).getByText("Belum diatur")).toBeInTheDocument();
+        expect(within(card(feeTitle)).queryByText(/Rp/)).not.toBeInTheDocument();
+        expect(cells("Tunai")).toEqual(["1", "Rp50.000", "Belumdiatur"]);
+        expect(within(card(netTitle)).getByText(/^Rp\s?13\.000$/)).toBeInTheDocument();
+    });
+
+    it("keeps Belum diatur when there is no rate and no payment", () => {
+        const empty = detail({ configured: false, methods: [] });
+        render(<Profit {...props({ summary: withFee({ amount: 0, detail: empty }) })} />);
+
+        expect(screen.getAllByText("Belum diatur")).toHaveLength(2);
+        expect(screen.queryByRole("rowheader")).not.toBeInTheDocument();
+    });
+
+    it("says when a rated outlet received nothing in the period", () => {
+        render(<Profit {...props({ summary: withFee({ amount: 0, detail: detail({ methods: [] }) }) })} />);
+
+        expect(within(card(feeTitle)).getByText(/^Rp\s?0$/)).toBeInTheDocument();
+        expect(screen.getByText("Belum ada pembayaran pada periode ini")).toBeInTheDocument();
+    });
+
+    it("sums the methods no rate can be set for in one row without a fee", () => {
+        const other = detail({ other: { payments: 3, received: 75000 } });
+        render(<Profit {...props({ summary: withFee({ detail: other }) })} />);
+
+        expect(cells("Metode lain")).toEqual(["3", "Rp75.000", "-"]);
+    });
+
+    it("shows a negative net profit with its sign", () => {
+        render(<Profit {...props({ summary: withFee({}, { net_profit: -4000 }) })} />);
+
+        expect(within(card(netTitle)).getByText(/^-Rp\s?4\.000$/)).toBeInTheDocument();
+    });
+
+    it("hides the fee, its breakdown and the net profit under a filter and says why", () => {
+        const hidden = summary({
+            cost_lines: [{ key: "payment_fee", amount: null, failed: false }],
+            net_profit: null,
+        });
+        render(<Profit {...props({ summary: hidden, filters: filters({ invoice: "INV-1" }) })} />);
+
+        expect(screen.queryByText(feeTitle)).not.toBeInTheDocument();
+        expect(screen.queryByText("Rincian biaya transaksi")).not.toBeInTheDocument();
+        expect(screen.queryByText(netTitle)).not.toBeInTheDocument();
+        expect(
+            screen.getByText(
+                "Biaya harian, biaya tetap, biaya transaksi pembayaran, dan laba bersih tidak ditampilkan saat filter faktur, kasir, pelanggan, atau gudang aktif.",
+            ),
+        ).toBeInTheDocument();
+    });
+
+    it("says in English why a filter hides the fee", async () => {
+        await i18n.changeLanguage("en");
+        const hidden = summary({ cost_lines: [{ key: "payment_fee", amount: null, failed: false }], net_profit: null });
+        render(<Profit {...props({ summary: hidden, filters: filters({ invoice: "INV-1" }) })} />);
+
+        expect(
+            screen.getByText(
+                "Daily expenses, fixed costs, payment transaction fees and net profit are not shown while an invoice, cashier, customer or warehouse filter is active.",
+            ),
+        ).toBeInTheDocument();
+    });
+
+    it("shows no figure for a fee that could not be calculated", () => {
+        const failed = summary({
+            cost_lines: [{ key: "payment_fee", amount: null, failed: true }],
+            net_profit: null,
+        });
+        render(<Profit {...props({ summary: failed })} />);
+
+        expect(within(card(feeTitle)).getByText("-")).toBeInTheDocument();
+        expect(within(card(feeTitle)).getByText(/Sebagian biaya tidak bisa dihitung/)).toBeInTheDocument();
+        expect(screen.queryByText(netTitle)).not.toBeInTheDocument();
+    });
+
+    it("reads in English", async () => {
+        await i18n.changeLanguage("en");
+        render(<Profit {...props({ summary: withFee() })} />);
+
+        expect(screen.getByText("Payment transaction fees")).toBeInTheDocument();
+        expect(screen.getByText("Net profit (before income tax)")).toBeInTheDocument();
+        expect(screen.getByRole("heading", { name: "Payment fee breakdown" })).toBeInTheDocument();
+        expect(cells("Cash")).toEqual(["1", "Rp50.000", "Notset"]);
+    });
+});
+
 // REQ-013: the cost lines the server sends, and the net profit left after them.
 describe("Profit report page: cost lines", () => {
     beforeEach(async () => {
@@ -108,7 +251,7 @@ describe("Profit report page: cost lines", () => {
     const card = (title) => screen.getByText(title, { exact: true }).closest("div.relative");
     const line = (over = {}) => ({ key: "fixed_cost", amount: 4000, failed: false, ...over });
     const NET = "Laba bersih (sebelum pajak penghasilan)";
-    const HIDDEN = /Biaya harian, biaya tetap, dan laba bersih tidak ditampilkan/;
+    const HIDDEN = /Biaya harian, biaya tetap, biaya transaksi pembayaran, dan laba bersih tidak ditampilkan/;
 
     it("shows one card per cost line and the net profit", () => {
         render(<Profit {...props({ summary: summary({ cost_lines: [line()], net_profit: 9000 }) })} />);
