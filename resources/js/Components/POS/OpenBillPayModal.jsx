@@ -5,6 +5,7 @@ import toast from "react-hot-toast";
 import Modal from "@/Components/Dashboard/Modal";
 import { useOnlineStatus } from "@/Context/OnlineStatusContext";
 import { includedTaxLabel } from "@/Utils/billTotals";
+import { cashAdjustment } from "@/Utils/cashRounding";
 
 const formatPrice = (value = 0) =>
     Number(value || 0).toLocaleString("id-ID", {
@@ -23,7 +24,7 @@ const inputClass =
  * Gateway methods (QRIS, Midtrans, Xendit) leave the bill pending and open the receipt with the QR.
  * Used by the POS "Belum Lunas" section and by Transactions History.
  */
-export default function OpenBillPayModal({ bill, gone = false, bankAccounts = [], paymentGateways = [], onClose }) {
+export default function OpenBillPayModal({ bill, gone = false, bankAccounts = [], paymentGateways = [], cashRoundingUnit = 0, onClose }) {
     const { t } = useTranslation();
     const online = useOnlineStatus();
     const [method, setMethod] = useState("cash");
@@ -36,8 +37,12 @@ export default function OpenBillPayModal({ bill, gone = false, bankAccounts = []
     }
 
     const total = Number(bill.amount ?? bill.grand_total ?? 0);
+    const rounding = cashAdjustment(total, cashRoundingUnit);
+    const due = total + rounding;
+    // The cashier collects the rounded due in cash; another method pays the bill total.
+    const payable = method === "cash" ? due : total;
     const received = Number(cashReceived || 0);
-    const change = Math.max(received - total, 0);
+    const change = Math.max(received - due, 0);
 
     // REQ-010: what the bill total already includes; the row only names the parts that apply.
     const includedTax = Number(bill.tax_included || 0);
@@ -52,7 +57,7 @@ export default function OpenBillPayModal({ bill, gone = false, bankAccounts = []
     const handleSubmit = (event) => {
         event.preventDefault();
 
-        if (method === "cash" && received < total) {
+        if (method === "cash" && received < due) {
             toast.error("Uang tunai kurang dari total tagihan");
             return;
         }
@@ -96,7 +101,7 @@ export default function OpenBillPayModal({ bill, gone = false, bankAccounts = []
 
                 <div className="flex items-center justify-between rounded-xl bg-slate-50 px-4 py-3 dark:bg-slate-800">
                     <span className="text-sm text-slate-500 dark:text-slate-400">Total tagihan</span>
-                    <span className="text-lg font-bold text-slate-900 dark:text-white">{formatPrice(total)}</span>
+                    <span className="text-lg font-bold text-slate-900 dark:text-white">{formatPrice(payable)}</span>
                 </div>
 
                 {included && <p className="text-xs text-slate-500 dark:text-slate-400">{t("dine.bill.includes", { amounts: included })}</p>}
@@ -138,6 +143,12 @@ export default function OpenBillPayModal({ bill, gone = false, bankAccounts = []
                             value={cashReceived}
                             onChange={(e) => setCashReceived(e.target.value)}
                         />
+                        {rounding !== 0 && (
+                            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                                {t("pos.cashRounding.rounding")}: {rounding > 0 ? "+" : ""}
+                                {formatPrice(rounding)}
+                            </p>
+                        )}
                         <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Kembalian: {formatPrice(change)}</p>
                     </div>
                 )}

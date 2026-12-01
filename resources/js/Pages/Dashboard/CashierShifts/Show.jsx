@@ -48,6 +48,7 @@ export default function Show({ cashierShift, canForceClose = false, closeBlocker
     const { auth, errors } = usePage().props;
     const { can } = useAuthorization();
     const { t } = useTranslation();
+    const cashRoundingTotal = Number(cashierShift.cash_rounding_total || 0);
     const [actualCash, setActualCash] = useState(
         cashierShift.actual_cash !== null ? String(cashierShift.actual_cash) : ""
     );
@@ -219,6 +220,10 @@ export default function Show({ cashierShift, canForceClose = false, closeBlocker
                                 <p className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Refund Non Tunai</p>
                                 <p className="mt-2 text-sm text-slate-900 dark:text-white">{formatCurrency(cashierShift.non_cash_refund_total)}</p>
                             </div>
+                            <div>
+                                <p className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">{t("cashierShifts.cashRoundingTotal")}</p>
+                                <p className="mt-2 text-sm text-slate-900 dark:text-white">{cashRoundingTotal > 0 ? "+" : ""}{formatCurrency(cashRoundingTotal)}</p>
+                            </div>
                         </div>
 
                         <div className="mt-5 grid gap-4 md:grid-cols-2">
@@ -254,6 +259,10 @@ export default function Show({ cashierShift, canForceClose = false, closeBlocker
                                     <span className="font-semibold text-slate-900 dark:text-white">
                                         {cashierShift.cash_difference === null ? "-" : formatCurrency(cashierShift.cash_difference)}
                                     </span>
+                                </div>
+                                <div className="flex items-center justify-between rounded-xl bg-slate-50 px-4 py-3 dark:bg-slate-800/60">
+                                    <span className="text-sm text-slate-500 dark:text-slate-400">{t("cashierShifts.cashRoundingTotal")}</span>
+                                    <span className="font-semibold text-slate-900 dark:text-white">{cashRoundingTotal > 0 ? "+" : ""}{formatCurrency(cashRoundingTotal)}</span>
                                 </div>
                                 {cashierShift.unpaid_bills_total > 0 && (
                                     <div className="flex items-center justify-between gap-3 rounded-xl bg-slate-50 px-4 py-3 dark:bg-slate-800/60">

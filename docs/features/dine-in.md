@@ -337,6 +337,8 @@ Saat dibayar, dalam satu `DB::transaction` dengan `lockForUpdate()` pada pesanan
 - `payment_method`, `cash`, `change`, `bank_account_id` dan tender dicatat.
 - `cashier_id` dan `cashier_shift_id` pindah ke kasir yang menerima uang dan **shift aktifnya**. Kas yang diharapkan shift
   (`expected_cash`) hanya bertambah saat tunai benar-benar `paid`; tagihan belum lunas tidak dihitung sama sekali.
+  Pembayaran tunai memakai uang tunai setelah pembulatan outlet (`cash_rounding`), dan `expected_cash` ikut memuat
+  selisih pembulatan itu (lihat `cashier-shifts.md`).
 - Stok tidak dipotong lagi (sudah dipotong saat accept).
 - Membayar ulang tagihan yang sudah lunas ditolak (`order` error), jadi tidak ada pembayaran ganda.
 - Kasir harus punya shift aktif di outlet yang sama dengan transaksi.
@@ -487,9 +489,15 @@ jumlah terutang dan total, serta menawarkan **Bayar penuh** per tagihan dan **Ba
   selain itu ditandai **Bayar ganda — refund manual**, tidak pernah hilang. Notifikasi `pending`/tak dikenal
   diabaikan; charge `pending` lebih dari 20 menit kedaluwarsa pada percobaan berikutnya. Selama charge aktif
   atau transfer menunggu, bagian tidak bisa dibatalkan, diubah, dibayar tunai, atau ditagih ulang (AC-12).
+  Split yang tidak lagi cocok dengan tagihannya (retur, atau tagihan dibayar cara lain) ditolak sebelum tamu
+  ditagih. Layar menampilkan hitung mundur, dan bagian bertanda refund memakai badge yang sama dengan Riwayat.
+  Charge tidak menahan tutup shift; pembayaran yang masuk setelah shiftnya ditutup dibukukan dengan
+  `paid_after_close_at` tanpa mengubah rekap tertutup.
 - **Transfer (#429):** bagian transfer berupa baris `bill_payments` `bank_transfer` `pending` sampai kasir
   mengonfirmasinya (permission `transactions-confirm-payment` + step-up, seperti konfirmasi transfer penjualan);
-  uangnya dihitung di shift yang mengonfirmasi, dan kasir bisa membatalkannya (bagian bisa dibayar lagi, BR-4).
+  uangnya dihitung di shift yang mengonfirmasi (`confirmed_by`, `confirmed_at`), dan kasir bisa membatalkannya
+  (bagian bisa dibayar lagi, BR-4). Transfer yang masih menunggu menahan tutup shift yang menerimanya
+  ([Cashier shifts](cashier-shifts.md#closing-a-shift-hold-force-close-auto-cancel)).
   Bagian yang sudah dibayar — termasuk lewat webhook — punya tombol **Cetak struk**.
 - **Struk bagian** menampilkan meja, "Bagian k dari N", porsi, tunai/kembalian, kasir, waktu, dan total
   (`ThermalPrintService::generatePartReceiptText`); split rata mencetak "Porsi", bukan item.
@@ -520,6 +528,16 @@ atau nomor HP), lalu `POST .../move` dengan `{table_id, from_table_id}` (`DineOr
 - Setiap pindah menulis audit `dine_order.moved` (module `dine_orders`): siapa, kapan, pesanan, dari, ke; pindah yang
   ditolak tidak menulis apa pun. Kunci diambil berurutan: meja tujuan, pesanan per id, lalu penjualan per id.
 - Offline: tombol menolak dengan pesan dan tidak mengantre apa pun.
+
+**Split per item** (#428, AC-07) membagi unit yang masih terutang per item, bukan total. Panel **Split per item**
+di halaman tagihan meja mendaftar setiap baris penjualan beserta sumbernya (QR/POS/tambahan); kasir menetapkan
+unit ke bagian aktif (2–20 bagian) sampai tidak ada unit tersisa dan tiap bagian berisi minimal satu item, lalu
+menekan **Buat split**. Angka tiap bagian hanya datang dari server (`POST .../splits/preview-items`, tanpa
+menulis): nilai per unit dibulatkan ke bawah dengan sisa di bagian terakhir yang memegang baris itu, ditambah
+bagian proporsional dari diskon tagihan dengan sisa di baris terakhir penjualan, sehingga jumlah bagian = total
+terutang meja. `amount` dan `adjustment` tiap bagian dibekukan saat split dibuat, dan struk bagian item
+mencantumkan itemnya, bukan "Porsi". Aturan sisa sama dengan Bagi rata: satu split terbuka per meja, retur dan
+pembayaran online tamu ditolak selama split terbuka, dan bagian yang sudah dibayar tetap saat split dibatalkan.
 
 ## Catatan Teknis
 

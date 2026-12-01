@@ -53,8 +53,13 @@ class TableBillController extends Controller
 
         $split = BillSplit::query()
             ->where('dine_table_id', $table->id)
-            ->where('status', BillSplit::STATUS_OPEN)
-            ->with(['parts' => fn ($parts) => $parts->orderBy('position')])
+            ->where(fn ($splits) => $splits->where('status', BillSplit::STATUS_OPEN)
+                // #429 AC-09: when a webhook or a confirm paid the last part, the split stays readable (Cetak struk)
+                // while the table owes nothing. Only splits with gateway or transfer rows: cash behaves as before.
+                ->when($bills->isEmpty(), fn ($or) => $or->orWhere(fn ($done) => $done
+                    ->where('status', BillSplit::STATUS_COMPLETED)
+                    ->whereHas('parts.payments'))))
+            ->with(['parts' => fn ($parts) => $parts->orderBy('position')->with('payments')])
             ->latest('id')
             ->first();
 
@@ -75,6 +80,7 @@ class TableBillController extends Controller
             'bills' => $bills,
             'split' => $split ? [
                 'id' => $split->id,
+                'status' => $split->status,
                 'parts_count' => $split->parts_count,
                 'parts' => $split->parts->map(fn (BillSplitPart $part) => [
                     'id' => $part->id,
@@ -82,12 +88,17 @@ class TableBillController extends Controller
                     'amount' => $part->amount,
                     'status' => $part->status,
                     'charge' => $this->partCharge($part),
+                    'refund_flagged_at' => $part->payments->max('refund_flagged_at')?->toIso8601String(),
                     'receipt' => $this->partReceipt($part, $split),
                 ])->values(),
             ] : null,
             'gateways' => $gateways,
             'bankAccounts' => $bankAccounts,
             'total' => (int) $bills->sum('owed'),
+            // #428: the lines the per-item assignment panel lists, each with its bill's source.
+            'lines' => collect($this->service->owedLines($table))->map(fn (array $line) => $line + [
+                'source' => $bills->firstWhere('id', $line['transaction_id'])['source'] ?? null,
+            ])->values(),
         ]);
     }
 
@@ -109,13 +120,14 @@ class TableBillController extends Controller
         return $this->thermalPrintService->generatePartReceiptText($part, $payment);
     }
 
-    /** The active charge a part shows (#429): pending (gateway QR/URL or a waiting transfer), expired or failed. */
+    /** The latest attempt an unpaid part shows (#429): pending (gateway QR/URL or a waiting transfer), expired or failed. */
     private function partCharge(BillSplitPart $part): ?array
     {
-        $row = $part->payments()->latest('id')->first();
+        $row = $part->payments->sortByDesc('id')->first();
 
-        if (! $row || $row->status === BillPayment::STATUS_PAID) {
-            return $row && $row->refund_flagged_at !== null ? ['state' => 'paid', 'refund_flagged' => true] : null;
+        // A paid part needs no charge panel, whatever its older attempts ended as.
+        if ($part->status === BillSplitPart::STATUS_PAID || ! $row || $row->status === BillPayment::STATUS_PAID) {
+            return null;
         }
 
         $live = $row->status === BillPayment::STATUS_PENDING
@@ -127,8 +139,11 @@ class TableBillController extends Controller
             'state' => ($live || $pendingTransfer) ? 'pending' : ($row->failure_reason === BillPayment::FAILURE_EXPIRED ? 'expired' : 'failed'),
             'method' => $row->method,
             'attempt' => $row->attempt,
-            'qr' => filled($row->qr_string) ? 'data:image/svg+xml;base64,'.base64_encode((string) QrCode::format('svg')->size(300)->margin(2)->generate($row->qr_string)) : null,
-            'payment_url' => $row->payment_url,
+            // The QR string, or the hosted page's address for the guest to open on their phone (plan 4).
+            'qr' => $live && filled($code = $row->qr_string ?: $row->payment_url)
+                ? 'data:image/svg+xml;base64,'.base64_encode((string) QrCode::format('svg')->size(300)->margin(2)->generate($code))
+                : null,
+            'payment_url' => $live ? $row->payment_url : null,
             'transfer' => $pendingTransfer,
             'expires_at' => $live
                 ? $row->created_at->copy()->addMinutes(BillPaymentGatewayService::EXPIRES_IN_MINUTES)->toIso8601String()
@@ -140,14 +155,62 @@ class TableBillController extends Controller
     {
         $this->ensureTableAccess($request, $table);
 
-        $validated = $request->validate([
-            'type' => ['required', Rule::in([BillSplit::TYPE_EQUAL])],
-            'parts' => ['required', 'integer', 'between:2,20'],
-        ]);
+        if ($request->input('type') === BillSplit::TYPE_ITEM) {
+            $validated = $request->validate([
+                'type' => ['required', Rule::in([BillSplit::TYPE_ITEM])],
+                'parts' => ['required', 'array', 'between:2,20'],
+                'parts.*.items' => ['array'],
+                'parts.*.items.*.transaction_detail_id' => ['required', 'integer'],
+                'parts.*.items.*.qty' => ['required', 'integer', 'min:1'],
+            ]);
 
-        $this->service->create($table, (int) $validated['parts'], $request->user());
+            $this->service->createByItems($table, $this->assignment($validated['parts']), $request->user());
+        } else {
+            $validated = $request->validate([
+                'type' => ['required', Rule::in([BillSplit::TYPE_EQUAL])],
+                'parts' => ['required', 'integer', 'between:2,20'],
+            ]);
+
+            $this->service->create($table, (int) $validated['parts'], $request->user());
+        }
 
         return to_route('dine.table-bill.show', $table)->with('success', 'Split tagihan berhasil dibuat.');
+    }
+
+    /** The per-item math for the assignment panel (#428): no locks and no writes; unassigned units are reported. */
+    public function previewItems(Request $request, DiningTable $table)
+    {
+        $this->ensureTableAccess($request, $table);
+
+        $validated = $request->validate([
+            'type' => ['required', Rule::in([BillSplit::TYPE_ITEM])],
+            'parts' => ['required', 'array', 'between:2,20'],
+            'parts.*.items' => ['array'],
+            'parts.*.items.*.transaction_detail_id' => ['required', 'integer'],
+            'parts.*.items.*.qty' => ['required', 'integer', 'min:1'],
+        ]);
+
+        return response()->json($this->service->previewItems($table, $this->assignment($validated['parts'])));
+    }
+
+    /**
+     * The request's parts as [transaction_detail_id => qty], summing a line sent twice in one part.
+     *
+     * @param  array<int, array<string, mixed>>  $parts
+     * @return array<int, array<int, int>>
+     */
+    private function assignment(array $parts): array
+    {
+        return array_map(function (array $part): array {
+            $items = [];
+
+            foreach ($part['items'] ?? [] as $item) {
+                $detailId = (int) $item['transaction_detail_id'];
+                $items[$detailId] = ($items[$detailId] ?? 0) + (int) $item['qty'];
+            }
+
+            return $items;
+        }, $parts);
     }
 
     public function cancel(Request $request, BillSplit $split)

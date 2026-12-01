@@ -17,6 +17,9 @@ return new class extends Migration
             $table->timestamp('refund_flagged_at')->nullable()->after('paid_at');
             // Paid after its shift closed: the closed recap is a stored snapshot and stays as it was.
             $table->timestamp('paid_after_close_at')->nullable()->after('refund_flagged_at');
+            // A bank-transfer part: who confirmed it arrived, and when (plan A1).
+            $table->timestamp('confirmed_at')->nullable()->after('paid_after_close_at');
+            $table->foreignId('confirmed_by')->nullable()->after('confirmed_at')->constrained('users')->nullOnDelete();
             $table->index(['bill_split_part_id', 'status']);
         });
     }
@@ -26,7 +29,8 @@ return new class extends Migration
         Schema::table('bill_payments', function (Blueprint $table) {
             $table->dropIndex(['bill_split_part_id', 'status']);
             $table->dropConstrainedForeignId('bill_split_part_id');
-            $table->dropColumn(['failure_reason', 'refund_flagged_at', 'paid_after_close_at']);
+            $table->dropConstrainedForeignId('confirmed_by');
+            $table->dropColumn(['failure_reason', 'refund_flagged_at', 'paid_after_close_at', 'confirmed_at']);
         });
     }
 };

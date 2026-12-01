@@ -46,6 +46,8 @@ class BillPayment extends Model
         'paid_at',
         'refund_flagged_at',
         'paid_after_close_at',
+        'confirmed_at',
+        'confirmed_by',
     ];
 
     protected function casts(): array
@@ -64,6 +66,8 @@ class BillPayment extends Model
             'paid_at' => 'datetime',
             'refund_flagged_at' => 'datetime',
             'paid_after_close_at' => 'datetime',
+            'confirmed_at' => 'datetime',
+            'confirmed_by' => 'integer',
         ];
     }
 
@@ -118,6 +122,24 @@ class BillPayment extends Model
                     ->where('created_at', '>', now()->subMinutes(self::GATEWAY_STALE_MINUTES));
             })->orWhere('method', TransactionTender::METHOD_BANK_TRANSFER);
         });
+    }
+
+    /** Fail the stale gateway charges of these parts, so an abandoned QR does not hold them forever (TC-3). */
+    public static function failStale(array $partIds): void
+    {
+        self::whereIn('bill_split_part_id', $partIds)
+            ->whereIn('method', TransactionTenderService::GATEWAY_METHODS)
+            ->where('status', self::STATUS_PENDING)
+            ->where('created_at', '<=', now()->subMinutes(self::GATEWAY_STALE_MINUTES))
+            ->update(['status' => self::STATUS_FAILED, 'failure_reason' => self::FAILURE_EXPIRED]);
+    }
+
+    /** What the cashier reads when this live row holds its part (AC-12). */
+    public function waitingMessage(): string
+    {
+        return $this->method === TransactionTender::METHOD_BANK_TRANSFER
+            ? 'Bagian ini sedang menunggu konfirmasi transfer.'
+            : 'Bagian ini sedang menunggu pembayaran gateway.';
     }
 
     /** Store a charge result only while the row is still pending (a webhook or a newer claim may have moved it). */

@@ -139,6 +139,7 @@ class TransactionPaymentRetryService
                 'payment_status' => $tender['payment_status'],
                 'cash' => $tender['cash_received'] ?? 0,
                 'change' => $tender['change'],
+                'cash_rounding' => $tender['rounding'],
                 'bank_account_id' => $tender['bank_account_id'],
                 'payment_reference' => null,
                 'payment_url' => null,

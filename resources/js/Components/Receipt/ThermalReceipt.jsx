@@ -32,6 +32,32 @@ function TenderRows({ tenders, formatPrice }) {
     });
 }
 
+/** REQ-010: the till's rounding and the cash due it produces; nothing when the outlet does not round. */
+function RoundingRows({ transaction, formatPrice }) {
+    const rounding = Number(transaction?.cash_rounding || 0);
+    if (rounding === 0) return null;
+
+    const cashDue =
+        transaction?.payment_method === "cash"
+            ? Number(transaction.grand_total || 0) + rounding
+            : (transaction?.tenders ?? [])
+                  .filter((tender) => tender.method === "cash")
+                  .reduce((total, tender) => total + Number(tender.amount || 0) + Number(tender.rounding || 0), 0);
+
+    return (
+        <>
+            <div className="flex justify-between">
+                <span>Pembulatan</span>
+                <span>{rounding > 0 ? "+" : "-"}{formatPrice(Math.abs(rounding))}</span>
+            </div>
+            <div className="flex justify-between font-bold">
+                <span>Total tunai</span>
+                <span>{formatPrice(cashDue)}</span>
+            </div>
+        </>
+    );
+}
+
 /**
  * ThermalReceipt - Receipt template optimized for thermal printers (58mm/80mm)
  *
@@ -253,6 +279,7 @@ export default function ThermalReceipt({
                         <span>{formatPrice(transaction.amount_due)}</span>
                     </div>
                 )}
+                <RoundingRows transaction={transaction} formatPrice={formatPrice} />
             </div>
 
             <pre className="whitespace-pre-wrap">{dashLine}</pre>
@@ -475,6 +502,7 @@ export function ThermalReceipt58mm({
                     <span>{formatPrice(transaction.amount_due)}</span>
                 </div>
             )}
+            <RoundingRows transaction={transaction} formatPrice={formatPrice} />
             {transaction?.tenders?.length > 0 ? (
                 <TenderRows tenders={transaction.tenders} formatPrice={formatPrice} />
             ) : (

@@ -41,3 +41,23 @@ describe("thermal receipts of a split sale paid partly in cash", () => {
         expect(screen.getByText("Kembali").nextElementSibling).toHaveTextContent(/5\.000/);
     });
 });
+
+// REQ-010: the till's rounding and the cash due print on both widths; a split's due is its cash tenders, not the sale.
+describe("thermal receipts of a rounded cash sale", () => {
+    it.each([
+        { paper: "58mm", receipt: (transaction) => <ThermalReceipt58mm transaction={transaction} /> },
+        { paper: "80mm", receipt: (transaction) => <ThermalReceipt transaction={transaction} /> },
+    ])("prints Pembulatan +250 and Total tunai 47.500 at $paper", ({ receipt }) => {
+        render(receipt({ ...sale, payment_method: "cash", grand_total: 47250, cash_rounding: 250, tenders: [] }));
+
+        expect(screen.getByText("Pembulatan").nextElementSibling).toHaveTextContent(/\+Rp\s*250/);
+        expect(screen.getByText("Total tunai").nextElementSibling).toHaveTextContent(/47\.500/);
+    });
+
+    it("uses the cash tenders plus their rounding as the due on a split", () => {
+        render(<ThermalReceipt transaction={{ ...sale, cash_rounding: -30, tenders: [{ id: 1, method: "cash", amount: 25130, rounding: -30 }, { id: 2, method: "bank_transfer", amount: 22120, rounding: 0 }] }} />);
+
+        expect(screen.getByText("Pembulatan").nextElementSibling).toHaveTextContent(/-Rp\s*30/);
+        expect(screen.getByText("Total tunai").nextElementSibling).toHaveTextContent(/25\.100/);
+    });
+});

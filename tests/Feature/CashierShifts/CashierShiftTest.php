@@ -9,11 +9,13 @@ use App\Models\Outlet;
 use App\Models\Product;
 use App\Models\Receivable;
 use App\Models\SalesReturn;
+use App\Models\Setting;
 use App\Models\Transaction;
 use App\Models\TransactionTender;
 use App\Models\User;
 use App\Models\Warehouse;
 use App\Services\CashierShiftService;
+use App\Services\TransactionTenderService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -99,9 +101,18 @@ class CashierShiftTest extends TestCase
             'cashier-shifts-access',
         ]);
 
+        // REQ-010: the POS reads the outlet's rounding unit from this shared prop.
+        $outlet = Outlet::create(['code' => 'MAL', 'name' => 'Outlet Mall', 'is_sales_enabled' => true]);
+        Setting::setForOutlet('cash_rounding_unit', '500', $outlet);
+        $warehouse = Warehouse::create([
+            'code' => 'WH-MAL', 'name' => 'Gudang Mall', 'type' => 'branch',
+            'is_active' => true, 'sort_order' => 0, 'outlet_id' => $outlet->id,
+        ]);
+
         $shift = CashierShift::create([
             'user_id' => $cashier->id,
             'opened_by' => $cashier->id,
+            'warehouse_id' => $warehouse->id,
             'opened_at' => now(),
             'opening_cash' => 90000,
             'expected_cash' => 90000,
@@ -115,7 +126,9 @@ class CashierShiftTest extends TestCase
         $response->assertInertia(fn (Assert $page) => $page
             ->component('Dashboard/Transactions/Index')
             ->where('activeCashierShift.id', $shift->id)
-            ->where('activeCashierShift.opening_cash', 90000));
+            ->where('activeCashierShift.opening_cash', 90000)
+            ->where('activeCashierShift.cash_rounding_unit', 500)
+            ->where('activeCashierShift.cash_rounding_total', 0));
     }
 
     public function test_closing_shift_calculates_expected_cash_and_difference(): void
@@ -431,8 +444,8 @@ class CashierShiftTest extends TestCase
         $this->sale($shift, 'qris', 'pending', 20000);
         $this->sale($shift, 'midtrans', 'failed', 30000);
         $this->sale($shift, 'xendit', 'pending', 5000);
-        // Not gateway sales: counted by their method as before.
-        $this->sale($shift, 'bank_transfer', 'pending', 50000);
+        // A single transfer awaits money like a gateway: nothing until it is confirmed.
+        $transfer = $this->sale($shift, 'bank_transfer', 'pending', 50000);
         $credit = $this->sale($shift, 'pay_later', 'unpaid', 40000);
         Receivable::create(['transaction_id' => $credit->id, 'invoice' => $credit->invoice, 'total' => 40000, 'paid' => 0,
             'due_date' => now()->addWeek(), 'status' => 'unpaid']);
@@ -441,9 +454,10 @@ class CashierShiftTest extends TestCase
         $summary = app(CashierShiftService::class)->calculateSummary($shift);
 
         $this->assertSame(60000, $summary['cash_sales_total']);
-        $this->assertSame(100000, $summary['non_cash_sales_total']); // paid QRIS + transfer + credit
+        $this->assertSame(50000, $summary['non_cash_sales_total']); // paid QRIS + credit; the transfer waits
 
         Transaction::where('payment_method', 'qris')->where('payment_status', 'pending')->update(['payment_status' => 'paid']);
+        app(TransactionTenderService::class)->confirmTransfer($transfer);
 
         $this->assertSame(120000, app(CashierShiftService::class)->calculateSummary($shift)['non_cash_sales_total']);
     }

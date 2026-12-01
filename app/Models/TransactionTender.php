@@ -34,6 +34,7 @@ class TransactionTender extends Model
         'amount',
         'cash_received',
         'change',
+        'rounding',
         'bank_account_id',
         'cashier_shift_id',
         'payment_status',
@@ -49,6 +50,7 @@ class TransactionTender extends Model
             'amount' => 'integer',
             'cash_received' => 'integer',
             'change' => 'integer',
+            'rounding' => 'integer',
             'bank_account_id' => 'integer',
             'paid_at' => 'datetime',
         ];

@@ -28,7 +28,9 @@ import LineModifiers from "@/Components/Modifiers/LineModifiers";
 import useAddToCart from "@/Hooks/useAddToCart";
 import OfflineQueuePanel from "@/Components/POS/OfflineQueuePanel";
 import i18n from "@/i18n";
+import { useTranslation } from "react-i18next";
 import useBarcodeScanner from "@/Hooks/useBarcodeScanner";
+import { cashAdjustment, quickCashAmounts as quickCashAmountsFor } from "@/Utils/cashRounding";
 import CheckoutSummaryRows from "@/Components/POS/CheckoutSummaryRows";
 import useOfflineBillTotals from "@/Hooks/useOfflineBillTotals";
 import usePricingPreview from "@/Hooks/usePricingPreview";
@@ -59,9 +61,6 @@ const formatPrice = (value = 0) =>
         minimumFractionDigits: 0,
     });
 
-const roundUpToNearest = (value, step) =>
-    Math.ceil(value / step) * step;
-
 export default function Index({
     carts: serverCarts = [],
     carts_total = 0,
@@ -88,6 +87,7 @@ export default function Index({
     } = usePage().props;
     const offlineScopeKey = `${auth?.user?.id ?? "guest"}:${activeCashierShift?.warehouse_id ?? "none"}`;
     const { can } = useAuthorization();
+    const { t } = useTranslation();
     const canOpenShift = can("cashier-shifts-open");
 
     // The cart lives on the server, so an offline sale cannot delete it: hide the rows it was made
@@ -226,18 +226,12 @@ export default function Index({
         () => Number(pricingPreview?.summary?.grand_total ?? 0),
         [pricingPreview]
     );
-    const quickCashAmounts = useMemo(() => {
-        if (payable <= 0) return [];
-
-        return [...new Set([
-            payable,
-            roundUpToNearest(payable, 10000),
-            roundUpToNearest(payable, 50000),
-            roundUpToNearest(payable, 100000),
-        ])]
-            .filter((amount) => amount >= payable)
-            .slice(0, 4);
-    }, [payable]);
+    const cashRoundingUnit = activeCashierShift?.cash_rounding_unit ?? 0;
+    const cashRounding = cashAdjustment(payable, cashRoundingUnit);
+    const cashDue = payable + cashRounding;
+    const quickCashAmounts = quickCashAmountsFor(cashDue);
+    // Each split cash tender is rounded on its own amount; a blank cash_received means the server charges the due.
+    const splitCashDue = (amount) => Number(amount) + cashAdjustment(Number(amount), cashRoundingUnit);
     const isCashPayment = !payLater && !splitMode && paymentMethod === "cash";
     const isDelivery = orderType === "delivery";
     const cash = useMemo(
@@ -315,8 +309,8 @@ export default function Index({
     const splitRemaining = payable - splitTotal;
     // The change due: in split mode it is summed over every cash tender (#501).
     const cashTenders = activeSplitTenders.filter((t) => t.method === "cash");
-    const change = splitMode ? cashTenders.reduce((sum, t) => sum + Math.max(Number(t.cash_received || t.amount) - Number(t.amount), 0), 0) : Math.max(cash - payable, 0);
-    const showsChange = splitMode ? change > 0 : cash >= payable && payable > 0;
+    const change = splitMode ? cashTenders.reduce((sum, tender) => sum + Math.max(Number(tender.cash_received || splitCashDue(tender.amount)) - splitCashDue(tender.amount), 0), 0) : Math.max(cash - cashDue, 0);
+    const showsChange = splitMode ? change > 0 : cash >= cashDue && payable > 0;
     const updateSplitTender = (index, patch) =>
         setSplitTenders((prev) =>
             prev.map((tender, i) =>
@@ -592,7 +586,7 @@ export default function Index({
             return;
         }
 
-        if (!payLater && isCashPayment && cash < payable) {
+        if (!payLater && isCashPayment && cash < cashDue) {
             toast.error("Jumlah pembayaran kurang dari total");
             return;
         }
@@ -629,8 +623,8 @@ export default function Index({
                 toast.error("Pilih rekening bank tujuan untuk tender transfer");
                 return;
             }
-            // Any cash tender paid with less than its amount is refused; blank falls back to the amount (#497, #501).
-            if (cashTenders.some((t) => Number(t.cash_received || t.amount) < Number(t.amount))) {
+            // Any cash tender paid with less than its rounded due is refused; blank falls back to the due (#497, #501).
+            if (cashTenders.some((tender) => tender.cash_received !== "" && Number(tender.cash_received) < splitCashDue(tender.amount))) {
                 toast.error("Uang tunai split kurang dari nominal tender");
                 return;
             }
@@ -687,7 +681,7 @@ export default function Index({
                 shipping_cost: shipping,
                 grand_total: payable,
                 cash: isCashPayment ? cash : payable,
-                change: isCashPayment ? Math.max(cash - payable, 0) : 0,
+                change: isCashPayment ? Math.max(cash - cashDue, 0) : 0,
                 // ponytail: tenders[] only when split active — legacy single-method path otherwise
                 tenders: splitMode
                     ? activeSplitTenders.map((tender) => ({
@@ -695,7 +689,7 @@ export default function Index({
                           amount: Number(tender.amount),
                           cash_received:
                               tender.method === "cash"
-                                  ? Number(tender.cash_received || tender.amount)
+                                  ? Number(tender.cash_received) || null
                                   : null,
                           bank_account_id:
                               tender.method === "bank_transfer"
@@ -1524,12 +1518,18 @@ export default function Index({
                                                 Total tagihan {formatPrice(payable)}
                                             </p>
                                         </div>
-                                        {cash < payable && payable > 0 && (
+                                        {cash < cashDue && payable > 0 && (
                                             <span className="text-right text-xs font-semibold text-amber-600 dark:text-amber-400">
-                                                Kurang {formatPrice(payable - cash)}
+                                                Kurang {formatPrice(cashDue - cash)}
                                             </span>
                                         )}
                                     </div>
+                                    {cashRounding !== 0 && (
+                                        <div className="space-y-1 rounded-xl bg-white/70 p-3 text-sm dark:bg-slate-900/50">
+                                            <div className="flex justify-between"><span className="text-slate-600 dark:text-slate-400">{t("pos.cashRounding.rounding")}</span><span className="font-semibold text-slate-800 dark:text-white">{cashRounding > 0 ? "+" : ""}{formatPrice(cashRounding)}</span></div>
+                                            <div role="status" className="flex justify-between"><span className="text-slate-600 dark:text-slate-400">{t("pos.cashRounding.cashDue")}</span><span className="font-bold text-slate-900 dark:text-white">{formatPrice(cashDue)}</span></div>
+                                        </div>
+                                    )}
 
                                     <div>
                                         <label className="mb-2 block text-xs font-medium text-slate-600 dark:text-slate-400">
@@ -1559,7 +1559,7 @@ export default function Index({
                                             </label>
                                             <button
                                                 type="button"
-                                                onClick={() => setCashInput(String(payable))}
+                                                onClick={() => setCashInput(String(cashDue))}
                                                 className="text-xs font-semibold text-primary-600 hover:text-primary-700 dark:text-primary-400"
                                             >
                                                 Uang pas
@@ -1781,14 +1781,14 @@ export default function Index({
                             disabled={
                                 !carts.length ||
                                 (!payLater &&
-                                    paymentMethod === "cash" &&
-                                    cash < payable) ||
+                                    isCashPayment &&
+                                    cash < cashDue) ||
                                 isLoadingPricing ||
                                 isSubmitting
                             }
                             className={`w-full h-12 rounded-xl text-sm font-semibold flex items-center justify-center gap-2 transition-all ${
                                 carts.length &&
-                                (paymentMethod !== "cash" || cash >= payable)
+                                (!isCashPayment || cash >= cashDue)
                                     && !isLoadingPricing
                                     ? "bg-gradient-to-r from-primary-500 to-primary-600 hover:from-primary-600 hover:to-primary-700 text-white shadow-lg shadow-primary-500/30"
                                     : "bg-slate-200 dark:bg-slate-800 text-slate-400 cursor-not-allowed"
@@ -1802,10 +1802,10 @@ export default function Index({
                                     <span>
                                         {!carts.length
                                             ? "Keranjang Kosong"
-                                            : paymentMethod === "cash" &&
-                                              cash < payable
+                                            : isCashPayment &&
+                                              cash < cashDue
                                             ? `Kurang ${formatPrice(
-                                                  payable - cash
+                                                  cashDue - cash
                                               )}`
                                             : isLoadingPricing
                                             ? "Menghitung Promo..."

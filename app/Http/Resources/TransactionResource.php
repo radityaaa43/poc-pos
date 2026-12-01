@@ -38,6 +38,7 @@ class TransactionResource extends JsonResource
             'customer_voucher_discount' => (float) $this->customer_voucher_discount,
             'grand_total' => (float) $this->grand_total,
             'cash' => (float) $this->cash,
+            'cash_rounding' => (float) $this->resource->cash_rounding,
             'change' => (float) $this->change,
             'payment_method' => $this->payment_method,
             'payment_status' => $this->payment_status,

@@ -14,6 +14,7 @@ vi.mock("@inertiajs/react", () => ({
             {children}
         </a>
     ),
+    usePage: () => ({ props: {} }),
 }));
 vi.mock("axios", () => ({ default: { get: vi.fn() } }));
 vi.mock("react-hot-toast", () => ({

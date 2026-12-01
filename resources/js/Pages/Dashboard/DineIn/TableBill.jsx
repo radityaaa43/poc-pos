@@ -1,10 +1,13 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import DashboardLayout from "@/Layouts/DashboardLayout";
-import { Head, router, usePoll } from "@inertiajs/react";
+import { Head, router, usePage, usePoll } from "@inertiajs/react";
 import { useTranslation } from "react-i18next";
 import axios from "axios";
 import toast from "react-hot-toast";
 import OpenBillPayModal from "@/Components/POS/OpenBillPayModal";
+import { cashAdjustment } from "@/Utils/cashRounding";
+import ItemSplitPanel from "@/Components/Dine/ItemSplitPanel";
+import LateRefundBadge from "@/Pages/Dashboard/Transactions/LateRefundBadge";
 
 const formatCurrency = (value = 0) =>
     new Intl.NumberFormat("id-ID", {
@@ -15,6 +18,22 @@ const formatCurrency = (value = 0) =>
 
 const SOURCE_LABELS = { qr: "sourceQr", pos: "sourcePos" };
 
+/** mm:ss left until the gateway closes a charge. */
+function Countdown({ until }) {
+    const { t } = useTranslation();
+    const [now, setNow] = useState(() => Date.now());
+
+    useEffect(() => {
+        const timer = setInterval(() => setNow(Date.now()), 1000);
+        return () => clearInterval(timer);
+    }, []);
+
+    const left = Math.max(0, Math.floor((new Date(until).getTime() - now) / 1000));
+    const time = `${String(Math.floor(left / 60)).padStart(2, "0")}:${String(left % 60).padStart(2, "0")}`;
+
+    return <p className="text-sm text-slate-500 dark:text-slate-400">{t("dine.tableBill.gateway.expiresIn", { time })}</p>;
+}
+
 const PART_STATUS = {
     unpaid: "partUnpaid",
     paid: "partPaid",
@@ -22,8 +41,11 @@ const PART_STATUS = {
 };
 
 /** A table's unpaid bills, its equal split, and per-part payment (#427, AC-06..AC-11; #429 gateway/transfer). */
-export default function TableBill({ table, bills = [], split = null, total = 0, flash = {}, gateways = {}, bankAccounts = [] }) {
+export default function TableBill({ table, bills = [], split = null, total = 0, flash = {}, lines = [], gateways = {}, bankAccounts = [] }) {
     const { t } = useTranslation();
+    // REQ-010: a cash part is paid at the outlet's rounded due; the server computes the change the same way.
+    const cashRoundingUnit = usePage().props.activeCashierShift?.cash_rounding_unit ?? 0;
+    const dueFor = (amount) => amount + cashAdjustment(amount, cashRoundingUnit);
     const [payBill, setPayBill] = useState(null);
     const [parts, setParts] = useState(split?.parts_count ?? 2);
     const [preview, setPreview] = useState([]);
@@ -34,10 +56,25 @@ export default function TableBill({ table, bills = [], split = null, total = 0, 
     const [bankAccount, setBankAccount] = useState("");
     const [payingPart, setPayingPart] = useState(null);
     const [receipt, setReceipt] = useState(flash?.partReceipt ?? null);
+    const [itemSplit, setItemSplit] = useState(false);
 
     // A live gateway charge (QRIS QR / hosted page) or a waiting transfer: poll the split so the page follows it.
     const hasLiveCharge = Boolean(split?.parts?.some((part) => part.charge?.state === "pending"));
-    usePoll(4000, { only: ["split"] }, { autoStart: hasLiveCharge });
+    // autoStart is read once at mount, and a charge usually starts later: start and stop by hand.
+    const { start, stop } = usePoll(4000, { only: ["split", "bills", "total"] }, { autoStart: false });
+    useEffect(() => {
+        if (hasLiveCharge) start();
+        else stop();
+    }, [hasLiveCharge]);
+
+    // A part that was waiting and is now paid arrived by webhook or confirm: say so.
+    const waiting = useRef([]);
+    useEffect(() => {
+        if (split?.parts?.some((part) => part.status === "paid" && waiting.current.includes(part.id))) {
+            toast.success(t("dine.tableBill.gateway.received"));
+        }
+        waiting.current = split?.parts?.filter((part) => part.charge?.state === "pending").map((part) => part.id) ?? [];
+    }, [split]);
 
     const methodLabel = (method) => t(`dine.tableBill.gateway.${method}`);
 
@@ -128,6 +165,7 @@ export default function TableBill({ table, bills = [], split = null, total = 0, 
         router.post(route("dine.table-bill.confirm-transfer", { split: split.id, part: part.id }), {}, {
             preserveScroll: true,
             onSuccess: (page) => {
+                if (page?.props?.flash?.partReceipt) setReceipt(page.props.flash.partReceipt);
                 if (page?.props?.flash?.success) toast.success(page.props.flash.success);
             },
             onError: refuse,
@@ -244,10 +282,19 @@ export default function TableBill({ table, bills = [], split = null, total = 0, 
 
                             <button
                                 type="button"
+                                data-testid="open-item-split"
+                                onClick={() => setItemSplit(true)}
+                                disabled={lines.length === 0}
+                                className="ml-auto rounded-lg border border-primary-500 px-4 py-2 text-sm font-semibold text-primary-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60 dark:text-primary-300"
+                            >
+                                {t("dine.tableBill.itemSplit.title")}
+                            </button>
+                            <button
+                                type="button"
                                 data-testid="create-split"
                                 onClick={createSplit}
                                 disabled={!canSplit}
-                                className="ml-auto rounded-lg bg-primary-600 px-4 py-2 text-sm font-semibold text-white hover:bg-primary-700 disabled:cursor-not-allowed disabled:opacity-60"
+                                className="rounded-lg bg-primary-600 px-4 py-2 text-sm font-semibold text-white hover:bg-primary-700 disabled:cursor-not-allowed disabled:opacity-60"
                             >
                                 {t("dine.tableBill.equalSplit")}
                             </button>
@@ -275,16 +322,24 @@ export default function TableBill({ table, bills = [], split = null, total = 0, 
                             <h2 className="font-semibold text-slate-700 dark:text-slate-200">
                                 {t("dine.tableBill.split")} · {split.parts_count} {t("dine.tableBill.parts")}
                             </h2>
-                            <button
-                                type="button"
-                                data-testid="cancel-split"
-                                onClick={cancelSplit}
-                                disabled={hasLiveCharge}
-                                className="rounded-lg border border-rose-300 px-3 py-1 text-sm font-medium text-rose-700 hover:bg-rose-50 disabled:cursor-not-allowed disabled:opacity-60 dark:border-rose-800 dark:text-rose-300"
-                            >
-                                {t("dine.tableBill.cancelSplit")}
-                            </button>
+                            {split.status !== "completed" && (
+                                <button
+                                    type="button"
+                                    data-testid="cancel-split"
+                                    onClick={cancelSplit}
+                                    disabled={hasLiveCharge}
+                                    aria-describedby={hasLiveCharge ? "split-held" : undefined}
+                                    className="rounded-lg border border-rose-300 px-3 py-1 text-sm font-medium text-rose-700 hover:bg-rose-50 disabled:cursor-not-allowed disabled:opacity-60 dark:border-rose-800 dark:text-rose-300"
+                                >
+                                    {t("dine.tableBill.cancelSplit")}
+                                </button>
+                            )}
                         </div>
+                        {hasLiveCharge && (
+                            <p id="split-held" className="px-4 py-2 text-sm text-amber-700 dark:text-amber-300">
+                                {t("dine.tableBill.gateway.held")}
+                            </p>
+                        )}
 
                         <ul className="divide-y divide-slate-100 dark:divide-slate-800">
                             {split.parts.map((part) => (
@@ -297,6 +352,7 @@ export default function TableBill({ table, bills = [], split = null, total = 0, 
                                             <span className="text-slate-500 dark:text-slate-400">
                                                 {t(`dine.tableBill.${PART_STATUS[part.status]}`)}
                                             </span>
+                                            <LateRefundBadge transaction={{ late_superseded_payment_at: part.refund_flagged_at }} />
                                             <span className="font-medium text-slate-800 dark:text-slate-100">
                                                 {formatCurrency(part.amount)}
                                             </span>
@@ -349,8 +405,12 @@ export default function TableBill({ table, bills = [], split = null, total = 0, 
                                             ) : (
                                                 <div className="space-y-2 text-center">
                                                     <p className="text-sm font-medium text-slate-700 dark:text-slate-200">
-                                                        {t("dine.tableBill.gateway.waiting")} · {methodLabel(part.charge.method)}
+                                                        {t("dine.tableBill.gateway.waiting")} · {methodLabel(part.charge.method)} · {formatCurrency(part.amount)}
                                                     </p>
+                                                    {part.charge.expires_at && <Countdown until={part.charge.expires_at} />}
+                                                    {part.charge.qr && (
+                                                        <p className="text-sm text-slate-600 dark:text-slate-300">{t("dine.tableBill.gateway.scan")}</p>
+                                                    )}
                                                     {part.charge.qr && (
                                                         <img src={part.charge.qr} alt="QRIS" data-testid={`part-qr-${part.position}`} className="mx-auto h-48 w-48" />
                                                     )}
@@ -394,28 +454,31 @@ export default function TableBill({ table, bills = [], split = null, total = 0, 
                                                     {gateways.xendit && <option value="xendit">{t("dine.tableBill.gateway.xendit")}</option>}
                                                 </select>
                                             </div>
-
                                             {payMethod === "cash" && (
-                                                <div>
-                                                    <label className="mb-1 block text-sm text-slate-600 dark:text-slate-300" htmlFor={`cash-${part.position}`}>
-                                                        {t("dine.tableBill.cashReceived")}
-                                                    </label>
-                                                    <input
-                                                        id={`cash-${part.position}`}
-                                                        type="number"
-                                                        inputMode="numeric"
-                                                        min="0"
-                                                        value={cashReceived}
-                                                        onChange={(event) => setCashReceived(event.target.value)}
-                                                        className="h-10 w-40 rounded-lg border border-slate-200 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-white"
-                                                    />
-                                                </div>
-                                            )}
-
-                                            {payMethod === "cash" && (
-                                                <span className="text-sm text-slate-500 dark:text-slate-400">
-                                                    {t("dine.tableBill.change")}: {formatCurrency(Math.max(Number(cashReceived || 0) - part.amount, 0))}
-                                                </span>
+                                                <>
+                                                    <div>
+                                                        <label className="mb-1 block text-sm text-slate-600 dark:text-slate-300" htmlFor={`cash-${part.position}`}>
+                                                            {t("dine.tableBill.cashReceived")}
+                                                        </label>
+                                                        <input
+                                                            id={`cash-${part.position}`}
+                                                            type="number"
+                                                            inputMode="numeric"
+                                                            min="0"
+                                                            value={cashReceived}
+                                                            onChange={(event) => setCashReceived(event.target.value)}
+                                                            className="h-10 w-40 rounded-lg border border-slate-200 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                                                        />
+                                                    </div>
+                                                    {cashAdjustment(part.amount, cashRoundingUnit) !== 0 && (
+                                                        <span className="text-sm text-slate-500 dark:text-slate-400" role="status">
+                                                            {t("pos.cashRounding.rounding")} {formatCurrency(cashAdjustment(part.amount, cashRoundingUnit))} · {t("pos.cashRounding.cashDue")} {formatCurrency(dueFor(part.amount))}
+                                                        </span>
+                                                    )}
+                                                    <span className="text-sm text-slate-500 dark:text-slate-400">
+                                                        {t("dine.tableBill.change")}: {formatCurrency(Math.max(Number(cashReceived || 0) - dueFor(part.amount), 0))}
+                                                    </span>
+                                                </>
                                             )}
 
                                             {payMethod === "bank_transfer" && (
@@ -438,7 +501,6 @@ export default function TableBill({ table, bills = [], split = null, total = 0, 
                                                     </select>
                                                 </div>
                                             )}
-
                                             <div className="ml-auto flex gap-2">
                                                 <button
                                                     type="button"
@@ -491,6 +553,14 @@ export default function TableBill({ table, bills = [], split = null, total = 0, 
                     </section>
                 )}
             </div>
+
+            {itemSplit && (
+                <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-900/50 p-4" role="dialog" aria-modal="true" aria-label={t("dine.tableBill.itemSplit.title")}>
+                    <div className="mt-10 w-full max-w-2xl rounded-xl bg-white shadow-xl dark:bg-slate-900">
+                        <ItemSplitPanel table={table} lines={lines} onClose={() => setItemSplit(false)} />
+                    </div>
+                </div>
+            )}
 
             {payBill && (
                 <OpenBillPayModal

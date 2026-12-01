@@ -86,6 +86,12 @@ class ThermalPrintService
             ? $transaction->tenders
             : $transaction->tenders()->get();
 
+        if ((int) $transaction->cash_rounding !== 0) {
+            $sign = $transaction->cash_rounding > 0 ? '+' : '-';
+            $lines[] = $this->leftRight(__('pdf/labels.receipt.cash_due'), number_format((int) $transaction->cash - (int) $transaction->change, 0, ',', '.'), $maxWidth);
+            $lines[] = $this->leftRight(__('pdf/labels.receipt.cash_rounding'), $sign.number_format(abs((int) $transaction->cash_rounding), 0, ',', '.'), $maxWidth);
+        }
+
         if ($tenders->isNotEmpty()) {
             foreach ($tenders as $tender) {
                 $label = match ($tender->method) {
@@ -139,9 +145,12 @@ class ThermalPrintService
         $maxWidth = $paperSize === '58mm' ? 32 : 48;
         $split = $part->billSplit;
         $paidAt = $payment->paid_at ? Carbon::parse($payment->paid_at)->format('d/m/Y H:i') : '';
-        $methodLabel = $payment->method === 'cash'
-            ? 'Tunai'
-            : ucfirst(str_replace('_', ' ', (string) $payment->method));
+        $methodLabel = match ($payment->method) {
+            'cash' => 'Tunai',
+            'bank_transfer' => 'Transfer Bank',
+            'qris' => 'QRIS',
+            default => ucfirst((string) $payment->method),
+        };
 
         $lines = [];
         $lines[] = '';
@@ -156,7 +165,27 @@ class ThermalPrintService
         $lines[] = $this->left('Kasir: '.$payment->cashier->name, $maxWidth);
         $lines[] = $this->line($maxWidth);
         // An equal split has portions, not items; an item split (#428) prints its items instead.
-        $lines[] = $this->leftRight('Porsi', number_format((int) $payment->amount, 0, ',', '.'), $maxWidth);
+        $items = $part->partItems()->with('transactionDetail.product')->get();
+        if ($items->isNotEmpty()) {
+            foreach ($items as $item) {
+                $lines[] = $this->leftRight(
+                    $item->qty.'x '.(optional($item->transactionDetail->product)->title ?? '-'),
+                    number_format((int) $item->amount + (int) $item->adjustment, 0, ',', '.'),
+                    $maxWidth,
+                );
+            }
+
+            // BR-4: the part's share of the bill's discount (negative) or its service charge and tax (positive).
+            $lines[] = $this->line($maxWidth);
+            $lines[] = $this->leftRight(__('pdf/labels.receipt.item_subtotal'), number_format((int) $items->sum('amount'), 0, ',', '.'), $maxWidth);
+            $adjustment = (int) $items->sum('adjustment');
+            if ($adjustment !== 0) {
+                $label = $adjustment < 0 ? __('pdf/labels.receipt.item_discount') : __('pdf/labels.receipt.item_charges');
+                $lines[] = $this->leftRight($label, number_format(abs($adjustment), 0, ',', '.'), $maxWidth);
+            }
+        } else {
+            $lines[] = $this->leftRight('Porsi', number_format((int) $payment->amount, 0, ',', '.'), $maxWidth);
+        }
         $lines[] = $this->leftRight($methodLabel, number_format((int) $payment->amount, 0, ',', '.'), $maxWidth);
         if (($payment->change ?? 0) > 0) {
             $lines[] = $this->leftRight('Kembali', number_format((int) $payment->change, 0, ',', '.'), $maxWidth);
@@ -200,6 +229,11 @@ class ThermalPrintService
         $lines[] = $this->leftRight('Penjualan Non Tunai', number_format((int) $shift->non_cash_sales_total, 0, ',', '.'), $maxWidth);
         $lines[] = $this->leftRight('Retur Tunai', '-'.number_format((int) $shift->cash_refund_total, 0, ',', '.'), $maxWidth);
         $lines[] = $this->leftRight('Retur Non Tunai', '-'.number_format((int) $shift->non_cash_refund_total, 0, ',', '.'), $maxWidth);
+
+        if ((int) $shift->cash_rounding_total !== 0) {
+            $sign = $shift->cash_rounding_total > 0 ? '+' : '-';
+            $lines[] = $this->leftRight(__('pdf/labels.receipt.shift_cash_rounding'), $sign.number_format(abs((int) $shift->cash_rounding_total), 0, ',', '.'), $maxWidth);
+        }
 
         if ($shift->relationLoaded('cashMovements')) {
             $movements = $shift->cashMovements;

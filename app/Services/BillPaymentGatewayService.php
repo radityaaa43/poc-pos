@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Exceptions\PaymentGatewayException;
+use App\Models\AuditLog;
 use App\Models\BillPayment;
 use App\Models\BillSplit;
 use App\Models\BillSplitPart;
@@ -16,6 +17,8 @@ use App\Models\User;
 use App\Services\Payments\PaymentGatewayManager;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
@@ -40,7 +43,7 @@ class BillPaymentGatewayService
     ) {}
 
     /**
-     * Claim a gateway charge for a part: open shift -> the part -> the split -> the split's bills by id (the A2/#427
+     * Claim a gateway charge for a part: open shift -> the split's bills by id -> the split and its parts (the A2/#427
      * order), no network call. Inserts one pending row and returns it with the locked models the charge needs.
      *
      * @param  array<int, array<string, mixed>>  $tenderInput  exactly one gateway tender
@@ -78,13 +81,14 @@ class BillPaymentGatewayService
             $outlet = $shift->warehouse?->outlet;
 
             // A stale pending gateway row fails first, so a retry can claim; a live one refuses (AC-12, no second charge).
-            $lockedPart->payments()
-                ->whereIn('method', TransactionTenderService::GATEWAY_METHODS)
-                ->where('status', BillPayment::STATUS_PENDING)
-                ->where('created_at', '<=', now()->subMinutes(BillPayment::GATEWAY_STALE_MINUTES))
-                ->update(['status' => BillPayment::STATUS_FAILED, 'failure_reason' => BillPayment::FAILURE_EXPIRED]);
-            if ($lockedPart->payments()->live()->exists()) {
-                throw ValidationException::withMessages(['part' => 'Bagian ini sedang menunggu pembayaran gateway.']);
+            BillPayment::failStale([$lockedPart->id]);
+            if ($live = $lockedPart->payments()->live()->first()) {
+                throw ValidationException::withMessages(['part' => $live->waitingMessage()]);
+            }
+
+            // A split that no longer fits its bills (a return, or a bill paid another way) is refused before the charge.
+            if (! $this->payments->allocatable($lockedPart, $split, $bills)) {
+                throw ValidationException::withMessages(['part' => __('messages.dine_split.stale')]);
             }
 
             $normalized = $this->tenderService->normalize($tenderInput, $lockedPart->amount, allowEmpty: false, outlet: $outlet);
@@ -154,6 +158,11 @@ class BillPaymentGatewayService
             $charge = $payment->method === TransactionTender::METHOD_QRIS
                 ? $this->gatewayManager->createQrisPayment($representative, $setting, $payment->amount, $orderId, null, self::EXPIRES_IN_MINUTES)
                 : $this->gatewayManager->createPayment($representative, $payment->method, $setting, $payment->amount, $orderId, null, self::EXPIRES_IN_MINUTES);
+
+            // A charge with neither a page nor a QR gives the guest nothing to pay with and would hold the part.
+            if (blank($charge['payment_url'] ?? null) && blank($charge['qr_string'] ?? null)) {
+                throw new PaymentGatewayException('Gateway tidak mengembalikan halaman atau QR pembayaran.');
+            }
         } catch (Throwable $exception) {
             // Any failure counts, a timeout too: a pending part without a QR or page could not be paid.
             $this->restore($payment, $exception);
@@ -209,7 +218,7 @@ class BillPaymentGatewayService
     }
 
     /**
-     * Apply a gateway notification to a split-part charge under the shift (shared) -> part -> bills (id) -> row lock.
+     * Apply a gateway notification to a split-part charge under the shift (shared) -> bills (id) -> split and parts -> row lock.
      * Books when it is safe, flags otherwise, never drops money (BR-1). No network call inside.
      */
     public function applyNotification(BillPayment $payment, string $gateway, string $orderId, string $newStatus, bool $expired, ?string $reference, mixed $amount): void
@@ -232,7 +241,7 @@ class BillPaymentGatewayService
             match ($this->decide($row, $part, $split, $bills, $newStatus, $reference, $amount)) {
                 'fail' => $this->failCharge($row, $gateway, $orderId, $expired),
                 'book' => $this->book($row, $part, $split, $bills, $reference),
-                'flag' => $this->flag($row, $split, $bills, $gateway, $orderId, $reference, $amount),
+                'flag' => $this->flag($row, $part, $split, $bills, $gateway, $orderId, $reference, $amount),
                 'unmatched' => $this->auditUnmatched($row, $gateway, $orderId, $reference, $amount),
                 default => Log::info('Bill part webhook: ignored', ['bill_payment_id' => $row->id, 'gateway' => $gateway, 'order_id' => $orderId, 'status' => $row->status]),
             };
@@ -256,12 +265,13 @@ class BillPaymentGatewayService
             return 'ignore';
         }
 
+        // On a paid row: the same reference, or none on the notification, is a redelivery.
         if ($row->status === BillPayment::STATUS_PAID) {
-            if ($row->payment_reference === null) {
-                return 'unmatched';
+            if (blank($reference) || $row->payment_reference === $reference) {
+                return 'ignore';
             }
 
-            return $row->payment_reference === $reference ? 'ignore' : 'flag';
+            return blank($row->payment_reference) ? 'unmatched' : 'flag';
         }
 
         // pending or failed row now paid: book only when the part is still open to this exact payment, and nothing else holds it.
@@ -270,13 +280,12 @@ class BillPaymentGatewayService
             ->where(fn (Builder $q) => $q->where('status', BillPayment::STATUS_PAID)->orWhere(fn (Builder $w) => $w->live()))
             ->exists();
         $amountMatches = is_numeric($amount) && (int) $amount === (int) $row->amount && (int) $row->amount === (int) $part->amount;
-        $owed = (int) $bills->sum(fn (Transaction $bill) => $bill->owedTotal());
 
         $bookable = $part->status === BillSplitPart::STATUS_UNPAID
             && $split->status === BillSplit::STATUS_OPEN
             && $amountMatches
             && ! $othersPaidOrLive
-            && $owed >= (int) $part->amount;
+            && $this->payments->allocatable($part, $split, $bills);
 
         return $bookable ? 'book' : 'flag';
     }
@@ -289,7 +298,8 @@ class BillPaymentGatewayService
      */
     private function book(BillPayment $row, BillSplitPart $part, BillSplit $split, EloquentCollection $bills, ?string $reference): void
     {
-        $lateBook = $row->status === BillPayment::STATUS_FAILED;
+        $lateBook = $row->status === BillPayment::STATUS_FAILED
+            || $row->created_at->lte(now()->subMinutes(BillPayment::GATEWAY_STALE_MINUTES));
         $wasFlagged = $row->refund_flagged_at !== null;
 
         $row->update([
@@ -309,14 +319,9 @@ class BillPaymentGatewayService
             $this->auditLogService->log(event: 'bill_payment.late_after_failed', module: 'transactions', auditable: $row, description: "Pembayaran gateway bagian {$part->position} yang sebelumnya gagal dibukukan.", meta: ['bill_payment_id' => $row->id, 'booked' => true, 'reference' => $reference]);
         }
 
-        if ($wasFlagged) {
-            // The bills' late marker is shared by the whole split, so clear it only when no other part's row is still flagged.
-            $stillFlagged = BillPayment::whereIn('bill_split_part_id', $split->parts()->pluck('id'))
-                ->whereNotNull('refund_flagged_at')
-                ->exists();
-            if (! $stillFlagged) {
-                Transaction::whereIn('id', $bills->modelKeys())->update(['late_superseded_payment_at' => null]);
-            }
+        // The bills' marker is shared: it goes only when this payment was the one thing flagged on them.
+        if ($wasFlagged && ! $this->otherFlagRemains($split, $bills, $this->lateKey($reference, $row->orderId()))) {
+            Transaction::whereIn('id', $bills->modelKeys())->update(['late_superseded_payment_at' => null]);
         }
 
         $this->payments->markPaid($row, $part, $split, $bills, null, $reference);
@@ -333,21 +338,64 @@ class BillPaymentGatewayService
         $this->auditLogService->log(event: 'bill_payment.gateway_charge_failed', module: 'transactions', auditable: $row, description: 'Pembayaran gateway bagian split gagal atau kedaluwarsa.', meta: ['bill_payment_id' => $row->id, 'gateway' => $gateway, 'order_id' => $orderId, 'expired' => $expired]);
     }
 
-    /** A payment that cannot be booked: mark the row once for a manual refund and the bills once, audit once per row. */
-    private function flag(BillPayment $row, BillSplit $split, EloquentCollection $bills, string $gateway, string $orderId, ?string $reference, mixed $amount): void
+    /**
+     * A payment that cannot be booked: mark the row and the bills once for a manual refund, never drop it (BR-1).
+     *
+     * @param  EloquentCollection<int, Transaction>  $bills
+     */
+    private function flag(BillPayment $row, BillSplitPart $part, BillSplit $split, EloquentCollection $bills, string $gateway, string $orderId, ?string $reference, mixed $amount): void
     {
-        $newly = BillPayment::whereKey($row->id)->whereNull('refund_flagged_at')->update(['refund_flagged_at' => now()]);
+        BillPayment::whereKey($row->id)->whereNull('refund_flagged_at')->update(['refund_flagged_at' => now()]);
         Transaction::whereIn('id', $bills->modelKeys())->whereNull('late_superseded_payment_at')->update(['late_superseded_payment_at' => now()]);
 
-        if ($newly) {
-            $this->auditLogService->log(event: 'bill_payment.late_superseded', module: 'transactions', auditable: $row, description: "Pembayaran gateway split {$split->id} bagian tidak dibukukan; perlu refund manual.", meta: ['split_id' => $split->id, 'bill_payment_id' => $row->id, 'gateway' => $gateway, 'order_id' => $orderId, 'reference' => $reference, 'amount' => $amount, 'flagged' => true]);
+        $table = $split->dineTable?->name;
+        $this->auditLate($row, "Pembayaran gateway bagian {$part->position} meja {$table} diterima tapi tidak dibukukan; perlu refund manual.", ['split_id' => $split->id, 'bill_payment_id' => $row->id, 'gateway' => $gateway, 'order_id' => $orderId, 'reference' => $reference, 'amount' => $amount, 'flagged' => true]);
+    }
+
+    /** Paid on a paid row that stores no reference: audit only, no refund flag (it cannot be told from a redelivery). */
+    private function auditUnmatched(BillPayment $row, string $gateway, string $orderId, ?string $reference, mixed $amount): void
+    {
+        $this->auditLate($row, 'Pembayaran gateway diterima untuk bagian yang sudah lunas tanpa referensi tersimpan; cocokkan manual.', ['bill_payment_id' => $row->id, 'gateway' => $gateway, 'order_id' => $orderId, 'reference' => $reference, 'amount' => $amount, 'flagged' => false]);
+    }
+
+    /** One audit per payment: a redelivery adds none, and a second distinct payment is not lost behind the first. */
+    private function auditLate(BillPayment $row, string $description, array $meta): void
+    {
+        $key = $this->lateKey($meta['reference'], $meta['order_id']);
+
+        if (! $this->audits(['bill_payment.late_superseded'], $row, [$row->id])->contains(fn (AuditLog $log) => $this->lateKey($log->meta['reference'] ?? null, $log->meta['order_id'] ?? '') === $key)) {
+            $this->auditLogService->log(event: 'bill_payment.late_superseded', module: 'transactions', auditable: $row, description: $description, meta: $meta);
         }
     }
 
-    /** Paid on a paid row that stores no reference: audit only, do not flag (a redelivery of the same settlement). */
-    private function auditUnmatched(BillPayment $row, string $gateway, string $orderId, ?string $reference, mixed $amount): void
+    /**
+     * Whether another payment still needs a refund on these bills: another flagged part row, a second payment of a row,
+     * or a flag the sale path raised on one of the bills.
+     *
+     * @param  EloquentCollection<int, Transaction>  $bills
+     */
+    private function otherFlagRemains(BillSplit $split, EloquentCollection $bills, string $key): bool
     {
-        $this->auditLogService->log(event: 'bill_payment.late_superseded', module: 'transactions', auditable: $row, description: 'Pembayaran gateway diterima untuk bagian yang sudah lunas tanpa referensi tersimpan; cocokkan manual.', meta: ['bill_payment_id' => $row->id, 'gateway' => $gateway, 'order_id' => $orderId, 'reference' => $reference, 'amount' => $amount, 'flagged' => false]);
+        $rowIds = BillPayment::whereIn('bill_split_part_id', $split->parts()->pluck('id'))->pluck('id')->all();
+
+        return BillPayment::whereKey($rowIds)->whereNotNull('refund_flagged_at')->exists()
+            || $this->audits(['bill_payment.late_superseded'], new BillPayment, $rowIds)
+                ->contains(fn (AuditLog $log) => ($log->meta['flagged'] ?? false)
+                    && $this->lateKey($log->meta['reference'] ?? null, $log->meta['order_id'] ?? '') !== $key)
+            || $this->audits(['payment.late_superseded', 'payment.late_after_failed'], new Transaction, $bills->modelKeys())
+                ->contains(fn (AuditLog $log) => ($log->meta['flagged'] ?? true) !== false && ($log->meta['booked'] ?? false) !== true);
+    }
+
+    /** @return Collection<int, AuditLog> */
+    private function audits(array $events, Model $type, array $ids): Collection
+    {
+        return AuditLog::whereIn('event', $events)->where('auditable_type', $type->getMorphClass())->whereIn('auditable_id', $ids)->get();
+    }
+
+    /** A payment is known by the gateway's reference, or by the order id when it sends none. */
+    private function lateKey(?string $reference, string $orderId): string
+    {
+        return filled($reference) ? $reference : $orderId;
     }
 
     /**
@@ -375,8 +423,13 @@ class BillPaymentGatewayService
                 throw ValidationException::withMessages(['part' => 'Tidak ada transfer yang menunggu konfirmasi untuk bagian ini.']);
             }
 
+            $shift->load('warehouse');
+            if ($split->outlet_id !== null && (int) $split->outlet_id !== (int) $shift->warehouse?->outlet_id) {
+                throw ValidationException::withMessages(['shift' => 'Shift kasir harus berada di outlet yang sama dengan tagihan.']);
+            }
+
             // The confirming shift takes the money: it is counted in non-cash there (BR-3).
-            $row->update(['status' => BillPayment::STATUS_PAID, 'paid_at' => now(), 'cashier_shift_id' => $shift->id]);
+            $row->update(['status' => BillPayment::STATUS_PAID, 'paid_at' => now(), 'cashier_shift_id' => $shift->id, 'confirmed_at' => now(), 'confirmed_by' => $cashier->id]);
             $this->auditLogService->log(event: 'bill_payment.transfer_confirmed', module: 'transactions', auditable: $row, description: "Transfer bagian {$lockedPart->position} split {$split->id} dikonfirmasi.", meta: ['split_id' => $split->id, 'part_id' => $lockedPart->id, 'amount' => $row->amount, 'shift_id' => $shift->id], actor: $cashier);
 
             $this->payments->markPaid($row, $lockedPart, $split, $bills, $cashier);

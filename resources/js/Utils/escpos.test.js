@@ -138,6 +138,16 @@ describe("buildReceiptBytes", () => {
         expect(render(baseData({ cash_received: null }))).not.toContain("Tunai");
     });
 
+    // REQ-010: the rounding kept apart from the sale, with the cash due, signed.
+    it("prints the rounding line and the cash due after TOTAL, only when there is rounding", () => {
+        const rounded = render(baseData({ cash_rounding: 250, cash_due: 47500, cash_received: 47500 }));
+
+        expect(rounded).toMatch(/Pembulatan +\+250/);
+        expect(rounded).toMatch(/Total tunai +47500/);
+        expect(render(baseData({ cash_rounding: -240, cash_due: 47000, cash_received: 47000 }))).toMatch(/Pembulatan +-240/);
+        expect(render(baseData({ cash_rounding: 0 }))).not.toContain("Pembulatan");
+    });
+
     it("cuts item names longer than the paper width", () => {
         const name = "A".repeat(100);
         const text = lines(baseData({ items: [{ qty: 2, name, price: 500 }] }));

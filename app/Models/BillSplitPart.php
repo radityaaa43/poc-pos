@@ -50,9 +50,9 @@ class BillSplitPart extends Model
         return $this->hasMany(BillPayment::class, 'bill_split_part_id');
     }
 
-    /** A pending gateway charge still inside the window that holds the part (AC-12), or null. */
-    public function liveCharge(): ?BillPayment
+    /** @return HasMany<BillSplitPartItem, $this> */
+    public function partItems(): HasMany
     {
-        return $this->payments()->live()->first();
+        return $this->hasMany(BillSplitPartItem::class);
     }
 }

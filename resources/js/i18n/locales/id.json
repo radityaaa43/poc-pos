@@ -622,7 +622,8 @@
             "discount": "Diskon menunggu persetujuan — {{amount}}",
             "approve": "Setujui",
             "deny": "Tolak",
-            "decideFailed": "Keputusan gagal disimpan."
+            "decideFailed": "Keputusan gagal disimpan.",
+            "transfer": "Transfer menunggu konfirmasi — {{amount}}"
         },
         "forced": {
             "submit": "Tutup paksa",
@@ -646,7 +647,8 @@
             "closedAt": "Ditutup",
             "note": "Catatan",
             "viewShift": "Lihat shift #{{id}}"
-        }
+        },
+        "cashRoundingTotal": "Pembulatan tunai"
     },
     "stock": {
         "opname": {
@@ -1490,6 +1492,10 @@
             "incomplete": "Lengkapi pilihan: {{group}}",
             "noteLine": "Catatan: {{note}}",
             "offline": "Penjualan dengan opsi atau catatan belum bisa disimpan saat offline"
+        },
+        "cashRounding": {
+            "rounding": "Pembulatan",
+            "cashDue": "Total tunai"
         }
     },
     "outlets": {
@@ -1656,7 +1662,29 @@
                 "cancelTransfer": "Batalkan transfer",
                 "openPayment": "Buka halaman pembayaran",
                 "expired": "Kedaluwarsa",
-                "failed": "Gagal"
+                "failed": "Gagal",
+                "expiresIn": "Kedaluwarsa dalam {{time}}",
+                "scan": "Pindai QR untuk membayar",
+                "received": "Pembayaran bagian diterima",
+                "held": "Ada pembayaran yang menunggu. Tunggu sampai berhasil, gagal atau kedaluwarsa, atau batalkan transfernya, sebelum membatalkan split."
+            },
+            "itemSplit": {
+                "title": "Split per item",
+                "addGuest": "Tambah tamu",
+                "activePart": "Bagian aktif: {{number}}",
+                "unassigned": "Belum ditetapkan: {{n}}",
+                "allAssigned": "Semua ditetapkan",
+                "subtotal": "Subtotal",
+                "billDiscount": "Diskon tagihan",
+                "total": "Total",
+                "create": "Buat split",
+                "reasonIncomplete": "Masih ada item yang belum ditetapkan.",
+                "reasonEmptyPart": "Setiap bagian harus berisi minimal satu item.",
+                "sourceQr": "QR",
+                "sourcePos": "POS",
+                "sourceAddOn": "Tambahan",
+                "remainingToPart": "Sisa ke bagian ini",
+                "charges": "Pajak dan biaya"
             }
         },
         "bill": {

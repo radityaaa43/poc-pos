@@ -8,8 +8,10 @@ use App\Models\Category;
 use App\Models\Customer;
 use App\Models\CustomerVoucher;
 use App\Models\KitchenItem;
+use App\Models\Outlet;
 use App\Models\PaymentSetting;
 use App\Models\Product;
+use App\Models\Setting;
 use App\Models\Transaction;
 use App\Models\User;
 use App\Models\Warehouse;
@@ -60,6 +62,15 @@ class PosTransactionSyncTest extends TestCase
             'is_composite' => false,
         ]);
         $this->product->warehouses()->attach($this->warehouse->id, ['stock' => 50]);
+    }
+
+    /** REQ-010: turn cash rounding on for this test and price the product so one unit lands between the units. */
+    private function withCashRounding(int $unit = 500, int $price = 47250): void
+    {
+        $outlet = Outlet::create(['code' => 'WH-SYNC-OUT', 'name' => 'Outlet Sync', 'is_sales_enabled' => true]);
+        $this->warehouse->update(['outlet_id' => $outlet->id]);
+        Setting::setForOutlet('cash_rounding_unit', (string) $unit, $outlet);
+        $this->product->update(['sell_price' => $price]);
     }
 
     protected function syncPayload(array $overrides = []): array
@@ -127,6 +138,67 @@ class PosTransactionSyncTest extends TestCase
 
         $this->assertSame(1, Transaction::count());
         $this->assertEquals(48, $this->product->fresh()->stock);
+    }
+
+    public function test_rounded_cash_syncs(): void
+    {
+        Sanctum::actingAs($this->cashier, ['*']);
+        app(CashierShiftService::class)->openShift($this->cashier, $this->cashier, 100000, null, $this->warehouse->id);
+
+        $this->withCashRounding(500, 47250);
+
+        $this->postJson('/api/v1/pos/transactions/sync', [
+            'transactions' => [$this->syncPayload([
+                'items' => [['product_id' => $this->product->id, 'qty' => 1, 'unit_id' => null]],
+                'cash' => 47500,
+            ])],
+        ])->assertOk()->assertJsonPath('data.results.0.status', 'synced');
+
+        $sale = Transaction::sole();
+        $this->assertSame(47250, (int) $sale->grand_total);
+        $this->assertSame(250, (int) $sale->cash_rounding);
+        $this->assertSame(47500, (int) $sale->cash);
+        $this->assertSame(0, (int) $sale->change);
+    }
+
+    public function test_cash_below_due_fails_and_stays_queued(): void
+    {
+        Sanctum::actingAs($this->cashier, ['*']);
+        app(CashierShiftService::class)->openShift($this->cashier, $this->cashier, 100000, null, $this->warehouse->id);
+
+        $this->withCashRounding(500, 47250);
+
+        // The exact sale value is below the rounded due (47.500): the entry fails and stays in the queue.
+        $this->postJson('/api/v1/pos/transactions/sync', [
+            'transactions' => [$this->syncPayload([
+                'items' => [['product_id' => $this->product->id, 'qty' => 1, 'unit_id' => null]],
+                'cash' => 47250,
+            ])],
+        ])->assertOk()
+            ->assertJsonPath('data.results.0.status', 'failed')
+            ->assertJsonPath('data.results.0.reason', 'Uang tunai kurang dari total belanja.');
+
+        $this->assertSame(0, Transaction::count());
+    }
+
+    public function test_resync_does_not_double_round(): void
+    {
+        Sanctum::actingAs($this->cashier, ['*']);
+        app(CashierShiftService::class)->openShift($this->cashier, $this->cashier, 100000, null, $this->warehouse->id);
+
+        $this->withCashRounding(500, 47250);
+        $payload = $this->syncPayload([
+            'items' => [['product_id' => $this->product->id, 'qty' => 1, 'unit_id' => null]],
+            'cash' => 47500,
+        ]);
+
+        $this->postJson('/api/v1/pos/transactions/sync', ['transactions' => [$payload]])->assertOk()
+            ->assertJsonPath('data.results.0.status', 'synced');
+        $this->postJson('/api/v1/pos/transactions/sync', ['transactions' => [$payload]])->assertOk()
+            ->assertJsonPath('data.results.0.status', 'duplicate');
+
+        $this->assertSame(1, Transaction::count());
+        $this->assertSame(250, (int) Transaction::sole()->cash_rounding);
     }
 
     public function test_sync_fails_without_active_shift_and_keeps_no_data(): void

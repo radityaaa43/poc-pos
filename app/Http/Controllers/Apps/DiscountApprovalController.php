@@ -223,7 +223,9 @@ class DiscountApprovalController extends Controller
             $received = match (true) {
                 $sale->payment_method === 'split' => 0,
                 $sale->payment_status === 'paid' => (int) $sale->grand_total,
-                $sale->payment_method === 'cash' && $sale->payment_status === 'pending_approval' => max(0, min((int) $sale->grand_total, (int) $sale->cash - (int) $sale->change)),
+                // REQ-010: the rounding in `cash − change` is not part of what the bill received; the tender keeps it
+                // apart, so a rounding down is not counted twice.
+                $sale->payment_method === 'cash' && $sale->payment_status === 'pending_approval' => max(0, min((int) $sale->grand_total, (int) $sale->cash - (int) $sale->change - (int) $sale->cash_rounding)),
                 default => 0,
             };
         }
@@ -238,6 +240,9 @@ class DiscountApprovalController extends Controller
                 'amount' => $received,
                 // The cash taken is in the drawer; the split's cash column sums the tenders (#530).
                 'cash_received' => $sale->payment_method === 'cash' ? $received : null,
+                // REQ-010: the till's rounding is in the drawer with this money; without it the recap's ledger term
+                // (and a later collect-rest) would drop it.
+                'rounding' => (int) $sale->cash_rounding,
                 'cashier_shift_id' => $sale->cashier_shift_id,
                 'payment_status' => TransactionTender::STATUS_PAID,
                 // No paid_at: checkout's own cash tenders carry none, and lateAmount() would count this money as
