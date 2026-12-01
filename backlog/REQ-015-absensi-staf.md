@@ -1,6 +1,6 @@
 # REQ-015: Absensi staf (absen masuk, jadwal kerja, koreksi, rekap jam)
 
-- **Status:** draft
+- **Status:** ready
 - **Owner:** @radityaaa43
 - **Module:** module:platform
 - **Updated:** 2026-12-01
@@ -29,7 +29,7 @@ Hari ini aplikasi tidak mencatat kapan staf mulai dan selesai bekerja. Shift kas
 6. **Koreksi hanya oleh pemegang `attendance-manage`, dengan alasan wajib, dan tidak untuk absen milik sendiri** (kecuali super-admin). Setiap koreksi tercatat di audit log tanpa nama staf dan tanpa isi alasan. Alasan: mencegah manajer memperbaiki jam sendiri. Ditolak: staf mengajukan koreksi sendiri dengan persetujuan (alur persetujuan; tiket lanjutan).
 7. **Jam kerja dihitung per absen** dari masuk sampai pulang, tanpa potongan istirahat, dan masuk ke tanggal (dan bulan) absen masuknya (WIB). Alasan: sederhana dan bisa diperiksa staf. Ditolak: pencatatan istirahat (di luar cakupan).
 8. **Tidak ada gaji, tarif per jam, atau lembur.** Rekap hanya jam. Alasan: aturan gaji berbeda per toko dan menyentuh uang; rekap jam cukup untuk menyiapkan gaji di luar aplikasi.
-9. **Izin baru, dapat diatur per peran:** `attendance-clock` (absen sendiri dan melihat jadwal dan riwayat sendiri), `attendance-roster-manage` (menyusun jadwal outlet), `attendance-manage` (melihat semua absen outlet, mengoreksi, dan membuka rekap). Saat rilis `attendance-clock` diberikan **sekali** ke setiap peran yang sudah ada (migrasi data untuk instalasi lama, pemberian seeder peran yang hanya berjalan pertama kali untuk instalasi baru; pola REQ-014 keputusan 3); pemilik bisa mencabutnya per peran dan deploy berikutnya tidak memberikannya lagi. Dua izin lain mengikuti pola manajer yang sudah ada (manajer mendapat semua izin kecuali pola yang dikecualikan) dan super-admin.
+9. **Izin baru, dapat diatur per peran:** `attendance-clock` (absen sendiri dan melihat jadwal dan riwayat sendiri), `attendance-roster-manage` (menyusun jadwal outlet), `attendance-manage` (melihat semua absen outlet, mengoreksi, dan membuka rekap). Saat rilis `attendance-clock` diberikan **sekali** ke setiap peran yang sudah ada (migrasi data untuk instalasi lama, pemberian seeder peran yang hanya berjalan pertama kali untuk instalasi baru; pola REQ-014 keputusan 3); pemilik bisa mencabutnya per peran dan deploy berikutnya tidak memberikannya lagi. Dua izin lain mengikuti pola manajer yang sudah ada (manajer mendapat semua izin kecuali pola yang dikecualikan) dan super-admin. Karena pola itu, peran bawaan `manager` selalu memegang ketiga izin `attendance-*` setelah seed; pencabutan per peran berlaku untuk peran lain (feasibility #711).
 
 ## Process
 
@@ -179,7 +179,7 @@ Jadwal kerja tidak punya status: ada atau tidak ada untuk satu staf, outlet, dan
 - **Stock:** n/a: absensi tidak menyentuh stok.
 - **Permissions:** `attendance-clock`, `attendance-roster-manage`, `attendance-manage` (keputusan 9), semuanya bisa diatur per peran di editor peran. Data hanya untuk outlet yang bisa diakses pengguna; absen dan jadwal tidak pernah tampil di outlet lain.
 - **Settings:** n/a: toleransi 5 menit dan batas 16 jam tetap (keputusan 3 dan 5); pengaturan per outlet di luar cakupan.
-- **Waktu:** semua tanggal dan bulan WIB (zona waktu aplikasi; outlet tidak punya zona waktu sendiri).
+- **Waktu:** semua tanggal dan bulan WIB (`Asia/Jakarta`); batas hari dan bulan selalu dibangun di `Asia/Jakarta`, tidak dari zona waktu aplikasi yang bisa UTC. Outlet tidak punya zona waktu sendiri (feasibility #711).
 
 **Kasus tepi**
 
@@ -194,7 +194,7 @@ Jadwal kerja tidak punya status: ada atau tidak ada untuk satu staf, outlet, dan
 | Shift malam melewati tengah malam | Masuk ke tanggal absen masuk (keputusan 7); jadwal `(+1)` (AC-10) |
 | Staf dihapus | Absen dan jadwal tetap; rekap memakai nama tersimpan (AC-25); jadwal hari depan staf yang dihapus tidak ditampilkan di grid |
 | Staf dicabut aksesnya ke outlet | Absen lama tetap di rekap outlet itu; jadwal hari depan tetap tampil di grid sampai manajer menghapusnya |
-| Outlet punya absen atau jadwal lalu akan dihapus | Ditolak: `Outlet ini punya data absensi dan tidak bisa dihapus.` / `This outlet has attendance records and can't be deleted.` |
+| Outlet punya absen atau jadwal lalu akan dihapus | Ditolak. Bila absensi satu-satunya riwayat outlet: `Outlet ini punya data absensi dan tidak bisa dihapus.` / `This outlet has attendance records and can't be deleted.`; bila outlet juga punya riwayat lain: pesan penolakan yang sudah ada hari ini (feasibility #711) |
 | Outlet dinonaktifkan | Tidak bisa absen masuk ke outlet itu (bukan outlet aktif yang bisa dipilih); absen terbuka tetap bisa ditutup |
 | Data sebelum rilis | Tidak ada absen atau jadwal lama; tidak ada backfill. Rekap bulan rilis hanya berisi data sejak rilis |
 | Menu dan teks | Semua teks baru dalam bahasa Indonesia dan Inggris seperti tertulis di AC |
@@ -249,12 +249,14 @@ Jadwal kerja tidak punya status: ada atau tidak ada untuk satu staf, outlet, dan
 
 ## Open questions
 
-- **Q1:** Bentuk tabel dan cara menjaga satu absen terbuka per staf (kunci atau indeks unik) — decides: tech-lead. `?`
-- **Q2:** Pemotongan tiket dan ukurannya — decides: tech-lead (usulan di bawah). `?`
+- **Q1 (dijawab tech-lead, #711):** dua tabel (absen dan jadwal); satu absen terbuka per staf dijaga dengan kunci baris `users` di transaksi absen masuk; status (Masuk, Lupa absen pulang, Selesai, Dibatalkan) dihitung saat dibaca. Ditolak: indeks unik pada absen terbuka (tidak portabel ke SQLite tes).
+- **Q2 (dijawab tech-lead, #711):** potongan di bawah berlaku; T1 dan T3 masing-masing di bawah 1.700 baris terhitung. T1 dan T2 sama-sama membuat ketiga izin (siapa pun yang merge duluan), hanya T1 yang memberikan `attendance-clock`.
+
+Tidak ada pertanyaan terbuka.
 
 ## Delivered by
 
-Usulan potongan (sebelum feasibility tech-lead):
+Potongan (feasibility tech-lead #711):
 
 - **T1 — Absen masuk dan pulang:** AC-01 sampai AC-08, tabel absen, izin dan migrasi data, penjaga hapus outlet.
 - **T2 — Jadwal kerja:** AC-09 sampai AC-14, tabel jadwal. Paralel dengan T1.
