@@ -113,8 +113,6 @@ return [
         'already_paid' => 'Transaksi sudah dibayar.',
         'share_success' => 'Transaksi berhasil dishare.',
         'print_success' => 'Struk siap dicetak.',
-        // BR-6 (#507): a transfer receipt below what it asked is refused with this, in both languages.
-        'received_below_ask' => 'Jumlah diterima kurang dari tagihan transfer (Rp :amount). Biarkan menunggu sampai kekurangannya masuk, atau tolak transfernya dan terima pembayaran dengan metode lain.',
         'transfer_rejected' => 'Transfer untuk invoice :invoice ditolak. Penjualan dapat dibayar dengan metode lain.',
         'reject_reason_required' => 'Alasan penolakan wajib diisi (minimal 3 huruf).',
         // #646: a short receipt on a pay-now single transfer is recorded; the rest is collected later.
@@ -482,6 +480,10 @@ return [
         'table_has_booking' => 'Meja ini punya reservasi :name :time — tandai atau batalkan dulu',
         'clash_at_outlet' => 'Meja ini sudah direservasi outlet :outlet pada :time. Beri jarak minimal 2 jam.',
         'table_has_booking_at_outlet' => 'Meja ini punya reservasi outlet :outlet pada :time — tandai atau batalkan dulu',
+    ],
+
+    'bill_split' => [
+        'has_received' => 'Tagihan ini sudah menerima sebagian pembayaran. Tagih sisanya dari tagihan ini di kasir.',
     ],
 
     'bill_together' => [

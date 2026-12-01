@@ -33,8 +33,11 @@ class OpenBillListService
             ->withAbandonedClaim()
             ->addSelect(['customer_name' => Customer::select('name')->whereColumn('customers.id', 'transactions.customer_id')->limit(1)])
             ->withSum(['salesReturns' => fn ($returns) => $returns->where('status', 'completed')], 'total_return_amount')
+            // 1 or null: a bill holding received money asks only the rest (#648)
+            ->addSelect(['holds_money' => TransactionTender::query()->selectRaw('1')->whereColumn('transaction_tenders.transaction_id', 'transactions.id')
+                ->where('transaction_tenders.payment_status', TransactionTender::STATUS_PAID)->limit(1)])
             ->oldest()
-            ->get(['transactions.id', 'invoice', 'grand_total', 'service_charge', 'tax_kind', 'tax_total', 'tax_included', 'tax_included_rate', 'payment_status', 'payment_attempt', 'late_superseded_payment_at', 'note', 'order_name', 'transactions.created_at'])
+            ->get(['transactions.id', 'invoice', 'grand_total', 'service_charge', 'tax_kind', 'tax_total', 'tax_included', 'tax_included_rate', 'payment_status', 'payment_attempt', 'late_superseded_payment_at', 'transfer_received_amount', 'note', 'order_name', 'transactions.created_at'])
             ->map(fn (Transaction $bill) => [
                 'id' => $bill->id,
                 'order_id' => $bill->dineOrder?->id,
@@ -44,7 +47,11 @@ class OpenBillListService
                 'table_id' => $bill->dineOrder?->dine_table_id,
                 'order_name' => $bill->order_name,
                 'grand_total' => (int) $bill->grand_total,
-                'amount' => max(0, (int) $bill->grand_total - (int) $bill->getAttribute('sales_returns_sum_total_return_amount')),
+                // One query set per bill holding money, which are rare.
+                'amount' => $bill->getAttribute('holds_money')
+                    ? $bill->owedTotal()
+                    : max(0, (int) $bill->grand_total - (int) $bill->getAttribute('sales_returns_sum_total_return_amount')),
+                'short' => $bill->payment_status === 'unpaid' && $bill->transfer_received_amount !== null,
                 // REQ-010: what the total already includes, so the cashier sees why it is higher than the items.
                 'service_charge' => (int) $bill->service_charge,
                 'tax_kind' => $bill->tax_kind,

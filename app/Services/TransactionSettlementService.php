@@ -173,11 +173,6 @@ class TransactionSettlementService
                 'bank_account_id' => $input['bank_account_id'] ?? null,
             ]], expectedTotal: $owed, keepPaid: true);
 
-            // Only a rest taken in another shift carries it; null means the sale's own shift.
-            if ($shift->id !== $sale->cashier_shift_id) {
-                TransactionTender::whereKey($claim['tender_ids'])->update(['cashier_shift_id' => $shift->id]);
-            }
-
             $meta = ['owed' => $owed, 'method' => $input['payment_method'], 'attempt' => (int) $sale->payment_attempt, 'replaced' => $replaced];
             $this->auditLogService->log(
                 event: 'transaction.split_rest_collected',
@@ -199,8 +194,9 @@ class TransactionSettlementService
      * Record the tenders on a bill the caller has locked and checked, and claim any gateway charge: the committed
      * pending bill and its tender refuse a second payment while charge() talks to the gateway.
      * Runs inside the caller's DB::transaction, with no network call.
-     * $expectedTotal is what the tenders must add up to (default: the grand total). $keepPaid keeps the sale's paid
-     * tenders and its own shift: a collected rest is added to the sale, not a second claim of it (#530).
+     * $expectedTotal is what the tenders must add up to (default: the grand total). A sale that holds paid tenders, or a
+     * caller passing $keepPaid, keeps them and its own shift: the money taken now is added to the sale, not a second
+     * claim of it (#530, #648). No claim ever deletes a paid tender.
      *
      * @param  array<int, array<string, mixed>>  $tenderInput
      * @return Claim
@@ -218,6 +214,7 @@ class TransactionSettlementService
         }
 
         $before = $transaction->only([...self::RESTORED, 'payment_status', 'payment_failure_reason', 'payment_attempt', 'payment_reference', 'payment_url']);
+        $keepPaid = $keepPaid || $transaction->tenders()->where('payment_status', TransactionTender::STATUS_PAID)->exists();
 
         // A failed or expired gateway attempt leaves its tender behind; the new attempt replaces it (it never held money).
         // A collected rest keeps the sale's paid tenders.
@@ -231,6 +228,11 @@ class TransactionSettlementService
             ->where('payment_status', TransactionTender::STATUS_PAID)
             ->whereNull('paid_at')
             ->update(['paid_at' => now()]);
+
+        // Money another shift takes counts there: each new tender carries it (#530 BR-4, #648).
+        if ($keepPaid && $shift->id !== $transaction->cashier_shift_id) {
+            TransactionTender::whereKey($tenderModels->modelKeys())->update(['cashier_shift_id' => $shift->id]);
+        }
 
         // A rest is added to the sale's tenders: cash, change and the status sum all of them, and the sale keeps its own
         // method and shift so the earlier money stays in the shift that took it (#530 BR-4).

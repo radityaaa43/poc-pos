@@ -1,5 +1,5 @@
 import { test, expect } from '../../support/fixtures.js';
-import { login } from '../../support/login.js';
+import { signedIn } from '../../support/short-transfer.js';
 import { roles } from '../../support/roles.js';
 import { addToCart, finish, openPos } from '../../support/pos.js';
 import { confirmTransfer } from '../../support/transfer.js';
@@ -26,9 +26,7 @@ test.describe('POS checkout: confirm a transfer with the amount received', () =>
         const cashierPage = await asRole(cashier);
         const invoice = await transferSale(arrange, uniq, cashierPage);
 
-        const boss = await (await browser.newContext({ locale: 'id-ID', serviceWorkers: 'block' })).newPage();
-        await login(boss, manager.email);
-        await expect(boss).toHaveURL(/\/dashboard/);
+        const boss = await signedIn(browser, manager.email);
         await boss.goto(`/dashboard/transactions/${invoice}/print`);
         await expect(boss.getByText('Menunggu', { exact: true })).toBeVisible();
 
@@ -38,21 +36,17 @@ test.describe('POS checkout: confirm a transfer with the amount received', () =>
         expect(arrange('shiftclose.sale-state', { invoice }).payment_status).toBe('paid');
     });
 
-    // #646, #647: pay-now sales take a short receipt (steps 14 and 17); a Bayar Belakangan bill still refuses it.
-    test('a receipt below a bill\'s transfer ask is refused with BR-6 wording', { tag: ['@BR-4', '@BR-5', '@BR-6', '@BR-8'] }, async ({ arrange, browser }) => {
+    // #648: no sale refuses a receipt for being short any more (short receipts: this folder 14 and 17, bills in
+    // 23-pos-receivable and 38-dine-orders-queue). A receipt above a bill's ask is still flagged as an excess.
+    test('a receipt above a bill\'s transfer ask pays the bill and flags the excess', { tag: ['@BR-3'] }, async ({ arrange, browser }) => {
         arrange('pos.open-shift', { cash: 100000 });
         const { invoice } = arrange('posretry.pay-later-transfer');
+        const boss = await signedIn(browser, manager.email);
 
-        const boss = await (await browser.newContext({ locale: 'id-ID', serviceWorkers: 'block' })).newPage();
-        await login(boss, manager.email);
-        await expect(boss).toHaveURL(/\/dashboard/);
-        await boss.goto(`/dashboard/transactions/${invoice}/print`);
-        await expect(boss.getByText('Menunggu', { exact: true })).toBeVisible();
+        await confirmTransfer(boss, { url: `/dashboard/transactions/${invoice}/print`, amount: 12000 });
 
-        await confirmTransfer(boss, { url: boss.url(), amount: 4000 });
-
-        // The wording business fixed, word for word, under the field; nothing is recorded.
-        await expect(boss.getByRole('alert')).toContainText('Jumlah diterima kurang dari tagihan transfer (Rp 10.000). Biarkan menunggu sampai kekurangannya masuk, atau tolak transfernya dan terima pembayaran dengan metode lain.');
-        expect(arrange('shiftclose.sale-state', { invoice }).payment_status).toBe('pending');
+        await expect(boss.getByText('Lunas', { exact: true })).toBeVisible();
+        await expect(boss.getByRole('status').filter({ hasText: 'Kelebihan bayar' })).toContainText(/Rp\s*2\.000/);
+        expect(arrange('shiftclose.sale-state', { invoice }).payment_status).toBe('paid');
     });
 });

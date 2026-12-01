@@ -18,7 +18,7 @@ export default function ConfirmPaymentModal({ transaction, onClose }) {
     const reasonField = useRef(null);
     const rejectError = errors.reason ?? errors.payment;
 
-    // A pay-now single transfer takes a short receipt as a part payment (#646). The server decides; this only warns.
+    // A transfer takes a short receipt as a part payment (#646, bills #648). The server decides; this only warns.
     // After a return a single transfer is short only below what is still owed, the reduced amount_due (#647).
     const single = transaction.payment_method === "bank_transfer";
     const due = single ? (transaction.amount_due ?? transaction.transfer_due) : transaction.transfer_due;
@@ -26,8 +26,6 @@ export default function ConfirmPaymentModal({ transaction, onClose }) {
     const showShortHint =
         (single || transaction.payment_method === "split") &&
         transaction.payment_status !== "pending_approval" &&
-        !transaction.is_pay_later &&
-        !transaction.dine_order &&
         Number(receivedAmount) > 0 &&
         shortBy > 0;
     const describedBy = [showShortHint && "received_amount_short", errors.received_amount && "received_amount_error"]

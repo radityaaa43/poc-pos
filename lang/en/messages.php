@@ -113,8 +113,6 @@ return [
         'already_paid' => 'Transaction already paid.',
         'share_success' => 'Transaction shared successfully.',
         'print_success' => 'Receipt ready to print.',
-        // BR-6 (#507): a transfer receipt below what it asked is refused with this, in both languages.
-        'received_below_ask' => 'The amount received is less than the transfer asked (Rp :amount). Leave it pending until the rest arrives, or reject the transfer and take the payment another way.',
         'transfer_rejected' => 'Transfer for invoice :invoice rejected. The sale can be paid another way.',
         'reject_reason_required' => 'A reason of at least 3 characters is required.',
         // #646: a short receipt on a pay-now single transfer is recorded; the rest is collected later.
@@ -482,6 +480,10 @@ return [
         'table_has_booking' => 'This table has a reservation for :name :time — mark or cancel it first',
         'clash_at_outlet' => 'This table is already reserved by outlet :outlet on :time. Leave at least 2 hours between bookings.',
         'table_has_booking_at_outlet' => 'This table has a reservation of outlet :outlet on :time — mark or cancel it first',
+    ],
+
+    'bill_split' => [
+        'has_received' => 'This bill has already received part of its payment. Collect the rest from this bill at the cashier.',
     ],
 
     'bill_together' => [

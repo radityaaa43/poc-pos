@@ -123,8 +123,15 @@ recovers the sale from its receipt (`transactions.print`) instead of cancelling 
   sale into a **partly paid split** (`payment_method = split`, Belum Lunas) and leaves the rest to **Bayar selisih**, by
   any method. The money counts in the shift that holds the transfer while it is open, else in the confirming user's open
   shift at the sale's outlet (refused without one); a closed recap never changes. The sale holds its shift close like any
-  partly paid split. A short receipt on a sale awaiting discount approval,
-  a Bayar Belakangan bill or a dine-in bill is still refused and records nothing (#507 BR-6).
+  partly paid split. A short receipt on a sale awaiting discount approval
+  is refused and records nothing.
+- **A bill received short** (#648): on a dine-in bill, or a Bayar Belakangan bill without a receivable, the amount is
+  recorded the same way, but the sale stays a bill (a dine order stays in progress) that owes only what it holds no
+  money for (`Transaction::owedTotal()`). **Belum Lunas** and Riwayat show that rest with **Bayar selisih**, and any
+  method pays it. The money received is never deleted or asked again: paying the rest keeps its paid tender (also when
+  that payment fails or its transfer is rejected), and the guest is sent to the counter. Such a bill is not split or
+  paid together (`messages.bill_split.has_received`) and is not retried from its receipt. A completed return that
+  covers what is still owed makes it **Lunas**, with any excess flagged.
 - **Split and returned sales** (#647): on a split sale only the transfer part is short and the other parts stay as they
   are; after a return the amount is measured against what the sale still owes, and a partly paid sale with a return keeps
   **Bayar selisih** and holds its close. A completed return that brings what is owed to or below the money received makes

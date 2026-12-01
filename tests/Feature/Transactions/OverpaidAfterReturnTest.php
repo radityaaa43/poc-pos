@@ -304,33 +304,6 @@ class OverpaidAfterReturnTest extends TestCase
         $this->assertSame(25000, (int) $sale->tenders()->where('method', 'bank_transfer')->value('amount'));
     }
 
-    /** #507 A3/BR-6, kept for a Bayar Belakangan bill until #648 (#647 BR-4): a short receipt records nothing. */
-    public function test_a_receipt_below_the_transfer_ask_is_refused_and_records_nothing(): void
-    {
-        $sale = $this->posSale('bank_transfer', 'unpaid');
-        $sale->update(['discount_approval_status' => 'denied', 'is_pay_later' => true]);
-        $sale->tenders()->create(['method' => 'bank_transfer', 'amount' => 10000, 'payment_status' => 'pending', 'bank_account_id' => $this->bankAccount()->id]);
-
-        // The page answers in the cashier's locale; the language files carry both wordings.
-        $this->cashier->update(['locale' => 'id']);
-        $this->actingAs($this->cashier)->withSession(['auth.password_confirmed_at' => time()])
-            ->patch(route('transactions.confirm-payment', $sale), ['received_amount' => 4000])
-            ->assertSessionHasErrors(['received_amount' => 'Jumlah diterima kurang dari tagihan transfer (Rp 10.000). Biarkan menunggu sampai kekurangannya masuk, atau tolak transfernya dan terima pembayaran dengan metode lain.']);
-
-        // The API runs outside the web locale middleware; the test's own request set the app to id, so set en here.
-        app()->setLocale('en');
-        Sanctum::actingAs($this->cashier, ['*']);
-        cache()->put('api_step_up:user:'.$this->cashier->id, time());
-        $this->postJson('/api/v1/transactions/'.$sale->id.'/confirm-payment', ['received_amount' => 4000])
-            ->assertStatus(422)
-            ->assertJsonPath('errors.received_amount.0', 'The amount received is less than the transfer asked (Rp 10.000). Leave it pending until the rest arrives, or reject the transfer and take the payment another way.');
-
-        $sale->refresh();
-        $this->assertSame('unpaid', $sale->payment_status);
-        $this->assertNull($sale->transfer_received_amount);
-        $this->assertSame('pending', $sale->tenders()->where('method', 'bank_transfer')->value('payment_status'));
-    }
-
     /** #507 A3: an amount that is not a whole rupiah of at least 1 is refused by the web and the API; nothing is recorded. */
     #[DataProvider('badReceivedAmounts')]
     public function test_a_bad_received_amount_is_refused_on_the_web_and_the_api(mixed $bad): void

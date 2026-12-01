@@ -271,17 +271,6 @@ class TransferRejectTest extends TestCase
         $this->assertSame([self::TOTAL, 0], $this->recapOf($sale->fresh()));
     }
 
-    /** #599 BR-8: while the short receipt is still refused, the refusal names the reject action. */
-    public function test_the_refusal_names_the_reject_action(): void
-    {
-        // A pay-now sale takes a short receipt since #646 and #647; a bill is still refused.
-        $sale = Transaction::findOrFail($this->billByTransfer()->transaction_id);
-
-        $this->actingAs($this->cashier)->withSession(['auth.password_confirmed_at' => time()])
-            ->patch(route('transactions.confirm-payment', $sale), ['received_amount' => 4000])
-            ->assertSessionHasErrors(['received_amount' => 'Jumlah diterima kurang dari tagihan transfer (Rp 25.000). Biarkan menunggu sampai kekurangannya masuk, atau tolak transfernya dan terima pembayaran dengan metode lain.']);
-    }
-
     /** TC-1: shifts (shared, ascending), dine order, receivable, sale, then the tenders, each a locking read. */
     public function test_reject_locks_shifts_dine_order_receivable_sale_then_tenders(): void
     {

@@ -317,8 +317,8 @@ class TransactionTenderService
      * Mark the transfer tender paid, then store and return the sale's new status: a split sale with another pending
      * tender (a gateway) stays pending. Under the sale's row lock, because a shift close, the expiry command or a return
      * may have changed it since the page was read. Locks as lockTransferSale() orders them. A receipt below what a
-     * pay-now single transfer owes is recorded as a partly paid split (#646); every other short receipt is refused
-     * (#507 BR-6).
+     * sale or bill owes is recorded as a part payment, a split (#646, #648); one waiting for a discount approval is
+     * refused.
      */
     public function confirmTransfer(Transaction $transaction, mixed $receivedAmount = null, ?User $actor = null): string
     {
@@ -349,14 +349,14 @@ class TransactionTenderService
                 throw ValidationException::withMessages(['payment' => 'Status transaksi tidak dapat dikonfirmasi saat ini.']);
             }
 
-            // BR-6 (#507, business 2026-11-29): a receipt below what the transfer asked is refused and nothing is
-            // recorded, unless the sale takes it as a part payment (#646). One wording for the web and the API.
+            // A receipt below the ask is a part payment (#646, #648). A sale that cannot take one records nothing: its
+            // discount still waits, so what it owes may change.
             $asked = $this->transferDue($bill);
             $takesShort = $this->takesShortReceipt($bill);
             if ($receivedAmount !== null && $receivedAmount < $asked && ! $takesShort) {
-                throw ValidationException::withMessages(['received_amount' => __('messages.transactions.received_below_ask', [
-                    'amount' => number_format($asked, 0, ',', '.'),
-                ])]);
+                throw ValidationException::withMessages(['received_amount' => $bill->payment_status === 'pending_approval'
+                    ? 'Diskon penjualan ini masih menunggu persetujuan.'
+                    : 'Status transaksi tidak dapat dikonfirmasi saat ini.']);
             }
 
             // A pending transfer that carries a shift not locked above means the set changed before the lock: refuse, as a
@@ -375,7 +375,7 @@ class TransactionTenderService
             $short = $takesShort && $receivedAmount !== null
                 && ($bill->payment_method === TransactionTender::METHOD_BANK_TRANSFER || $receivedAmount < $asked)
                 && $receivedAmount + (int) $bill->tenders()->where('payment_status', TransactionTender::STATUS_PAID)->sum('amount')
-                    < $bill->owedAfterReturns();
+                    + $bill->paidAllocationsTotal() < $bill->owedAfterReturns();
             $shortShiftId = $short
                 ? $this->shortReceiptShiftId($bill, reset($stamped) ?: $bill->cashier_shift_id, $actorShiftId, $shiftIds)
                 : null;
@@ -477,15 +477,16 @@ class TransactionTenderService
     }
 
     /**
-     * A return can bring what a partly paid split owes to or below the money received (#647 BR-3): it is then paid and
-     * the excess flagged. A pending sale is left to its waiting payment. Call it with the sale locked, after the return
-     * is saved as completed.
+     * A return can bring what a partly paid split or a bill holding money owes to or below the money received (#647
+     * BR-3, #648): it is then paid and the excess flagged. A pending sale is left to its waiting payment. Call it with
+     * the sale (and its dine order) locked, after the return is saved as completed.
      */
     public function settleIfCovered(Transaction $sale): void
     {
         if (! in_array($sale->payment_status, ['unpaid', 'failed', 'expired'], true)
-            || ! Transaction::partlyPaidSplit()->whereKey($sale->id)->exists()
-            || $sale->unpaidAmount() > 0) {
+            || ! (Transaction::partlyPaidSplit()->whereKey($sale->id)->exists()
+                || Transaction::billHoldingMoney()->whereKey($sale->id)->exists())
+            || $sale->owedTotal() > 0) {
             return;
         }
 
@@ -493,12 +494,13 @@ class TransactionTenderService
         $this->flagOverpayment($sale, null, ['source' => 'return']);
     }
 
-    /** A Bayar sekarang sale with a transfer, never a bill, and no discount waiting (#646 BR-1, #647 BR-4). */
+    /** A sale or bill paid by transfer (never a credit sale), with no discount waiting (#646, #647, #648). */
     private function takesShortReceipt(Transaction $bill): bool
     {
         return in_array($bill->payment_method, [TransactionTender::METHOD_BANK_TRANSFER, 'split'], true)
             && $bill->payment_status !== 'pending_approval'
-            && Transaction::payNowKind()->whereKey($bill->id)->exists();
+            && (Transaction::payNowKind()->whereKey($bill->id)->exists()
+                || Transaction::billKind()->whereKey($bill->id)->exists());
     }
 
     /**
@@ -628,9 +630,10 @@ class TransactionTenderService
         }
 
         $tenders = $bill->tenders()->get();
+        // A bill the split ledger collected part of settles by both (#648).
         $settled = $tenders->isEmpty()
             ? $untendered
-            : (int) $tenders->where('payment_status', TransactionTender::STATUS_PAID)->sum('amount');
+            : (int) $tenders->where('payment_status', TransactionTender::STATUS_PAID)->sum('amount') + $bill->paidAllocationsTotal();
         $owed = $bill->owedAfterReturns();
 
         if ($settled === null || $settled <= $owed) {

@@ -158,6 +158,17 @@ describe("OpenBills pay-later bills", () => {
         expect(screen.queryByRole("button", { name: "Bayar" })).not.toBeInTheDocument();
     });
 
+    it("asks for the difference on a bill whose transfer arrived short, paid from the same dialog (#648)", async () => {
+        const user = userEvent.setup();
+        render(<OpenBills openBills={[{ ...posBill, short: true }]} />);
+
+        await user.click(screen.getByRole("button", { name: /Belum Lunas/ }));
+        expect(screen.queryByRole("button", { name: "Bayar" })).not.toBeInTheDocument();
+        await user.click(screen.getByRole("button", { name: "Bayar selisih" }));
+
+        expect(screen.getByRole("heading")).toHaveTextContent("TRX-POS");
+    });
+
     it("shows the age in hours once it passes an hour", async () => {
         const user = userEvent.setup();
         render(<OpenBills openBills={[{ ...posBill, created_at: minutesAgo(130) }]} />);

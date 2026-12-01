@@ -10,7 +10,6 @@ use App\Models\Transaction;
 use App\Models\User;
 use App\Models\Warehouse;
 use App\Services\CashierShiftService;
-use App\Services\DineOrderService;
 use App\Services\OpenBillListService;
 use App\Services\ShiftCloseBlockerService;
 use App\Services\TransactionTenderService;
@@ -18,7 +17,6 @@ use Database\Seeders\PermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Arr;
 use Illuminate\Validation\ValidationException;
-use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Feature\DineIn\Concerns\MakesDineBills;
 use Tests\TestCase;
 
@@ -227,32 +225,16 @@ class PartialTransferReceiptTest extends TestCase
         $this->assertSame(1, AuditLog::where('event', 'transaction.payment_confirmed')->count());
     }
 
-    /** BR-5, TC-6: a bill and a sale awaiting approval keep #507's refusal (split and returned sales: #647). */
-    #[DataProvider('refusedShapes')]
-    public function test_a_short_receipt_on_any_other_shape_is_still_refused(string $shape, int $asked): void
+    /** TC-11: a sale awaiting its discount approval records nothing short (bills take it since #648). */
+    public function test_a_short_receipt_on_a_sale_awaiting_discount_approval_is_refused(): void
     {
-        $sale = match ($shape) {
-            'pending_approval' => $this->transferSale('pending_approval', ['discount_approval_status' => 'pending']),
-            'pay_later' => $this->transferSale('pending', ['is_pay_later' => true]),
-            'dine' => $this->cashierPaysByTransfer(),
-        };
-        $before = [$sale->payment_method, $sale->payment_status, $sale->tenders()->get(['amount', 'payment_status'])->toArray()];
+        $sale = $this->transferSale('pending_approval', ['discount_approval_status' => 'pending']);
 
-        $this->confirm($sale, 4000)->assertSessionHasErrors(['received_amount' => 'Jumlah diterima kurang dari tagihan transfer (Rp '.number_format($asked, 0, ',', '.').'). Biarkan menunggu sampai kekurangannya masuk, atau tolak transfernya dan terima pembayaran dengan metode lain.']);
+        $this->confirm($sale, 4000)->assertSessionHasErrors(['received_amount' => 'Diskon penjualan ini masih menunggu persetujuan.']);
 
         $sale->refresh();
-        $this->assertSame($before, [$sale->payment_method, $sale->payment_status, $sale->tenders()->get(['amount', 'payment_status'])->toArray()]);
+        $this->assertSame(['bank_transfer', 'pending_approval', 0], [$sale->payment_method, $sale->payment_status, $sale->tenders()->count()]);
         $this->assertNull($sale->transfer_received_amount);
-    }
-
-    /** @return array<string, array{string, int}> */
-    public static function refusedShapes(): array
-    {
-        return [
-            'awaiting discount approval' => ['pending_approval', 25000],
-            'pay-later bill' => ['pay_later', 25000],
-            'dine-in bill' => ['dine', 25000],
-        ];
     }
 
     /** @param  array<string, mixed>  $extra */
@@ -269,16 +251,6 @@ class PartialTransferReceiptTest extends TestCase
         $sale->details()->create(['product_id' => $this->flagged->id, 'qty' => 2, 'price' => 20000]);
 
         return $sale;
-    }
-
-    private function cashierPaysByTransfer(): Transaction
-    {
-        $account = $this->bankAccount();
-        $order = $this->acceptedOrder();
-
-        return app(DineOrderService::class)->pay($order, $this->cashier, [
-            ['method' => 'bank_transfer', 'amount' => self::TOTAL, 'bank_account_id' => $account->id],
-        ]);
     }
 
     /** A denied discount leaves the sale unpaid, which holds no close and is not cancelled by one. */

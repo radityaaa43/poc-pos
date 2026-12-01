@@ -454,6 +454,8 @@ class BillPaymentService
                 throw ValidationException::withMessages(['bill' => __('messages.bill_together.split')]);
             }
         }
+
+        BillSplitService::refuseReceivedMoney($bills, true);
     }
 
     /**
