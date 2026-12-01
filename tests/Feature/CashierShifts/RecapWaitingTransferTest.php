@@ -4,6 +4,7 @@ namespace Tests\Feature\CashierShifts;
 
 use App\Models\AuditLog;
 use App\Models\CashierShift;
+use App\Models\Category;
 use App\Models\Product;
 use App\Models\SalesReturn;
 use App\Models\Transaction;
@@ -108,7 +109,7 @@ class RecapWaitingTransferTest extends TestCase
     {
         $sale = $this->sale($this->shift, 'bank_transfer', 'failed', 20000);
         // A line, so the return below is partial (a return of nothing at all reads as fully returned and blocks a retry).
-        $sale->details()->create(['product_id' => Product::factory()->create()->id, 'qty' => 2, 'price' => 10000]);
+        $sale->details()->create(['product_id' => $this->product()->id, 'qty' => 2, 'price' => 10000]);
         $this->completedReturn($sale, 0); // keeps the close from cancelling it as an unpaid pay-now sale
         app(CashierShiftService::class)->closeShift($this->shift, $this->cashier, 100000);
 
@@ -157,6 +158,19 @@ class RecapWaitingTransferTest extends TestCase
         $cash = $this->sale($this->shift, 'cash', 'paid', 20000);
 
         $this->assertTrue(CashierShiftService::countedInClosedRecap($cash));
+    }
+
+    /** A plain product for the one sale that needs a line; tax_rate 0, as the suite's products are. */
+    private function product(): Product
+    {
+        $category = Category::create(['name' => 'Kategori Test', 'image' => '', 'description' => '']);
+
+        return Product::create([
+            'title' => 'Produk Retry', 'barcode' => 'RETRY-'.Str::upper(Str::random(6)), 'sku' => 'SKU-'.Str::random(6),
+            'image' => '', 'description' => '', 'buy_price' => 10000, 'sell_price' => 10000, 'stock' => 10,
+            'category_id' => $category->id, 'tax_type' => 'exclusive', 'tax_rate' => 0,
+            'min_stock' => 0, 'max_stock' => 100, 'is_composite' => false,
+        ]);
     }
 
     private function openShiftFor(User $cashier): CashierShift
