@@ -238,7 +238,7 @@ class PartialTransferReceiptTest extends TestCase
         };
         $before = [$sale->payment_method, $sale->payment_status, $sale->tenders()->get(['amount', 'payment_status'])->toArray()];
 
-        $this->confirm($sale, 4000)->assertSessionHasErrors(['received_amount' => 'Jumlah diterima kurang dari tagihan transfer (Rp '.number_format($asked, 0, ',', '.').'). Biarkan menunggu sampai kekurangannya masuk.']);
+        $this->confirm($sale, 4000)->assertSessionHasErrors(['received_amount' => 'Jumlah diterima kurang dari tagihan transfer (Rp '.number_format($asked, 0, ',', '.').'). Biarkan menunggu sampai kekurangannya masuk, atau tolak transfernya dan terima pembayaran dengan metode lain.']);
 
         $sale->refresh();
         $this->assertSame($before, [$sale->payment_method, $sale->payment_status, $sale->tenders()->get(['amount', 'payment_status'])->toArray()]);
