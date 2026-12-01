@@ -503,6 +503,7 @@
         "rejectTransfer": "Reject transfer",
         "rejectReason": "Reason for rejection",
         "confirmRejection": "Confirm rejection",
+        "receivedShort": "The amount received is Rp {{amount}} short. The rest is collected with Pay the difference.",
         "hold": "Hold",
         "resume": "Resume",
         "clearHold": "Clear Hold",
@@ -1305,6 +1306,7 @@
         }
     },
     "kitchen": {
+        "queueNumber": "Queue number",
         "title": "Kitchen display",
         "empty": "No orders yet",
         "noOutlet": "Select an outlet first",
@@ -1451,6 +1453,7 @@
             "tableBill": "Table bill"
         },
         "offlineKitchen": {
+            "noQueueNumber": "This order has no queue number.",
             "notice": "The kitchen has not received this order. Tell the kitchen directly.",
             "close": "Close",
             "pending": "Offline orders not received by the kitchen: {{count}}"
@@ -1927,9 +1930,11 @@
         "costs": {
             "fixed_cost": "Fixed costs",
             "fixed_costDescription": "Monthly amounts spread per day",
+            "payment_fee": "Payment transaction fees",
+            "payment_feeDescription": "From the rates and the payments received",
             "net": "Net profit (before income tax)",
             "netDescription": "After waste and costs",
-            "hiddenNote": "Daily expenses, fixed costs and net profit are not shown while an invoice, cashier, customer or warehouse filter is active.",
+            "hiddenNote": "Daily expenses, fixed costs, payment transaction fees and net profit are not shown while an invoice, cashier, customer or warehouse filter is active.",
             "failed": "Some costs could not be calculated; net profit is not shown."
         },
         "waste": {
@@ -1939,6 +1944,23 @@
             "afterWasteDescription": "Profit minus waste cost",
             "hiddenNote": "Waste cost is hidden while an invoice, cashier or customer filter is active",
             "link": "View waste report"
+        },
+        "paymentFee": {
+            "title": "Payment fee breakdown",
+            "method": "Payment method",
+            "payments": "Payments",
+            "received": "Received",
+            "fee": "Fee",
+            "notSet": "Not set",
+            "empty": "No payments in this period",
+            "methods": {
+                "cash": "Cash",
+                "bank_transfer": "Bank Transfer",
+                "qris": "QRIS",
+                "midtrans": "Midtrans",
+                "xendit": "Xendit",
+                "other": "Other methods"
+            }
         }
     },
     "wasteReport": {
@@ -2036,6 +2058,13 @@
             "copy": "Copy link",
             "copied": "Link copied.",
             "failed": "The screen change could not be saved."
+        },
+        "public": {
+            "preparing": "Preparing",
+            "ready": "Ready for pickup",
+            "updated": "Updated {{time}}",
+            "inactive": "This screen is no longer active",
+            "disabled": "The order-ready screen is turned off for this outlet"
         }
     },
     "paymentFees": {

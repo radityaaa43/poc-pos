@@ -1,6 +1,7 @@
 import React from "react";
 import LineModifiers from "@/Components/Modifiers/LineModifiers";
 import OrderNameLine from "./OrderName";
+import { QueueNumberSlip } from "./QueueNumber";
 
 import { useTranslation } from "react-i18next";
 import { addedTax, billSubtotal, includedTax, includedTaxLabel, taxLabel } from "@/Utils/billTotals";
@@ -150,6 +151,8 @@ export default function ThermalReceipt({
             </div>
 
             <pre className="whitespace-pre-wrap">{line}</pre>
+
+            <QueueNumberSlip number={transaction?.queue_number} />
 
             {/* Invoice Info */}
             <div className="my-1">
@@ -401,6 +404,7 @@ export function ThermalReceipt58mm({
             </div>
 
             <pre>{line}</pre>
+            <QueueNumberSlip number={transaction?.queue_number} />
             <p>#{transaction?.invoice}</p>
             <OrderNameLine name={transaction?.order_name} />
             <p>{formatTime(transaction?.created_at)}</p>

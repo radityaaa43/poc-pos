@@ -827,69 +827,6 @@ class TransactionController extends Controller
         ]);
     }
 
-    /**
-     * Confirm payment for bank transfer transactions
-     */
-    public function confirmPayment(Request $request, Transaction $transaction)
-    {
-        $this->ensureTransactionAccess($request, $transaction);
-        if ($transaction->payment_status === 'paid') {
-            return redirect()
-                ->back()
-                ->with('error', 'Transaksi sudah dibayar.');
-        }
-
-        $tenderService = app(TransactionTenderService::class);
-
-        if (! $tenderService->hasTransfer($transaction)) {
-            return redirect()
-                ->back()
-                ->with('error', 'Hanya transaksi transfer bank yang dapat dikonfirmasi pembayarannya.');
-        }
-
-        if (! $tenderService->bankAccountIdFor($transaction)) {
-            return redirect()
-                ->back()
-                ->with('error', 'Transaksi transfer bank belum memiliki rekening tujuan.');
-        }
-
-        if (! $tenderService->canConfirmTransfer($transaction)) {
-            return redirect()
-                ->back()
-                ->with('error', 'Status transaksi tidak dapat dikonfirmasi saat ini.');
-        }
-
-        $beforeStatus = $transaction->payment_status;
-        $newStatus = $tenderService->confirmTransfer($transaction, $request->input('received_amount'));
-
-        $this->auditLogService->log(
-            event: 'transaction.payment_confirmed',
-            module: 'transactions',
-            auditable: $transaction,
-            description: "Pembayaran untuk invoice {$transaction->invoice} dikonfirmasi.",
-            before: [
-                'invoice' => $transaction->invoice,
-                'payment_method' => $transaction->payment_method,
-                'payment_status' => $beforeStatus,
-                'bank_account_id' => $transaction->bank_account_id,
-            ],
-            after: [
-                'invoice' => $transaction->invoice,
-                'payment_method' => $transaction->payment_method,
-                'payment_status' => $newStatus,
-                'bank_account_id' => $transaction->bank_account_id,
-            ],
-            meta: [
-                'invoice' => $transaction->invoice,
-                'bank_account_id' => $transaction->bank_account_id,
-            ],
-        );
-
-        return redirect()
-            ->back()
-            ->with('success', "Pembayaran untuk invoice {$transaction->invoice} berhasil dikonfirmasi.");
-    }
-
     protected function ensureTransactionAccess(Request $request, Transaction $transaction): void
     {
         $warehouse = $transaction->warehouse_id ? $transaction->warehouse : null;

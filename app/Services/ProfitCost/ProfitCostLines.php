@@ -10,16 +10,17 @@ final class ProfitCostLines
     /** Display order: Biaya harian, Biaya tetap, Biaya transaksi. A source adds one line here. */
     private const PROVIDERS = [
         FixedCostLines::class,
+        PaymentFeeCostLine::class,
     ];
 
     /** @param  array<int, class-string<ProfitCostLine>>  $providers  replaced by tests only */
     public function __construct(private readonly array $providers = self::PROVIDERS) {}
 
     /**
-     * A line that fails is reported and marked, so the others still show and no wrong total does.
+     * A line that fails is reported and marked, so the others still show and no wrong total does. The total is null
+     * when any line is hidden or failed.
      *
-     * @return array{lines: list<array{key: string, amount: ?int, failed: bool}>, total: ?int} total is null when any
-     *                                                                                         line is hidden or failed
+     * @return array{lines: list<array{key: string, amount: ?int, failed: bool, detail?: array<string, mixed>}>, total: ?int}
      */
     public function compute(ProfitCostScope $scope): array
     {
@@ -29,7 +30,12 @@ final class ProfitCostLines
             $provider = app($class);
 
             try {
-                $lines[] = ['key' => $provider->key(), 'amount' => $provider->amount($scope), 'failed' => false];
+                $line = ['key' => $provider->key(), 'amount' => $provider->amount($scope), 'failed' => false];
+                // A hidden line explains nothing.
+                if ($provider instanceof ProfitCostDetail && $line['amount'] !== null) {
+                    $line['detail'] = $provider->detail($scope);
+                }
+                $lines[] = $line;
             } catch (Throwable $exception) {
                 report($exception);
                 $lines[] = ['key' => $provider->key(), 'amount' => null, 'failed' => true];

@@ -149,6 +149,7 @@ class KitchenTicketService
             'kind' => $order['root_id'] === $order['id'] ? 'order' : 'addon',
             'root_id' => $order['root_id'],
             'number' => $order['number'],
+            'queue_number' => $order['queue_number'],
             'type' => $order['type'],
             'unpaid' => $order['unpaid'],
             'since' => $order['since']->toIso8601String(),
@@ -239,7 +240,7 @@ class KitchenTicketService
             $first = $group->first();
             $ticket = [
                 'key' => $key,
-                ...Arr::only($orders[$first->item->transaction_id], ['number', 'type', 'unpaid']),
+                ...Arr::only($orders[$first->item->transaction_id], ['number', 'queue_number', 'type', 'unpaid']),
                 'since' => $first->created_at->toIso8601String(),
                 'cancellation_ids' => $group->pluck('id')->all(),
                 'items' => $group->map(fn (KitchenCancellation $event) => [
