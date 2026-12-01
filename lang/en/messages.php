@@ -458,6 +458,10 @@ return [
         'cash_rounding_unit' => 'Cash rounding must be None, 100 or 500.',
     ],
 
+    'queue_number' => [
+        'exhausted' => 'Queue numbers are used up; choose a format with more digits',
+    ],
+
     'outlet_queue' => [
         'prefix' => 'The queue prefix must be 0 to 2 letters.',
         'digits' => 'Digits must be 2 to 4.',
