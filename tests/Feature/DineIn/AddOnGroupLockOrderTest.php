@@ -164,17 +164,16 @@ class AddOnGroupLockOrderTest extends TestCase
         ];
 
         foreach ($paths as $path => $run) {
-            $orderLocks = array_filter(
+            $orderLocks = array_values(array_filter(
                 $this->assertNewestFirst($path, $run),
                 fn (array $read) => $read['locks'] && $read['table'] === 'dine_orders' && str_contains($read['sql'], ' in ('),
-            );
+            ));
             $this->assertNotEmpty($orderLocks, "{$path} locked no group of orders");
 
-            foreach ($orderLocks as $read) {
-                // Replayed, the lock read returns the rows in the order it takes them.
-                $ids = array_column(DB::select($read['sql'], $read['bindings']), 'id');
-                $this->assertSame([$this->second->id, $this->first->id, $this->root->id], array_map('intval', $ids), $path);
-            }
+            // The first one takes the whole group (later taps lock one sale's order again). Replayed, a lock read
+            // returns the rows in the order it takes them.
+            $ids = array_column(DB::select($orderLocks[0]['sql'], $orderLocks[0]['bindings']), 'id');
+            $this->assertSame([$this->second->id, $this->first->id, $this->root->id], array_map('intval', $ids), $path);
         }
     }
 
