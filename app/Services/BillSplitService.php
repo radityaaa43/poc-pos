@@ -41,18 +41,55 @@ class BillSplitService
                 ->whereIn('status', DineOrder::IN_PROGRESS));
     }
 
-    /** Split the table's open bills into $parts equal parts, the remainder on the last (AC-08). */
+    /** Split one table's open bills into $parts equal parts, the remainder on the last (AC-08). */
     public function create(DiningTable $table, int $parts, User $by): BillSplit
+    {
+        return $this->createForTables(collect([$table]), $parts, $by);
+    }
+
+    /**
+     * Split the union of several tables' open bills (#430, AC-14). The first table is the anchor; the scope stays the
+     * bills, so `payPart`, `cancel` and the recap need no change.
+     *
+     * @param  Collection<int, DiningTable>  $tables
+     */
+    public function createForTables(Collection $tables, int $parts, User $by): BillSplit
     {
         if ($parts < 2 || $parts > 20) {
             throw ValidationException::withMessages(['parts' => 'Jumlah bagian harus 2 sampai 20.']);
         }
 
-        return DB::transaction(function () use ($table, $parts, $by) {
-            $outletId = $this->shiftOutletFor($table, $by);
+        return DB::transaction(function () use ($tables, $parts, $by) {
+            // Lock order: shift, then sales newest first (#638). This entry point locks no order rows, which still respects it.
+            $shift = $this->cashierShiftService->requireActiveShiftForUser($by->id, lockForUpdate: true);
+            // Locking reads for both outlets: a plain lazy load here would fix the REPEATABLE READ read view before the
+            // bills lock, so owedTotal() below would miss an allocation or part payment committed while this waits.
+            $outletId = $shift->warehouse()->sharedLock()->value('outlet_id');
 
-            $bills = $this->scope($table);
+            // Every table must be the cashier's to bill; a table with no area falls back to the shift outlet.
+            foreach ($tables as $table) {
+                $tableOutletId = $table->area()->sharedLock()->value('outlet_id');
+                if ($tableOutletId !== null && (int) $tableOutletId !== (int) $outletId) {
+                    throw ValidationException::withMessages(['table' => 'Meja ini bukan milik outlet shift kasir.']);
+                }
+            }
+
+            $anchor = $tables->first();
+            $bills = $this->openBillsFor($tables->pluck('id')->map(fn ($id) => (int) $id)->unique()->values())
+                ->orderByDesc('transactions.id')
+                ->lockForUpdate()
+                ->get()
+                ->sortBy('id') // locked newest first (#638); the split lists them oldest first
+                ->filter(fn (Transaction $bill) => $bill->owedTotal() > 0)
+                ->values();
+
+            $this->refuseBills($bills, true);
+
             $total = (int) $bills->sum(fn (Transaction $bill) => $bill->owedTotal());
+
+            if ($total < 1) {
+                throw ValidationException::withMessages(['bill' => 'Tidak ada tagihan belum lunas untuk di-split.']);
+            }
 
             // Each part must hold at least one rupiah: a 2-way split of a 1,000 bill is fine, of a 1 bill is not.
             if ($total < $parts) {
@@ -61,7 +98,7 @@ class BillSplitService
 
             $split = BillSplit::create([
                 'outlet_id' => $outletId,
-                'dine_table_id' => $table->id,
+                'dine_table_id' => $anchor->id,
                 'type' => BillSplit::TYPE_EQUAL,
                 'parts_count' => $parts,
                 'status' => BillSplit::STATUS_OPEN,
@@ -84,8 +121,8 @@ class BillSplitService
                 event: 'bill_split.created',
                 module: 'transactions',
                 auditable: $split,
-                description: "Split tagihan {$table->name} menjadi {$parts} bagian.",
-                meta: ['split_id' => $split->id, 'total' => $total, 'bill_ids' => $bills->pluck('id')->all()],
+                description: 'Split tagihan '.$tables->pluck('name')->implode(', ')." menjadi {$parts} bagian.",
+                meta: ['split_id' => $split->id, 'total' => $total, 'bill_ids' => $bills->modelKeys(), 'tables' => $tables->pluck('id')->all()],
                 actor: $by,
             );
 
@@ -421,10 +458,10 @@ class BillSplitService
     public function cancel(BillSplit $split, User $by): void
     {
         DB::transaction(function () use ($split, $by) {
-            // A2's one lock order, the same as payPart: cashier shift -> the split's bills by id -> the split and its parts.
+            // The one lock order, the same as payPart: cashier shift -> the split's bills newest first (#638) -> split and parts.
             $this->cashierShiftService->requireActiveShiftForUser($by->id, lockForUpdate: true);
             Transaction::whereIn('id', $split->billSplitTransactions()->sharedLock()->pluck('transaction_id'))
-                ->orderBy('id')
+                ->orderByDesc('id')
                 ->lockForUpdate()
                 ->get();
 
@@ -435,6 +472,14 @@ class BillSplitService
             }
 
             $parts = $split->parts()->orderBy('id')->lockForUpdate()->get();
+
+            // #429: a live gateway charge or a pending transfer holds the split against cancel (AC-12, TC-12). Stale
+            // gateway rows are failed first, so an abandoned QR does not block cancelling forever.
+            BillPayment::failStale($parts->modelKeys());
+            if (BillPayment::whereIn('bill_split_part_id', $parts->modelKeys())->live()->exists()) {
+                throw ValidationException::withMessages(['split' => 'Ada pembayaran gateway atau transfer yang menunggu; tunggu sampai berhasil, gagal atau kedaluwarsa.']);
+            }
+
             $anyPaid = $parts->contains(fn (BillSplitPart $part) => $part->status === BillSplitPart::STATUS_PAID);
 
             $unpaid = $parts->where('status', BillSplitPart::STATUS_UNPAID);
@@ -461,7 +506,7 @@ class BillSplitService
     /** Locks the cashier's shift and checks the table belongs to its outlet, before the bill locks (#427 create). */
     private function shiftOutletFor(DiningTable $table, User $by): ?int
     {
-        // Lock order: shift, then sales by id. This entry point locks no order rows, which still respects the order.
+        // Lock order: shift, then sales newest first (#638). This entry point locks no order rows, which still respects it.
         $shift = $this->cashierShiftService->requireActiveShiftForUser($by->id, lockForUpdate: true);
         // Locking reads for both outlets: a plain lazy load here would fix the REPEATABLE READ read view before the
         // bills lock, so owedTotal() below would miss an allocation or part payment committed while this waits.
@@ -477,20 +522,22 @@ class BillSplitService
     }
 
     /**
-     * #427's shared guard: the table's unpaid bills, locked in id order, refusing a guest payment in flight, a bill
+     * #427's shared guard: the table's unpaid bills, locked newest first and returned oldest first, refusing a guest payment in flight, a bill
      * already split, and a table with nothing owed. Preview reads without locks.
      *
      * @return Collection<int, Transaction>
      */
     private function scope(DiningTable $table, bool $lock = true): Collection
     {
-        $query = $this->openBillsFor(collect([$table->id]))->orderBy('transactions.id');
+        $query = $this->openBillsFor(collect([$table->id]))->orderByDesc('transactions.id');
 
         if ($lock) {
             $query->lockForUpdate();
         }
 
+        // Locked newest first (#638); amounts, rows and screens go oldest first.
         $bills = $query->get()
+            ->sortBy('id')
             ->filter(fn (Transaction $bill) => $bill->owedTotal() > 0)
             ->values();
 

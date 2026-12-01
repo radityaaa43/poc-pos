@@ -26,17 +26,17 @@ class SettingsManagePermissionTest extends TestCase
         $this->seed(PermissionSeeder::class);
     }
 
-    /** @return array<string, array{0: string, 1: array<string, mixed>, 2: string}> kind, a valid payload, a key it writes */
+    /** @return array<string, array{0: string, 1: array<string, mixed>, 2: string, 3: string}> kind, a valid payload, a key it writes and the value */
     public static function writes(): array
     {
         return [
-            'target' => ['target', ['monthly_sales_target' => 5000000], 'monthly_sales_target'],
-            'store' => ['store', ['store_name' => 'Toko Baru', 'store_address' => 'Jl. Merdeka 1'], 'store_name'],
-            'printer' => ['printer', ['printer_auto_print' => true, 'printer_paper_size' => '58mm'], 'printer_paper_size'],
+            'target' => ['target', ['monthly_sales_target' => 5000000], 'monthly_sales_target', '5000000'],
+            'store' => ['store', ['store_name' => 'Toko Baru', 'store_address' => 'Jl. Merdeka 1'], 'store_name', 'Toko Baru'],
+            'printer' => ['printer', ['printer_auto_print' => true, 'printer_paper_size' => '58mm'], 'printer_paper_size', '58mm'],
             'loyalty' => ['loyalty', [
                 'enable_earn' => true, 'enable_redeem' => true, 'earn_rate_amount' => 1234, 'redeem_point_value' => 1,
                 'tiers' => ['regular' => 0, 'silver' => 500, 'gold' => 1000, 'platinum' => 2000],
-            ], 'loyalty_earn_rate_amount'],
+            ], 'loyalty_earn_rate_amount', '1234'],
         ];
     }
 
@@ -48,46 +48,52 @@ class SettingsManagePermissionTest extends TestCase
         return $user;
     }
 
+    /** @return array<int, array<string, mixed>> every settings row: the migrations seed some, so "unchanged" compares values */
+    private function settingsRows(): array
+    {
+        return Setting::query()->orderBy('id')->get(['id', 'key', 'value'])->toArray();
+    }
+
     /** @param  array<string, mixed>  $payload */
     #[DataProvider('writes')]
-    public function test_a_web_write_without_settings_manage_is_refused_and_changes_nothing(string $kind, array $payload, string $key): void
+    public function test_a_web_write_without_settings_manage_is_refused_and_changes_nothing(string $kind, array $payload, string $key, string $value): void
     {
-        $before = Setting::query()->count();
+        $before = $this->settingsRows();
 
         $this->actingAs($this->userWith('dashboard-access'))
             ->post(route("settings.{$kind}.update"), $payload)
             ->assertForbidden();
 
-        $this->assertSame($before, Setting::query()->count());
-        $this->assertDatabaseMissing('settings', ['key' => $key]);
+        $this->assertSame($before, $this->settingsRows());
+        $this->assertDatabaseMissing('settings', ['key' => $key, 'value' => $value]);
     }
 
     /** @param  array<string, mixed>  $payload */
     #[DataProvider('writes')]
-    public function test_a_web_write_with_settings_manage_saves(string $kind, array $payload, string $key): void
+    public function test_a_web_write_with_settings_manage_saves(string $kind, array $payload, string $key, string $value): void
     {
         $this->actingAs($this->userWith('dashboard-access', 'settings-manage'))
             ->post(route("settings.{$kind}.update"), $payload)
             ->assertRedirect()
             ->assertSessionHasNoErrors();
 
-        $this->assertDatabaseHas('settings', ['key' => $key]);
+        $this->assertDatabaseHas('settings', ['key' => $key, 'value' => $value]);
     }
 
     /** @param  array<string, mixed>  $payload */
     #[DataProvider('writes')]
-    public function test_an_api_write_needs_the_settings_manage_ability(string $kind, array $payload, string $key): void
+    public function test_an_api_write_needs_the_settings_manage_ability(string $kind, array $payload, string $key, string $value): void
     {
         $user = $this->userWith('dashboard-access', 'settings-manage');
-        $before = Setting::query()->count();
+        $before = $this->settingsRows();
 
         Sanctum::actingAs($user, ['dashboard-access']);
         $this->postJson(route("api.settings.{$kind}.update"), $payload)->assertForbidden();
-        $this->assertSame($before, Setting::query()->count());
+        $this->assertSame($before, $this->settingsRows());
 
         Sanctum::actingAs($user, ['dashboard-access', 'settings-manage']);
         $this->postJson(route("api.settings.{$kind}.update"), $payload)->assertOk();
-        $this->assertDatabaseHas('settings', ['key' => $key]);
+        $this->assertDatabaseHas('settings', ['key' => $key, 'value' => $value]);
     }
 
     public function test_the_settings_pages_stay_readable_without_settings_manage(): void

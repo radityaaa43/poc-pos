@@ -404,7 +404,7 @@ class DineOrderMoveTest extends TestCase
         $this->assertSame('occupied', $statuses()[$target->id]['status']);
     }
 
-    public function test_move_locks_table_then_orders_then_bills_in_id_order(): void
+    public function test_move_locks_table_then_orders_then_bills_newest_first(): void
     {
         $order = $this->acceptedOrder();
         $target = $this->target();
@@ -422,9 +422,9 @@ class DineOrderMoveTest extends TestCase
         $this->assertSame('dine_tables', $first[0]);
         $this->assertLessThan(array_search('transactions', $first, true), array_search('dine_orders', $first, true));
 
-        // The first read of each of orders and sales locks them in ascending id order.
+        // The first read of each of orders and sales locks them newest first (#638).
         foreach (['dine_orders', 'transactions'] as $table) {
-            $this->assertMatchesRegularExpression('/order by ["`]?id["`]? asc/i', $reads[$table][0]);
+            $this->assertMatchesRegularExpression('/order by ["`]?id["`]? desc/i', $reads[$table][0]);
         }
 
         // SQLite cannot express FOR UPDATE (its grammar drops it); the MySQL CI back end sees it on all three reads.
