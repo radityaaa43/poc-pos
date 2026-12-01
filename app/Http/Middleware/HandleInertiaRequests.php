@@ -259,6 +259,7 @@ class HandleInertiaRequests extends Middleware
                 'error' => $request->session()->get('error'),
                 'partReceipt' => $request->session()->get('partReceipt'),
                 'togetherReceipt' => $request->session()->get('togetherReceipt'),
+                'readyScreenLink' => $request->session()->get('readyScreenLink'),
             ],
             'auth' => [
                 'user' => $request->user(),

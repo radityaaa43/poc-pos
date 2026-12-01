@@ -35,6 +35,16 @@ class Outlet extends Model
         return $this->hasMany(Warehouse::class);
     }
 
+    /**
+     * Order-ready screens (REQ-012). The method name is what the routes' `{screen}` binding is scoped through.
+     *
+     * @return HasMany<ReadyScreen, $this>
+     */
+    public function screens(): HasMany
+    {
+        return $this->hasMany(ReadyScreen::class);
+    }
+
     public function users(): BelongsToMany
     {
         return $this->belongsToMany(User::class, 'user_outlets')->withPivot('is_default')->withTimestamps();
