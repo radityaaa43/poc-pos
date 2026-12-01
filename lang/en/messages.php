@@ -470,6 +470,19 @@ return [
         'table_has_booking_at_outlet' => 'This table has a reservation of outlet :outlet on :time — mark or cancel it first',
     ],
 
+    'dine_split' => [
+        'foreign_line' => 'This item is not part of the table\'s bill.',
+        'qty_over' => 'The quantity is more than what is still owed on the bill.',
+        'unassigned' => 'Some items are still unassigned.',
+        'part_empty' => 'Each part must hold at least one item.',
+        'no_items' => 'This bill has no item left to split per item. Use Bagi rata.',
+        'part_zero' => 'Every part must total at least Rp 1.',
+        'negative_row' => 'A part would be worth less than zero. Reassign its items or use Bagi rata.',
+        'invariant' => 'The split does not match the bill. Cancel the split and make it again.',
+        'already_paid' => 'Part of the bill was already paid through a split; pay the rest in full or use Bagi rata.',
+        'stale' => 'The bill changed. Cancel the split and make it again.',
+    ],
+
     'dine_move' => [
         'audit' => 'Order #:order moved from :from to :to.',
         'moved' => 'Order moved to :table.',

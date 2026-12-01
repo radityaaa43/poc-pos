@@ -11,6 +11,8 @@ class BillSplit extends Model
 {
     public const TYPE_EQUAL = 'equal';
 
+    public const TYPE_ITEM = 'item';
+
     public const STATUS_OPEN = 'open';
 
     public const STATUS_COMPLETED = 'completed';

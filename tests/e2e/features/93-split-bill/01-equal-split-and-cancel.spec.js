@@ -20,7 +20,7 @@ async function payFull(page, billId, amount) {
 
 // REQ-009 J3 core: the table's bills split equally, one part is paid in cash, the split is cancelled, the rest is paid
 // in full, and the shift recap counts each rupiah once.
-test.describe('92-split-bill', () => {
+test.describe('93-split-bill', () => {
     test('a table splits equally, keeps the paid part on cancel, and the recap counts each rupiah once', { tag: ['@REQ-009-AC-06', '@REQ-009-AC-08', '@REQ-009-AC-09', '@REQ-009-AC-10', '@REQ-009-AC-11'] }, async ({ asRole, arrange, uniq }) => {
         test.setTimeout(180_000);
         const { table_id, table_name, token } = arrange('dine.table', { area: uniq('Area'), name: uniq('M') });
