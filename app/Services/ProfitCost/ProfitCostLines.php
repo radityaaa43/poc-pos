@@ -16,8 +16,8 @@ final class ProfitCostLines
     /**
      * A line that fails is reported and marked, so the others still show and no wrong total does.
      *
-     * @return array{lines: list<array{key: string, amount: ?int, failed: bool}>, total: ?int} total is null when any
-     *                                                                                         line is hidden or failed
+     * @return array{lines: list<array{key: string, amount: ?int, failed: bool, detail?: array<string, mixed>}>, total: ?int}
+     *                                                                                                                          total is null when any line is hidden or failed
      */
     public function compute(ProfitCostScope $scope): array
     {
@@ -27,7 +27,12 @@ final class ProfitCostLines
             $provider = app($class);
 
             try {
-                $lines[] = ['key' => $provider->key(), 'amount' => $provider->amount($scope), 'failed' => false];
+                $line = ['key' => $provider->key(), 'amount' => $provider->amount($scope), 'failed' => false];
+                // A hidden line explains nothing.
+                if ($provider instanceof ProfitCostDetail && $line['amount'] !== null) {
+                    $line['detail'] = $provider->detail($scope);
+                }
+                $lines[] = $line;
             } catch (Throwable $exception) {
                 report($exception);
                 $lines[] = ['key' => $provider->key(), 'amount' => null, 'failed' => true];
