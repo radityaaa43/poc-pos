@@ -108,6 +108,7 @@ two words compete for one concept, pick one here and use it everywhere. `/grill-
 | Nilai baris | Line value: the average line total of a menu with modifiers, 30 days before and after the day its first modifier was set up, per menu (REQ-008 success metric) | Omzet opsi: the option price alone | `ModifierMetricsService::lineValue`, `product_modifier_group.created_at` |
 
 | Persentase split bill | Split bill share: of the paid table bills of an outlet and month, the share paid with a split (any split part paid, whatever the split's status is now) | How splits work: the ledger itself | `SplitBillReportService::monthSummary` |
+| Tarif biaya pembayaran | Payment-fee rate: what a payment provider takes from one outlet and method, a percent plus a fixed amount per payment, from an effective date. The newest rate in force on a day applies; a change adds a row and never edits one (ADR 0002) | Service charge and tax: they change the sale total, a fee does not | `PaymentFeeRate` / `payment_fee_rates`, `App\Support\PaymentFee`; permission `payment-fees-manage` |
 
 ## Retired terms
 

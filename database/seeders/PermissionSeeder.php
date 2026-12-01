@@ -199,6 +199,9 @@ class PermissionSeeder extends Seeder
         $create('settings-manage');
         $create('menu-sold-out-manage');
 
+        // payment-fee rates per outlet and method (REQ-013)
+        $create('payment-fees-manage');
+
         app(PermissionRegistrar::class)->forgetCachedPermissions();
     }
 }
