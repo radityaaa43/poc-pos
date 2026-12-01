@@ -19,7 +19,8 @@
 | `15-disconnected` (AC-28): banner and dimmed columns, recovery without a reload | no login |
 | `16-reconnect-silent` (AC-23): back after more than a minute, no chime and no mark | no login |
 | `17-english` (AC-25, BR-1): an English screen on an Indonesian browser | no login |
+| `18-overflow` (AC-24, BR-3): only whole numbers are shown, the rest counted beside the title | no login |
 
 PHPUnit only (`ReadyBoardTest`): the status matrix, timeout edges and the outlet's own minutes, the same text on two orders or two outlets, missing timestamps, the cap of 30 and its counts, the query bound of a poll.
 
-Vitest only: "+N lagi" (the cap of 30 is `ReadyBoardTest`), the 20-second and 60-second edges, a browser without `AudioContext`.
+Vitest only: the count beyond the 30 cap (the cap itself is `ReadyBoardTest`), the 20-second and 60-second edges, a browser without `AudioContext`.

@@ -136,6 +136,35 @@ describe("order-ready screen", () => {
         expect(screen.getAllByText(/^\+\d+/).map((line) => line.textContent)).toEqual([text]);
     });
 
+    describe("a column with more numbers than fit", () => {
+        // jsdom lays nothing out: a list 250 px high with a number every 100 px has room for two.
+        const sizes = {
+            offsetTop: function () {
+                return [...this.parentElement.children].indexOf(this) * 100;
+            },
+            offsetHeight: () => 100,
+            clientHeight: () => 250,
+        };
+
+        beforeEach(() => {
+            for (const [name, get] of Object.entries(sizes)) Object.defineProperty(HTMLElement.prototype, name, { configurable: true, get });
+        });
+        afterEach(() => {
+            for (const name of Object.keys(sizes)) delete HTMLElement.prototype[name];
+        });
+
+        it("hides what does not fit and counts it, with the server's own overflow, beside the title", () => {
+            useReadyScreenState.mockReturnValueOnce({ state: "active", outlet: "Malabar", preparing: ["A001", "A002"], ready: ["B004", "B003", "B002", "B001"], ready_more: 5 });
+            page();
+
+            const items = [...screen.getByRole("list", { name: "Siap diambil" }).children];
+            expect(items.map((item) => item.style.visibility)).toEqual(["", "", "hidden", "hidden"]);
+            const marker = screen.getByText("+7 lagi");
+            expect(marker.previousElementSibling.textContent).toBe("Siap diambil");
+            expect(screen.getAllByText(/lagi$/)).toHaveLength(1);
+        });
+    });
+
     it.each([
         ["id", "Koneksi terputus, data mungkin tidak terbaru"],
         ["en", "Connection lost, data may be out of date"],
