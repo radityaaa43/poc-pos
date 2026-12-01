@@ -142,6 +142,7 @@ class FixedCostReportTest extends TestCase
         $this->getJson('/api/v1/reports/profits?start_date=2027-01-01&end_date=2027-01-10')
             ->assertOk()
             ->assertJsonPath('data.summary.fixed_cost_total', 1_000_000)
+            ->assertJsonPath('data.summary.cost_lines.1.amount', 1_000_000)
             ->assertJsonPath('data.summary.net_profit', -1_000_000);
     }
 
