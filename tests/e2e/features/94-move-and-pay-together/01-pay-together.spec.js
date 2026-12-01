@@ -30,9 +30,15 @@ test.describe('94-move-and-pay-together', () => {
         // One cash payment for the union; the receipt names the payment, not a split part.
         await page.locator('#together-cash').fill(String(total));
         await page.getByTestId('pay-together').click();
-        await expect(page.getByTestId('part-receipt')).toContainText('Bayar bersama');
-        await expect(page.getByTestId('part-receipt')).toContainText(billA.invoice);
-        await expect(page.getByTestId('part-receipt')).toContainText(billB.invoice);
+
+        // A refused payment toasts the reason instead of paying; fail with that reason, not just a missing receipt.
+        const receipt = page.getByTestId('part-receipt');
+        const refusal = page.getByRole('status').filter({ hasNotText: 'Pembayaran beberapa meja berhasil' });
+        await expect(receipt.or(refusal)).toBeVisible();
+        await expect(refusal).toHaveCount(0);
+        await expect(receipt).toContainText('Bayar bersama');
+        await expect(receipt).toContainText(billA.invoice);
+        await expect(receipt).toContainText(billB.invoice);
 
         // AC-14: both bills are paid; a second attempt finds nothing to pay (the form is gone and the page is empty).
         await page.goto(`/dashboard/dine/tables/${second.table_id}/bill`);

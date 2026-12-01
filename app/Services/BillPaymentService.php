@@ -86,7 +86,8 @@ class BillPaymentService
                 }
             }
 
-            $billOrders = $orders->only($bills->modelKeys());
+            // Keyed by transaction id: Eloquent's only() reindexes by the order's own key and would miss them.
+            $billOrders = $orders->intersectByKeys(array_flip($bills->modelKeys()));
 
             $this->assertBillsPayable($bills, $billOrders, $tables);
 
