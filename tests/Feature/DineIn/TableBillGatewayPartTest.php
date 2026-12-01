@@ -316,4 +316,20 @@ class TableBillGatewayPartTest extends TestCase
 
         $this->assertSame('pending', BillPayment::latest('id')->firstOrFail()->status);
     }
+
+    public function test_a_paid_gateway_row_counts_in_the_charging_shift(): void
+    {
+        $this->useGateway('midtrans');
+        $split = $this->split();
+        $part = $this->firstPart($split);
+        $this->payPart($split, $part, [['method' => 'qris', 'amount' => $part->amount]])->assertSessionHasNoErrors();
+        $payment = BillPayment::latest('id')->firstOrFail();
+        $shiftId = $payment->cashier_shift_id;
+
+        $this->notify('midtrans', 'BP'.$payment->id, 'paid', (int) $part->amount)->assertOk();
+
+        // TC-9: the recap counts the paid gateway row in the shift that charged it (non-cash).
+        $summary = app(CashierShiftService::class)->calculateSummary(CashierShift::findOrFail($shiftId));
+        $this->assertGreaterThanOrEqual((int) $part->amount, (int) $summary['non_cash_sales_total']);
+    }
 }
