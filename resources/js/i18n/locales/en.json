@@ -1999,6 +1999,13 @@
             "copy": "Copy link",
             "copied": "Link copied.",
             "failed": "The screen change could not be saved."
+        },
+        "public": {
+            "preparing": "Preparing",
+            "ready": "Ready for pickup",
+            "updated": "Updated {{time}}",
+            "inactive": "This screen is no longer active",
+            "disabled": "The order-ready screen is turned off for this outlet"
         }
     }
 }

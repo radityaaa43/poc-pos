@@ -7,6 +7,7 @@ use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\LanguageController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PublicPortalController;
+use App\Http\Controllers\ReadyScreenPublicController;
 use App\Http\Controllers\SetupController;
 use App\Models\Setting;
 use Illuminate\Foundation\Application;
@@ -87,5 +88,8 @@ Route::post('/dine/{token}/order', [DineOrderController::class, 'store'])->name(
 Route::get('/dine-order/{accessToken}', [DineOrderController::class, 'status'])->name('dine-order.status');
 Route::get('/dine-order/{accessToken}/check', [DineOrderController::class, 'statusCheck'])->middleware('throttle:30,1')->name('dine-order.status-check');
 Route::post('/dine-order/{accessToken}/pay', DineOrderPaymentController::class)->middleware('throttle:dine-order-pay')->name('dine-order.pay');
+
+// order-ready screen (REQ-012): the page a screen link opens; its poll is in routes/ready-screen.php
+Route::get('/layar/{token}', [ReadyScreenPublicController::class, 'show'])->middleware('ready-screen.headers')->name('ready-screen.show');
 
 require __DIR__.'/auth.php';

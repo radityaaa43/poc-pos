@@ -472,6 +472,7 @@ return [
         'limit' => 'At most 10 active screens per outlet.',
         'disabled' => 'Turn on the order-ready display in the outlet settings first.',
         'already_revoked' => 'This screen is already revoked.',
+        'too_many' => 'Too many attempts. Try again shortly.',
         'created' => 'Screen created.',
         'regenerated' => 'New screen link created.',
         'revoked' => 'Screen revoked.',

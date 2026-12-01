@@ -65,7 +65,7 @@ class ReadyScreenController extends Controller
     private function showOnce(string $token, string $message): RedirectResponse
     {
         // The public page behind this path arrives with PR B of #667.
-        return back()->with('success', $message)->with('readyScreenLink', url("layar/{$token}"));
+        return back()->with('success', $message)->with('readyScreenLink', route('ready-screen.show', $token));
     }
 
     // The same outlet scope as OutletController::ensureAccess.

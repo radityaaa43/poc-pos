@@ -141,6 +141,8 @@ Ada tiga file route utama yang didaftarkan di [bootstrap/app.php](bootstrap/app.
 | [routes/api.php](routes/api.php) | `/api/webhooks/{midtrans,xendit}` dan `/api/v1/*` | Webhook: verifikasi signature/token. v1: `auth:sanctum` + `throttle:api` + `abilities:<permission>` per endpoint; POS butuh `abilities:pos-access`; aksi sensitif `api_step_up` |
 | [routes/console.php](routes/console.php) | Jadwal: `transactions:expire` tiap jam, `crm:sync-segments` 01:00, `crm:generate-reminders` 01:15, `reorder:generate` 02:00 | — |
 
+Satu pengecualian di luar tiga file itu: [routes/ready-screen.php](routes/ready-screen.php) (polling Layar Pesanan Siap, `GET /layar/{token}/state`) didaftarkan lewat `then:` **tanpa group `web`**, jadi tanpa session dan cookie; lihat `docs/features/order-ready-display.md`.
+
 Pola otorisasi di `routes/web/*.php` konsisten: `Route::resource(...)->middlewareFor('index', 'permission:x-access')->middlewareFor('store', 'permission:x-create')`. Aksi sensitif ditambah `step_up` (konfirmasi password ulang). Seluruh aksi POS (cart, hold/resume, checkout) ditambah `active_shift`.
 
 ### 4.2 Controller
