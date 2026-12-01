@@ -36,7 +36,10 @@ export default function ReadyScreens({ outlet, screens = [], feature_enabled: en
 
     const change = (method, name, screen) => {
         setBusy(true);
-        router[method](route(name, [outlet.id, screen.id]), {
+        // visit, not router[method]: post takes data before options, delete does not.
+        router.visit(route(name, [outlet.id, screen.id]), {
+            method,
+            preserveState: true,
             preserveScroll: true,
             onError: (failed) => toast.error(failed.screen ?? t("readyScreen.admin.failed")),
             onFinish: () => setBusy(false),

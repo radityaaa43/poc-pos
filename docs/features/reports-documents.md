@@ -13,6 +13,7 @@ Menyediakan visibilitas operasional melalui laporan dan dokumen siap cetak / sha
 - laporan waste
 - laporan pajak per outlet dan bulan
 - Advanced Sales Insights
+- daily operating expenses (see Daily Operating Expenses below)
 - invoice transaksi publik dan internal
 - receipt thermal 58mm / 80mm
 - shipping label
@@ -26,6 +27,7 @@ Menyediakan visibilitas operasional melalui laporan dan dokumen siap cetak / sha
 - `dashboard/reports/waste`
 - `dashboard/reports/tax`
 - `dashboard/reports/insights`
+- `dashboard/expenses`
 - `pdf.transactions.invoice`
 - `pdf.transactions.receipt`
 - `pdf.transactions.shipping`
@@ -37,6 +39,7 @@ Menyediakan visibilitas operasional melalui laporan dan dokumen siap cetak / sha
 - `reports-access`
 - `profits-access`
 - `reports-insights-access`
+- `expenses-record`, `expenses-void`
 - akses dokumen mengikuti modul asal seperti `transactions-access`, `receivables-access`, dan `payables-access`
 
 ## Alur User
@@ -53,6 +56,7 @@ Menyediakan visibilitas operasional melalui laporan dan dokumen siap cetak / sha
 - `profits`
 - `sales_returns` untuk pajak dan service charge yang dikembalikan (laporan pajak)
 - `stock_wastes` untuk biaya waste (lihat bagian Waste di bawah)
+- `operating_expenses` for daily operating expenses
 - `receivables`
 - `payables`
 - `settings` untuk identitas toko
@@ -100,6 +104,14 @@ Laporan read-only **Laporan Pajak** (`reports.tax.index`, menu Reports, permissi
 
 Laporan profit menampilkan **Biaya waste** sebagai baris sendiri dan **Profit setelah waste** (profit penjualan dikurangi biaya waste), dihitung dari `stock_wastes` yang berstatus `recorded`/`cancelled` pada `recorded_at` di periode itu, dikurangi nilai yang dibatalkan pada `cancelled_at` di periode itu. Jadi pembatalan mengurangi periodenya sendiri; `pending` dan `rejected` tidak pernah dihitung. Nilai waste tidak masuk ke HPP penjualan: `profit_total` dan `margin` tetap penjualan saja. Kedua baris disembunyikan (dengan catatan penjelasan) saat filter faktur, kasir atau pelanggan aktif, karena waste tidak punya ketiganya. Nilainya juga ada di `GET /api/v1/reports/profits` (`summary.waste_cost_total`, `summary.profit_after_waste`).
 
+## Profit Report: cost lines, Biaya tetap and Laba bersih
+
+After **Profit setelah waste** the report shows one line per cost source and then **Laba bersih (sebelum pajak penghasilan)** = Profit setelah waste minus every cost line; it may be negative. Each source is a `ProfitCostLine` class in `app/Services/ProfitCost/` listed in `ProfitCostLines::PROVIDERS`. A source returns no line (`null`) while an invoice, cashier, customer or warehouse filter is set: the lines and Laba bersih are then hidden with a one-sentence note. A source that fails shows "-" and a note, and Laba bersih is not shown.
+
+**Biaya tetap** spreads each fixed cost's monthly amount over the days of its month (`FixedCostLines`, table `fixed_costs`). The part for the first `k` days of a month with `n` days is the amount x `k` / `n` rounded half up, and days `a` to `b` are that figure for `b` minus the figure for `a-1`, so a full month equals the amount and adjacent ranges add up to it. Only costs with status `active` or `ended` of the report's outlet(s) count, from their start month to their end month; an empty start date begins at each cost's start month, an empty end date is today in WIB, and a reversed or unreadable period gives 0. Without a fixed cost the line shows 0 and nothing is backfilled. `FixedCostService::create` records a cost and its audit entry; the page that adds and lists costs is not built yet (#687).
+
+The figures are also in `GET /api/v1/reports/profits` (`summary.cost_lines`, `summary.fixed_cost_total`, `summary.net_profit`; `null` when hidden).
+
 ## Profit Report: how a sale's profit is worked out
 
 One `profits` row per sale line, written at checkout by `ProfitLedgerService`: the line's price, less its share of every bill-level discount (manual, redeemed points, voucher) and less the PPN its price includes, less its frozen HPP. A promotion is already inside the line price, so it is never taken off twice; service charge, tax on top (PB1, exclusive PPN) and shipping are added to the bill but are not revenue, so they never enter profit. The shares use cumulative rounding, so the rows add up to the sale's net revenue less HPP to the rupiah. Denying a manual discount restores the bill and rebuilds the rows; approving keeps them.
@@ -116,6 +128,32 @@ stored rows.
 **Laporan Waste** (`reports.waste.index`, menu Reports, permission `profits-access`) menampilkan satu outlet dan satu periode (default bulan berjalan di zona waktu aplikasi): total biaya waste, jumlah dan nilai per item (menu tampil sebagai menu, nilainya dari harga pokok bahan resep) dan jumlah catatan serta nilai per alasan. Pembatalan mengurangi nilainya; sebuah item yang bersih nol pada periode itu tidak ditampilkan.
 
 Laporan yang sama juga menampilkan **waste per pencatat dan per hari** (jumlah catatan, nilai, dan berapa catatan yang nilainya di batas persetujuan outlet atau sampai 10% di bawahnya; batas yang dipakai adalah batas outlet saat ini, ditulis di tabel) supaya deretan catatan kecil di bawah batas terlihat, dan **persentase waste**: biaya waste bersih periode itu dibagi HPP penjualan periode itu (harga pokok `cost_total` penjualan, dikurangi retur yang barangnya dikembalikan ke stok; penjualan yang dibatalkan permanen tidak dihitung). Tanpa penjualan, persentase tidak ditampilkan.
+
+## Daily Operating Expenses (REQ-013)
+
+**Biaya Harian** (`dashboard/expenses`, route names `expenses.index` and `expenses.store`) records an outlet's daily
+spending other than raw materials and lists one outlet's month, with category and status filters.
+
+- **Permissions**: `expenses-record` records and reads the list; `expenses-void` reads the list. `manager` and
+  `super-admin` get both from the seeders, `cashier` gets neither. A user lists and records only for the active outlets
+  they can access.
+- **Date window**: from the 1st of last month to today, both in the application time zone (`APP_TIMEZONE`).
+- **Categories**: `utilities` (Listrik dan air), `fuel` (Gas dan bahan bakar), `cleaning` (Kebersihan), `maintenance`
+  (Perawatan dan perbaikan), `transport` (Transport), `supplies` (Kemasan dan perlengkapan), `marketing` (Pemasaran),
+  `other` (Lainnya).
+- **Amount** is whole rupiah from 1 to 1,000,000,000; the note is optional, up to 255 characters. A record cannot be
+  edited or deleted, and one form sent twice stores one record (`client_key`).
+- **Total bulan** is every record dated in the month, whatever its status, minus the records cancelled in the month: a
+  record cancelled in a later month stays in its own month and reverses in the cancellation month, so a total can be
+  negative. The list shows the records dated or cancelled in the month; the filters narrow the rows, not the total.
+- Recording changes no stock, cashier shift or drawer cash. The audit event `operating_expense.recorded` holds outlet,
+  category, date, amount and actor, never the note.
+- An outlet with an expense record, whatever its status, cannot be deleted; deactivate it instead.
+- **Rollout**: `php artisan migrate`, `php artisan db:seed --class=PermissionSeeder`, then
+  `php artisan db:seed --class=RoleSeeder`. The seeders do not grant them to a shop's own roles: the owner does that
+  under Settings → Roles.
+- **Not in this release**: cancelling a record, and the profit report's expense line and net profit, arrive with PR B of
+  #674.
 
 ## QR Payment Report (REQ-005 success metrics)
 
@@ -138,6 +176,8 @@ Laporan yang sama juga menampilkan **waste per pencatat dan per hari** (jumlah c
 - `app/Http/Controllers/Reports/ProfitReportController.php`
 - `app/Http/Controllers/Reports/WasteReportController.php`
 - `app/Services/StockWasteReportService.php`
+- `app/Http/Controllers/Apps/OperatingExpenseController.php`
+- `app/Services/OperatingExpenseService.php`
 - `app/Http/Controllers/DocumentController.php`
 
 ## Split Bill Report

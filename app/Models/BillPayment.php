@@ -101,6 +101,34 @@ class BillPayment extends Model
         return $this->belongsTo(BillSplitPart::class, 'bill_split_part_id');
     }
 
+    /**
+     * Which of these bills a pending ledger payment holds (#663): a pay-together transfer writes its allocations at once
+     * and leaves the bills unpaid until it is confirmed. `$locking` for a refusal inside a transaction: two locking
+     * reads, as an EXISTS subquery would read the older REPEATABLE READ view.
+     *
+     * @param  array<int, int>  $transactionIds
+     * @return array<int, int>
+     */
+    public static function heldBillIds(array $transactionIds, bool $locking = false): array
+    {
+        $allocations = BillPaymentAllocation::whereIn('transaction_id', $transactionIds)
+            ->when($locking, fn ($query) => $query->sharedLock())
+            ->get(['transaction_id', 'bill_payment_id']);
+
+        if ($allocations->isEmpty()) {
+            return [];
+        }
+
+        $pending = self::query()
+            ->whereIn('id', $allocations->pluck('bill_payment_id')->unique()->all())
+            ->where('status', self::STATUS_PENDING)
+            ->when($locking, fn ($query) => $query->sharedLock())
+            ->pluck('id')
+            ->all();
+
+        return $allocations->whereIn('bill_payment_id', $pending)->pluck('transaction_id')->unique()->values()->all();
+    }
+
     /** The gateway order id for this charge attempt: `BP{id}`, one per row so a stale attempt cannot share it. */
     public function orderId(): string
     {

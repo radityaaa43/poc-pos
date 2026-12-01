@@ -7,3 +7,5 @@
 | `11-split-cash-rounding` (@REQ-010-AC-09): a 47.250 sale split into two cash tenders (25.130 + 22.120) rounds each on its own amount (-30 and -20) and shows both on the receipt | cashier |
 
 #507: `11-confirm-transfer-received` — `@BR-4` the dialog prefilled with `transfer_due` and confirmed at the ask; `@BR-6` a receipt below the ask shows the refusal under the field, word for word, and records nothing. `12-denied-split-settles` — `@BR-5` (title "#509 BR-4: …"): a denied split confirms its transfer in full, stays Belum Lunas, then Bayar selisih takes the rest.
+
+#599: `13-reject-transfer` — `@BR-5` `@BR-7` a manager rejects a pending transfer with a reason, the receipt shows Gagal (never the reason) and Bayar dengan cara lain cash makes it Lunas; `@BR-5` a two-letter reason is refused under the field and the sale keeps waiting; `@BR-5` a cashier without the permission gets no reject action. `11-confirm-transfer-received` also carries `@BR-8`: the short-receipt refusal names the reject action.
