@@ -55,9 +55,11 @@ export default function useReadyScreenState(stateUrl, initial, { onReady } = {})
             let added = [];
             if (ready && now - at <= RECONNECT_SILENT_MS) {
                 const numbers = next.ready ?? [];
-                // The list is the newest 30 only. After a cut one, a number behind every known one slid in from beyond the cap.
-                const end = cut ? numbers.reduce((known, number, index) => (ready.has(number) ? index : known), 0) : numbers.length;
-                added = numbers.slice(0, end).filter((number) => !ready.has(number));
+                // The list is the newest 30 only. With a cut one, a number behind a shown one may have slid in from beyond the cap.
+                added =
+                    cut || next.ready_more > 0
+                        ? numbers.slice(0, Math.max(numbers.findIndex((number) => ready.has(number)), 0))
+                        : numbers.filter((number) => !ready.has(number));
             }
             // A switched-off screen lists nothing, so whatever it lists when it comes back is not news either.
             last.current = { at: now, ready: next.state === "active" ? new Set(next.ready) : null, cut: next.ready_more > 0 };

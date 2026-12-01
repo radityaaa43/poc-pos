@@ -111,9 +111,10 @@ describe("useReadyScreenState", () => {
             expect(onReady).toHaveBeenCalledTimes(1);
         });
 
-        it("does not take a number that slid in from beyond the 30 cap as new", async () => {
-            const cut = (ready) => answer(200, { state: "active", ready, ready_more: 1 });
-            fetch.mockResolvedValue(cut(["A004", "A002"]));
+        const cut = (ready) => answer(200, { state: "active", ready, ready_more: 1 });
+
+        it("counts only the numbers ahead of the first one already shown when the column is cut", async () => {
+            fetch.mockResolvedValue(cut(["A004", "A002", "A000"]));
             fetch.mockResolvedValueOnce(cut(["A003", "A002"])).mockResolvedValueOnce(cut(["A002", "A001"]));
             const { onReady } = open();
 
@@ -122,6 +123,25 @@ describe("useReadyScreenState", () => {
             await wait(5000);
             expect(onReady).toHaveBeenCalledTimes(1);
             expect(onReady.mock.calls[0][0]).toEqual(["A004"]);
+        });
+
+        it("marks nothing when a cut column keeps no number already shown", async () => {
+            fetch.mockResolvedValue(cut(["A004", "A003"]));
+            fetch.mockResolvedValueOnce(lists(["A002", "A001"]));
+            const { onReady, fresh } = open();
+            await wait(10000);
+
+            expect(onReady).not.toHaveBeenCalled();
+            expect(fresh()).toEqual([]);
+        });
+
+        it("counts every new number of an uncut column, wherever it stands", async () => {
+            fetch.mockResolvedValue(lists(["A003", "A002", "A001"]));
+            fetch.mockResolvedValueOnce(lists(["A002"]));
+            const { onReady } = open();
+            await wait(5000);
+
+            expect(onReady.mock.calls[0][0]).toEqual(["A003", "A001"]);
         });
 
         it("does not take the numbers of a screen switched back on as new", async () => {
