@@ -201,6 +201,7 @@ class PermissionSeeder extends Seeder
 
         // store, loyalty, printer and sales-target writes (#650)
         $create('settings-manage');
+        $create('menu-sold-out-manage');
 
         // payment-fee rates per outlet and method (REQ-013)
         $create('payment-fees-manage');

@@ -622,4 +622,8 @@ return [
         'key_invalid' => 'The form is incomplete. Reload the page and try again.',
         'audit_recorded' => 'Daily expense #:id recorded.',
     ],
+    'menu_sold_out' => [
+        'refused' => ':menu is sold out today. Remove it from the cart to continue.',
+        'no_outlet' => 'The cashier shift is not linked to an outlet.',
+    ],
 ];

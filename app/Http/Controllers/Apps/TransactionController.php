@@ -25,6 +25,7 @@ use App\Services\CheckoutPreviewService;
 use App\Services\CheckoutService;
 use App\Services\CreditApprovalService;
 use App\Services\LoyaltyService;
+use App\Services\MenuSoldOutService;
 use App\Services\Modifiers\ModifierSelection;
 use App\Services\OpenBillListService;
 use App\Services\OutletAccessService;
@@ -160,8 +161,7 @@ class TransactionController extends Controller
             'openBills' => app(OpenBillListService::class)->rowsFor(auth()->user()),
             'payLaterEnabled' => $outlet ? Setting::getBoolForOutlet('pay_later_enabled', $outlet) : false,
             'customers' => $customers,
-            'products' => $products,
-            'modifierGroups' => $modifierGroups,
+            'products' => app(MenuSoldOutService::class)->flagRows($outlet, $products), 'modifierGroups' => $modifierGroups,
             'categories' => $categories,
             'initialPricingPreview' => $initialPricingPreview,
             'paymentGateways' => $paymentSetting?->enabledGateways($outlet) ?? [],

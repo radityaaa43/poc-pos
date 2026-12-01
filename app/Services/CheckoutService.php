@@ -39,6 +39,7 @@ class CheckoutService
         private readonly AddOnOrderService $addOnOrderService,
         private readonly ProfitLedgerService $profitLedger,
         private readonly AuditLogService $auditLog,
+        private readonly MenuSoldOutService $menuSoldOut,
         private readonly QueueNumberService $queueNumber,
     ) {}
 
@@ -69,6 +70,11 @@ class CheckoutService
 
             if ($carts->isEmpty()) {
                 abort(422, 'Keranjang kosong.');
+            }
+
+            // REQ-014: before any write, so every payment method is refused alike and the cart stays.
+            if (! $ctx->offlineSync) {
+                $this->menuSoldOut->refuseMarked($carts->pluck('product'), $activeShift->warehouse?->outlet);
             }
 
             $selections = ModifierSelection::forCheckout($carts, $ctx->outlet, $activeShift->warehouse_id);

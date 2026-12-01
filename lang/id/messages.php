@@ -622,4 +622,8 @@ return [
         'key_invalid' => 'Formulir tidak lengkap. Muat ulang halaman lalu coba lagi.',
         'audit_recorded' => 'Biaya harian #:id dicatat.',
     ],
+    'menu_sold_out' => [
+        'refused' => ':menu sudah habis hari ini. Hapus dari keranjang untuk melanjutkan.',
+        'no_outlet' => 'Shift kasir tidak terhubung ke outlet.',
+    ],
 ];

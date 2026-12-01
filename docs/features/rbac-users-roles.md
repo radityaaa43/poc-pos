@@ -50,6 +50,9 @@ Setiap modul memakai permission sendiri, contohnya:
   default: `manager`, `super-admin`, dan role ber-`roles-update`.
 - **`payment-fees-manage`** — tarif biaya pembayaran per outlet dan metode (menu Pengaturan → Biaya pembayaran);
   default: hanya `super-admin`, bisa diberikan ke role lain di Settings → Roles.
+- **`menu-sold-out-manage`** — menandai menu habis hari ini di POS (`docs/features/pos-transactions.md`); default: setiap
+  role ber-`pos-access` dan `super-admin` (migrasi untuk instalasi lama, `RoleSeeder` pada run pertama). Seed ulang
+  tidak mengembalikannya ke role yang izinnya sudah dicabut pemilik.
 - Role per modul lain (mis. `products-access`, `transactions-access`) dibuat otomatis dari pola
   permission.
 

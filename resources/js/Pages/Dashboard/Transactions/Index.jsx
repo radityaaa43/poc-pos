@@ -715,7 +715,7 @@ export default function Index({
                 onError: (errors) => {
                     setIsSubmitting(false);
                     // The credit refusal opens its dialog; the modifiers and every other gate answer with their own message.
-                    if (!errors?.credit) toast.error(errors?.modifiers || errors?.add_on_to || errors?.redeem_points || errors?.credit || errors?.pay_later || errors?.note || errors?.order_name || "Gagal menyimpan transaksi");
+                    if (!errors?.credit) toast.error(errors?.cart || errors?.modifiers || errors?.add_on_to || errors?.redeem_points || errors?.credit || errors?.pay_later || errors?.note || errors?.order_name || "Gagal menyimpan transaksi");
                 },
             }
         );

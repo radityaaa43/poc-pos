@@ -1514,6 +1514,15 @@
         "cashRounding": {
             "rounding": "Rounding",
             "cashDue": "Cash total"
+        },
+        "soldOutToday": {
+            "badge": "Sold out today",
+            "actions": "Set availability",
+            "mark": "Mark sold out for today",
+            "clear": "Available again",
+            "marked": "{{menu}} is marked sold out until the end of today.",
+            "cleared": "{{menu}} is available again.",
+            "failed": "Could not change the menu status."
         }
     },
     "outlets": {
