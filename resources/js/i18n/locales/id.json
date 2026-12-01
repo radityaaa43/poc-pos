@@ -1499,6 +1499,15 @@
         "cashRounding": {
             "rounding": "Pembulatan",
             "cashDue": "Total tunai"
+        },
+        "soldOutToday": {
+            "badge": "Habis hari ini",
+            "actions": "Opsi untuk {{menu}}",
+            "mark": "Tandai habis hari ini",
+            "clear": "Tersedia lagi",
+            "marked": "{{menu}} ditandai habis sampai akhir hari ini.",
+            "cleared": "{{menu}} tersedia lagi.",
+            "failed": "Gagal mengubah status menu."
         }
     },
     "outlets": {

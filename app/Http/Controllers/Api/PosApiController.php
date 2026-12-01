@@ -22,6 +22,7 @@ use App\Models\Warehouse;
 use App\Services\CashierShiftService;
 use App\Services\CheckoutPreviewService;
 use App\Services\CheckoutService;
+use App\Services\MenuSoldOutService;
 use App\Services\Modifiers\ModifierSelection;
 use App\Services\OfflineSaleCartService;
 use App\Services\OutletAccessService;
@@ -51,6 +52,7 @@ class PosApiController extends Controller
         private readonly OutletAccessService $outletAccessService,
         private readonly CheckoutService $checkoutService,
         private readonly OfflineSaleCartService $offlineCarts,
+        private readonly MenuSoldOutService $menuSoldOut,
     ) {}
 
     /**
@@ -168,11 +170,14 @@ class PosApiController extends Controller
             ->latest()
             ->paginate($this->perPage());
 
+        // One read for the whole page, not one per product (REQ-014).
+        $marked = $this->menuSoldOut->markedIds($shift?->warehouse?->outlet, $products->pluck('id'));
+
         // Attach warehouse stock if shift is active
-        $products->through(function (Product $product) use ($warehouseId) {
+        $products->through(function (Product $product) use ($warehouseId, $marked) {
             $data = (new ProductResource($product))->resolve();
             $data['stock'] = $product->stockIn($warehouseId);
-            $data['sold_out'] = $product->is_composite && $data['stock'] < 1;
+            $data['sold_out'] = ($product->is_composite && $data['stock'] < 1) || isset($marked[$product->id]);
             $data['sell_price'] = $product->is_composite ? $product->compositeSellPrice() : $data['sell_price'];
 
             return $data;
@@ -292,6 +297,10 @@ class PosApiController extends Controller
 
         if ($product->is_raw_material) {
             return $this->error('Bahan baku tidak dapat dijual.', 422);
+        }
+
+        if ($this->menuSoldOut->markedIds($outlet, [$product->id])) {
+            return $this->error(__('messages.menu_sold_out.refused', ['menu' => $product->title]), 422);
         }
 
         if ($product->is_composite) {
@@ -539,7 +548,7 @@ class PosApiController extends Controller
      * POST /api/v1/pos/checkout
      * Complete a transaction. Supports cash, pay_later, and payment gateways.
      */
-    public function checkout(Request $request, PaymentGatewayManager $paymentGatewayManager, string $pointsShortfall = 'cap'): JsonResponse
+    public function checkout(Request $request, PaymentGatewayManager $paymentGatewayManager, string $pointsShortfall = 'cap', bool $offlineSync = false): JsonResponse
     {
         $validated = $request->validate([
             'customer_id' => ['nullable', 'integer', 'exists:customers,id'],
@@ -633,6 +642,7 @@ class PosApiController extends Controller
             onlyCartIds: array_map('intval', (array) $request->input('only_cart_ids', [])) ?: null,
             // Set by the caller: the token API caps a short redemption; an offline sync caps it and audits (#612 A1).
             pointsShortfall: $pointsShortfall,
+            offlineSync: $offlineSync,
         );
 
         try {
@@ -876,7 +886,7 @@ class PosApiController extends Controller
 
             try {
                 // Offline sync caps a short redemption and writes one audit row instead of refusing (#612 A1, BR-5).
-                $response = $this->checkout($checkoutRequest, app(PaymentGatewayManager::class), 'cap_audit');
+                $response = $this->checkout($checkoutRequest, app(PaymentGatewayManager::class), 'cap_audit', offlineSync: true);
             } catch (UniqueConstraintViolationException $e) {
                 // Lost a race: another worker committed the same client_uuid
                 // between our pre-check and this checkout. Nothing was

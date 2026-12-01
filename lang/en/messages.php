@@ -579,4 +579,8 @@ return [
         'integer' => 'The :attribute must be an integer.',
         'positive' => 'The :attribute must be a positive number.',
     ],
+    'menu_sold_out' => [
+        'refused' => ':menu is sold out today. Remove it from the cart to continue.',
+        'no_outlet' => 'The cashier shift is not linked to an outlet.',
+    ],
 ];

@@ -579,4 +579,8 @@ return [
         'integer' => 'Field :attribute harus berupa bilangan bulat.',
         'positive' => 'Field :attribute harus bernilai positif.',
     ],
+    'menu_sold_out' => [
+        'refused' => ':menu sudah habis hari ini. Hapus dari keranjang untuk melanjutkan.',
+        'no_outlet' => 'Shift kasir tidak terhubung ke outlet.',
+    ],
 ];

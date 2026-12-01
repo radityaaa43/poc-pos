@@ -25,6 +25,7 @@ use App\Services\CheckoutPreviewService;
 use App\Services\CheckoutService;
 use App\Services\CreditApprovalService;
 use App\Services\LoyaltyService;
+use App\Services\MenuSoldOutService;
 use App\Services\Modifiers\ModifierSelection;
 use App\Services\OpenBillListService;
 use App\Services\OutletAccessService;
@@ -60,6 +61,7 @@ class TransactionController extends Controller
         protected readonly CheckoutService $checkoutService,
         protected readonly TransactionPaymentRetryService $paymentRetryService,
         protected readonly CheckoutPreviewService $checkoutPreviewService,
+        protected readonly MenuSoldOutService $menuSoldOut,
     ) {}
 
     public function index()
@@ -102,12 +104,14 @@ class TransactionController extends Controller
             ->values();
         $pricingBadges = $this->pricingService->previewProducts($products, null, null, $outlet);
         $modifierGroups = ModifierSelection::forPos($products->pluck('id'), $outlet, $warehouseId);
-        $products = $products->map(function (Product $product) use ($pricingBadges, $warehouseId, $modifierGroups) {
+        $marked = $this->menuSoldOut->markedIds($outlet, $products->pluck('id'));
+        $products = $products->map(function (Product $product) use ($pricingBadges, $warehouseId, $modifierGroups, $marked) {
             $pricing = $pricingBadges->get($product->id);
 
             return [
                 ...collect($product->toArray())->except(['warehouses', 'components'])->all(),
-                'stock' => ($stock = $product->stockIn($warehouseId)), 'sold_out' => $product->is_composite && $stock < 1,
+                'stock' => ($stock = $product->stockIn($warehouseId)), 'sold_out' => ($product->is_composite && $stock < 1) || isset($marked[$product->id]),
+                'sold_out_today' => isset($marked[$product->id]),
                 'sell_price' => $product->is_composite ? $product->compositeSellPrice() : (int) $product->sell_price,
                 'menu_price' => $product->is_composite ? $product->compositeSellPrice() : $pricing['base_unit_price'],
                 'modifiers_sold_out' => ModifierSelection::isSoldOut($modifierGroups->get($product->id, [])),

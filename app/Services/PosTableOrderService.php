@@ -26,6 +26,7 @@ class PosTableOrderService
         private readonly AddOnOrderService $addOnOrderService,
         private readonly DineOrderService $dineOrderService,
         private readonly AuditLogService $auditLogService,
+        private readonly MenuSoldOutService $menuSoldOut,
     ) {}
 
     /** All or nothing: any refusal leaves no order and keeps the cart. */
@@ -61,6 +62,7 @@ class PosTableOrderService
             if ($raw = $carts->pluck('product')->firstWhere('is_raw_material', true)) {
                 $this->refuse('cart', 'raw_material', ['product' => $raw->title]);
             }
+            $this->menuSoldOut->refuseMarked($carts->pluck('product'), $outlet);
             $order = DineOrder::create([
                 'dine_table_id' => $table->id,
                 'source' => DineOrder::SOURCE_POS,
