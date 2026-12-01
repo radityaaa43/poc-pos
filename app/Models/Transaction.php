@@ -288,12 +288,6 @@ class Transaction extends Model
             ->notRestocked();
     }
 
-    /** A bill that holds money received, whatever its status. */
-    public function scopeBillHoldingMoney($query)
-    {
-        return $query->billKind()->whereHas('tenders', self::receivedTender());
-    }
-
     /** Bayar sekarang split sales with some money received but not all of it: they hold their shift's close (#396). */
     public function scopePartlyPaidSplit($query)
     {

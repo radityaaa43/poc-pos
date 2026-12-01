@@ -494,10 +494,23 @@ class TransactionTenderService
      */
     public function settleIfCovered(Transaction $sale): void
     {
-        if (! in_array($sale->payment_status, ['unpaid', 'failed', 'expired'], true)
-            || ! (Transaction::partlyPaidSplit()->whereKey($sale->id)->exists()
-                || Transaction::billHoldingMoney()->whereKey($sale->id)->exists())
-            || $sale->owedTotal() > 0) {
+        if (! in_array($sale->payment_status, ['unpaid', 'failed', 'expired'], true)) {
+            return;
+        }
+
+        // #726: read with a lock, after the caller's sale lock. A plain read uses the snapshot a return took before that
+        // lock, and misses a transfer confirmed while the return waited for it.
+        $paid = $sale->tenders()->where('payment_status', TransactionTender::STATUS_PAID)->lockForUpdate()->get(['id', 'amount']);
+
+        // The method comes from the locked row: that confirm turns a single transfer into a split (#646). The rest of
+        // each kind is set before any money moves.
+        $kind = ($sale->payment_method === 'split' && Transaction::payNowKind()->whereKey($sale->id)->exists())
+            || Transaction::billKind()->whereKey($sale->id)->exists();
+
+        // shortcut: returns and ledger allocations stay plain reads. A share lock on returns deadlocks a second return of
+        // this sale; one on allocations adds a lock order against bill payments, which a bill holding money refuses.
+        if ($paid->isEmpty() || ! $kind
+            || $sale->remainingTotal() - (int) $paid->sum('amount') - $sale->paidAllocationsTotal() > 0) {
             return;
         }
 
@@ -643,7 +656,8 @@ class TransactionTenderService
             return;
         }
 
-        $tenders = $bill->tenders()->get();
+        // Locked for the same reason as in settleIfCovered (#726); every caller holds the sale lock first.
+        $tenders = $bill->tenders()->lockForUpdate()->get();
         // A bill the split ledger collected part of settles by both (#648).
         $settled = $tenders->isEmpty()
             ? $untendered
