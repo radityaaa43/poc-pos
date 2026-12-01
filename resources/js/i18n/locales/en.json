@@ -1639,7 +1639,25 @@
             "receipt": "Part receipt",
             "print": "Print",
             "close": "Close",
-            "payFailed": "Payment failed"
+            "payFailed": "Payment failed",
+            "itemSplit": {
+                "title": "Split per item",
+                "addGuest": "Add guest",
+                "activePart": "Active part: {{number}}",
+                "unassigned": "Unassigned: {{n}}",
+                "allAssigned": "All assigned",
+                "subtotal": "Subtotal",
+                "billDiscount": "Bill discount",
+                "total": "Total",
+                "create": "Create split",
+                "reasonIncomplete": "Some items are still unassigned.",
+                "reasonEmptyPart": "Each part must hold at least one item.",
+                "sourceQr": "QR",
+                "sourcePos": "POS",
+                "sourceAddOn": "Add-on",
+                "remainingToPart": "Rest to this part",
+                "charges": "Tax and charges"
+            }
         },
         "bill": {
             "subtotal": "Subtotal",
@@ -1659,6 +1677,22 @@
             "title": "Pay together",
             "pay": "Pay together",
             "offline": "No connection. Nothing was paid."
+        },
+        "move": {
+            "button": "Move table",
+            "title": "Move order to another table",
+            "groupNote": "This order and its add-ons move together.",
+            "loading": "Loading tables…",
+            "empty": "No other table",
+            "loadFailed": "Could not load the tables.",
+            "retry": "Try again",
+            "occupiedNote": "The bills stay separate.",
+            "reserved": "Reserved for {{name}}",
+            "confirm": "Move",
+            "cancel": "Cancel",
+            "success": "Order moved to {{table}}.",
+            "failed": "Could not move the order.",
+            "offline": "No connection. The move was not made."
         }
     },
     "modifiers": {

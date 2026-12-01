@@ -101,6 +101,9 @@ return [
         'points_redeemed' => 'Points Redeemed',
         'voucher_used' => 'Voucher',
         'footer' => 'Purchased items cannot be returned.',
+        'item_subtotal' => 'Subtotal',
+        'item_discount' => 'Discount',
+        'item_charges' => 'Tax and charges',
         'order_name' => 'Order name',
     ],
 

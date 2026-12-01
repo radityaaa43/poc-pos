@@ -25,8 +25,8 @@ class TableBillController extends Controller
         private readonly BillSplitService $service,
         private readonly BillPaymentService $paymentService,
         private readonly OutletAccessService $outletAccessService,
-        private readonly ThermalPrintService $thermalPrintService,
         private readonly TableStatusService $tableStatusService,
+        private readonly ThermalPrintService $thermalPrintService,
     ) {}
 
     public function show(Request $request, DiningTable $table)
@@ -84,12 +84,30 @@ class TableBillController extends Controller
                 ])->values(),
             ] : null,
             'total' => (int) $bills->sum('owed'),
+            // #428: the lines the per-item assignment panel lists, each with its bill's source.
+            'lines' => collect($this->service->owedLines($table))->map(fn (array $line) => $line + [
+                'source' => $bills->firstWhere('id', $line['transaction_id'])['source'] ?? null,
+            ])->values(),
         ]);
     }
 
     public function split(Request $request, DiningTable $table)
     {
         $this->ensureTableAccess($request, $table);
+
+        if ($request->input('type') === BillSplit::TYPE_ITEM) {
+            $validated = $request->validate([
+                'type' => ['required', Rule::in([BillSplit::TYPE_ITEM])],
+                'parts' => ['required', 'array', 'between:2,20'],
+                'parts.*.items' => ['array'],
+                'parts.*.items.*.transaction_detail_id' => ['required', 'integer'],
+                'parts.*.items.*.qty' => ['required', 'integer', 'min:1'],
+            ]);
+
+            $this->service->createByItems($table, $this->assignment($validated['parts']), $request->user());
+
+            return to_route('dine.table-bill.show', $table)->with('success', 'Split tagihan berhasil dibuat.');
+        }
 
         $validated = $request->validate([
             'type' => ['required', Rule::in([BillSplit::TYPE_EQUAL])],
@@ -129,6 +147,42 @@ class TableBillController extends Controller
         return back()
             ->with('success', 'Pembayaran beberapa meja berhasil.')
             ->with('togetherReceipt', $this->thermalPrintService->generateTogetherReceiptText($payment));
+    }
+
+    /** The per-item math for the assignment panel (#428): no locks and no writes; unassigned units are reported. */
+    public function previewItems(Request $request, DiningTable $table)
+    {
+        $this->ensureTableAccess($request, $table);
+
+        $validated = $request->validate([
+            'type' => ['required', Rule::in([BillSplit::TYPE_ITEM])],
+            'parts' => ['required', 'array', 'between:2,20'],
+            'parts.*.items' => ['array'],
+            'parts.*.items.*.transaction_detail_id' => ['required', 'integer'],
+            'parts.*.items.*.qty' => ['required', 'integer', 'min:1'],
+        ]);
+
+        return response()->json($this->service->previewItems($table, $this->assignment($validated['parts'])));
+    }
+
+    /**
+     * The request's parts as [transaction_detail_id => qty], summing a line sent twice in one part.
+     *
+     * @param  array<int, array<string, mixed>>  $parts
+     * @return array<int, array<int, int>>
+     */
+    private function assignment(array $parts): array
+    {
+        return array_map(function (array $part): array {
+            $items = [];
+
+            foreach ($part['items'] ?? [] as $item) {
+                $detailId = (int) $item['transaction_detail_id'];
+                $items[$detailId] = ($items[$detailId] ?? 0) + (int) $item['qty'];
+            }
+
+            return $items;
+        }, $parts);
     }
 
     public function cancel(Request $request, BillSplit $split)
@@ -233,8 +287,6 @@ class TableBillController extends Controller
             ])
             ->values();
     }
-
-    /** The table must be in one of the cashier's outlets; a legacy table without an area falls back to single-outlet installs. */
     private function ensureTableAccess(Request $request, DiningTable $table): void
     {
         $user = $request->user();

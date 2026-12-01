@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class BillSplitPart extends Model
 {
@@ -41,5 +42,11 @@ class BillSplitPart extends Model
     public function billPayment(): BelongsTo
     {
         return $this->belongsTo(BillPayment::class);
+    }
+
+    /** @return HasMany<BillSplitPartItem, $this> */
+    public function partItems(): HasMany
+    {
+        return $this->hasMany(BillSplitPartItem::class);
     }
 }

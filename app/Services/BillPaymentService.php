@@ -6,6 +6,7 @@ use App\Models\BillPayment;
 use App\Models\BillPaymentAllocation;
 use App\Models\BillSplit;
 use App\Models\BillSplitPart;
+use App\Models\BillSplitPartItem;
 use App\Models\BillSplitTransaction;
 use App\Models\DineOrder;
 use App\Models\DiningTable;
@@ -187,12 +188,25 @@ class BillPaymentService
                 'paid_at' => now(),
             ]);
 
-            $this->allocate($payment, $bills);
+            // An item part is allocated by its own rows per sale, not by the bill-id waterfall (#428).
+            if ($split->type === BillSplit::TYPE_ITEM) {
+                $this->allocateByItems($payment, $bills, $part);
+            } else {
+                $this->allocate($payment, $bills);
+            }
 
             $part->update(['status' => BillSplitPart::STATUS_PAID, 'bill_payment_id' => $payment->id]);
 
             $completed = $split->parts()->where('status', '!=', BillSplitPart::STATUS_PAID)->doesntExist();
             if ($completed) {
+                // Every sale's rows were allocated in full, so its owed total must be 0 (#428 §7).
+                if ($split->type === BillSplit::TYPE_ITEM) {
+                    foreach ($bills as $bill) {
+                        if ($bill->owedTotal() !== 0) {
+                            throw ValidationException::withMessages(['part' => __('messages.dine_split.stale')]);
+                        }
+                    }
+                }
                 $split->update(['status' => BillSplit::STATUS_COMPLETED]);
             }
 
@@ -218,7 +232,65 @@ class BillPaymentService
     }
 
     /**
-     * Fill each bill's owed amount in id order until the payment's amount is used, the same order as the locks.
+     * An item part's allocation is the part's own rows grouped by sale (#428 §7), not the waterfall: each sale
+     * is charged what its items in this part are worth, so a part spanning two sales pays both in proportion.
+     *
+     * @param  EloquentCollection<int, Transaction>  $bills
+     */
+    private function allocateByItems(BillPayment $payment, EloquentCollection $bills, BillSplitPart $part): void
+    {
+        $rows = BillSplitPartItem::query()
+            ->join('transaction_details', 'transaction_details.id', '=', 'bill_split_part_items.transaction_detail_id')
+            ->where('bill_split_part_items.bill_split_part_id', $part->id)
+            ->get([
+                'bill_split_part_items.amount',
+                'bill_split_part_items.adjustment',
+                'transaction_details.transaction_id',
+            ]);
+
+        $allocations = $rows
+            ->groupBy('transaction_id')
+            ->map(fn ($group) => (int) $group->sum(fn ($row) => (int) $row->amount + (int) $row->adjustment));
+
+        // Both checks run before any write: a stale split (a return, or a part paid another way) is refused whole.
+        if ((int) $allocations->sum() !== (int) $part->amount) {
+            throw ValidationException::withMessages(['part' => __('messages.dine_split.stale')]);
+        }
+
+        $owedById = [];
+        foreach ($bills as $bill) {
+            $owed = $bill->owedTotal();
+            if ((int) ($allocations[$bill->id] ?? 0) > $owed) {
+                throw ValidationException::withMessages(['part' => __('messages.dine_split.stale')]);
+            }
+            $owedById[$bill->id] = $owed;
+        }
+
+        foreach ($bills as $bill) {
+            $take = (int) ($allocations[$bill->id] ?? 0);
+            if ($take < 1) {
+                continue;
+            }
+
+            BillPaymentAllocation::create([
+                'bill_payment_id' => $payment->id,
+                'transaction_id' => $bill->id,
+                'amount' => $take,
+            ]);
+
+            if ($take === $owedById[$bill->id]) {
+                // The paid hook fires on this update: kitchen already took the order at accept, so it does not run twice.
+                $bill->update([
+                    'payment_status' => 'paid',
+                    'payment_method' => Transaction::METHOD_BILL_SPLIT,
+                    'paid_at' => now(),
+                ]);
+            }
+        }
+    }
+
+    /**
+     * Fill each bill's owed amount in id order until the part's amount is used, the same order as the locks.
      * A pending transfer writes its allocations but leaves the bills unpaid until it is confirmed.
      *
      * @param  EloquentCollection<int, Transaction>  $bills

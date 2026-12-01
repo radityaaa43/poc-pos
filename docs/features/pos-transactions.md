@@ -27,7 +27,7 @@ Menyediakan alur kasir cepat untuk pencarian produk, pengelolaan cart, checkout,
 - resume held cart
 - clear held cart
 - checkout tunai, split payment (maksimal dua tender), bank transfer, Midtrans, Xendit, pay later
-- bagian transfer pada split payment menunggu konfirmasi seperti transfer tunggal: transaksi tetap `pending` ("Menunggu") sampai user dengan izin `transactions-confirm-payment` mengonfirmasi; konfirmasi menandai tender transfer dan transaksi `paid`. Bagian tunai langsung tercatat dan masuk ke kas laci shift
+- transfer tunggal dan bagian transfer pada split payment menunggu konfirmasi: transaksi tetap `pending` ("Menunggu") sampai user dengan izin `transactions-confirm-payment` mengonfirmasi; konfirmasi menandai tender transfer dan transaksi `paid`, dan transfer tunggal baru masuk rekap non-cash shiftnya saat itu (selama menunggu ia dihitung Rp 0; shift yang sudah ditutup memakai rekap tersimpannya). Bagian tunai langsung tercatat dan masuk ke kas laci shift
 - print invoice / receipt / shipping label
 - **Nama pesanan** / "Order name": optional, max 20 characters (a customer or buzzer number), typed under the order type at checkout (web, mobile API and offline sync, field `order_name`; blank is stored empty). The unpaid-bills list (**Belum Lunas**) leads the row with it. It prints on the receipts ("Nama pesanan: X": invoice view, 58/80 mm preview and PDF, printer and thermal browser preview; not on the A4 PDF invoice, the public invoice or the customer portal) and is the number on the kitchen card and ticket. It is set once at checkout, is cleared whenever the cart empties (so a held cart does not keep it), and table orders keep the table name
 - share invoice publik

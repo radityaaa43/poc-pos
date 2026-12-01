@@ -666,16 +666,20 @@ class ShiftCloseHoldTest extends TestCase
     public function test_closed_shift_keeps_its_stored_recap_after_the_rule_change(): void
     {
         $this->splitSale($this->shift);
-        // Closed before #396: the stored totals hold the waiting transfer as non-cash.
+        // A single transfer of 50000 that an old release already counted, as #529 released it (#529 BR-2).
+        $this->sale($this->shift, 'bank_transfer', 'pending', ['grand_total' => 50000]);
+        // Closed before #396/#529: the stored totals hold the waiting transfer as non-cash.
         $this->shift->update([
             'status' => CashierShift::STATUS_CLOSED, 'closed_at' => now(),
-            'cash_sales_total' => 5000, 'non_cash_sales_total' => 15000, 'expected_cash' => 105000,
+            'cash_sales_total' => 5000, 'non_cash_sales_total' => 65000, 'expected_cash' => 105000,
         ]);
 
         $this->actingAs($this->cashier)->get(route('cashier-shifts.show', $this->shift))
-            ->assertInertia(fn (Assert $page) => $page->where('cashierShift.non_cash_sales_total', 15000));
+            ->assertInertia(fn (Assert $page) => $page->where('cashierShift.non_cash_sales_total', 65000));
         $this->get(route('cashier-shifts.report', [$this->shift, 'Z']))->assertOk()
-            ->assertSeeInOrder(['Penjualan Non Tunai', '15.000']);
+            ->assertSeeInOrder(['Penjualan Non Tunai', '65.000']);
+        // The rule change only moves the live number: the closed recap is the snapshot it closed with.
+        $this->assertSame(0, app(CashierShiftService::class)->calculateSummary($this->shift)['non_cash_sales_total']);
     }
 
     // ---- #396 BR-7: pay later without a receivable ----------------------------------------------------

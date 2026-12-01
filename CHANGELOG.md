@@ -17,6 +17,7 @@ All notable application releases are listed here. Git tags using the same
 
 - **Split Bill report**: a read-only page at `/dashboard/reports/split-bill` gives the share of table bills paid with a split, per outlet and month (WIB): paid table bills, how many were split (Bagi rata, per item) and the percent, counting each bill once in the month of its last payment and a bill as split when any split part was paid. `SplitBillReportService`, `#557`.
 - **Pay several tables together** (#430): **Bayar bersama** pays several tables' open bills in one cash payment, or splits the union. `BillPaymentService::payBills`, `BillSplitService::createForTables`.
+- **Move a dine-in order to another table** (#430): **Pindah meja** moves an order and its add-ons to another table (the bill, kitchen card and ticket, and the guest status page follow; every move is audited). The new `dine-orders-move` permission hides the button and answers 403 without it. `DineOrderMoveService`.
 ### Changed
 
 - **A return of a tax-inclusive line gives back the PPN inside its price**: the return records the included PPN in the new `sales_returns.tax_included_refunded` (proportional to the units returned, at the line's frozen rate) and the profit reversal nets it, so a full return of an inclusive sale leaves 0 profit, as an exclusive one does. The refund amount is unchanged. Exclusive lines, PB1 and returns completed before this release keep their figures and read NULL. `ReturnBillShareService::includedTax`, `#611`.

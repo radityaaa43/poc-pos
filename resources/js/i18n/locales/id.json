@@ -1639,7 +1639,25 @@
             "receipt": "Struk bagian",
             "print": "Cetak",
             "close": "Tutup",
-            "payFailed": "Pembayaran gagal"
+            "payFailed": "Pembayaran gagal",
+            "itemSplit": {
+                "title": "Split per item",
+                "addGuest": "Tambah tamu",
+                "activePart": "Bagian aktif: {{number}}",
+                "unassigned": "Belum ditetapkan: {{n}}",
+                "allAssigned": "Semua ditetapkan",
+                "subtotal": "Subtotal",
+                "billDiscount": "Diskon tagihan",
+                "total": "Total",
+                "create": "Buat split",
+                "reasonIncomplete": "Masih ada item yang belum ditetapkan.",
+                "reasonEmptyPart": "Setiap bagian harus berisi minimal satu item.",
+                "sourceQr": "QR",
+                "sourcePos": "POS",
+                "sourceAddOn": "Tambahan",
+                "remainingToPart": "Sisa ke bagian ini",
+                "charges": "Pajak dan biaya"
+            }
         },
         "bill": {
             "subtotal": "Subtotal",
@@ -1659,6 +1677,22 @@
             "title": "Bayar bersama",
             "pay": "Bayar bersama",
             "offline": "Tidak ada koneksi. Tidak ada yang dibayar."
+        },
+        "move": {
+            "button": "Pindah meja",
+            "title": "Pindahkan pesanan ke meja lain",
+            "groupNote": "Pesanan ini dan pesanan tambahannya ikut pindah.",
+            "loading": "Memuat meja…",
+            "empty": "Tidak ada meja lain",
+            "loadFailed": "Gagal memuat daftar meja.",
+            "retry": "Coba lagi",
+            "occupiedNote": "Tagihan tetap terpisah.",
+            "reserved": "Dipesan atas nama {{name}}",
+            "confirm": "Pindah",
+            "cancel": "Batal",
+            "success": "Pesanan dipindah ke {{table}}.",
+            "failed": "Gagal memindah pesanan.",
+            "offline": "Tidak ada koneksi. Pesanan tidak dipindah."
         }
     },
     "modifiers": {

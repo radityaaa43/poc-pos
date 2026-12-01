@@ -7,6 +7,7 @@ import toast from "react-hot-toast";
 import OpenBillPayModal from "@/Components/POS/OpenBillPayModal";
 import TogetherTablesPicker from "@/Components/Dine/TogetherTablesPicker";
 import { useOnlineStatus } from "@/Context/OnlineStatusContext";
+import ItemSplitPanel from "@/Components/Dine/ItemSplitPanel";
 
 const formatCurrency = (value = 0) =>
     new Intl.NumberFormat("id-ID", {
@@ -24,7 +25,7 @@ const PART_STATUS = {
 };
 
 /** A table's unpaid bills, its equal split, and per-part payment (#427); several tables paid together (#430). */
-export default function TableBill({ table, tables = [], otherTables = [], selected = [], bills = [], split = null, total = 0, flash = {} }) {
+export default function TableBill({ table, tables = [], otherTables = [], selected = [], bills = [], split = null, total = 0, flash = {}, lines = [] }) {
     const { t } = useTranslation();
     const online = useOnlineStatus();
     const [payBill, setPayBill] = useState(null);
@@ -38,6 +39,7 @@ export default function TableBill({ table, tables = [], otherTables = [], select
     const [togetherCash, setTogetherCash] = useState("");
     const [payingTogether, setPayingTogether] = useState(false);
     const [receipt, setReceipt] = useState(flash?.togetherReceipt ?? flash?.partReceipt ?? null);
+    const [itemSplit, setItemSplit] = useState(false);
 
     // The equal-split amounts come from the server (no write); the remainder is already on the last part.
     useEffect(() => {
@@ -296,10 +298,19 @@ export default function TableBill({ table, tables = [], otherTables = [], select
 
                             <button
                                 type="button"
+                                data-testid="open-item-split"
+                                onClick={() => setItemSplit(true)}
+                                disabled={lines.length === 0}
+                                className="ml-auto rounded-lg border border-primary-500 px-4 py-2 text-sm font-semibold text-primary-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60 dark:text-primary-300"
+                            >
+                                {t("dine.tableBill.itemSplit.title")}
+                            </button>
+                            <button
+                                type="button"
                                 data-testid="create-split"
                                 onClick={createSplit}
                                 disabled={!canSplit}
-                                className="ml-auto rounded-lg bg-primary-600 px-4 py-2 text-sm font-semibold text-white hover:bg-primary-700 disabled:cursor-not-allowed disabled:opacity-60"
+                                className="rounded-lg bg-primary-600 px-4 py-2 text-sm font-semibold text-white hover:bg-primary-700 disabled:cursor-not-allowed disabled:opacity-60"
                             >
                                 {t("dine.tableBill.equalSplit")}
                             </button>
@@ -436,6 +447,14 @@ export default function TableBill({ table, tables = [], otherTables = [], select
                     </section>
                 )}
             </div>
+
+            {itemSplit && (
+                <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-900/50 p-4" role="dialog" aria-modal="true" aria-label={t("dine.tableBill.itemSplit.title")}>
+                    <div className="mt-10 w-full max-w-2xl rounded-xl bg-white shadow-xl dark:bg-slate-900">
+                        <ItemSplitPanel table={table} lines={lines} onClose={() => setItemSplit(false)} />
+                    </div>
+                </div>
+            )}
 
             {payBill && (
                 <OpenBillPayModal

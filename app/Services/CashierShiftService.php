@@ -23,6 +23,9 @@ use Illuminate\Validation\ValidationException;
 
 class CashierShiftService
 {
+    /** A sale in one of these methods has taken nothing until it is paid: a single bank transfer counts like a gateway. */
+    private const AWAITS_MONEY = [...TransactionTenderService::GATEWAY_METHODS, TransactionTender::METHOD_BANK_TRANSFER];
+
     public function __construct(
         private readonly OutletAccessService $outletAccessService,
         private readonly ShiftCloseBlockerService $blockerService,
@@ -90,10 +93,10 @@ class CashierShiftService
     }
 
     /**
-     * Does a recap taken while a bill is unpaid already hold it? An unpaid bill (Belum Lunas), gateway sale or pay-later sale
-     * without a receivable is left out, and a split sale counts only the money received (calculateSummary), so once the money
-     * arrives after the shift closed, the closed recap lacks it and the payment is flagged "paid after close". A credit sale
-     * (it has a receivable), a transfer or a cash sale was counted by its method.
+     * Does a recap taken while a bill is unpaid already hold it? An unpaid bill (Belum Lunas), a sale that awaits money (a
+     * gateway or a single bank transfer) or a pay-later sale without a receivable is left out, and a split sale counts only
+     * the money received (calculateSummary), so once the money arrives after the shift closed, the closed recap lacks it and
+     * the payment is flagged "paid after close". A credit sale (it has a receivable) or a cash sale was counted by its method.
      *
      * @param  string|null  $methodBefore  the payment_method before the payment, when the payment has already changed it
      */
@@ -107,7 +110,7 @@ class CashierShiftService
 
         // A bill settled through the split ledger counts its bill_payments, never its own payment_method (decision 10).
         return ! in_array($method, [Transaction::METHOD_OPEN_BILL, 'split', Transaction::METHOD_BILL_SPLIT], true)
-            && ! in_array($method, TransactionTenderService::GATEWAY_METHODS, true);
+            && ! in_array($method, self::AWAITS_MONEY, true);
     }
 
     /**
@@ -171,11 +174,12 @@ class CashierShiftService
 
         $cashSalesTotal += (int) (clone $splitTenders)->where('method', TransactionTender::METHOD_CASH)->sum('amount');
 
-        // Only money received counts: an unpaid bill (Belum Lunas) has taken none yet, and a gateway sale counts once it is paid (see countedInClosedRecap).
+        // Only money received counts: an unpaid bill (Belum Lunas) has taken none yet, and a sale that awaits money (a
+        // gateway or a single bank transfer) counts once it is paid (see countedInClosedRecap).
         $nonCashSales = (clone $transactions)
             ->whereNotIn('payment_method', ['cash', 'split', Transaction::METHOD_OPEN_BILL, Transaction::METHOD_BILL_SPLIT])
             ->where(fn ($sales) => $sales
-                ->whereNotIn('payment_method', TransactionTenderService::GATEWAY_METHODS)
+                ->whereNotIn('payment_method', self::AWAITS_MONEY)
                 ->orWhere('payment_status', 'paid'))
             // A pay-later sale without a receivable has taken nothing until it is paid; a credit sale counts at sale time.
             ->where(fn ($sales) => $sales
