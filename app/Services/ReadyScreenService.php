@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Outlet;
 use App\Models\ReadyScreen;
+use App\Models\ReadyScreenMinute;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -119,12 +120,22 @@ class ReadyScreenService
         return $on ? 'active' : 'disabled';
     }
 
-    /** One conditional write, so a screen that asks every few seconds is recorded at most once a minute. */
+    /**
+     * One conditional write, so a screen that asks every few seconds is recorded at most once a calendar minute.
+     * That write also records the outlet's minute; the unique key makes several screens one row.
+     */
     public function touch(ReadyScreen $screen): void
     {
-        ReadyScreen::whereKey($screen->id)
-            ->where(fn ($query) => $query->whereNull('last_seen_at')->orWhere('last_seen_at', '<', now()->subMinute()))
+        // Calendar minutes, not "60 seconds ago": updates 60-65 s apart would skip a minute now and then.
+        $minute = now()->startOfMinute();
+
+        $moved = ReadyScreen::whereKey($screen->id)
+            ->where(fn ($query) => $query->whereNull('last_seen_at')->orWhere('last_seen_at', '<', $minute))
             ->update(['last_seen_at' => now()]);
+
+        if ($moved > 0) {
+            ReadyScreenMinute::query()->insertOrIgnore(['outlet_id' => $screen->outlet_id, 'minute' => $minute]);
+        }
     }
 
     private function newToken(): string

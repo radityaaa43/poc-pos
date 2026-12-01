@@ -3,12 +3,18 @@
 namespace App\Testing\E2e\Scenarios;
 
 use App\Models\AuditLog;
+use App\Models\CashierShift;
 use App\Models\Outlet;
 use App\Models\ReadyScreen as Screen;
+use App\Models\ReadyScreenMinute;
 use App\Models\User;
+use App\Models\Warehouse;
+use App\Services\CashierShiftService;
 use App\Services\QueueNumberSettingsService;
 use App\Services\ReadyScreenService;
 use Database\Seeders\E2eSeeder;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 
 /**
  * Arrange scenarios for the order-ready screens (`screen.*`, REQ-012), on --arg=code=<outlet code> (default the E2E outlet).
@@ -47,7 +53,51 @@ class ReadyScreen
                 return ['outlet_id' => $target->id];
             },
 
-            // --arg=count screens named "Layar 1".. on an outlet whose display is on; --arg=revoked=1 revokes them.
+            // A shift at the outlet from --arg=from_ago to --arg=to_ago minutes ago (no to_ago: still open), by a
+            // cashier and on a warehouse of its own, so no other step sees it. Undone by screen.minutes-reset.
+            'screen.shift' => function (array $options) use ($outlet): array {
+                $target = $outlet($options);
+                $warehouse = Warehouse::firstOrCreate(
+                    ['code' => 'UPT-'.$target->code],
+                    ['outlet_id' => $target->id, 'name' => 'Gudang '.$target->code, 'is_active' => false],
+                );
+                $cashier = User::create([
+                    'name' => 'Kasir Layar', 'email' => 'uptime-shift-'.Str::lower(Str::random(8)).'@e2e.test',
+                    'password' => Hash::make(E2eSeeder::PASSWORD),
+                ]);
+                $shift = app(CashierShiftService::class)->openShift($cashier, $cashier, 0, null, $warehouse->id);
+                $closed = isset($options['to_ago']) ? now()->startOfMinute()->subMinutes((int) $options['to_ago']) : null;
+                $shift->update([
+                    'opened_at' => now()->startOfMinute()->subMinutes((int) $options['from_ago']),
+                    'closed_at' => $closed,
+                    'status' => $closed ? CashierShift::STATUS_CLOSED : CashierShift::STATUS_OPEN,
+                ]);
+
+                return ['shift_id' => $shift->id];
+            },
+
+            // The outlet's connected-screen minutes from --arg=from_ago down to --arg=to_ago minutes ago, inclusive.
+            'screen.minutes' => function (array $options) use ($outlet): array {
+                $id = $outlet($options)->id;
+                $rows = array_map(
+                    fn (int $ago) => ['outlet_id' => $id, 'minute' => now()->startOfMinute()->subMinutes($ago)],
+                    range((int) $options['from_ago'], (int) $options['to_ago']),
+                );
+
+                return ['inserted' => ReadyScreenMinute::query()->insertOrIgnore($rows)];
+            },
+
+            // Every outlet's minutes (the report starts at the first one recorded anywhere), and screen.shift's
+            // shifts and warehouses.
+            'screen.minutes-reset' => function (): array {
+                CashierShift::whereIn('user_id', User::where('email', 'like', 'uptime-shift-%@e2e.test')->select('id'))->delete();
+                Warehouse::where('code', 'like', 'UPT-%')->delete();
+
+                return ['deleted' => ReadyScreenMinute::query()->delete()];
+            },
+
+            // --arg=count screens named "Layar 1".. on an outlet whose display is on; --arg=revoked=1 revokes them;
+            // --arg=created_ago=<minutes> backdates them.
             'screen.create' => function (array $options) use ($outlet): array {
                 $target = $outlet($options);
                 $actor = User::where('email', 'superadmin@e2e.test')->firstOrFail();
@@ -60,6 +110,10 @@ class ReadyScreen
 
                     if (($options['revoked'] ?? '0') === '1') {
                         $service->revoke($screen, $actor);
+                    }
+
+                    if (isset($options['created_ago'])) {
+                        Screen::whereKey($screen->id)->update(['created_at' => now()->subMinutes((int) $options['created_ago'])]);
                     }
 
                     $names[] = $screen->name;

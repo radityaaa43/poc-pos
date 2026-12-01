@@ -27,5 +27,14 @@ On the outlet's row, **Layar Pesanan Siap** (`outlets-update`, own outlets only;
 - The poll is registered **outside the `web` group** (`bootstrap/app.php`, `then:`): no session, no cookie, no session write per poll.
 - Page and poll carry `Cache-Control: no-store` and `X-Robots-Tag: noindex` (`ReadyScreenHeaders`).
 - Failed lookups are limited to 10 a minute per link and 60 a minute per address, then 429 with `Retry-After`. A working link is never counted. A screen that gets 404 stops asking.
-- `last_seen_at` ("Terakhir terhubung") is written at most once a minute.
+- `last_seen_at` ("Terakhir terhubung") is written at most once a calendar minute.
 - The token is part of the URL path, so web-server and proxy access logs hold it until the link is revoked.
+
+## Screens connected
+
+The screens page shows **Layar terhubung (7 hari terakhir): p% dari jam buka** (#721, a REQ-012 success metric).
+
+- The write of `last_seen_at` also records the outlet's minute in `ready_screen_minutes` (one row per outlet per minute; no screen, viewer, device or IP). Rows older than 8 days are pruned daily at 03:00 (`model:prune`, so the scheduler must run).
+- Opening hours = the minutes with a cashier shift open on one of the outlet's warehouses; outlets have no opening-hours setting. Overlapping shifts count once.
+- p = opening minutes with a recorded screen ÷ opening minutes, over the last 7 days, starting no earlier than the outlet's first screen (revoked ones too) and the first minute any outlet recorded.
+- With no opening minute the line ends in `-`; an outlet that never had a screen shows no line. `ReadyScreenUptimeService`.

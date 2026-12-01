@@ -11,7 +11,7 @@ const quiet = `${button} border border-slate-200 text-slate-700 hover:bg-slate-5
 const card = "rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900";
 
 /** An outlet's order-ready screens (REQ-012 AC-03). A screen's link is shown once, right after it is made. */
-export default function ReadyScreens({ outlet, screens = [], feature_enabled: enabled = false }) {
+export default function ReadyScreens({ outlet, screens = [], feature_enabled: enabled = false, uptime = null }) {
     const { flash, errors: pageErrors } = usePage().props;
     const { t, i18n } = useTranslation();
     const [adding, setAdding] = useState(false);
@@ -104,8 +104,17 @@ export default function ReadyScreens({ outlet, screens = [], feature_enabled: en
                     </form>
                 )}
 
+                {uptime && (
+                    <div className={card}>
+                        <p className="font-semibold text-slate-800 dark:text-white">
+                            {uptime.percent === null ? t("readyScreen.uptime.figureNone") : t("readyScreen.uptime.figure", { percent: uptime.percent })}
+                        </p>
+                        <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{t("readyScreen.uptime.note")}</p>
+                    </div>
+                )}
+
                 <div className={card}>
-                    {screens.length === 0 && <p className="text-center text-sm text-slate-500">{t("readyScreen.admin.empty")}</p>}
+                    {screens.length === 0 &&<p className="text-center text-sm text-slate-500">{t("readyScreen.admin.empty")}</p>}
                     <ul className="divide-y divide-slate-100 dark:divide-slate-800">
                         {screens.map((screen) => (
                             <li key={screen.id} className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
