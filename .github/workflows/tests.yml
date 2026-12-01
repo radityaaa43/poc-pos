@@ -3,8 +3,10 @@ name: Tests
 on:
   pull_request:
     branches: [main]
-    # Drafts skip every job: the Tech Lead pre-reviews the draft, and Tests runs once when it is marked ready
-    # (2026-11-29: half of all runs were cancelled by the push that answered a pre-review).
+    # A draft runs a light set: "Backend (draft)", and "E2E (draft)" when the branch changes a spec or a path that
+    # tests/e2e/draft-map.json lists. The required jobs skip drafts and run once, when the PR is marked ready
+    # (2026-11-29: half of all runs were cancelled by the push that answered a pre-review). The draft jobs have
+    # their own names, so none of them can stand in for a required check.
     types: [opened, synchronize, reopened, ready_for_review]
   push:
     branches: [main]
@@ -166,6 +168,76 @@ jobs:
           path: coverage/backend
           retention-days: 14
 
+  # The pull request steps of "backend" for a draft: change both together.
+  backend-draft:
+    name: Backend (draft)
+    if: github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: ci-test-only
+          MYSQL_DATABASE: point_of_sales_ci
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -pci-test-only"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    env:
+      DB_CONNECTION: mysql
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_DATABASE: point_of_sales_ci
+      DB_USERNAME: root
+      DB_PASSWORD: ci-test-only
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # Pint --diff needs origin/main
+          persist-credentials: false
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: mbstring, pdo, pdo_mysql, sqlite3, zip, gd, exif
+          coverage: pcov
+
+      - name: Validate composer.json
+        run: composer validate --no-check-publish
+
+      - name: Install PHP dependencies
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Static analysis (Larastan)
+        run: composer analyse
+
+      - name: Code style (Pint, changed files)
+        run: vendor/bin/pint --test --diff=origin/main
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Build frontend
+        run: PUPPETEER_SKIP_DOWNLOAD=true npm ci --no-audit --no-fund && npm run build
+
+      - name: Prepare environment
+        run: |
+          cp .env.example .env
+          php artisan key:generate --force
+
+      - name: Run backend tests in parallel
+        run: php artisan test --parallel --processes=4
+
+  # "e2e-draft" below repeats this job's app bring-up for draft PRs: change both together.
   e2e:
     name: E2E (shard ${{ matrix.shard }}/${{ strategy.job-total }})
     if: github.event_name == 'push' || !github.event.pull_request.draft
@@ -330,3 +402,143 @@ jobs:
       - name: Fail if any shard failed
         if: needs.e2e.result != 'success'
         run: exit 1
+
+  # Separate from "e2e-draft" so a draft with nothing to run starts no MySQL, composer or Chromium.
+  draft-specs:
+    name: Pick draft e2e specs
+    if: github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      specs: ${{ steps.pick.outputs.specs }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 2 # HEAD^1 of the merge commit is the base tip
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Test the picker
+        run: node --test tests/e2e/support/draft-specs.test.mjs
+
+      - name: Pick specs
+        id: pick
+        run: node tests/e2e/support/draft-specs.mjs >> "$GITHUB_OUTPUT"
+
+  # The app bring-up of "e2e", one job, only the picked specs: change both together.
+  e2e-draft:
+    name: E2E (draft)
+    needs: draft-specs
+    if: needs.draft-specs.outputs.specs != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_DATABASE: point_of_sales_e2e
+          MYSQL_ROOT_PASSWORD: secret # throwaway service container, not a secret
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -psecret"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=30
+    env:
+      APP_ENV: e2e
+      APP_URL: http://127.0.0.1:8010
+      APP_TIMEZONE: UTC
+      DB_CONNECTION: mysql
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_DATABASE: point_of_sales_e2e
+      DB_USERNAME: root
+      DB_PASSWORD: secret
+      SESSION_DRIVER: database
+      CACHE_STORE: database
+      QUEUE_CONNECTION: sync
+      MAIL_MAILER: log
+      BCRYPT_ROUNDS: 4
+      INERTIA_SSR_ENABLED: 'false'
+      SECURITY_BOT_GUARD_MIN_SUBMIT_SECONDS: 0
+      AUTH_FORGOT_PASSWORD_THROTTLE: 1000,1
+      PHP_CLI_SERVER_WORKERS: 4
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: mbstring, pdo, pdo_mysql, sqlite3, zip, gd, exif
+          coverage: none
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install PHP dependencies
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Install JS dependencies
+        run: PUPPETEER_SKIP_DOWNLOAD=true npm ci --no-audit --no-fund
+
+      - name: Build frontend
+        run: npm run build
+
+      - name: Cache Playwright browsers
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Prepare app
+        run: |
+          cp .env.example .env
+          php artisan key:generate --force
+          php artisan e2e:reset
+
+      - name: Start app
+        # --no-reload keeps the env above; without it artisan serve falls back to .env.
+        run: |
+          php artisan serve --host=127.0.0.1 --port=8010 --no-reload > storage/logs/serve.log 2>&1 &
+          for _ in $(seq 1 60); do
+            curl -fsS -o /dev/null http://127.0.0.1:8010/login && exit 0
+            sleep 1
+          done
+          echo 'App did not start within 60 s' >&2
+          cat storage/logs/serve.log
+          exit 1
+
+      - name: Run the picked e2e specs
+        # $SPECS is unquoted on purpose: one file filter per word, each from the picker's allow-list.
+        # A picked folder can hold only fixme specs, hence --pass-with-no-tests.
+        run: npx playwright test -c tests/e2e/playwright.config.js --pass-with-no-tests $SPECS
+        env:
+          SPECS: ${{ needs.draft-specs.outputs.specs }}
+          E2E_SKIP_RESET: 1
+          E2E_BASE_URL: http://127.0.0.1:8010
+
+      - name: Upload traces and app logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-draft-failure
+          path: |
+            test-results
+            storage/logs
+          retention-days: 7

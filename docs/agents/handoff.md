@@ -82,7 +82,8 @@ The Tech Lead watches the limits and wakes the owner of a column that is off (se
   inside the feature PR and run in CI. A flaky test is fixed inside the next feature PR that meets
   it. A PR is re-run at most once for a known flake.
 - **E2E is the full regression suite** (maintainer, 2026-11-26).
-  - CI runs **every** feature's e2e on every PR. Shards split the same full suite and never run a subset.
+  - CI runs **every** feature's e2e on every ready PR. Shards split the same full suite and never run a subset.
+    The picked specs a draft runs (`tests/e2e/README.md` → In CI) are early feedback, not a gate.
   - **Every feature or change PR writes its own e2e in the same PR.** It goes in the feature's folder
     under `tests/e2e/features/`, with one test per AC tagged `@REQ-<n>-AC-<n>` that proves the AC as
     written. A PR without it isn't reviewed.
@@ -390,13 +391,14 @@ The Tech Lead does the only review of each PR in the Review column (maintainer, 
    - the e2e coverage per test-plan row (§13): each test is tagged with its criterion, asserts the REQ
      wording, and covers the main and the failure path;
    - the code against the plan and the standards.
-   The review runs on the draft, before CI: the E2E result itself is checked by the status script below.
+   The review runs on the draft, before the full CI run (a draft runs only the light set): the E2E result
+   itself is checked by the status script below.
    On a ticket that touches money, stock, locking, a webhook or existing data, it also checks lock
    order, idempotency and redelivery, partial failure and rollback, and the plan's TCs against the diff.
 2. **VERIFIED.** The Tech Lead posts the verdict comment (below) and wakes the developer with
    `verified <PR URL>`. It doesn't post the status itself: the draft head hasn't run CI yet.
 3. **Merge (GitHub).** The developer marks the PR ready (`gh pr ready <n>`) and arms auto-merge
-   (`gh pr merge <n> --auto --squash`). CI runs once. `dev-tools/review-status.py --auto-approve`
+   (`gh pr merge <n> --auto --squash`). The full CI run happens once. `dev-tools/review-status.py --auto-approve`
    (run every 5 minutes by the quota job) posts the `Tech Lead review` status when CI is green on that head, and
    GitHub merges once every required check is green. A `Backlog: none` PR has no business rows in the checklist.
    - **Merge-together.** Under a merge-together rule, the second PR's auto-merge is armed only after

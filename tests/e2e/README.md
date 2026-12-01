@@ -59,6 +59,13 @@ suite split between them, never a subset; to change the number of shards, edit t
 names and `--shard` both follow it). The ruleset requires the aggregate `E2E` check, not the shard jobs. Each
 shard job resets its own database.
 
+A **draft** pull request is the one exception: the jobs above are skipped, and `E2E (draft)` runs only the specs
+the branch adds or changes plus the feature folders that `draft-map.json` lists for the paths it changes
+(`support/draft-specs.mjs`; mapped folders stop at 40 spec files, and the job summary names what was picked and
+left out). With nothing picked the job is skipped. A changed support helper or scenario picks nothing by itself.
+The draft jobs are not required checks: marking the PR ready still runs the whole suite. Test the picker with
+`node --test tests/e2e/support/draft-specs.test.mjs`.
+
 ## Adding e2e for a new feature
 
 One folder per feature, one file per step, and the feature's PR carries its own folder.
@@ -85,6 +92,8 @@ This creates `features/08-purchase-orders/01-create-order.spec.js` from `support
 - The UI runs in Indonesian (`locale: 'id-ID'`, `i18nextLng=id`). Laravel validation messages such as
   `auth.failed` are English.
 - `npm run test:e2e:scaffold` checks the scaffolding command itself.
+- So draft PRs run your folder when its screen changes, add the path prefix and the folder to `draft-map.json`:
+  `"resources/js/Pages/Dashboard/PurchaseOrders/": ["08-purchase-orders"]`.
 
 ## Tag tests with the acceptance criteria they prove
 
