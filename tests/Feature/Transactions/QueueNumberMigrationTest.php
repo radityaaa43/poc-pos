@@ -20,7 +20,7 @@ class QueueNumberMigrationTest extends TestCase
 
     public function test_existing_sales_get_no_number_and_the_migration_reverses(): void
     {
-        $migration = require database_path('migrations/2027_01_01_600001_add_queue_number_to_transactions_and_create_queue_counters.php');
+        $migration = require database_path('migrations/2027_01_02_200001_add_queue_number_to_transactions_and_create_queue_counters.php');
 
         $migration->down();
         $this->assertFalse(Schema::hasColumn('transactions', 'queue_number'));
