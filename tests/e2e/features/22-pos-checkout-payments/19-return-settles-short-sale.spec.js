@@ -28,8 +28,10 @@ test.describe('POS checkout: a return settles a short transfer', () => {
 
         await boss.goto(`/dashboard/transactions/${sale.invoice}/print`);
         await expect(boss.getByText('Lunas', { exact: true })).toBeVisible();
-        await expect(boss.getByText(/Bayar ganda/).first()).toBeVisible();
-        await expect(boss.getByText(/Rp\s*5\.000/).first()).toBeVisible();
+        // The receipt carries the refund notice; the Bayar ganda mark is on the Riwayat row.
+        await expect(boss.getByRole('status').filter({ hasText: 'Kelebihan bayar' })).toContainText(/Kelebihan bayar Rp\s*5\.000 setelah retur — refund manual\./);
+        await boss.goto(`/dashboard/transactions/history?invoice=${sale.invoice}`);
+        await expect(boss.getByRole('row').filter({ hasText: sale.invoice })).toContainText('Bayar ganda — refund manual');
         expect(arrange('shiftclose.sale-state', { invoice: sale.invoice }).audit['payment.overpaid_after_return']).toBe(1);
     });
 });
