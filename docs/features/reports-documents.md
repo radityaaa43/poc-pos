@@ -142,7 +142,8 @@ spending other than raw materials and lists one outlet's month, with category an
   category, date, amount and actor, never the note.
 - An outlet with an expense record, whatever its status, cannot be deleted; deactivate it instead.
 - **Rollout**: `php artisan migrate`, `php artisan db:seed --class=PermissionSeeder`, then
-  `php artisan db:seed --class=RoleSeeder`.
+  `php artisan db:seed --class=RoleSeeder`. The seeders do not grant them to a shop's own roles: the owner does that
+  under Settings → Roles.
 - **Not in this release**: cancelling a record, and the profit report's expense line and net profit, arrive with PR B of
   #674.
 
