@@ -52,21 +52,20 @@ class SplitBillReportService
         $paid = (int) (clone $bills)->count();
 
         // A1 (#557): a bill counts as split when any of its splits has a paid part, whatever the split's status is
-        // now — a cancel after a paid part keeps that part paid. One group-by gives both types.
-        $byType = DB::table('transactions as t')
+        // now — a cancel after a paid part keeps that part paid. #639: with item splits it may hold both kinds, so each
+        // bill is classified once — per item if any paid part was an item part, else Bagi rata — inside one aggregate.
+        $counts = DB::table('transactions as t')
             ->join('bill_split_transactions as link', 'link.transaction_id', '=', 't.id')
             ->join('bill_splits as split', 'split.id', '=', 'link.bill_split_id')
             ->join('bill_split_parts as part', 'part.bill_split_id', '=', 'split.id')
             ->where('part.status', 'paid')
             ->whereIn('t.id', (clone $bills)->select('transactions.id'))
-            ->groupBy('split.type')
-            ->selectRaw('split.type, count(distinct t.id) as bills')
-            ->get()
-            ->mapWithKeys(fn (object $row) => [$row->type => (int) $row->bills]);
+            ->selectRaw("count(distinct t.id) as bills, count(distinct case when split.type = 'item' then t.id end) as item_bills")
+            ->first();
 
-        $equal = (int) ($byType['equal'] ?? 0);
-        $item = (int) ($byType['item'] ?? 0);
-        $split = $equal + $item;
+        $split = (int) $counts->bills;
+        $item = (int) $counts->item_bills;
+        $equal = $split - $item;
 
         return [
             'month' => $start->format('Y-m'),

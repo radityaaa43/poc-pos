@@ -152,4 +152,6 @@ table bills fully paid, how many were paid with a split (Bagi rata, per item) an
   later; a bill paid by two parts in two months counts in the later one.
 - A bill counts as split when **any split part was paid**, whatever the split's status is now: a split cancelled
   after a paid part still counts; a split cancelled before any payment does not (BR-4).
+- Each split bill is classified once: **per item** when any paid part was an item part (#428), otherwise **Bagi
+  rata** — so the two figures always add up to the split bills (#639).
 - Month boundaries use `APP_TIMEZONE` (WIB only when it is `Asia/Jakarta`); outlets have no timezone of their own.
