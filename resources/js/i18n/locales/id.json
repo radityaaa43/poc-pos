@@ -296,7 +296,6 @@
             "modifierSalesReport": "Penjualan per Opsi",
             "cashierShifts": "Shift Kasir",
             "auditLogs": "Audit Log",
-            "dailyExpenses": "Biaya Harian",
             "permissions": "Hak Akses",
             "roles": "Akses Group",
             "users": "Pengguna",
@@ -322,6 +321,8 @@
             "doublePpnReport": "Laporan PPN Ganda",
             "splitBillReport": "Laporan Split Bill",
             "taxReport": "Laporan Pajak",
+            "fixedCosts": "Biaya tetap",
+            "dailyExpenses": "Biaya Harian",
             "paymentFees": "Biaya pembayaran"
         },
         "menu": {
@@ -503,6 +504,7 @@
         "rejectTransfer": "Tolak transfer",
         "rejectReason": "Alasan penolakan",
         "confirmRejection": "Konfirmasi Tolak",
+        "receivedShort": "Jumlah diterima kurang Rp {{amount}}. Sisanya ditagih lewat Bayar selisih.",
         "hold": "Tahan",
         "resume": "Lanjutkan",
         "clearHold": "Hapus Hold",
@@ -997,7 +999,17 @@
             "completenessTitle": "Kelengkapan data",
             "completenessSummary": "{{complete}} dari {{items}} item dapur punya waktu lengkap sampai siap",
             "completenessBelow": "Di bawah target 95%",
-            "completenessHint": "Item yang masih berjalan ikut dihitung; angkanya naik saat item selesai."
+            "completenessHint": "Item yang masih berjalan ikut dihitung; angkanya naik saat item selesai.",
+            "queue": {
+                "title": "Nomor antrean",
+                "coverage": "Cakupan nomor",
+                "coverageValue": "{{numbered}} dari {{eligible}} pesanan ({{percent}}%)",
+                "median": "Median siap sampai diserahkan",
+                "medianValue": "{{value}} menit",
+                "timeLimit": "Keluar karena batas waktu",
+                "timeLimitValue": "{{left}} dari {{reached}} ({{percent}}%)",
+                "timeLimitNote": "Memakai batas waktu saat ini ({{minutes}} menit)."
+            }
         },
         "modifiers": {
             "title": "Penjualan per Opsi",
@@ -1305,6 +1317,7 @@
         }
     },
     "kitchen": {
+        "queueNumber": "Nomor antrean",
         "title": "Layar Dapur",
         "empty": "Belum ada pesanan",
         "noOutlet": "Pilih outlet terlebih dahulu",
@@ -1451,6 +1464,7 @@
             "tableBill": "Tagihan meja"
         },
         "offlineKitchen": {
+            "noQueueNumber": "Pesanan ini tidak memiliki nomor antrean.",
             "notice": "Dapur belum menerima pesanan ini. Sampaikan langsung ke dapur.",
             "close": "Tutup",
             "pending": "Pesanan offline yang belum diterima dapur: {{count}}"
@@ -1514,6 +1528,15 @@
         "cashRounding": {
             "rounding": "Pembulatan",
             "cashDue": "Total tunai"
+        },
+        "soldOutToday": {
+            "badge": "Habis hari ini",
+            "actions": "Atur ketersediaan",
+            "mark": "Tandai habis hari ini",
+            "clear": "Tersedia lagi",
+            "marked": "{{menu}} ditandai habis sampai akhir hari ini.",
+            "cleared": "{{menu}} tersedia lagi.",
+            "failed": "Gagal mengubah status menu."
         }
     },
     "outlets": {
@@ -1917,9 +1940,11 @@
         "costs": {
             "fixed_cost": "Biaya tetap",
             "fixed_costDescription": "Nominal bulanan dibagi per hari",
+            "payment_fee": "Biaya transaksi pembayaran",
+            "payment_feeDescription": "Dari tarif dan pembayaran yang diterima",
             "net": "Laba bersih (sebelum pajak penghasilan)",
             "netDescription": "Setelah waste dan biaya",
-            "hiddenNote": "Biaya harian, biaya tetap, dan laba bersih tidak ditampilkan saat filter faktur, kasir, pelanggan, atau gudang aktif.",
+            "hiddenNote": "Biaya harian, biaya tetap, biaya transaksi pembayaran, dan laba bersih tidak ditampilkan saat filter faktur, kasir, pelanggan, atau gudang aktif.",
             "failed": "Sebagian biaya tidak bisa dihitung; Laba bersih tidak ditampilkan."
         },
         "waste": {
@@ -1929,6 +1954,23 @@
             "afterWasteDescription": "Setelah dikurangi waste",
             "hiddenNote": "Biaya waste tidak ditampilkan saat filter faktur, kasir atau pelanggan aktif",
             "link": "Lihat laporan waste"
+        },
+        "paymentFee": {
+            "title": "Rincian biaya transaksi",
+            "method": "Metode bayar",
+            "payments": "Jumlah pembayaran",
+            "received": "Uang diterima",
+            "fee": "Biaya",
+            "notSet": "Belum diatur",
+            "empty": "Belum ada pembayaran pada periode ini",
+            "methods": {
+                "cash": "Tunai",
+                "bank_transfer": "Transfer Bank",
+                "qris": "QRIS",
+                "midtrans": "Midtrans",
+                "xendit": "Xendit",
+                "other": "Metode lain"
+            }
         }
     },
     "wasteReport": {
@@ -2097,5 +2139,27 @@
             "marketing": "Pemasaran",
             "other": "Lainnya"
         }
+    },
+    "fixedCosts": {
+        "title": "Biaya tetap",
+        "add": "Tambah biaya tetap",
+        "empty": "Belum ada biaya tetap.",
+        "outlet": "Outlet",
+        "allOutlets": "Semua outlet",
+        "chooseOutlet": "Pilih outlet",
+        "status": "Status",
+        "allStatuses": "Semua status",
+        "statuses": {
+            "active": "Aktif",
+            "ended": "Berakhir",
+            "cancelled": "Dibatalkan"
+        },
+        "name": "Nama",
+        "amount": "Nominal per bulan",
+        "startMonth": "Bulan mulai",
+        "endMonth": "Bulan akhir (opsional)",
+        "perMonth": "{{amount}} per bulan",
+        "period": "{{start}} sampai {{end}}",
+        "periodOpen": "Mulai {{start}}"
     }
 }

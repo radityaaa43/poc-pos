@@ -105,6 +105,19 @@ class FixedCostLinesTest extends TestCase
         $this->assertSame(100_000, $this->amount($cost, '2027-02-28', '2027-03-05'));
     }
 
+    public function test_months_set_from_a_computed_date_still_count_the_boundary_days(): void
+    {
+        // The change-amount path sets months from a Carbon, which SQLite then holds with a time part.
+        $cost = $this->cost(3_100_000);
+        $cost->update([
+            'start_month' => Carbon::parse('2027-01-01'),
+            'end_month' => Carbon::parse('2027-02-15')->startOfMonth()->subMonth(),
+        ]);
+
+        $this->assertSame(100_000, $this->amount($cost, '2027-01-31', '2027-02-28'));
+        $this->assertSame(100_000, $this->amount($cost, '2026-12-01', '2027-01-01'));
+    }
+
     public function test_a_cancelled_cost_is_never_counted(): void
     {
         $cost = $this->cost(3_100_000, status: FixedCost::STATUS_CANCELLED);

@@ -1,6 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { act, render, screen } from "@testing-library/react";
-import { Toaster } from "react-hot-toast";
+import toast, { Toaster } from "react-hot-toast";
 import i18n from "@/i18n";
 import { clearPendingTransactions, getPendingTransactions, queueTransaction } from "@/Utils/offlineDb";
 import { needsKitchen, OfflineKitchenMarker, queueOfflineSale } from "./OfflineKitchenNotice";
@@ -52,6 +52,23 @@ describe("queueOfflineSale", () => {
         const [row] = await getPendingTransactions("5:3");
         expect(row.needs_kitchen).toBe(true);
         expect(row.data).toEqual({ client_uuid: "b" });
+    });
+
+    // REQ-012 AC-11: where the outlet numbers counter orders, the cashier is told this one has none.
+    it.each([
+        ["in_store", true, true],
+        ["takeaway", true, true],
+        ["delivery", true, false],
+        ["in_store", false, false],
+    ])("a %s order with numbering %s says it has no queue number: %s", async (order_type, enabled, said) => {
+        mount();
+        await act(() => queueOfflineSale({ client_uuid: `q-${order_type}`, order_type }, "5:3", kitchenCart, enabled));
+
+        const alert = await screen.findByRole("alert");
+        expect(alert).toHaveTextContent(NOTICE);
+        if (said) expect(alert).toHaveTextContent("Pesanan ini tidak memiliki nomor antrean.");
+        else expect(alert).not.toHaveTextContent("nomor antrean");
+        act(() => toast.dismiss());
     });
 
     it("counts only this scope's unsynced kitchen sales", async () => {

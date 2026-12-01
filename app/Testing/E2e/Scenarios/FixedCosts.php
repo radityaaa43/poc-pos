@@ -30,7 +30,7 @@ class FixedCosts
                     'completed_tours' => TourController::TOURS,
                 ]);
                 $user->markEmailAsVerified();
-                $user->givePermissionTo('profits-access');
+                $user->givePermissionTo(['profits-access', 'fixed-costs-manage']);
                 $user->outlets()->attach($outlet->id, ['is_default' => true]);
 
                 $month = Carbon::now('Asia/Jakarta')->startOfMonth()->subMonth();
@@ -43,6 +43,9 @@ class FixedCosts
 
                 return [
                     'email' => $user->email,
+                    'outlet_id' => $outlet->id,
+                    'outlet' => $outlet->name,
+                    'current_month' => $month->copy()->addMonth()->format('Y-m'),
                     'amount' => $amount,
                     'month_start' => $month->toDateString(),
                     'tenth' => $month->format('Y-m-10'),

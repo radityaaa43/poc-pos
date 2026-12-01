@@ -14,9 +14,9 @@ const order = (items) => ({
     items,
 });
 
-const mount = (items) => render(
+const mount = (items, extra = {}) => render(
     <OrderCard
-        order={order(items)}
+        order={{ ...order(items), ...extra }}
         orders={[order(items)]}
         now={Date.now()}
         multi={false}
@@ -33,6 +33,23 @@ const mount = (items) => render(
 );
 
 describe("OrderCard", () => {
+    // REQ-012 AC-12
+    it("shows the queue number largest, above the order's own name", () => {
+        mount([], { queue_number: "A012" });
+
+        const number = screen.getByText("A012", { exact: false });
+        expect(number).toHaveClass("text-5xl");
+        expect(number).toHaveTextContent("Nomor antrean A012");
+        expect(number.compareDocumentPosition(screen.getByRole("heading", { name: "Meja 5" })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
+    it("shows an order without a queue number as before", () => {
+        mount([]);
+
+        expect(screen.getByRole("heading", { name: "Meja 5" })).toBeInTheDocument();
+        expect(screen.queryByText("Nomor antrean")).not.toBeInTheDocument();
+    });
+
     it("shows the chosen options, free ones included, and the note under the menu name", () => {
         mount([{ id: 9, title: "Kopi Susu", qty: 1, note: "tanpa gula", status: "accepted", modifiers: ["Large", "Jelly"] }]);
 

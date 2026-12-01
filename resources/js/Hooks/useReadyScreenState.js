@@ -4,7 +4,8 @@ export const POLL_MS = 5000;
 
 /**
  * An order-ready screen's poll (REQ-012): one request at a time, the next 5 seconds after the last one answered.
- * A 404 means the link is dead, so it stops. Any other failure keeps what is on screen and tries again.
+ * A `{state: "inactive"}` answer means the link is dead, so it stops. Any other failure, a 404 without that body included,
+ * keeps what is on screen and tries again.
  */
 export default function useReadyScreenState(stateUrl, initial) {
     const [screen, setScreen] = useState(initial);
@@ -21,11 +22,13 @@ export default function useReadyScreenState(stateUrl, initial) {
                     cache: "no-store",
                     headers: { Accept: "application/json" },
                     // A request that never answers would end the loop; old TV browsers have no timeout signal.
-                    signal: AbortSignal.timeout?.(10000),
+                    signal: globalThis.AbortSignal?.timeout?.(10000),
                 });
-                const next = response.status === 404 ? { state: "inactive" } : response.ok ? await response.json() : null;
-                if (!stopped && next) setScreen(next);
-                if (next?.state === "inactive") return;
+                const next = response.ok || response.status === 404 ? await response.json() : null;
+                const dead = next?.state === "inactive";
+                // A 404 from a proxy or a half-done deploy must not end the screen.
+                if (!stopped && (response.ok || dead)) setScreen(next);
+                if (dead) return;
             } catch {
                 // Offline or an unreadable answer: keep the last one.
             }

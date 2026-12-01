@@ -61,3 +61,21 @@ describe("thermal receipts of a rounded cash sale", () => {
         expect(screen.getByText("Total tunai").nextElementSibling).toHaveTextContent(/25\.100/);
     });
 });
+
+// REQ-012 AC-04: a numbered sale prints its queue number large on both widths.
+describe("thermal receipts of a numbered sale", () => {
+    it.each([
+        { paper: "58mm", receipt: (transaction) => <ThermalReceipt58mm transaction={transaction} /> },
+        { paper: "80mm", receipt: (transaction) => <ThermalReceipt transaction={transaction} /> },
+    ])("prints the number at $paper, and nothing without one", ({ receipt }) => {
+        const { unmount } = render(receipt({ ...sale, queue_number: "A012" }));
+
+        expect(screen.getByText("A012")).toHaveClass("text-4xl");
+        expect(screen.getByText(/Nomor antrean|Queue number/)).toBeInTheDocument();
+        unmount();
+
+        render(receipt({ ...sale, queue_number: null }));
+        expect(screen.getAllByText(/INV-1/).length).toBeGreaterThan(0);
+        expect(screen.queryByText(/Nomor antrean|Queue number/)).not.toBeInTheDocument();
+    });
+});

@@ -1,10 +1,21 @@
-import { describe, it, expect, vi, beforeAll } from "vitest";
+import { describe, it, expect, vi, beforeAll, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import i18n from "@/i18n";
 import ProductGrid from "./ProductGrid";
 
+const auth = vi.hoisted(() => ({ permissions: {} }));
+const router = vi.hoisted(() => ({ post: vi.fn(), delete: vi.fn() }));
+vi.mock("@inertiajs/react", () => ({ usePage: () => ({ props: { auth } }), router }));
+
 beforeAll(() => i18n.changeLanguage("id"));
+beforeEach(() => {
+    auth.permissions = {};
+    vi.clearAllMocks();
+    vi.stubGlobal("route", (name, id) => (id ? `${name}/${id}` : name));
+    // The anchored card menu measures itself; jsdom has no ResizeObserver.
+    vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
+});
 
 const kopi = {
     id: 1,
@@ -271,5 +282,72 @@ describe("ProductGrid", () => {
 
             expect(screen.getByPlaceholderText(/Cari produk/)).toBeDisabled();
         });
+    });
+});
+
+describe("ProductGrid, sold out today (REQ-014)", () => {
+    const marked = { ...teh, sold_out: true, sold_out_today: true };
+    const actions = (name) => screen.queryByRole("button", { name: "Atur ketersediaan", description: name });
+
+    it("says so on a marked card and does not add it", async () => {
+        const user = userEvent.setup();
+        const { onAddToCart } = renderGrid({ products: [marked] });
+
+        expect(screen.getByText("Habis hari ini")).toBeInTheDocument();
+        expect(cardButton("Teh Manis")).toBeDisabled();
+
+        await user.click(cardButton("Teh Manis"));
+
+        expect(onAddToCart).not.toHaveBeenCalled();
+    });
+
+    it("keeps the usual label on a recipe menu that is short but not marked", () => {
+        renderGrid({ products: [{ ...teh, sold_out: true, sold_out_today: false }] });
+
+        expect(screen.getByText("Habis")).toBeInTheDocument();
+        expect(screen.queryByText("Habis hari ini")).not.toBeInTheDocument();
+    });
+
+    it("offers no action without the permission", () => {
+        renderGrid({ products: [kopi, marked] });
+
+        expect(actions("Kopi Susu")).not.toBeInTheDocument();
+        expect(actions("Teh Manis")).not.toBeInTheDocument();
+    });
+
+    it("keeps the menu name out of the action's name, so the name finds only the card", () => {
+        auth.permissions = { "menu-sold-out-manage": true };
+        renderGrid({ products: [kopi] });
+
+        expect(screen.getAllByRole("button", { name: /Kopi Susu/ })).toHaveLength(1);
+        expect(actions("Kopi Susu")).toBeInTheDocument();
+    });
+
+    it("marks an unmarked menu", async () => {
+        auth.permissions = { "menu-sold-out-manage": true };
+        const user = userEvent.setup();
+        const { onAddToCart } = renderGrid({ products: [kopi] });
+
+        await user.click(actions("Kopi Susu"));
+        await user.click(await screen.findByRole("menuitem", { name: "Tandai habis hari ini" }));
+
+        expect(router.post).toHaveBeenCalledWith(
+            "transactions.menu-sold-out.store",
+            { product_id: 1 },
+            expect.objectContaining({ only: ["products"], preserveScroll: true })
+        );
+        expect(onAddToCart).not.toHaveBeenCalled();
+    });
+
+    it("makes a marked menu available again", async () => {
+        auth.permissions = { "menu-sold-out-manage": true };
+        const user = userEvent.setup();
+        renderGrid({ products: [marked] });
+
+        await user.click(actions("Teh Manis"));
+        await user.click(await screen.findByRole("menuitem", { name: "Tersedia lagi" }));
+
+        expect(router.delete).toHaveBeenCalledWith("transactions.menu-sold-out.destroy/2", expect.objectContaining({ only: ["products"] }));
+        expect(router.post).not.toHaveBeenCalled();
     });
 });

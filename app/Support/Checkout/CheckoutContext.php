@@ -36,6 +36,8 @@ class CheckoutContext
         public readonly ?string $addOnTo = null, // invoice of the order this sale adds to (#251)
         // How a redemption the locked balance no longer holds is handled (#612 A1): 'refuse' (POS web), 'cap' (API), 'cap_audit' (offline sync).
         public readonly string $pointsShortfall = 'refuse',
+        // A sale made offline is accepted though its menu was marked sold out since (REQ-014). Never from input.
+        public readonly bool $offlineSync = false,
     ) {}
 
     /** A sale rung up offline and sent later: the one caller that audits a capped redemption (PosApiController::syncOne). */

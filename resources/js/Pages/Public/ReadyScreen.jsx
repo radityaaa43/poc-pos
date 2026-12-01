@@ -45,8 +45,12 @@ export default function ReadyScreen({ state, language, outlet, screenName, state
                                         {icon}
                                         {t(`readyScreen.public.${column}`)}
                                     </h2>
-                                    {/* The queue numbers are added here; screen readers hear them as they change. */}
-                                    <div aria-live="polite" />
+                                    {/* Screen readers hear the numbers as they change. */}
+                                    <ul aria-live="polite" aria-labelledby={`ready-screen-${column}`} className="mt-6 flex flex-wrap gap-x-10 gap-y-4 text-5xl font-bold tabular-nums">
+                                        {(screen[column] ?? []).map((number) => (
+                                            <li key={number}>{number}</li>
+                                        ))}
+                                    </ul>
                                 </section>
                             ))}
                         </div>

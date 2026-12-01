@@ -20,6 +20,7 @@ use App\Models\User;
 use App\Models\Warehouse;
 use App\Services\CashierShiftService;
 use App\Services\CreditApprovalService;
+use App\Services\MenuSoldOutService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -571,5 +572,21 @@ class CreditApprovalTest extends TestCase
 
         $migration->up();
         $this->assertTrue(Schema::hasTable('credit_approval_requests'));
+    }
+
+    /** REQ-014 AC-08: an approval is a checkout too, so a menu marked while the sale waited stops it. */
+    public function test_approving_a_held_sale_of_a_sold_out_menu_is_refused(): void
+    {
+        $request = $this->requested();
+        app(MenuSoldOutService::class)->mark($this->outlet, $this->product, $this->cashier);
+
+        $this->from(route('transactions.index'))->actingAs($this->approver)
+            ->post(route('credit-approvals.approve', $request), ['reason' => 'Pelanggan lama'])
+            ->assertSessionHasErrors(['cart' => 'Produk Kasir sudah habis hari ini. Hapus dari keranjang untuk melanjutkan.']);
+
+        $this->assertSame(0, Transaction::count());
+        $this->assertSame(0, Receivable::count());
+        $this->assertSame('pending', $request->fresh()->status);
+        $this->assertSame(1, Cart::count());
     }
 }

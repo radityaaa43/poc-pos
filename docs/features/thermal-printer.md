@@ -107,3 +107,7 @@ Kembali              11.150
 
 - Untuk print via jaringan: gunakan `NetworkPrintConnector` atau `WindowsPrintConnector` (belum ada di codebase)
 - Print shift X/Z report juga memakai ThermalPrintService (`generateShiftReportText`)
+
+## Nomor antrean
+
+A sale with a queue number prints its label and the number at triple size (`GS ! 0x22`) above the invoice on the ESC/POS receipt, and first on the kitchen ticket.
