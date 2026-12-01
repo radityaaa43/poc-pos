@@ -24,7 +24,7 @@ export default function useReadyScreenState(stateUrl, initial, { onReady } = {})
     // The page itself is a server answer, but it lists no numbers (`ready: null`, nothing to compare the first poll with).
     const [answeredAt, setAnsweredAt] = useState(() => Date.now());
     const [staleSince, setStaleSince] = useState(null);
-    const last = useRef({ at: answeredAt, ready: null });
+    const last = useRef({ at: answeredAt, ready: null, cut: false });
     const announce = useRef(onReady);
     const dead = screen.state === "inactive";
 
@@ -51,10 +51,16 @@ export default function useReadyScreenState(stateUrl, initial, { onReady } = {})
         let stopped = false;
         const take = (next) => {
             const now = Date.now();
-            const { at, ready } = last.current;
-            const added = ready && now - at <= RECONNECT_SILENT_MS ? (next.ready ?? []).filter((number) => !ready.has(number)) : [];
+            const { at, ready, cut } = last.current;
+            let added = [];
+            if (ready && now - at <= RECONNECT_SILENT_MS) {
+                const numbers = next.ready ?? [];
+                // The list is the newest 30 only. After a cut one, a number behind every known one slid in from beyond the cap.
+                const end = cut ? numbers.reduce((known, number, index) => (ready.has(number) ? index : known), 0) : numbers.length;
+                added = numbers.slice(0, end).filter((number) => !ready.has(number));
+            }
             // A switched-off screen lists nothing, so whatever it lists when it comes back is not news either.
-            last.current = { at: now, ready: next.state === "active" ? new Set(next.ready) : null };
+            last.current = { at: now, ready: next.state === "active" ? new Set(next.ready) : null, cut: next.ready_more > 0 };
             setScreen(next);
             setAnsweredAt(now);
             if (added.length) {

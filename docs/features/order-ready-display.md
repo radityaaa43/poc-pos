@@ -51,6 +51,7 @@ Texts are in the screen's language, never the browser's.
 - Numbers are very large. A column is told apart by its title and icon.
 - A column shows as many numbers as fit whole, never more than 30, newest ready first. **+N lagi** / **+N more** beside the title counts every number not on screen.
 - A number that just turned ready is marked for 5 seconds with a bell and a frame, and pulses unless the device asks for reduced motion.
+- A number that only moves into the 30 listed because another left is not new: no mark, no chime.
 - **Chime:** one per answer that brings new ready numbers, only with the outlet's sound setting on and after **Nyalakan suara** / **Turn on sound** was tapped on that device since the page loaded. Browsers allow sound only after a tap; nothing is stored. The tones come from Web Audio (`Utils/readyChime.js`).
 - After 20 seconds without a good answer: **Koneksi terputus, data mungkin tidak terbaru** / **Connection lost, data may be out of date**, with dimmed columns. Polling goes on and the next answer clears it.
 - The first answer after a load, one more than 60 seconds after the last, and the first after the screen was switched back on mark and chime nothing.

@@ -111,6 +111,19 @@ describe("useReadyScreenState", () => {
             expect(onReady).toHaveBeenCalledTimes(1);
         });
 
+        it("does not take a number that slid in from beyond the 30 cap as new", async () => {
+            const cut = (ready) => answer(200, { state: "active", ready, ready_more: 1 });
+            fetch.mockResolvedValue(cut(["A004", "A002"]));
+            fetch.mockResolvedValueOnce(cut(["A003", "A002"])).mockResolvedValueOnce(cut(["A002", "A001"]));
+            const { onReady } = open();
+
+            await wait(5000);
+            expect(onReady).not.toHaveBeenCalled();
+            await wait(5000);
+            expect(onReady).toHaveBeenCalledTimes(1);
+            expect(onReady.mock.calls[0][0]).toEqual(["A004"]);
+        });
+
         it("does not take the numbers of a screen switched back on as new", async () => {
             fetch.mockResolvedValue(lists(["A001"]));
             fetch.mockResolvedValueOnce(lists(["A001"])).mockResolvedValueOnce(lists([], "disabled"));
