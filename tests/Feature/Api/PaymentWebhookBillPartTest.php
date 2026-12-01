@@ -30,7 +30,7 @@ class PaymentWebhookBillPartTest extends TestCase
         return $this->notify($gateway, 'BP'.$payment->id, 'paid', $amount ?? (int) $payment->amount, $reference);
     }
 
-    private function fail(BillPayment $payment, string $state = 'failed')
+    private function failNotice(BillPayment $payment, string $state = 'failed')
     {
         return $this->notify('midtrans', 'BP'.$payment->id, $state, (int) $payment->amount);
     }
@@ -91,7 +91,7 @@ class PaymentWebhookBillPartTest extends TestCase
         $part = $this->partAt($split);
         $payment = $this->charge($split, $part);
 
-        $this->fail($payment, $state)->assertOk();
+        $this->failNotice($payment, $state)->assertOk();
 
         $this->assertSame('failed', $payment->fresh()->status);
         $this->assertSame($reason, $payment->fresh()->failure_reason);
@@ -147,7 +147,7 @@ class PaymentWebhookBillPartTest extends TestCase
         $split = $this->split();
         $part = $this->partAt($split);
         $payment = $this->charge($split, $part);
-        $this->fail($payment)->assertOk();
+        $this->failNotice($payment)->assertOk();
 
         $this->pay($payment)->assertOk();
 
@@ -176,7 +176,7 @@ class PaymentWebhookBillPartTest extends TestCase
         $split = $this->split();
         $part = $this->partAt($split);
         $payment = $this->charge($split, $part);
-        $this->fail($payment)->assertOk();
+        $this->failNotice($payment)->assertOk();
         $this->payCash($split, $part)->assertSessionHasNoErrors();
 
         $this->pay($payment, reference: 'r1')->assertOk();
@@ -199,7 +199,7 @@ class PaymentWebhookBillPartTest extends TestCase
         $split = $this->split();
         $part = $this->partAt($split);
         $old = $this->charge($split, $part);
-        $this->fail($old)->assertOk();
+        $this->failNotice($old)->assertOk();
         $new = $this->charge($split, $part);
         $this->assertSame(2, $new->attempt);
 
@@ -218,12 +218,12 @@ class PaymentWebhookBillPartTest extends TestCase
         $split = $this->split();
         $part = $this->partAt($split);
         $old = $this->charge($split, $part);
-        $this->fail($old)->assertOk();
+        $this->failNotice($old)->assertOk();
         $blocking = $this->charge($split, $part);
         $this->pay($old, reference: 'r1')->assertOk();
         $this->assertTrue($this->billsMarked($split));
 
-        $this->fail($blocking)->assertOk();
+        $this->failNotice($blocking)->assertOk();
         $this->pay($old, reference: 'r1')->assertOk();
 
         $this->assertSame($old->id, $part->fresh()->bill_payment_id);
@@ -240,12 +240,12 @@ class PaymentWebhookBillPartTest extends TestCase
         foreach ([1, 2] as $position) {
             $part = $this->partAt($split, $position);
             $old[$position] = $this->charge($split, $part);
-            $this->fail($old[$position])->assertOk();
+            $this->failNotice($old[$position])->assertOk();
             $blocking[$position] = $this->charge($split, $part);
             $this->pay($old[$position])->assertOk();
         }
 
-        $this->fail($blocking[1])->assertOk();
+        $this->failNotice($blocking[1])->assertOk();
         $this->pay($old[1])->assertOk();
 
         $this->assertSame('paid', $this->partAt($split)->status);
@@ -288,7 +288,7 @@ class PaymentWebhookBillPartTest extends TestCase
         $split = $this->split();
         $part = $this->partAt($split);
         $payment = $this->charge($split, $part);
-        $this->fail($payment)->assertOk();
+        $this->failNotice($payment)->assertOk();
         $this->actingAs($this->cashier)->delete(route('dine.table-bill.cancel', $split))->assertSessionHasNoErrors();
 
         $this->pay($payment)->assertOk();
