@@ -21,7 +21,8 @@ class FixedCosts
     {
         return [
             // One fixed cost from last month on, 100.000 for each of that month's days (WIB).
-            'fixed-costs.seed' => function (): array {
+            // --arg=older=1 adds one that started two months ago, too old to cancel.
+            'fixed-costs.seed' => function (array $args): array {
                 $tag = Str::lower(Str::random(8));
                 $outlet = Outlet::create(['code' => 'ZFC-'.Str::upper($tag), 'name' => "Outlet FC {$tag}", 'is_active' => true]);
                 $user = User::create([
@@ -30,7 +31,7 @@ class FixedCosts
                     'completed_tours' => TourController::TOURS,
                 ]);
                 $user->markEmailAsVerified();
-                $user->givePermissionTo('profits-access');
+                $user->givePermissionTo(['profits-access', 'fixed-costs-manage']);
                 $user->outlets()->attach($outlet->id, ['is_default' => true]);
 
                 $month = Carbon::now('Asia/Jakarta')->startOfMonth()->subMonth();
@@ -40,9 +41,25 @@ class FixedCosts
                     'outlet_id' => $outlet->id, 'name' => 'Sewa', 'monthly_amount' => $amount,
                     'start_month' => $month->format('Y-m'),
                 ], $user);
+                if (! empty($args['older'])) {
+                    // The service trusts its caller, so it takes a start month the add form would refuse.
+                    app(FixedCostService::class)->create([
+                        'outlet_id' => $outlet->id, 'name' => 'Listrik', 'monthly_amount' => 275_000,
+                        'start_month' => $before->format('Y-m'),
+                    ], $user);
+                }
+                $current = $month->copy()->addMonth();
+                $next = $current->copy()->addMonth();
 
                 return [
                     'email' => $user->email,
+                    'outlet_id' => $outlet->id,
+                    'outlet' => $outlet->name,
+                    'current_month' => $current->format('Y-m'),
+                    'current_start' => $current->toDateString(),
+                    'current_end' => $current->copy()->endOfMonth()->toDateString(),
+                    'next_start' => $next->toDateString(),
+                    'next_end' => $next->copy()->endOfMonth()->toDateString(),
                     'amount' => $amount,
                     'month_start' => $month->toDateString(),
                     'tenth' => $month->format('Y-m-10'),

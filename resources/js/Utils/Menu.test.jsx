@@ -56,6 +56,17 @@ describe("sidebar Menu", () => {
         expect(hrefs("customers-credit-approve")).toContain("/discount-approvals.pending");
     });
 
+    it("shows fixed costs only to the permission that manages them", () => {
+        // REQ-013 AC-16 (#687).
+        const hrefs = (permission) =>
+            leaves(renderMenu({ auth: { super: false, permissions: { [permission]: true } } }))
+                .filter((i) => i.permissions === true)
+                .map((i) => i.href);
+
+        expect(hrefs("fixed-costs-manage")).toEqual(["/fixed-costs.index"]);
+        expect(hrefs("profits-access")).not.toContain("/fixed-costs.index");
+    });
+
     it.each([
         [["dine-orders-prepare"], 1],
         [["dine-orders-handover"], 1],

@@ -593,6 +593,30 @@ return [
         'points_short' => "The customer's points are no longer enough (:n left). Try again without redeeming points, or with fewer points.",
     ],
 
+    'fixed_costs' => [
+        'created' => 'Fixed cost added.',
+        'outlet' => 'Choose an outlet you can access.',
+        'name_required' => 'The cost name is required.',
+        'name_max' => 'The cost name may be at most 100 characters.',
+        'amount' => 'The amount must be a whole number from 1 to 1,000,000,000.',
+        'start_month' => 'The start month is required and cannot be before last month.',
+        'end_month' => 'The end month cannot be before the start month.',
+        'changed' => 'Fixed cost amount changed.',
+        'ended' => 'Fixed cost ended.',
+        'cancelled' => 'Fixed cost cancelled.',
+        'replaced' => 'replaced',
+        'month' => 'The month is required.',
+        'reason_required' => 'The cancellation reason is required.',
+        'reason_max' => 'The cancellation reason may be at most 255 characters.',
+        'closed' => 'This fixed cost has already ended or been cancelled. Reload the page.',
+        'same_amount' => 'The new amount is the same as the current one.',
+        'change_month' => 'Choose this month or later. The start month of this cost can be chosen only when it is not older than last month.',
+        'after_end' => 'The month cannot be after the end month.',
+        'end_past' => 'The end month must be this month or later, and not before the start month.',
+        'end_later' => 'Ending can only bring the end month earlier. Record an extension as a new fixed cost.',
+        'cancel_old' => 'A fixed cost whose start month has passed cannot be cancelled. Use End.',
+    ],
+
     /*
     |--------------------------------------------------------------------------
     | Validation Messages
