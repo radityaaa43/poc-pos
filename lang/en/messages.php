@@ -579,5 +579,9 @@ return [
         'note_invalid' => 'The note may hold at most 255 characters.',
         'key_invalid' => 'The form is incomplete. Reload the page and try again.',
         'audit_recorded' => 'Daily expense #:id recorded.',
+        'voided' => 'Daily expense voided.',
+        'already_voided' => ':name already voided this expense.',
+        'reason_invalid' => 'A reason is required, at most 500 characters.',
+        'audit_voided' => 'Daily expense #:id voided.',
     ],
 ];

@@ -40,6 +40,7 @@ Route::get('/documents/transactions/{invoice}/pdf/shipping', [DocumentController
 Route::get('/documents/receivables/{receivable}/pdf', [DocumentController::class, 'receivable'])->middleware('permission:receivables-access')->name('pdf.receivables.show');
 Route::get('/documents/payables/{payable}/pdf', [DocumentController::class, 'payable'])->middleware('permission:payables-access')->name('pdf.payables.show');
 
-// daily operating expenses (REQ-013): recorded, never edited
+// daily operating expenses (REQ-013): recorded, never edited; a wrong one is voided
 Route::get('/expenses', [OperatingExpenseController::class, 'index'])->middleware('permission:expenses-record|expenses-void')->name('expenses.index');
 Route::post('/expenses', [OperatingExpenseController::class, 'store'])->middleware('permission:expenses-record')->name('expenses.store');
+Route::post('/expenses/{expense}/void', [OperatingExpenseController::class, 'void'])->middleware('permission:expenses-void')->name('expenses.void');

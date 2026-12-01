@@ -123,10 +123,10 @@ Laporan yang sama juga menampilkan **waste per pencatat dan per hari** (jumlah c
 
 ## Daily Operating Expenses (REQ-013)
 
-**Biaya Harian** (`dashboard/expenses`, route names `expenses.index` and `expenses.store`) records an outlet's daily
+**Biaya Harian** (`dashboard/expenses`, route names `expenses.index`, `expenses.store` and `expenses.void`) records an outlet's daily
 spending other than raw materials and lists one outlet's month, with category and status filters.
 
-- **Permissions**: `expenses-record` records and reads the list; `expenses-void` reads the list. `manager` and
+- **Permissions**: `expenses-record` records and reads the list; `expenses-void` reads the list and cancels records. `manager` and
   `super-admin` get both from the seeders, `cashier` gets neither. A user lists and records only for the active outlets
   they can access.
 - **Date window**: from the 1st of last month to today, both in the application time zone (`APP_TIMEZONE`).
@@ -134,7 +134,12 @@ spending other than raw materials and lists one outlet's month, with category an
   (Perawatan dan perbaikan), `transport` (Transport), `supplies` (Kemasan dan perlengkapan), `marketing` (Pemasaran),
   `other` (Lainnya).
 - **Amount** is whole rupiah from 1 to 1,000,000,000; the note is optional, up to 255 characters. A record cannot be
-  edited or deleted, and one form sent twice stores one record (`client_key`).
+  edited or deleted, and one form sent twice stores one record (`client_key`; the key of another user or outlet is
+  refused).
+- **Batalkan** (`expenses-void`, an outlet the user can access): needs a reason of up to 500 characters. The record
+  shows **Dibatalkan** with who, when and why; the cost reverses on the day it is cancelled. Only the first of two
+  cancellations counts, and the second user is told who cancelled it. Audit event `operating_expense.voided` adds the
+  reason and the cancellation date.
 - **Total bulan** is every record dated in the month, whatever its status, minus the records cancelled in the month: a
   record cancelled in a later month stays in its own month and reverses in the cancellation month, so a total can be
   negative. The list shows the records dated or cancelled in the month; the filters narrow the rows, not the total.
@@ -144,8 +149,7 @@ spending other than raw materials and lists one outlet's month, with category an
 - **Rollout**: `php artisan migrate`, `php artisan db:seed --class=PermissionSeeder`, then
   `php artisan db:seed --class=RoleSeeder`. The seeders do not grant them to a shop's own roles: the owner does that
   under Settings → Roles.
-- **Not in this release**: cancelling a record, and the profit report's expense line and net profit, arrive with PR B of
-  #674.
+- **Not in this release yet**: the profit report's expense line and net profit (#674).
 
 ## QR Payment Report (REQ-005 success metrics)
 

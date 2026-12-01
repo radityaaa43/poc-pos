@@ -1989,6 +1989,10 @@
         "voidedBy": "Voided {{date}} by {{name}}: {{reason}}",
         "empty": "No daily expenses this month yet.",
         "noOutlet": "You have no outlet you can access yet.",
+        "void": "Void",
+        "voidTitle": "Void daily expense",
+        "reason": "Reason",
+        "voidConfirm": "Save",
         "statuses": {
             "recorded": "Recorded",
             "voided": "Voided"

@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 
-/** Daily operating expenses (e2e folder 99); its own outlets and user, so month totals are exact. */
+/** Daily operating expenses (e2e folder 100); its own outlets and user, so month totals are exact. */
 class Expenses
 {
     /**
@@ -21,6 +21,19 @@ class Expenses
     public static function registry(): array
     {
         return [
+            // One expense dated today in the outlet of --arg=email, recorded by that user. --arg=amount (150000).
+            'expenses.record' => function (array $options): array {
+                $user = User::where('email', $options['email'])->firstOrFail();
+                $service = app(OperatingExpenseService::class);
+                $note = 'Biaya '.Str::lower(Str::random(8));
+                $expense = $service->record([
+                    'outlet_id' => $user->outlets()->firstOrFail()->getKey(), 'category' => 'fuel', 'expense_date' => $service->today(),
+                    'amount' => (int) ($options['amount'] ?? 150000), 'note' => $note, 'client_key' => (string) Str::uuid(),
+                ], $user);
+
+                return ['id' => $expense->id, 'note' => $note, 'name' => $user->name];
+            },
+
             // A manager with one outlet of their own, plus one expense in a second outlet the manager can't
             // reach. Returns the login, both outlet names, that expense's note and the date window.
             'expenses.setup' => function (array $options): array {

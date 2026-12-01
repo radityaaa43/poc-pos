@@ -1989,6 +1989,10 @@
         "voidedBy": "Dibatalkan {{date}} oleh {{name}}: {{reason}}",
         "empty": "Belum ada biaya harian bulan ini.",
         "noOutlet": "Anda belum punya outlet yang bisa diakses.",
+        "void": "Batalkan",
+        "voidTitle": "Batalkan biaya harian",
+        "reason": "Alasan",
+        "voidConfirm": "Simpan",
         "statuses": {
             "recorded": "Tercatat",
             "voided": "Dibatalkan"

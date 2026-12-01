@@ -5,6 +5,7 @@ import toast from "react-hot-toast";
 import DashboardLayout from "@/Layouts/DashboardLayout";
 import Button from "@/Components/Dashboard/Button";
 import Input from "@/Components/Dashboard/Input";
+import Modal from "@/Components/Dashboard/Modal";
 import Pagination from "@/Components/Dashboard/Pagination";
 import Select from "@/Components/Dashboard/Select";
 import { SkeletonTable } from "@/Components/Dashboard/Skeleton";
@@ -66,11 +67,43 @@ function RecordForm({ outletId, categories, today, minDate, loading }) {
     );
 }
 
+// A record is never edited or deleted: it is voided with a reason (AC-04).
+function VoidModal({ expense, onClose }) {
+    const { t } = useTranslation();
+    const { data, setData, post, processing, errors } = useForm({ reason: "" });
+
+    const submit = (event) => {
+        event.preventDefault();
+        // A refusal (someone else voided it first) keeps the modal open; the list behind it reloads.
+        post(route("expenses.void", expense.id), { preserveScroll: true, onSuccess: onClose });
+    };
+
+    return (
+        <Modal show onClose={onClose} title={t("expenses.voidTitle")}>
+            <form onSubmit={submit} noValidate className="space-y-4">
+                <div>
+                    <label htmlFor="void_reason" className="block text-sm font-medium text-slate-700 dark:text-slate-300">{t("expenses.reason")}</label>
+                    <textarea id="void_reason" value={data.reason} maxLength={500} onChange={(e) => setData("reason", e.target.value)} className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 dark:border-slate-600 dark:bg-slate-800 dark:text-white" />
+                </div>
+                {(errors.reason || errors.expense) && (
+                    <p role="alert" className="text-sm text-danger-700 dark:text-danger-400">{errors.expense || errors.reason}</p>
+                )}
+                <div className="flex justify-end gap-2">
+                    <button type="button" onClick={onClose} className="min-h-11 rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 dark:border-slate-600 dark:text-slate-200">{t("common.buttons.cancel")}</button>
+                    <button type="submit" disabled={processing || !data.reason.trim()} aria-busy={processing} className="min-h-11 rounded-lg bg-primary-500 px-4 py-2 text-sm font-medium text-white hover:bg-primary-600 disabled:opacity-50">{t("expenses.voidConfirm")}</button>
+                </div>
+            </form>
+        </Modal>
+    );
+}
+
 export default function Index({ expenses, total, outlets, outletId, month, filters, categories, today, minDate }) {
     const { t, i18n } = useTranslation();
     const { flash } = usePage().props;
     const { can } = useAuthorization();
     const [loading, setLoading] = useState(false);
+    // The record being voided; the modal's own state starts empty for each one.
+    const [voiding, setVoiding] = useState(null);
     const locale = i18n.language === "en" ? "en-GB" : "id-ID";
     // A plain day (Y-m-d) is formatted in UTC, so the browser zone never shifts it.
     const day = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone: "UTC" });
@@ -155,12 +188,18 @@ export default function Index({ expenses, total, outlets, outletId, month, filte
                                             {t("expenses.voidedBy", { date: day.format(new Date(expense.voided_on)), name: expense.voider?.name ?? "-", reason: expense.void_reason })}
                                         </p>
                                     )}
+                                    {expense.status === "recorded" && can("expenses-void") && (
+                                        <button type="button" onClick={() => setVoiding(expense)} className="min-h-11 rounded-lg border border-danger-300 px-3 py-2 text-sm font-medium text-danger-700 hover:bg-danger-50 dark:border-danger-700 dark:text-danger-400">
+                                            {t("expenses.void")}
+                                        </button>
+                                    )}
                                 </li>
                             ))}
                         </ul>
                     )}
                     {/* Mounted only with pages: Pagination calls a hook after its early return. */}
                     {expenses.links.length > 3 && <Pagination links={expenses.links} />}
+                    {voiding && <VoidModal expense={voiding} onClose={() => setVoiding(null)} />}
                 </>
             )}
         </>
