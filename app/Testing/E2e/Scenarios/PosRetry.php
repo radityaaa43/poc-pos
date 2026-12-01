@@ -8,6 +8,7 @@ use App\Models\Transaction;
 use App\Models\TransactionTender;
 use App\Models\User;
 use App\Models\Warehouse;
+use App\Services\CashierShiftService;
 use App\Testing\E2e\Scenarios;
 use Database\Seeders\E2eSeeder;
 use Illuminate\Support\Str;
@@ -72,6 +73,23 @@ class PosRetry
                 ]);
 
                 return $sale + ['owed' => 15000];
+            },
+
+            // #646: a 10.000 bank transfer sale whose discount was denied (it holds no close and no close cancels it),
+            // left on the cashier's shift closed normally, so its confirmation comes late.
+            'posretry.late-transfer' => function (array $options): array {
+                $shiftId = Scenarios::registry()['pos.open-shift']($options)['shift_id'];
+                $sale = Scenarios::registry()['posretry.failed-sale']([...$options, 'qty' => '1', 'status' => 'unpaid']);
+                $accountId = Scenarios::registry()['pos.bank-account']([])['bank_account_id'];
+                Transaction::findOrFail($sale['transaction_id'])->update([
+                    'payment_method' => TransactionTender::METHOD_BANK_TRANSFER,
+                    'bank_account_id' => $accountId,
+                    'discount_approval_status' => 'denied',
+                ]);
+                $shift = CashierShift::whereKey($shiftId)->firstOrFail();
+                app(CashierShiftService::class)->closeShift($shift, User::findOrFail($shift->user_id), (int) $shift->opening_cash);
+
+                return $sale + ['shift_id' => $shift->id];
             },
 
             // Marks --arg=transaction_id as auto-expired and restocked, the way ExpirePendingTransactionsCommand leaves it.

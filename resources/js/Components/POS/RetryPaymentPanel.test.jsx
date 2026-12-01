@@ -63,6 +63,16 @@ describe("RetryPaymentPanel", () => {
         expect(screen.getByText(/Sisa tagihan: Rp\s*5\.277/)).toBeInTheDocument();
     });
 
+    // #646: the rest of a transfer received short is the difference too.
+    it("asks for Bayar selisih after a short transfer receipt", () => {
+        renderPanel({
+            transaction: { ...failed, payment_method: "split", payment_status: "unpaid", transfer_received_amount: 6000, retry_amount: 4000 },
+        });
+
+        expect(screen.getByText("Bayar selisih")).toBeInTheDocument();
+        expect(screen.getByText(/Sisa tagihan: Rp\s*4\.000/)).toBeInTheDocument();
+    });
+
     it("says what the sale still owes and computes the change from it", async () => {
         const user = userEvent.setup();
         renderPanel({ transaction: { ...failed, retry_amount: 30000 } });

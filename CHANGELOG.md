@@ -7,6 +7,7 @@ All notable application releases are listed here. Git tags using the same
 
 ### Added
 
+- **Queue number on paper and in the kitchen**: large on the thermal receipts and first on the kitchen card and ticket; an offline order is told apart as having none. `#655`.
 - **Queue numbers at checkout**: counter and takeaway sales with food to prepare get the outlet's next number (web and API), shown on the sale, the sales list and its search; a held number is skipped and an add-on keeps its order's number. `QueueNumberService`, `#670`.
 - **Reject a pending bank transfer**: a user with the transfer permission rejects it with an audited reason from the confirm dialog (**Tolak transfer**; web and API). The sale becomes failed and is paid by any method; the short-receipt refusal now names this action. `TransactionTenderService::rejectTransfer`, `#599`.
 - **Queue number settings per outlet** (Layar Pesanan Siap): switch, prefix, digits, daily reset, ready timeout and chime in the outlet form and the outlet API, with a preview and an audit row. Every outlet is off; numbering at checkout follows. `QueueNumberSettingsService`, `#655`.

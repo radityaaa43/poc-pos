@@ -22,6 +22,9 @@ class RoleSeeder extends Seeder
 
         // Read before the syncs below hand modifiers-manage to any role.
         $firstModifierGrant = Permission::where('name', 'modifiers-manage')->whereHas('roles')->doesntExist();
+        $firstSoldOutGrant = Permission::where('name', 'menu-sold-out-manage')->whereHas('roles')->doesntExist();
+        $cashierMaySellOut = Role::where('name', 'cashier')
+            ->whereHas('permissions', fn ($query) => $query->where('name', 'menu-sold-out-manage'))->exists();
 
         $this->createRoleWithPermissions('users-access', '%users%');
         $this->createRoleWithPermissions('roles-access', '%roles%');
@@ -109,6 +112,15 @@ class RoleSeeder extends Seeder
             ->when(! $firstModifierGrant, fn ($query) => $query->where('name', 'products-access'))
             ->get()
             ->each->givePermissionTo('modifiers-manage');
+
+        // REQ-014 BR-2: every role that works the POS may mark a menu sold out, given on the first run only. A later
+        // run restores it to the built-in cashier (re-synced above) only when the cashier still had it.
+        if ($firstSoldOutGrant || $cashierMaySellOut) {
+            Role::whereHas('permissions', fn ($query) => $query->where('name', 'pos-access'))
+                ->when(! $firstSoldOutGrant, fn ($query) => $query->where('name', 'cashier'))
+                ->get()
+                ->each->givePermissionTo(Permission::where('name', 'menu-sold-out-manage')->get());
+        }
 
         // #650 BR-2: the built-in roles-access role is re-synced above, so give it the settings save right back.
         // A shop's own roles got it once, from the migration. manager and super-admin already sync it.

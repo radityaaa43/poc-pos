@@ -180,7 +180,7 @@ class KitchenCancellationTest extends TestCase
         $ticket = $response->json('cancellations.0');
         $event = KitchenCancellation::firstOrFail();
         $this->assertCount(1, $response->json('cancellations'));
-        $this->assertSame(['key', 'number', 'type', 'unpaid', 'since', 'cancellation_ids', 'items'], array_keys($ticket));
+        $this->assertSame(['key', 'number', 'queue_number', 'type', 'unpaid', 'since', 'cancellation_ids', 'items'], array_keys($ticket));
         $this->assertSame('c'.$return->id.'t'.$sale->id, $ticket['key']);
         $this->assertSame('Meja 5', $ticket['number']);
         $this->assertSame('dine_in', $ticket['type']);

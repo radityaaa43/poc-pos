@@ -53,4 +53,32 @@ test.describe('queue number: offline sale', () => {
         await page.goto(`/dashboard/transactions/${online}/print`);
         await expect(number).toHaveText('A001');
     });
+
+    test('offline, the kitchen notice says a dine-in order has no queue number, and a delivery order gets only the kitchen sentence', { tag: ['@REQ-012-AC-11'] }, async ({ asRole, arrange, uniq }) => {
+        const title = uniq('Nasi');
+        const customer = uniq('Budi');
+        const KITCHEN = 'Dapur belum menerima pesanan ini. Sampaikan langsung ke dapur.';
+        const NO_NUMBER = 'Pesanan ini tidak memiliki nomor antrean.';
+        arrange('kitchen.flag', { product_id: arrange('product', { title, stock: 10 }).product_id });
+        arrange('offline.customer', { name: customer });
+        arrange('queue.setting', { queue_enabled: 1, queue_prefix: 'A', queue_digits: 3 });
+        arrange('open-shift', { cash: 100000 });
+        const page = await asRole(cashier);
+        const notice = page.getByRole('alert').filter({ hasText: KITCHEN });
+
+        for (const [orderType, unnumbered] of [['Di Tempat', true], ['Diantar', false]]) {
+            arrange('offline.clear-cart');
+            await fillCart(page, { title, customer }); // loads the POS afresh, so no earlier notice is left
+            await page.getByRole('button', { name: orderType, exact: true }).click();
+            await page.context().setOffline(true);
+            await page.getByRole('button', { name: 'Selesaikan Transaksi' }).click();
+
+            await expect(notice).toContainText(KITCHEN);
+            if (unnumbered) await expect(notice).toContainText(NO_NUMBER);
+            else await expect(notice).not.toContainText(NO_NUMBER);
+
+            await page.context().setOffline(false);
+            await expect.poll(() => readQueue(page)).toHaveLength(0);
+        }
+    });
 });

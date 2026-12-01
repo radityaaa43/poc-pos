@@ -131,6 +131,23 @@ stored rows.
 
 Laporan yang sama juga menampilkan **waste per pencatat dan per hari** (jumlah catatan, nilai, dan berapa catatan yang nilainya di batas persetujuan outlet atau sampai 10% di bawahnya; batas yang dipakai adalah batas outlet saat ini, ditulis di tabel) supaya deretan catatan kecil di bawah batas terlihat, dan **persentase waste**: biaya waste bersih periode itu dibagi HPP penjualan periode itu (harga pokok `cost_total` penjualan, dikurangi retur yang barangnya dikembalikan ke stok; penjualan yang dibatalkan permanen tidak dihitung). Tanpa penjualan, persentase tidak ditampilkan.
 
+## Profit Report: Biaya transaksi pembayaran
+
+The cost line **Biaya transaksi pembayaran** is what the payment providers take from the money received in the period.
+Rates are set per outlet and method (Settings → Biaya pembayaran, ADR 0002) and applied when the report is read, so a
+new rate never rewrites an earlier day.
+
+- Counted: every paid sale by its own method and every paid part of a split by the part's method, on the day the money
+  arrived (`paid_at`, else the sale's `created_at`). A transfer counts the amount received. A completed return keeps
+  its fee. Pending, expired, unpaid and cancelled payments carry none.
+- Not counted yet: payments on dine-in bills and receivables (#676).
+- A method without a rate shows **Belum diatur** and adds nothing; only a saved 0 % rate shows Rp 0. An outlet with no
+  rate at all shows **Belum diatur** instead of a figure. A gateway's own method names (for example `gopay`) are summed
+  under **Metode lain** without a fee.
+- **Rincian biaya transaksi** lists payments, money received and fee per method.
+- Under an invoice, cashier, customer or warehouse filter the line, its breakdown and Laba bersih are hidden.
+- Also in `GET /api/v1/reports/profits` (`summary.cost_lines`, `summary.payment_fee_total`, `summary.net_profit`).
+
 ## Daily Operating Expenses (REQ-013)
 
 **Biaya Harian** (`dashboard/expenses`, route names `expenses.index` and `expenses.store`) records an outlet's daily
