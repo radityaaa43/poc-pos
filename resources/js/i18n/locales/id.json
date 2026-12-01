@@ -1650,6 +1650,22 @@
             "estimateNote": "Perkiraan. Total akhir ditetapkan saat staf menerima pesanan Anda.",
             "menuNote": "Service charge dan pajak, bila ada, ditambahkan ke tagihan Anda.",
             "includes": "Sudah termasuk {{amounts}}"
+        },
+        "move": {
+            "button": "Pindah meja",
+            "title": "Pindahkan pesanan ke meja lain",
+            "groupNote": "Pesanan ini dan pesanan tambahannya ikut pindah.",
+            "loading": "Memuat meja…",
+            "empty": "Tidak ada meja lain",
+            "loadFailed": "Gagal memuat daftar meja.",
+            "retry": "Coba lagi",
+            "occupiedNote": "Tagihan tetap terpisah.",
+            "reserved": "Dipesan atas nama {{name}}",
+            "confirm": "Pindah",
+            "cancel": "Batal",
+            "success": "Pesanan dipindah ke {{table}}.",
+            "failed": "Gagal memindah pesanan.",
+            "offline": "Tidak ada koneksi. Pesanan tidak dipindah."
         }
     },
     "modifiers": {
