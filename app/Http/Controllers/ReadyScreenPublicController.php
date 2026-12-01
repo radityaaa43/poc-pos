@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\QueueNumberSettingsService;
+use App\Services\ReadyBoardService;
 use App\Services\ReadyScreenService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -20,7 +22,11 @@ class ReadyScreenPublicController extends Controller
 
     private const IP_LIMIT = 60;
 
-    public function __construct(private readonly ReadyScreenService $screens) {}
+    public function __construct(
+        private readonly ReadyScreenService $screens,
+        private readonly ReadyBoardService $board,
+        private readonly QueueNumberSettingsService $queueSettings,
+    ) {}
 
     public function show(Request $request, string $token): Response
     {
@@ -57,14 +63,15 @@ class ReadyScreenPublicController extends Controller
 
         $this->screens->touch($screen);
 
-        // These keys and no others: queue numbers only, never a name, an invoice or an amount. The lists fill later.
+        $settings = $this->queueSettings->get($screen->outlet);
+        $state = $this->screens->stateOf($screen, $settings);
+
+        // These keys and no others: queue numbers only, never a name, an invoice or an amount.
         return response()->json([
-            'state' => $this->screens->stateOf($screen),
+            'state' => $state,
             'outlet' => $screen->outlet?->name,
             'clock' => now()->format('H:i'),
-            'preparing' => [],
-            'ready' => [],
-        ]);
+        ] + ($state === 'active' ? $this->board->forOutlet($screen->outlet, $settings) : ReadyBoardService::EMPTY));
     }
 
     /**

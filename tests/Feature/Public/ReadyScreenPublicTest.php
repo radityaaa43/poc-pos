@@ -35,7 +35,7 @@ class ReadyScreenPublicTest extends TestCase
             ->where('stateUrl', "/layar/{$token}/state"));
 
         $this->poll($token)->assertOk()->assertExactJson([
-            'state' => 'active', 'outlet' => 'Outlet MAL', 'clock' => '03:04', 'preparing' => [], 'ready' => [],
+            'state' => 'active', 'outlet' => 'Outlet MAL', 'clock' => '03:04', 'preparing' => [], 'ready' => [], 'preparing_more' => 0, 'ready_more' => 0,
         ]);
     }
 
@@ -162,7 +162,7 @@ class ReadyScreenPublicTest extends TestCase
         app(QueueNumberSettingsService::class)->update($outlet, ['queue_enabled' => $displayOn]);
 
         $this->poll($token)->assertOk()->assertExactJson([
-            'state' => 'disabled', 'outlet' => 'Outlet MAL', 'clock' => '03:04', 'preparing' => [], 'ready' => [],
+            'state' => 'disabled', 'outlet' => 'Outlet MAL', 'clock' => '03:04', 'preparing' => [], 'ready' => [], 'preparing_more' => 0, 'ready_more' => 0,
         ]);
         $this->get(route('ready-screen.show', $token))->assertOk()
             ->assertInertia(fn (Assert $page) => $page->where('state', 'disabled'));
@@ -214,7 +214,7 @@ class ReadyScreenPublicTest extends TestCase
         $this->assertDatabaseCount('sessions', 1);
     }
 
-    public function test_last_seen_is_written_at_most_once_a_minute_in_five_queries_at_most(): void
+    public function test_last_seen_is_written_at_most_once_a_minute_in_six_queries_at_most(): void
     {
         [$screen, $token] = $this->screen($this->outlet());
         $seen = fn (): ?string => $screen->refresh()->last_seen_at?->toDateTimeString();
@@ -222,7 +222,8 @@ class ReadyScreenPublicTest extends TestCase
         $this->travelTo('2026-12-01 03:00:00');
         DB::enableQueryLog();
         $this->poll($token);
-        $this->assertLessThanOrEqual(5, count(DB::getQueryLog()));
+        // The first poll of a minute also records the outlet's minute.
+        $this->assertLessThanOrEqual(6, count(DB::getQueryLog()));
         DB::disableQueryLog();
         $this->assertSame('2026-12-01 03:00:00', $seen());
 

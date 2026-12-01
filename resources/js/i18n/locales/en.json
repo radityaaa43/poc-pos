@@ -296,7 +296,6 @@
             "modifierSalesReport": "Sales per Option",
             "cashierShifts": "Cashier Shifts",
             "auditLogs": "Audit Logs",
-            "dailyExpenses": "Daily Expenses",
             "permissions": "Permissions",
             "roles": "Access Groups",
             "users": "Users",
@@ -322,6 +321,8 @@
             "doublePpnReport": "Double PPN Report",
             "splitBillReport": "Split Bill Report",
             "taxReport": "Tax Report",
+            "fixedCosts": "Fixed costs",
+            "dailyExpenses": "Daily Expenses",
             "paymentFees": "Payment fees"
         },
         "menu": {
@@ -998,7 +999,17 @@
             "completenessTitle": "Data completeness",
             "completenessSummary": "{{complete}} of {{items}} kitchen items have times up to ready",
             "completenessBelow": "Below the 95% target",
-            "completenessHint": "Open items still count; this share rises as they finish."
+            "completenessHint": "Open items still count; this share rises as they finish.",
+            "queue": {
+                "title": "Queue numbers",
+                "coverage": "Number coverage",
+                "coverageValue": "{{numbered}} of {{eligible}} orders ({{percent}}%)",
+                "median": "Median ready to handed over",
+                "medianValue": "{{value}} min",
+                "timeLimit": "Left by the time limit",
+                "timeLimitValue": "{{left}} of {{reached}} ({{percent}}%)",
+                "timeLimitNote": "Uses the current time limit ({{minutes}} min)."
+            }
         },
         "modifiers": {
             "title": "Sales per Option",
@@ -2036,57 +2047,35 @@
     "cart": {
         "shiftClosed": "Shift closed"
     },
-    "readyScreen": {
-        "admin": {
-            "title": "Order-ready screens",
-            "back": "Back to outlets",
-            "add": "Add screen",
-            "name": "Screen name",
-            "language": "Language",
-            "create": "Create screen",
-            "off": "Turn on the order-ready display in the outlet settings first.",
-            "empty": "No screens yet.",
-            "active": "Active",
-            "revoked": "Revoked",
-            "lastSeen": "Last connected",
-            "never": "Never",
-            "revoke": "Revoke",
-            "regenerate": "New link",
-            "linkTitle": "Screen link (shown once)",
-            "linkHint": "Copy this link now. It will not be shown again.",
-            "copy": "Copy link",
-            "copied": "Link copied.",
-            "failed": "The screen change could not be saved."
-        },
-        "public": {
-            "preparing": "Preparing",
-            "ready": "Ready for pickup",
-            "updated": "Updated {{time}}",
-            "inactive": "This screen is no longer active",
-            "disabled": "The order-ready screen is turned off for this outlet"
-        }
-    },
-    "paymentFees": {
-        "title": "Payment fees",
-        "subtitle": "What each payment provider takes, per method. A rate effective today also applies to today's earlier payments.",
+    "fixedCosts": {
+        "title": "Fixed costs",
+        "add": "Add fixed cost",
+        "empty": "No fixed costs yet.",
         "outlet": "Outlet",
-        "noOutlet": "There is no outlet you can access yet.",
-        "methods": {
-            "cash": "Cash",
-            "bank_transfer": "Bank transfer",
-            "midtrans": "Midtrans",
-            "xendit": "Xendit",
-            "qris": "QRIS"
+        "allOutlets": "All outlets",
+        "chooseOutlet": "Choose an outlet",
+        "status": "Status",
+        "allStatuses": "All statuses",
+        "statuses": {
+            "active": "Active",
+            "ended": "Ended",
+            "cancelled": "Cancelled"
         },
-        "notSet": "Not set",
-        "rate": "{{percent}} % + {{fixed}}",
-        "rate_percent": "Percent",
-        "fixed_amount": "Fixed fee per payment (Rp)",
-        "effective_from": "Effective from",
-        "example": "{{amount}} → fee {{fee}}",
-        "history": "Rate history",
-        "rateHeading": "Rate",
-        "offline": "No connection. The rate was not saved."
+        "name": "Name",
+        "amount": "Amount per month",
+        "startMonth": "Start month",
+        "endMonth": "End month (optional)",
+        "perMonth": "{{amount}} per month",
+        "period": "{{start}} to {{end}}",
+        "periodOpen": "From {{start}}",
+        "changeAmount": "Change amount",
+        "newAmount": "New amount per month",
+        "effectiveMonth": "From month",
+        "end": "End",
+        "endUntil": "Until month",
+        "cancel": "Cancel cost",
+        "reason": "Cancellation reason",
+        "reasonShown": "Reason: {{reason}}"
     },
     "expenses": {
         "title": "Daily Expenses",
@@ -2122,6 +2111,63 @@
             "supplies": "Packaging and supplies",
             "marketing": "Marketing",
             "other": "Other"
+        }
+    },
+    "paymentFees": {
+        "title": "Payment fees",
+        "subtitle": "What each payment provider takes, per method. A rate effective today also applies to today's earlier payments.",
+        "outlet": "Outlet",
+        "noOutlet": "There is no outlet you can access yet.",
+        "methods": {
+            "cash": "Cash",
+            "bank_transfer": "Bank transfer",
+            "midtrans": "Midtrans",
+            "xendit": "Xendit",
+            "qris": "QRIS"
+        },
+        "notSet": "Not set",
+        "rate": "{{percent}} % + {{fixed}}",
+        "rate_percent": "Percent",
+        "fixed_amount": "Fixed fee per payment (Rp)",
+        "effective_from": "Effective from",
+        "example": "{{amount}} → fee {{fee}}",
+        "history": "Rate history",
+        "rateHeading": "Rate",
+        "offline": "No connection. The rate was not saved."
+    },
+    "readyScreen": {
+        "admin": {
+            "title": "Order-ready screens",
+            "back": "Back to outlets",
+            "add": "Add screen",
+            "name": "Screen name",
+            "language": "Language",
+            "create": "Create screen",
+            "off": "Turn on the order-ready display in the outlet settings first.",
+            "empty": "No screens yet.",
+            "active": "Active",
+            "revoked": "Revoked",
+            "lastSeen": "Last connected",
+            "never": "Never",
+            "revoke": "Revoke",
+            "regenerate": "New link",
+            "linkTitle": "Screen link (shown once)",
+            "linkHint": "Copy this link now. It will not be shown again.",
+            "copy": "Copy link",
+            "copied": "Link copied.",
+            "failed": "The screen change could not be saved."
+        },
+        "public": {
+            "preparing": "Preparing",
+            "ready": "Ready for pickup",
+            "updated": "Updated {{time}}",
+            "inactive": "This screen is no longer active",
+            "disabled": "The order-ready screen is turned off for this outlet"
+        },
+        "uptime": {
+            "figure": "Screens connected (last 7 days): {{percent}}% of opening hours",
+            "figureNone": "Screens connected (last 7 days): -",
+            "note": "Opening hours = time with an open cashier shift at this outlet."
         }
     }
 }

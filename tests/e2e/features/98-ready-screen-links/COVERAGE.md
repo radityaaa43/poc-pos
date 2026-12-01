@@ -8,3 +8,7 @@
 | `04-inactive-link` (REQ-012 AC-26): a wrong or revoked link shows only the inactive line, answers 404 with no data and is not cached or indexed; the 11th guess on one link is 429 | no login |
 | `05-feature-off` (REQ-012 AC-27): with the display off, the outlet not selling or inactive, an open screen says so without a reload and comes back; Layar Dapur works | no login, super-admin |
 | `06-link-scope` (REQ-012 AC-30, AC-26): a link shows its own outlet only and opens no dashboard page or API | no login |
+| `07-uptime-heartbeat` (REQ-012 "Layar terhubung", #721): with a shift open and no recorded minute the screens page reads 0%; after the TV asks for its state it reads more than 0% | super-admin, no login |
+| `08-uptime-figure` (#721): 30 connected of 60 opening minutes reads 50% with the note; a second, overlapping shift leaves it at 50% | super-admin |
+| `09-uptime-empty` (#721): opening time before the first screen is not counted, so the line reads `-` with the note; without any screen there is no line | super-admin |
+| `10-uptime-english` (#721): the English figure and note; another outlet's minutes and shift change nothing; with no minute recorded it reads `-` | super-admin |

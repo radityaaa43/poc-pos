@@ -206,6 +206,9 @@ class PermissionSeeder extends Seeder
         // payment-fee rates per outlet and method (REQ-013)
         $create('payment-fees-manage');
 
+        // outlet monthly fixed costs (REQ-013)
+        $create('fixed-costs-manage');
+
         app(PermissionRegistrar::class)->forgetCachedPermissions();
     }
 }

@@ -61,6 +61,32 @@ describe("ReadyScreens", () => {
         expect(inertia.router.visit).toHaveBeenLastCalledWith("settings.outlets.ready-screens.revoke/3/1", expect.objectContaining({ method: "delete" }));
     });
 
+    it("shows the share of opening hours with a screen connected, and what opening hours are", () => {
+        render(<ReadyScreens outlet={outlet} screens={screens} feature_enabled uptime={{ percent: 0 }} />);
+
+        expect(screen.getByText("Layar terhubung (7 hari terakhir): 0% dari jam buka")).toBeInTheDocument();
+        expect(screen.getByText("Jam buka = waktu ada shift kasir terbuka di outlet ini.")).toBeInTheDocument();
+    });
+
+    it("reads a bare dash with nothing to measure, in both languages", async () => {
+        const { rerender } = render(<ReadyScreens outlet={outlet} screens={screens} feature_enabled uptime={{ percent: null }} />);
+
+        expect(screen.getByText("Layar terhubung (7 hari terakhir): -")).toBeInTheDocument();
+        expect(screen.getByText("Jam buka = waktu ada shift kasir terbuka di outlet ini.")).toBeInTheDocument();
+
+        await act(() => i18n.changeLanguage("en"));
+        rerender(<ReadyScreens outlet={outlet} screens={screens} feature_enabled uptime={{ percent: null }} />);
+        expect(screen.getByText("Screens connected (last 7 days): -")).toBeInTheDocument();
+        await act(() => i18n.changeLanguage("id"));
+    });
+
+    it("shows no figure for an outlet that never had a screen", () => {
+        render(<ReadyScreens outlet={outlet} screens={[]} feature_enabled uptime={null} />);
+
+        expect(screen.queryByText(/Layar terhubung \(/)).not.toBeInTheDocument();
+        expect(screen.queryByText("Jam buka = waktu ada shift kasir terbuka di outlet ini.")).not.toBeInTheDocument();
+    });
+
     it("blocks adding while the feature is off and says why", () => {
         render(<ReadyScreens outlet={outlet} screens={[]} feature_enabled={false} />);
 

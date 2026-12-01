@@ -296,7 +296,6 @@
             "modifierSalesReport": "Penjualan per Opsi",
             "cashierShifts": "Shift Kasir",
             "auditLogs": "Audit Log",
-            "dailyExpenses": "Biaya Harian",
             "permissions": "Hak Akses",
             "roles": "Akses Group",
             "users": "Pengguna",
@@ -322,6 +321,8 @@
             "doublePpnReport": "Laporan PPN Ganda",
             "splitBillReport": "Laporan Split Bill",
             "taxReport": "Laporan Pajak",
+            "fixedCosts": "Biaya tetap",
+            "dailyExpenses": "Biaya Harian",
             "paymentFees": "Biaya pembayaran"
         },
         "menu": {
@@ -998,7 +999,17 @@
             "completenessTitle": "Kelengkapan data",
             "completenessSummary": "{{complete}} dari {{items}} item dapur punya waktu lengkap sampai siap",
             "completenessBelow": "Di bawah target 95%",
-            "completenessHint": "Item yang masih berjalan ikut dihitung; angkanya naik saat item selesai."
+            "completenessHint": "Item yang masih berjalan ikut dihitung; angkanya naik saat item selesai.",
+            "queue": {
+                "title": "Nomor antrean",
+                "coverage": "Cakupan nomor",
+                "coverageValue": "{{numbered}} dari {{eligible}} pesanan ({{percent}}%)",
+                "median": "Median siap sampai diserahkan",
+                "medianValue": "{{value}} menit",
+                "timeLimit": "Keluar karena batas waktu",
+                "timeLimitValue": "{{left}} dari {{reached}} ({{percent}}%)",
+                "timeLimitNote": "Memakai batas waktu saat ini ({{minutes}} menit)."
+            }
         },
         "modifiers": {
             "title": "Penjualan per Opsi",
@@ -2036,57 +2047,35 @@
     "cart": {
         "shiftClosed": "Shift ditutup"
     },
-    "readyScreen": {
-        "admin": {
-            "title": "Layar Pesanan Siap",
-            "back": "Kembali ke Outlet",
-            "add": "Tambah layar",
-            "name": "Nama layar",
-            "language": "Bahasa",
-            "create": "Buat layar",
-            "off": "Nyalakan Layar Pesanan Siap di pengaturan outlet dulu.",
-            "empty": "Belum ada layar.",
-            "active": "Aktif",
-            "revoked": "Dicabut",
-            "lastSeen": "Terakhir terhubung",
-            "never": "Belum pernah",
-            "revoke": "Cabut",
-            "regenerate": "Buat ulang tautan",
-            "linkTitle": "Tautan layar (hanya tampil sekali)",
-            "linkHint": "Salin tautan ini sekarang. Tautan tidak akan ditampilkan lagi.",
-            "copy": "Salin tautan",
-            "copied": "Tautan disalin.",
-            "failed": "Perubahan layar gagal disimpan."
-        },
-        "public": {
-            "preparing": "Sedang dibuat",
-            "ready": "Siap diambil",
-            "updated": "Diperbarui {{time}}",
-            "inactive": "Layar ini sudah tidak aktif",
-            "disabled": "Layar pesanan siap dimatikan untuk outlet ini"
-        }
-    },
-    "paymentFees": {
-        "title": "Biaya pembayaran",
-        "subtitle": "Potongan penyedia pembayaran per metode bayar. Tarif yang berlaku hari ini juga dipakai untuk pembayaran hari ini yang sudah masuk.",
+    "fixedCosts": {
+        "title": "Biaya tetap",
+        "add": "Tambah biaya tetap",
+        "empty": "Belum ada biaya tetap.",
         "outlet": "Outlet",
-        "noOutlet": "Belum ada outlet yang bisa Anda akses.",
-        "methods": {
-            "cash": "Tunai",
-            "bank_transfer": "Transfer bank",
-            "midtrans": "Midtrans",
-            "xendit": "Xendit",
-            "qris": "QRIS"
+        "allOutlets": "Semua outlet",
+        "chooseOutlet": "Pilih outlet",
+        "status": "Status",
+        "allStatuses": "Semua status",
+        "statuses": {
+            "active": "Aktif",
+            "ended": "Berakhir",
+            "cancelled": "Dibatalkan"
         },
-        "notSet": "Belum diatur",
-        "rate": "{{percent}} % + {{fixed}}",
-        "rate_percent": "Persen",
-        "fixed_amount": "Biaya tetap per pembayaran (Rp)",
-        "effective_from": "Berlaku mulai",
-        "example": "{{amount}} → biaya {{fee}}",
-        "history": "Riwayat tarif",
-        "rateHeading": "Tarif",
-        "offline": "Tidak ada koneksi. Tarif belum disimpan."
+        "name": "Nama",
+        "amount": "Nominal per bulan",
+        "startMonth": "Bulan mulai",
+        "endMonth": "Bulan akhir (opsional)",
+        "perMonth": "{{amount}} per bulan",
+        "period": "{{start}} sampai {{end}}",
+        "periodOpen": "Mulai {{start}}",
+        "changeAmount": "Ubah nominal",
+        "newAmount": "Nominal baru per bulan",
+        "effectiveMonth": "Mulai bulan",
+        "end": "Akhiri",
+        "endUntil": "Sampai bulan",
+        "cancel": "Batalkan",
+        "reason": "Alasan pembatalan",
+        "reasonShown": "Alasan: {{reason}}"
     },
     "expenses": {
         "title": "Biaya Harian",
@@ -2122,6 +2111,63 @@
             "supplies": "Kemasan dan perlengkapan",
             "marketing": "Pemasaran",
             "other": "Lainnya"
+        }
+    },
+    "paymentFees": {
+        "title": "Biaya pembayaran",
+        "subtitle": "Potongan penyedia pembayaran per metode bayar. Tarif yang berlaku hari ini juga dipakai untuk pembayaran hari ini yang sudah masuk.",
+        "outlet": "Outlet",
+        "noOutlet": "Belum ada outlet yang bisa Anda akses.",
+        "methods": {
+            "cash": "Tunai",
+            "bank_transfer": "Transfer bank",
+            "midtrans": "Midtrans",
+            "xendit": "Xendit",
+            "qris": "QRIS"
+        },
+        "notSet": "Belum diatur",
+        "rate": "{{percent}} % + {{fixed}}",
+        "rate_percent": "Persen",
+        "fixed_amount": "Biaya tetap per pembayaran (Rp)",
+        "effective_from": "Berlaku mulai",
+        "example": "{{amount}} → biaya {{fee}}",
+        "history": "Riwayat tarif",
+        "rateHeading": "Tarif",
+        "offline": "Tidak ada koneksi. Tarif belum disimpan."
+    },
+    "readyScreen": {
+        "admin": {
+            "title": "Layar Pesanan Siap",
+            "back": "Kembali ke Outlet",
+            "add": "Tambah layar",
+            "name": "Nama layar",
+            "language": "Bahasa",
+            "create": "Buat layar",
+            "off": "Nyalakan Layar Pesanan Siap di pengaturan outlet dulu.",
+            "empty": "Belum ada layar.",
+            "active": "Aktif",
+            "revoked": "Dicabut",
+            "lastSeen": "Terakhir terhubung",
+            "never": "Belum pernah",
+            "revoke": "Cabut",
+            "regenerate": "Buat ulang tautan",
+            "linkTitle": "Tautan layar (hanya tampil sekali)",
+            "linkHint": "Salin tautan ini sekarang. Tautan tidak akan ditampilkan lagi.",
+            "copy": "Salin tautan",
+            "copied": "Tautan disalin.",
+            "failed": "Perubahan layar gagal disimpan."
+        },
+        "public": {
+            "preparing": "Sedang dibuat",
+            "ready": "Siap diambil",
+            "updated": "Diperbarui {{time}}",
+            "inactive": "Layar ini sudah tidak aktif",
+            "disabled": "Layar pesanan siap dimatikan untuk outlet ini"
+        },
+        "uptime": {
+            "figure": "Layar terhubung (7 hari terakhir): {{percent}}% dari jam buka",
+            "figureNone": "Layar terhubung (7 hari terakhir): -",
+            "note": "Jam buka = waktu ada shift kasir terbuka di outlet ini."
         }
     }
 }
