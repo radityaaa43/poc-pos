@@ -65,22 +65,38 @@ class DineOrderMoveService
 
         return DB::transaction(function () use ($order, $target, $fromTableId, $by, $groupIds) {
             // The target row first, the same row lock #426 takes when it retires a table: it cannot turn inactive now.
-            $target = DiningTable::with('area')->whereKey($target->id)->lockForUpdate()->firstOrFail();
+            $target = DiningTable::whereKey($target->id)->lockForUpdate()->firstOrFail();
 
-            // #427 A2's one lock order: orders by id, then sales by id.
-            $orders = DineOrder::with('table.area')
+            // One lock order (#638): orders, then sales, each newest first, as the add-on paths take a group.
+            $orders = DineOrder::query()
                 ->whereIn('id', $groupIds)
-                ->orderBy('id')
+                ->orderByDesc('id')
                 ->lockForUpdate()
                 ->get();
             // Read under the root's lock, so an add-on that committed after the pre-lock read above still moves.
             $orders = $this->lockAddOns($orders);
 
             $sales = Transaction::whereIn('id', $orders->pluck('transaction_id')->filter()->unique())
-                ->orderBy('id')
+                ->orderByDesc('id')
                 ->lockForUpdate()
                 ->get()
+                ->sortBy('id')
                 ->keyBy('id');
+
+            // Oldest first again: the lock order is not the order anything is listed in.
+            $orders = $orders->sortBy('id')->values();
+
+            // BR-1 is the live group: a finished member stays where it is and never blocks the move.
+            $live = $orders->filter(fn (DineOrder $member) => in_array($member->status, [DineOrder::STATUS_SUBMITTED, ...DineOrder::IN_PROGRESS], true))->values();
+            $liveSales = $sales->only($live->pluck('transaction_id')->filter()->unique()->all());
+
+            // The last locking reads, judged below: a plain read before them would fix MySQL's view too early.
+            $guestPaying = $liveSales->contains(fn (Transaction $sale) => $sale->isAwaitingGuestPayment(locking: true));
+            $openSplit = $liveSales->contains(fn (Transaction $sale) => BillSplit::openFor($sale->id, locking: true) !== null);
+
+            // Plain reads only from here.
+            $orders->load('table.area');
+            $target->load('area');
 
             $moving = $orders->firstWhere('id', $order->id) ?? $orders->firstOrFail();
             $currentTableId = (int) $moving->dine_table_id;
@@ -98,15 +114,17 @@ class DineOrderMoveService
 
             $this->assertTarget($target, $moving);
 
-            // BR-1 is the live group: a finished member stays where it is and never blocks the move.
-            $live = $orders->filter(fn (DineOrder $member) => in_array($member->status, [DineOrder::STATUS_SUBMITTED, ...DineOrder::IN_PROGRESS], true))->values();
             if (! $live->contains(fn (DineOrder $member) => (int) $member->id === (int) $moving->id)) {
                 throw ValidationException::withMessages(['order' => __('messages.dine_move.finished')]);
             }
 
-            $liveSales = $sales->only($live->pluck('transaction_id')->filter()->unique()->all());
-            $this->assertGroupCanMove($liveSales);
-            $this->assertNoOpenSplit($liveSales);
+            if ($guestPaying) {
+                throw ValidationException::withMessages(['order' => __('messages.dine_move.guest_paying')]);
+            }
+
+            if ($openSplit) {
+                throw ValidationException::withMessages(['order' => __('messages.dine_move.open_split')]);
+            }
 
             $fromName = $moving->table->name;
             $invoices = $liveSales->pluck('invoice')->filter()->values()->all();
@@ -238,10 +256,10 @@ class DineOrderMoveService
         $parents = $orders->modelKeys();
 
         do {
-            $new = DineOrder::with('table.area')
+            $new = DineOrder::query()
                 ->whereIn('add_on_to_dine_order_id', $parents)
                 ->whereNotIn('id', $orders->modelKeys())
-                ->orderBy('id')
+                ->orderByDesc('id')
                 ->lockForUpdate()
                 ->get();
             $orders = $orders->concat($new);
@@ -249,25 +267,5 @@ class DineOrderMoveService
         } while ($new->isNotEmpty());
 
         return $orders;
-    }
-
-    /** @param  Collection<int, Transaction>  $sales */
-    private function assertGroupCanMove(Collection $sales): void
-    {
-        foreach ($sales as $sale) {
-            if ($sale->isAwaitingGuestPayment()) {
-                throw ValidationException::withMessages(['order' => __('messages.dine_move.guest_paying')]);
-            }
-        }
-    }
-
-    /** @param  Collection<int, Transaction>  $sales keyed by id */
-    private function assertNoOpenSplit(Collection $sales): void
-    {
-        foreach ($sales as $sale) {
-            if (BillSplit::openFor($sale->id, locking: true) !== null) {
-                throw ValidationException::withMessages(['order' => __('messages.dine_move.open_split')]);
-            }
-        }
     }
 }

@@ -465,6 +465,13 @@ return [
         'cash_rounding_unit' => 'Cash rounding must be None, 100 or 500.',
     ],
 
+    'outlet_queue' => [
+        'prefix' => 'The queue prefix must be 0 to 2 letters.',
+        'digits' => 'Digits must be 2 to 4.',
+        'reset_time' => 'The reset time must look like HH:MM.',
+        'ready_minutes' => 'The timeout must be 1 to 120 minutes.',
+    ],
+
     'dine_reservations' => [
         'clash' => 'This table is already reserved for :name on :time. Leave at least 2 hours between bookings.',
         'not_booked' => 'This reservation is already marked and can no longer be changed.',
@@ -477,6 +484,16 @@ return [
         'table_has_booking_at_outlet' => 'This table has a reservation of outlet :outlet on :time — mark or cancel it first',
     ],
 
+    'bill_together' => [
+        'empty' => 'Choose at least two tables with an unpaid bill.',
+        'changed' => 'The bill changed, reload the page.',
+        'guest' => 'The guest at table :table is paying online. Take it over or wait.',
+        'pending' => 'A bill is waiting for payment — finish that payment first.',
+        'split' => 'A bill is in an open split. Cancel the split first.',
+        'total_changed' => 'The total changed, reload the page.',
+        'one_method' => 'One payment method for paying together.',
+        'method' => 'Paying together accepts cash only.',
+    ],
     'dine_split' => [
         'foreign_line' => 'This item is not part of the table\'s bill.',
         'qty_over' => 'The quantity is more than what is still owed on the bill.',

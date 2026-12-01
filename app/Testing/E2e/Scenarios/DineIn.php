@@ -4,6 +4,8 @@ namespace App\Testing\E2e\Scenarios;
 
 use App\Http\Controllers\TourController;
 use App\Models\AuditLog;
+use App\Models\BankAccount;
+use App\Models\BillPayment;
 use App\Models\BillSplit;
 use App\Models\BillSplitPart;
 use App\Models\CashierShift;
@@ -225,7 +227,7 @@ class DineIn
                     if (($options['staff'] ?? '0') === '1') {
                         $cashier->markEmailAsVerified();
                         $cashier->update(['completed_tours' => TourController::TOURS]); // else a tour overlay blocks clicks
-                        $cashier->syncPermissions(['dashboard-access', 'transactions-access', 'dine-orders-process', 'cashier-shifts-access', 'cashier-shifts-close', 'reports-access']);
+                        $cashier->syncPermissions(['dashboard-access', 'transactions-access', 'dine-orders-process', 'transactions-confirm-payment', 'cashier-shifts-access', 'cashier-shifts-close', 'reports-access']);
                         $cashier->outlets()->sync([$outlet->id => ['is_default' => true]]);
                     }
                     if (($options['returns'] ?? '0') === '1') {
@@ -257,14 +259,21 @@ class DineIn
                         app(DineOrderService::class)->accept($order);
                     }
 
+                    $bankAccount = ($options['bank'] ?? '0') === '1'
+                        ? BankAccount::create(['outlet_id' => $outlet->id, 'bank_name' => 'BCA', 'account_number' => '1234567890', 'account_name' => "Toko {$suffix}", 'is_active' => true])
+                        : null;
+
                     return [
                         'order_id' => $order->id,
                         'access_token' => $order->access_token,
+                        'table_id' => $table->id,
+                        'table_name' => $table->name,
                         'table_token' => $table->token,
                         'invoice' => Transaction::find($order->fresh()->transaction_id)?->invoice,
                         'grand_total' => 10000 * $qty,
                         'shift_id' => $shift->id,
                         'cashier_email' => $cashier->email, // password 'password'; can sign in only with --arg=staff=1
+                        'bank_account_id' => $bankAccount?->id,
                         'midtrans_server_key' => PublicFlows::MIDTRANS_SERVER_KEY,
                         'xendit_callback_token' => E2eSeeder::XENDIT_CALLBACK_TOKEN,
                     ];
@@ -366,6 +375,16 @@ class DineIn
                     'warehouse_stock' => isset($options['product_id'])
                         ? (int) ProductWarehouse::where('product_id', $options['product_id'])->sum('stock') : null,
                 ];
+            },
+
+            // #429: the latest split-part payment of a table: --arg=table_id=<id>.
+            'dine.latest-part-payment' => function (array $options): array {
+                $partIds = BillSplitPart::whereHas('billSplit', fn ($q) => $q->where('dine_table_id', (int) $options['table_id']))->pluck('id');
+                $payment = BillPayment::whereIn('bill_split_part_id', $partIds)->latest('id')->first();
+
+                return $payment
+                    ? ['id' => $payment->id, 'amount' => (int) $payment->amount, 'status' => $payment->status, 'method' => $payment->method]
+                    : ['id' => null];
             },
 
             // A table looked up by name (the UI never shows the token): --arg=name=<table name>.

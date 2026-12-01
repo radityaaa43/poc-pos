@@ -423,13 +423,13 @@ Route::prefix('v1')->group(function () {
         // Admin: store/target/printer/loyalty settings
         Route::middleware('abilities:dashboard-access')->group(function () {
             Route::get('/settings/target', [V1SettingController::class, 'showTarget'])->name('api.settings.target.show');
-            Route::post('/settings/target', [V1SettingController::class, 'updateTarget'])->name('api.settings.target.update');
+            Route::post('/settings/target', [V1SettingController::class, 'updateTarget'])->middleware('abilities:settings-manage')->name('api.settings.target.update');
             Route::get('/settings/store', [V1SettingController::class, 'storeProfile'])->name('api.settings.store.show');
-            Route::post('/settings/store', [V1SettingController::class, 'updateStoreProfile'])->name('api.settings.store.update');
+            Route::post('/settings/store', [V1SettingController::class, 'updateStoreProfile'])->middleware('abilities:settings-manage')->name('api.settings.store.update');
             Route::get('/settings/printer', [V1SettingController::class, 'showPrinter'])->name('api.settings.printer.show');
-            Route::post('/settings/printer', [V1SettingController::class, 'updatePrinter'])->name('api.settings.printer.update');
+            Route::post('/settings/printer', [V1SettingController::class, 'updatePrinter'])->middleware('abilities:settings-manage')->name('api.settings.printer.update');
             Route::get('/settings/loyalty', [V1SettingController::class, 'showLoyalty'])->name('api.settings.loyalty.show');
-            Route::post('/settings/loyalty', [V1SettingController::class, 'updateLoyalty'])->name('api.settings.loyalty.update');
+            Route::post('/settings/loyalty', [V1SettingController::class, 'updateLoyalty'])->middleware('abilities:settings-manage')->name('api.settings.loyalty.update');
         });
 
         // Admin: whatsapp settings

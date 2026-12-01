@@ -528,7 +528,8 @@ class TransactionTenderService
             $bill = $this->lockTransferSale($transaction, $shiftIds);
             $tenders = $bill->tenders()->lockForUpdate()->get();
             $transfers = $tenders->where('method', TransactionTender::METHOD_BANK_TRANSFER);
-            $pending = $transfers->where('payment_status', TransactionTender::STATUS_PENDING);
+            // values(): the audit stores the ids as a list, and a filtered collection keeps its keys.
+            $pending = $transfers->where('payment_status', TransactionTender::STATUS_PENDING)->values();
 
             if ($bill->payment_status === 'pending_approval') {
                 throw ValidationException::withMessages(['payment' => 'Diskon penjualan ini masih menunggu persetujuan.']);

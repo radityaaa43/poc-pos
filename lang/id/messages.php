@@ -465,6 +465,13 @@ return [
         'cash_rounding_unit' => 'Pembulatan tunai harus Tanpa, 100, atau 500.',
     ],
 
+    'outlet_queue' => [
+        'prefix' => 'Awalan nomor antrean harus 0 sampai 2 huruf.',
+        'digits' => 'Jumlah digit harus 2 sampai 4.',
+        'reset_time' => 'Jam reset harus berformat JJ:MM.',
+        'ready_minutes' => 'Batas waktu harus 1 sampai 120 menit.',
+    ],
+
     'dine_reservations' => [
         'clash' => 'Meja ini sudah direservasi atas nama :name pada :time. Beri jarak minimal 2 jam.',
         'not_booked' => 'Reservasi ini sudah ditandai dan tidak bisa diubah lagi.',
@@ -477,6 +484,16 @@ return [
         'table_has_booking_at_outlet' => 'Meja ini punya reservasi outlet :outlet pada :time — tandai atau batalkan dulu',
     ],
 
+    'bill_together' => [
+        'empty' => 'Pilih minimal dua meja yang punya tagihan belum lunas.',
+        'changed' => 'Tagihan berubah, muat ulang halaman.',
+        'guest' => 'Tamu di meja :table sedang membayar online. Ambil alih pembayaran atau tunggu.',
+        'pending' => 'Ada tagihan yang sedang menunggu pembayaran — selesaikan pembayaran itu dulu.',
+        'split' => 'Ada tagihan yang sudah di-split. Batalkan split yang terbuka dulu.',
+        'total_changed' => 'Total berubah, muat ulang halaman.',
+        'one_method' => 'Satu metode pembayaran untuk bayar bersama.',
+        'method' => 'Bayar bersama menerima tunai saja.',
+    ],
     'dine_split' => [
         'foreign_line' => 'Item ini bukan bagian dari tagihan meja ini.',
         'qty_over' => 'Jumlah item melebihi yang masih tersisa di tagihan.',

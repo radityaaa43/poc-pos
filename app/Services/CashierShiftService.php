@@ -384,7 +384,7 @@ class CashierShiftService
             $blockers = $this->blockerService->blockersFor($lockedShift);
             // #542: a sale whose discount still waits for approval is not final, so it holds the close like the rest.
             $held = $blockers['items']->isNotEmpty() || $blockers['bills']->isNotEmpty() || $blockers['splits']->isNotEmpty()
-                || $blockers['discounts']->isNotEmpty();
+                || $blockers['discounts']->isNotEmpty() || $blockers['transfers']->isNotEmpty();
 
             // AC-12: a held shift closes only by force, and then only with a note (AC-13).
             if ($held && ! $overrideHold) {
@@ -427,6 +427,10 @@ class CashierShiftService
                         // Left pending, and its cash may already be in the drawer: listed so the manager can reconcile (#542).
                         'pending_discounts' => $blockers['discounts']->toBase()
                             ->map(fn (Transaction $sale) => ['invoice' => $sale->invoice, 'discount' => (int) $sale->discount])
+                            ->all(),
+                        // Left pending: confirming it later counts the money in the confirming shift (#429 BR-3).
+                        'pending_transfers' => $blockers['transfers']->toBase()
+                            ->map(fn (BillPayment $payment) => ['bill_payment_id' => $payment->id, 'amount' => $payment->amount])
                             ->all(),
                         'cancelled_pay_now' => $cancelled,
                     ],
@@ -471,11 +475,11 @@ class CashierShiftService
     {
         $lockKitchen = function (Collection $ids): void {
             KitchenItem::whereIn('transaction_id', $ids)->lockForUpdate()->get(['id']);
-            DineOrder::whereIn('transaction_id', $ids)->lockForUpdate()->get(['id']);
+            DineOrder::whereIn('transaction_id', $ids)->orderByDesc('id')->lockForUpdate()->get(['id']);
         };
         $lockKitchen($saleIds);
         // A late arrival's rows are locked too, or a kitchen tap on it could be overwritten with "not collected".
-        $locked = Transaction::where('cashier_shift_id', $shift->id)->lockForUpdate()->pluck('id');
+        $locked = Transaction::where('cashier_shift_id', $shift->id)->orderByDesc('id')->lockForUpdate()->pluck('id');
         $late = $locked->diff($saleIds);
         if ($late->isNotEmpty()) {
             $lockKitchen($late);

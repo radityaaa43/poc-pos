@@ -27,7 +27,7 @@ for one no screen shows; a `path:line` for a code fact. No manual test, no scree
 
 - **AI used:** <!-- "<agent>, <model>, effort <low|medium|high|xhigh|max|unknown>" per agent that wrote this PR, separated by ";", e.g. "Claude Code, claude-opus-5-5, effort high", or "none" -->
 - **Backlog:** <!-- IDs and acceptance criteria this PR covers, or "none — <reason>" -->
-- **Docs:** <!-- files updated (README, GLOSSARY, docs/adr, AGENTS.md, ...), or "n/a — reason" -->
+- **Docs:** <!-- files updated (README, GLOSSARY, docs/adr, AGENTS.md, changelog.d/<issue>-<slug>.md, ...), or "n/a — reason" -->
 - **Tests added/updated:** <!-- test files, or "none — reason" (e.g. no behavior change) -->
 - **E2E:** <!-- `feat` PRs: tests/e2e/features/<NN-feature>/ added or updated (`npm run e2e:new`), or "none — <reason>". Each Backlog criterion needs a test tagged @REQ-<n>-AC-<n>, or "AC-<n> none — <reason>" here (several: separate with ";"). Other PRs: optional -->
 - **Hotspot files touched:** <!-- which of the hotspot files in AGENTS.md, or "none" -->
