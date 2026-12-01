@@ -15,6 +15,7 @@ test.describe('100-daily-expenses', () => {
         await page.goto('/dashboard/expenses');
 
         await expect(page.getByRole('heading', { name: 'Daily Expenses', exact: true })).toBeVisible();
+        await expect(page.locator('nav.dashboard-scrollbar').getByRole('link', { name: 'Daily Expenses', exact: true })).toBeVisible();
         await expect(page.locator('label[for="outlet_id"]')).toHaveText('Outlet');
         await expect(page.getByLabel('Month', { exact: true })).toBeVisible();
         await expect(page.locator('label[for="category"]')).toHaveText('Category');
