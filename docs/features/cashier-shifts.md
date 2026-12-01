@@ -74,6 +74,15 @@ Everything below counts only the orders whose transaction is on the closing shif
 - **Auto-cancel of unpaid Bayar sekarang sales.** Every close that goes through cancels the shift's sales with no money received (pending, failed or expired): stock goes back to `product_warehouse` and `products`, the sale is marked failed, and `transaction.cancelled_on_shift_close` is audited. It uses the same routine as `transactions:expire` (`UnpaidSaleCancellationService`). Not cancelled: bills, dine-in orders, a split with a paid part (it holds the close instead), and a sale with a completed sales return. An unconfirmed bank transfer is unpaid and is cancelled too: confirm it before closing. A cancelled sale leaves every recap total and the transaction count.
 - **Offline queue.** The shift page disables the close button while this device still holds unsynced sales ("Sinkronkan transaksi offline dulu").
 
+## Selisih kas sebelum dan sesudah pembulatan (#691)
+
+Di daftar shift, untuk outlet aktif (metrik sukses REQ-010, hanya baca; `CashRoundingMetricService`):
+
+- Awal pembulatan = tanggal (zona waktu aplikasi) audit `outlet.bill_settings_updated` terbaru yang mengubah `cash_rounding_unit` dari 0 ke 100 atau 500. Pembulatan sedang mati: hanya "Pembulatan tunai tidak aktif di outlet ini."; menyala tanpa audit itu: hanya "Tanggal mulai pembulatan tidak diketahui."
+- **Sebelum** = 30 hari sebelum tanggal itu; **Sesudah** = tanggal itu dan 29 hari berikutnya, sampai hari ini. Dihitung per `closed_at`: shift `closed` atau `force_closed` dengan kas dihitung (`actual_cash`), semua gudang outlet, dan hanya shift yang terlihat oleh pengguna di daftar.
+- Per periode: jumlah shift, rata-rata selisih kas mutlak (Rupiah bulat), dan jumlah shift dengan selisih.
+- Pengguna dengan `outlets-update` juga melihat "Outlet dengan service charge atau PB1 aktif: n dari m" atas outlet aktif yang bisa ia akses.
+
 ## Batasan Saat Ini
 
 - shift tidak dimaksudkan sebagai workflow approval
