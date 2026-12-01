@@ -4,6 +4,8 @@ namespace Tests\Feature\Transactions;
 
 use App\Models\BankAccount;
 use App\Models\CashierShift;
+use App\Models\DiningTable;
+use App\Models\Receivable;
 use App\Models\Transaction;
 use App\Services\CashierShiftService;
 use App\Services\CheckoutService;
@@ -12,6 +14,7 @@ use App\Support\Checkout\CheckoutContext;
 use Database\Seeders\PermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Laravel\Sanctum\Sanctum;
 use Tests\Feature\DineIn\Concerns\MakesDineBills;
 use Tests\TestCase;
 
@@ -136,6 +139,61 @@ class TransactionPaidAtTest extends TestCase
         $this->assertPaidAt(self::SOLD, $sale);
     }
 
+    /** #690 BR-1: money that arrives after its own charge failed counts the day it arrived. */
+    public function test_a_late_webhook_dates_a_failed_sale_the_day_the_money_arrives(): void
+    {
+        $this->useGateway('midtrans');
+        $sale = $this->sale('qris', 'failed', ['payment_reference' => 'ref-1']);
+        Carbon::setTestNow(self::PAID);
+
+        $this->notify('midtrans', $sale->invoice, 'paid', self::TOTAL)->assertOk();
+
+        $this->assertSame('paid', $sale->fresh()->payment_status);
+        $this->assertPaidAt(self::PAID, $sale);
+    }
+
+    public function test_table_bills_paid_together_are_dated_by_that_payment(): void
+    {
+        $this->cashier->givePermissionTo(['dine-orders-access', 'dine-orders-process']);
+        $first = $this->acceptedOrder();
+        $this->table = DiningTable::create(['name' => 'Meja 8', 'is_active' => true, 'capacity' => 4, 'sort_order' => 0]);
+        $second = $this->acceptedOrder();
+        Carbon::setTestNow(self::PAID);
+
+        $this->post(route('dine.table-bill.pay-together', $this->table), [
+            'with' => [$first->dine_table_id], 'expected_total' => 2 * self::TOTAL,
+            'tenders' => [['method' => 'cash', 'amount' => 2 * self::TOTAL, 'cash_received' => 2 * self::TOTAL]],
+        ])->assertSessionHasNoErrors();
+
+        $this->assertPaidAt(self::PAID, $this->bill($first));
+        $this->assertPaidAt(self::PAID, $this->bill($second));
+    }
+
+    public function test_a_paid_off_receivable_dates_the_sale(): void
+    {
+        $this->cashier->givePermissionTo('receivables-pay');
+        [$sale, $receivable] = $this->creditSale();
+        Carbon::setTestNow(self::PAID);
+
+        $this->post(route('receivables.pay', $receivable), ['amount' => self::TOTAL, 'paid_at' => self::PAID, 'method' => 'cash'])
+            ->assertSessionHasNoErrors();
+
+        $this->assertPaidAt(self::PAID, $sale);
+    }
+
+    public function test_a_receivable_paid_off_through_the_api_dates_the_sale(): void
+    {
+        $this->cashier->givePermissionTo('receivables-pay');
+        [$sale, $receivable] = $this->creditSale();
+        Sanctum::actingAs($this->cashier, ['*']);
+        Carbon::setTestNow(self::PAID);
+
+        $this->postJson("/api/v1/receivables/{$receivable->id}/pay", ['amount' => self::TOTAL, 'paid_at' => self::PAID, 'method' => 'cash'])
+            ->assertOk();
+
+        $this->assertPaidAt(self::PAID, $sale);
+    }
+
     public function test_the_date_is_not_mass_assignable(): void
     {
         $sale = $this->sale('qris', 'pending');
@@ -143,6 +201,18 @@ class TransactionPaidAtTest extends TestCase
         $sale->update(['paid_at' => self::PAID]);
 
         $this->assertNull($sale->fresh()->paid_at);
+    }
+
+    /** @return array{0: Transaction, 1: Receivable} */
+    private function creditSale(): array
+    {
+        $sale = $this->sale('pay_later', 'unpaid', ['is_pay_later' => true]);
+        $receivable = Receivable::create([
+            'transaction_id' => $sale->id, 'invoice' => $sale->invoice, 'due_date' => now()->addDays(7),
+            'total' => self::TOTAL, 'paid' => 0, 'status' => 'unpaid',
+        ]);
+
+        return [$sale, $receivable];
     }
 
     /** @param  array<string, mixed>  $extra */
