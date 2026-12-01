@@ -95,3 +95,58 @@ describe("Profit report page: waste line", () => {
         expect(within(after).getByText(/-Rp\s?2\.000/)).toBeInTheDocument();
     });
 });
+
+// REQ-013: the cost lines the server sends, and the net profit left after them.
+describe("Profit report page: cost lines", () => {
+    beforeEach(async () => {
+        window.route = (name) => `/${name}`;
+        vi.spyOn(router, "get").mockImplementation(() => {});
+        await i18n.changeLanguage("id");
+    });
+    afterEach(() => vi.restoreAllMocks());
+
+    const card = (title) => screen.getByText(title, { exact: true }).closest("div.relative");
+    const line = (over = {}) => ({ key: "fixed_cost", amount: 4000, failed: false, ...over });
+    const NET = "Laba bersih (sebelum pajak penghasilan)";
+    const HIDDEN = /Biaya harian, biaya tetap, dan laba bersih tidak ditampilkan/;
+
+    it("shows one card per cost line and the net profit", () => {
+        render(<Profit {...props({ summary: summary({ cost_lines: [line()], net_profit: 9000 }) })} />);
+
+        expect(within(card("Biaya tetap")).getByText(/Rp\s?4\.000/)).toBeInTheDocument();
+        expect(within(card("Biaya tetap")).getByText("Nominal bulanan dibagi per hari")).toBeInTheDocument();
+        expect(within(card(NET)).getByText(/Rp\s?9\.000/)).toBeInTheDocument();
+        expect(screen.queryByText(HIDDEN)).not.toBeInTheDocument();
+    });
+
+    it("writes a negative net profit with its minus sign", () => {
+        render(<Profit {...props({ summary: summary({ cost_lines: [line({ amount: 20000 })], net_profit: -7000 }) })} />);
+
+        expect(within(card(NET)).getByText(/-\s?Rp\s?7\.000/)).toBeInTheDocument();
+    });
+
+    it("hides a line and the net under a filter, and says why", () => {
+        render(<Profit {...props({ summary: summary({ cost_lines: [line({ amount: null })], net_profit: null }) })} />);
+
+        expect(screen.queryByText("Biaya tetap")).not.toBeInTheDocument();
+        expect(screen.queryByText(NET)).not.toBeInTheDocument();
+        expect(screen.getByText(HIDDEN)).toBeInTheDocument();
+    });
+
+    it("shows a failed line without a number and no net profit", () => {
+        render(<Profit {...props({ summary: summary({ cost_lines: [line({ amount: null, failed: true })], net_profit: null }) })} />);
+
+        expect(within(card("Biaya tetap")).getByText("-")).toBeInTheDocument();
+        expect(within(card("Biaya tetap")).getByText("Sebagian biaya tidak bisa dihitung; Laba bersih tidak ditampilkan.")).toBeInTheDocument();
+        expect(screen.queryByText(NET)).not.toBeInTheDocument();
+        expect(screen.queryByText(HIDDEN)).not.toBeInTheDocument();
+    });
+
+    it("reads in English", async () => {
+        await i18n.changeLanguage("en");
+        render(<Profit {...props({ summary: summary({ cost_lines: [line()], net_profit: 9000 }) })} />);
+
+        expect(card("Fixed costs")).toHaveTextContent("Monthly amounts spread per day");
+        expect(card("Net profit (before income tax)")).toHaveTextContent("After waste and costs");
+    });
+});
