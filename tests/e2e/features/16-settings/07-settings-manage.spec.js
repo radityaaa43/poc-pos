@@ -24,7 +24,8 @@ test.describe('settings-manage', () => {
 
         for (const { path, heading } of pages) {
             await page.goto(`/dashboard/settings/${path}`);
-            await expect(page.getByRole('heading', { name: heading, level: 1 })).toBeVisible();
+            // The top bar repeats the title as a second h1: look inside the page.
+            await expect(page.getByRole('main').getByRole('heading', { name: heading, level: 1 })).toBeVisible();
             await expect(page.getByRole('main').locator('form input').first()).toBeDisabled();
             await expect(page.getByRole('main').locator('form button[type="submit"]')).toHaveCount(0);
         }

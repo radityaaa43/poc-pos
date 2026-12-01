@@ -50,7 +50,7 @@ class SettingsManagePermissionTest extends TestCase
 
     /** @param  array<string, mixed>  $payload */
     #[DataProvider('writes')]
-    public function test_a_web_write_without_settings_manage_is_refused_and_changes_nothing(string $kind, array $payload): void
+    public function test_a_web_write_without_settings_manage_is_refused_and_changes_nothing(string $kind, array $payload, string $key): void
     {
         $before = Setting::query()->count();
 
@@ -59,6 +59,7 @@ class SettingsManagePermissionTest extends TestCase
             ->assertForbidden();
 
         $this->assertSame($before, Setting::query()->count());
+        $this->assertDatabaseMissing('settings', ['key' => $key]);
     }
 
     /** @param  array<string, mixed>  $payload */
