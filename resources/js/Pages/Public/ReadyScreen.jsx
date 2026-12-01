@@ -5,8 +5,8 @@ import useReadyScreenState from "@/Hooks/useReadyScreenState";
 import i18n from "@/i18n";
 
 const COLUMNS = [
-    ["preparing", IconClock],
-    ["ready", IconCircleCheck],
+    ["preparing", <IconClock key="icon" size={36} aria-hidden="true" />],
+    ["ready", <IconCircleCheck key="icon" size={36} aria-hidden="true" />],
 ];
 
 /** The order-ready screen a link opens on a TV (REQ-012). No login; it shows its own outlet only. */
@@ -39,10 +39,10 @@ export default function ReadyScreen({ state, language, outlet, screenName, state
                         </p>
                     ) : (
                         <div lang={language} className="mt-6 grid flex-1 grid-cols-2 gap-6">
-                            {COLUMNS.map(([column, Icon]) => (
+                            {COLUMNS.map(([column, icon]) => (
                                 <section key={column} aria-labelledby={`ready-screen-${column}`} className="rounded-2xl border border-slate-700 p-6">
                                     <h2 id={`ready-screen-${column}`} className="flex items-center gap-3 text-3xl font-semibold">
-                                        <Icon size={36} aria-hidden="true" />
+                                        {icon}
                                         {t(`readyScreen.public.${column}`)}
                                     </h2>
                                     {/* The queue numbers are added here; screen readers hear them as they change. */}
