@@ -1922,6 +1922,14 @@
         }
     },
     "profitReport": {
+        "costs": {
+            "fixed_cost": "Fixed costs",
+            "fixed_costDescription": "Monthly amounts spread per day",
+            "net": "Net profit (before income tax)",
+            "netDescription": "After waste and costs",
+            "hiddenNote": "Daily expenses, fixed costs and net profit are not shown while an invoice, cashier, customer or warehouse filter is active.",
+            "failed": "Some costs could not be calculated; net profit is not shown."
+        },
         "waste": {
             "cost": "Waste Cost",
             "costDescription": "Not included in sales HPP",
