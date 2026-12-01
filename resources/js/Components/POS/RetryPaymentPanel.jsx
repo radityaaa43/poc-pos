@@ -77,7 +77,9 @@ export default function RetryPaymentPanel({ transaction, retryable, bankAccounts
             <p className="text-sm font-semibold text-danger-700 dark:text-danger-400">
                 {t(
                     `pos.retryPayment.${
-                        transaction.discount_approval_status === "denied"
+                        // A denied discount (#509) or a transfer received short (#646) asks for the difference.
+                        transaction.discount_approval_status === "denied" ||
+                        (transaction.payment_status === "unpaid" && transaction.transfer_received_amount != null)
                             ? "difference"
                             : transaction.payment_method === "split"
                               ? "splitRest"
