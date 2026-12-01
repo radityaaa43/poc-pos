@@ -2163,6 +2163,11 @@
             "updated": "Diperbarui {{time}}",
             "inactive": "Layar ini sudah tidak aktif",
             "disabled": "Layar pesanan siap dimatikan untuk outlet ini"
+        },
+        "uptime": {
+            "figure": "Layar terhubung (7 hari terakhir): {{percent}}% dari jam buka",
+            "figureNone": "Layar terhubung (7 hari terakhir): -",
+            "note": "Jam buka = waktu ada shift kasir terbuka di outlet ini."
         }
     }
 }

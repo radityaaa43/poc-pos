@@ -2163,6 +2163,11 @@
             "updated": "Updated {{time}}",
             "inactive": "This screen is no longer active",
             "disabled": "The order-ready screen is turned off for this outlet"
+        },
+        "uptime": {
+            "figure": "Screens connected (last 7 days): {{percent}}% of opening hours",
+            "figureNone": "Screens connected (last 7 days): -",
+            "note": "Opening hours = time with an open cashier shift at this outlet."
         }
     }
 }
