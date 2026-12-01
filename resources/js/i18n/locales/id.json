@@ -505,6 +505,7 @@
         "rejectTransfer": "Tolak transfer",
         "rejectReason": "Alasan penolakan",
         "confirmRejection": "Konfirmasi Tolak",
+        "receivedShort": "Jumlah diterima kurang Rp {{amount}}. Sisanya ditagih lewat Bayar selisih.",
         "hold": "Tahan",
         "resume": "Lanjutkan",
         "clearHold": "Hapus Hold",

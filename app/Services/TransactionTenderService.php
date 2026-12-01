@@ -327,9 +327,10 @@ class TransactionTenderService
         if (in_array($receivedAmount, [null, ''], true)) {
             $receivedAmount = null;
         } else {
+            $wording = __('messages.transactions.received_at_least_one');
             $receivedAmount = (int) Validator::make(['received_amount' => $receivedAmount], [
                 'received_amount' => ['required', 'integer', 'min:1'],
-            ])->validate()['received_amount'];
+            ], ['received_amount.integer' => $wording, 'received_amount.min' => $wording])->validate()['received_amount'];
         }
 
         // The shifts whose recaps this confirmation may change: the sale's, the one that took a transfer part (#552)
@@ -440,8 +441,31 @@ class TransactionTenderService
                 $this->flagOverpayment($bill, $bill->transferSettledAmount((int) $inferred), ['source' => 'transfer']);
             }
 
+            if ($short) {
+                Log::info('Transfer confirmed short', ['invoice' => $bill->invoice, 'asked' => $asked, 'received' => $receivedAmount]);
+            }
+
             return $newStatus;
         });
+    }
+
+    /**
+     * What a confirm's audit row records beside the statuses (#646). Call it after confirmTransfer() with the same
+     * model: only a short receipt turns a single transfer into a split.
+     *
+     * @return array{asked: int, received: ?int, short: bool, shift_id: ?int}
+     */
+    public function confirmationMeta(Transaction $transaction, string $methodBefore, int $asked, mixed $received): array
+    {
+        $shiftId = $transaction->tenders()->where('method', TransactionTender::METHOD_BANK_TRANSFER)
+            ->whereNotNull('cashier_shift_id')->latest('paid_at')->value('cashier_shift_id') ?? $transaction->cashier_shift_id;
+
+        return [
+            'asked' => $asked,
+            'received' => in_array($received, [null, ''], true) ? null : (int) $received,
+            'short' => $methodBefore === TransactionTender::METHOD_BANK_TRANSFER && $transaction->payment_method === 'split',
+            'shift_id' => $shiftId === null ? null : (int) $shiftId,
+        ];
     }
 
     /** A Bayar sekarang sale paid by one bank transfer, nothing returned and no discount waiting (#646 BR-1, BR-5). */

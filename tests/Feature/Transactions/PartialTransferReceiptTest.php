@@ -10,6 +10,8 @@ use App\Models\Transaction;
 use App\Models\User;
 use App\Models\Warehouse;
 use App\Services\CashierShiftService;
+use App\Services\DineOrderService;
+use App\Services\OpenBillListService;
 use App\Services\ShiftCloseBlockerService;
 use App\Services\TransactionTenderService;
 use Database\Seeders\PermissionSeeder;
@@ -59,6 +61,9 @@ class PartialTransferReceiptTest extends TestCase
             [$tender->method, (int) $tender->amount, $tender->payment_status, (int) $tender->cashier_shift_id, (int) $tender->bank_account_id],
         );
         $this->assertNotNull($tender->paid_at);
+        // The POS Belum Lunas row asks for the difference.
+        $row = app(OpenBillListService::class)->rowsFor($this->cashier)->firstWhere('id', $sale->id);
+        $this->assertSame([true, 10000], [$row['short'], $row['amount']]);
         $this->assertSame([0, 15000], $this->received($sale->cashier_shift_id));
 
         $meta = AuditLog::where('event', 'transaction.payment_confirmed')->sole()->meta;
@@ -278,7 +283,7 @@ class PartialTransferReceiptTest extends TestCase
         $account = $this->bankAccount();
         $order = $this->acceptedOrder();
 
-        return app(\App\Services\DineOrderService::class)->pay($order, $this->cashier, [
+        return app(DineOrderService::class)->pay($order, $this->cashier, [
             ['method' => 'bank_transfer', 'amount' => self::TOTAL, 'bank_account_id' => $account->id],
         ]);
     }

@@ -121,6 +121,7 @@ return [
         'partial_received' => 'Pembayaran sebagian untuk invoice :invoice dicatat: Rp :received dari Rp :asked. Sisa Rp :rest ditagih dengan Bayar selisih.',
         'short_receipt_needs_shift' => 'Buka shift dulu untuk mencatat transfer setelah shift ditutup.',
         'short_receipt_other_outlet' => 'Buka shift di outlet penjualan ini.',
+        'received_at_least_one' => 'Jumlah diterima harus angka bulat minimal Rp 1.',
     ],
 
     /*

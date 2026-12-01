@@ -86,8 +86,8 @@ class PosRetry
                     'bank_account_id' => $accountId,
                     'discount_approval_status' => 'denied',
                 ]);
-                $shift = CashierShift::findOrFail($shiftId);
-                app(CashierShiftService::class)->closeShift($shift, $shift->user, (int) $shift->opening_cash);
+                $shift = CashierShift::whereKey($shiftId)->firstOrFail();
+                app(CashierShiftService::class)->closeShift($shift, User::findOrFail($shift->user_id), (int) $shift->opening_cash);
 
                 return $sale + ['shift_id' => $shift->id];
             },

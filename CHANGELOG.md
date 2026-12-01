@@ -7,6 +7,7 @@ All notable application releases are listed here. Git tags using the same
 
 ### Added
 
+- **Record a short transfer receipt** on a Bayar sekarang transfer sale: confirming less than it asked records what arrived, the sale stays Belum Lunas and **Bayar selisih** collects the rest; each shift counts the money it received. `#646`.
 - **Reject a pending bank transfer**: a user with the transfer permission rejects it with an audited reason from the confirm dialog (**Tolak transfer**; web and API). The sale becomes failed and is paid by any method; the short-receipt refusal now names this action. `TransactionTenderService::rejectTransfer`, `#599`.
 - `manager` role and `manager@gmail.com` demo account (scoped to outlets MAL + TKB) to demonstrate multi-outlet RBAC without super-admin privileges.
 - `docs/demo-data.md` — single reference for the demo dataset, credentials, reset steps, and production-safety guidance. Linked from `README.md`, `docs/README.md`, and `docs/getting-started.md`.

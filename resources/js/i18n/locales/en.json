@@ -505,6 +505,7 @@
         "rejectTransfer": "Reject transfer",
         "rejectReason": "Reason for rejection",
         "confirmRejection": "Confirm rejection",
+        "receivedShort": "The amount received is Rp {{amount}} short. The rest is collected with Pay the difference.",
         "hold": "Hold",
         "resume": "Resume",
         "clearHold": "Clear Hold",

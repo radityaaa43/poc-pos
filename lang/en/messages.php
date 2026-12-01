@@ -121,6 +121,7 @@ return [
         'partial_received' => 'Partial payment for invoice :invoice recorded: Rp :received of Rp :asked. The rest, Rp :rest, is collected with Pay the difference.',
         'short_receipt_needs_shift' => 'Open a shift first to record a transfer after the shift closed.',
         'short_receipt_other_outlet' => 'Open a shift at the outlet of this sale.',
+        'received_at_least_one' => 'The amount received must be a whole number of at least Rp 1.',
     ],
 
     /*
