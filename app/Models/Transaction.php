@@ -24,6 +24,15 @@ class Transaction extends Model
 
     protected static function booted(): void
     {
+        // The day the money arrived, which the payment-fee line counts by (#690): set the first time a sale becomes paid,
+        // never moved. A sale created paid takes its own creation time.
+        static::saving(function (Transaction $transaction) {
+            if ($transaction->payment_status === 'paid' && $transaction->paid_at === null
+                && (! $transaction->exists || $transaction->isDirty('payment_status'))) {
+                $transaction->paid_at = $transaction->exists ? now() : ($transaction->created_at ?? now());
+            }
+        });
+
         // Whichever way a bill becomes paid (cash, a confirmed transfer, ...) may be what completes a served dine-in order.
         static::updated(function (Transaction $transaction) {
             if ($transaction->wasChanged('payment_status') && $transaction->payment_status === 'paid') {
@@ -123,6 +132,7 @@ class Transaction extends Model
         'service_charge_rate' => 'decimal:2',
         'tax_base' => 'integer',
         'discount_approved_at' => 'datetime',
+        'paid_at' => 'datetime',
         'payment_attempt' => 'integer',
         'late_superseded_payment_at' => 'datetime',
         'paid_after_close_at' => 'datetime',
