@@ -197,7 +197,23 @@ describe("Profit report page: payment fee line", () => {
         expect(screen.queryByText(feeTitle)).not.toBeInTheDocument();
         expect(screen.queryByText("Rincian biaya transaksi")).not.toBeInTheDocument();
         expect(screen.queryByText(netTitle)).not.toBeInTheDocument();
-        expect(screen.getByText(/laba bersih tidak ditampilkan saat filter/)).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                "Biaya harian, biaya tetap, biaya transaksi pembayaran, dan laba bersih tidak ditampilkan saat filter faktur, kasir, pelanggan, atau gudang aktif.",
+            ),
+        ).toBeInTheDocument();
+    });
+
+    it("says in English why a filter hides the fee", async () => {
+        await i18n.changeLanguage("en");
+        const hidden = summary({ cost_lines: [{ key: "payment_fee", amount: null, failed: false }], net_profit: null });
+        render(<Profit {...props({ summary: hidden, filters: filters({ invoice: "INV-1" }) })} />);
+
+        expect(
+            screen.getByText(
+                "Daily expenses, fixed costs, payment transaction fees and net profit are not shown while an invoice, cashier, customer or warehouse filter is active.",
+            ),
+        ).toBeInTheDocument();
     });
 
     it("shows no figure for a fee that could not be calculated", () => {

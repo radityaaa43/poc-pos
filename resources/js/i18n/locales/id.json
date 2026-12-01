@@ -1874,7 +1874,7 @@
             "payment_feeDescription": "Dari tarif dan pembayaran yang diterima",
             "net": "Laba bersih (sebelum pajak penghasilan)",
             "netDescription": "Setelah waste dan biaya",
-            "hiddenNote": "Biaya harian, biaya tetap, dan laba bersih tidak ditampilkan saat filter faktur, kasir, pelanggan, atau gudang aktif.",
+            "hiddenNote": "Biaya harian, biaya tetap, biaya transaksi pembayaran, dan laba bersih tidak ditampilkan saat filter faktur, kasir, pelanggan, atau gudang aktif.",
             "failed": "Sebagian biaya tidak bisa dihitung; Laba bersih tidak ditampilkan."
         },
         "paymentFee": {

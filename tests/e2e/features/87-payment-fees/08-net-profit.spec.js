@@ -1,6 +1,6 @@
 import { test, expect } from '../../support/fixtures.js';
 import { roles } from '../../support/roles.js';
-import { expectCard, rp } from '../../support/reports.js';
+import { applyFilters, card, expectCard, rp } from '../../support/reports.js';
 import { feeTitle, netTitle, notify, openReport, openShop, sell } from './fees.js';
 
 const superAdmin = roles.find((role) => role.key === 'super-admin');
@@ -26,5 +26,19 @@ test.describe('87-payment-fees: net profit', () => {
         await expectCard(page, 'Biaya waste', rp(50000));
         await expectCard(page, 'Profit setelah waste', rp(0));
         await expectCard(page, netTitle, /-Rp\s700(?!\d)/);
+    });
+
+    test('a filter hides the fee, its breakdown and the net profit, and the page says why', { tag: ['@BR-2'] }, async ({ asRole, arrange }) => {
+        openShop(arrange, 'cash:1:0');
+        const sale = sell(arrange, 20000, 'cash');
+        const page = await openReport(asRole, superAdmin);
+        await expectCard(page, feeTitle, rp(200));
+
+        await applyFilters(page, { invoice: sale.invoice });
+
+        await expect(page.getByText('Biaya harian, biaya tetap, biaya transaksi pembayaran, dan laba bersih tidak ditampilkan saat filter faktur, kasir, pelanggan, atau gudang aktif.', { exact: true })).toBeVisible();
+        await expect(card(page, feeTitle)).toHaveCount(0);
+        await expect(card(page, netTitle)).toHaveCount(0);
+        await expect(page.getByRole('heading', { name: 'Rincian biaya transaksi' })).toHaveCount(0);
     });
 });

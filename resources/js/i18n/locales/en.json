@@ -1874,7 +1874,7 @@
             "payment_feeDescription": "From the rates and the payments received",
             "net": "Net profit (before income tax)",
             "netDescription": "After waste and costs",
-            "hiddenNote": "Daily expenses, fixed costs and net profit are not shown while an invoice, cashier, customer or warehouse filter is active.",
+            "hiddenNote": "Daily expenses, fixed costs, payment transaction fees and net profit are not shown while an invoice, cashier, customer or warehouse filter is active.",
             "failed": "Some costs could not be calculated; net profit is not shown."
         },
         "paymentFee": {
