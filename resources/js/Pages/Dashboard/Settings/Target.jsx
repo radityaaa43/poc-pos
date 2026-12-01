@@ -98,13 +98,11 @@ export default function Target({ settings }) {
                                 <div className="flex justify-end pt-4 border-t border-slate-100 dark:border-slate-800">
                                     <Button
                                         type="submit"
-                                        variant="primary"
                                         disabled={processing}
-                                        className="flex items-center gap-2"
-                                    >
-                                        <IconDeviceFloppy size={18} />
-                                        {processing ? "Menyimpan..." : "Simpan Target"}
-                                    </Button>
+                                        icon={<IconDeviceFloppy size={18} />}
+                                        label={processing ? "Menyimpan..." : "Simpan Target"}
+                                        className="bg-primary-500 text-white hover:bg-primary-600 disabled:opacity-60"
+                                    />
                                 </div>
                             )}
                         </fieldset>
