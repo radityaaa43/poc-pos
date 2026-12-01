@@ -213,6 +213,7 @@ Dikontrol via `Setting` table:
 | POST | `/dashboard/dine-orders/{order}/serve` | permission:dine-orders-handover |
 | POST | `/dashboard/dine-orders/{order}/pay` | permission:dine-orders-process, active_shift |
 | POST | `/dashboard/dine-orders/{order}/reject` | permission:dine-orders-process |
+| POST | `/dashboard/dine/tables/{table}/pay-together` | permission:dine-orders-process, active_shift |
 | GET | `/dashboard/dine-orders/{order}/move-targets` | permission:dine-orders-move (JSON: the outlet's other active tables) |
 | POST | `/dashboard/dine-orders/{order}/move` | permission:dine-orders-move |
 | GET | `/dashboard/transactions/tables` | permission:transactions-access (JSON: the POS table list) |
@@ -509,6 +510,27 @@ jumlah terutang dan total, serta menawarkan **Bayar penuh** per tagihan dan **Ba
   split terbuka. Selama split terbuka, pembayaran penuh tagihan dan pembayaran online tamu ditolak, dan retur
   penjualan ditolak sampai bagian yang belum dibayar dibatalkan (BR-3). Rekap shift menghitung setiap
   pembayaran sekali di shift yang menerimanya; lihat `cashier-shifts.md`.
+
+### Bayar bersama (REQ-009, #430)
+
+Halaman **Tagihan meja** bisa memilih meja lain yang masih punya Belum Lunas (**Pilih** menyegarkan halaman dengan
+`with[]`). Tagihan ditampilkan per meja dengan subtotal dan total gabungan. **Bayar bersama** membayar semuanya
+dalam satu pembayaran (`POST /dashboard/dine/tables/{table}/pay-together`, `BillPaymentService::payBills`): satu
+`bill_payments` + satu alokasi per tagihan (waterfall, urut id), tunai saja, dan semua-atau-tidak-sama-sekali.
+Transfer menyusul di #429.
+
+- Tagihan harus dua meja atau lebih yang masih terutang; `expected_total` yang dikirim klien hanya pengecekan basi,
+  bukan nominal. Total dari server.
+- Ditolak: tagihan sudah lunas (pembayaran kedua), tamu sedang membayar online (diambil alih lewat **Bayar penuh**
+  dulu, bukan lewat sini), tagihan di split terbuka, dan meja di luar outlet shift. Metode selain tunai ditolak
+  (422) sampai transfer tersedia di #429.
+- **Bagi rata** atas pilihan yang sama memakai `BillSplitService::createForTables`, mencakup tagihan semua meja;
+  `BillSplitService::create` meneruskan ke sana. Pembayaran bagian, pembatalan, dan rekap tidak berubah.
+- Struk (`ThermalPrintService::generateTogetherReceiptText`) menampilkan satu blok per meja (nama, invoice, nominal),
+  lalu metode, kembalian, kasir, waktu, dan total. Audit `bill_payment.together_paid` (module `transactions`).
+- Pembulatan tunai outlet berlaku sekali atas total gabungan (REQ-010): `bill_payments.amount` tetap nilai
+  penjualan, selisihnya di `bill_payments.rounding`; form dan struk menampilkan **Pembulatan** dan **Total tunai**.
+- Offline: kedua tombol menolak dengan pesan dan tidak mengantre apa pun.
 
 ### Pindah meja (REQ-009, #430)
 

@@ -5,6 +5,8 @@ import { useTranslation } from "react-i18next";
 import axios from "axios";
 import toast from "react-hot-toast";
 import OpenBillPayModal from "@/Components/POS/OpenBillPayModal";
+import TogetherTablesPicker from "@/Components/Dine/TogetherTablesPicker";
+import { useOnlineStatus } from "@/Context/OnlineStatusContext";
 import { cashAdjustment } from "@/Utils/cashRounding";
 import ItemSplitPanel from "@/Components/Dine/ItemSplitPanel";
 import LateRefundBadge from "@/Pages/Dashboard/Transactions/LateRefundBadge";
@@ -40,14 +42,16 @@ const PART_STATUS = {
     cancelled: "partCancelled",
 };
 
-/** A table's unpaid bills, its equal split, and per-part payment (#427, AC-06..AC-11; #429 gateway/transfer). */
-export default function TableBill({ table, bills = [], split = null, total = 0, flash = {}, lines = [], gateways = {}, bankAccounts = [] }) {
+/** A table's unpaid bills, its equal split, per-part payment (#427; #429 gateway/transfer) and tables paid together (#430). */
+export default function TableBill({ table, tables = [], otherTables = [], selected = [], bills = [], split = null, total = 0, flash = {}, lines = [], gateways = {}, bankAccounts = [] }) {
     const { t } = useTranslation();
+    const online = useOnlineStatus();
     // REQ-010: a cash part is paid at the outlet's rounded due; the server computes the change the same way.
     const cashRoundingUnit = usePage().props.activeCashierShift?.cash_rounding_unit ?? 0;
     const dueFor = (amount) => amount + cashAdjustment(amount, cashRoundingUnit);
     const [payBill, setPayBill] = useState(null);
     const [parts, setParts] = useState(split?.parts_count ?? 2);
+    const [picked] = useState(selected);
     const [preview, setPreview] = useState([]);
     const [previewTotal, setPreviewTotal] = useState(total);
     const [unpaidForm, setUnpaidForm] = useState(null);
@@ -55,7 +59,9 @@ export default function TableBill({ table, bills = [], split = null, total = 0, 
     const [payMethod, setPayMethod] = useState("cash");
     const [bankAccount, setBankAccount] = useState("");
     const [payingPart, setPayingPart] = useState(null);
-    const [receipt, setReceipt] = useState(flash?.partReceipt ?? null);
+    const [togetherCash, setTogetherCash] = useState("");
+    const [payingTogether, setPayingTogether] = useState(false);
+    const [receipt, setReceipt] = useState(flash?.togetherReceipt ?? flash?.partReceipt ?? null);
     const [itemSplit, setItemSplit] = useState(false);
 
     // A live gateway charge (QRIS QR / hosted page) or a waiting transfer: poll the split so the page follows it.
@@ -85,8 +91,10 @@ export default function TableBill({ table, bills = [], split = null, total = 0, 
         if (split || bills.length === 0) return undefined;
 
         let active = true;
+        const params = { parts };
+        if (picked.length) params.with = picked;
         axios
-            .get(route("dine.table-bill.preview", table.id), { params: { parts } })
+            .get(route("dine.table-bill.preview", table.id), { params })
             .then(({ data }) => {
                 if (!active) return;
                 setPreview(data.parts ?? []);
@@ -97,16 +105,20 @@ export default function TableBill({ table, bills = [], split = null, total = 0, 
         return () => {
             active = false;
         };
-    }, [parts, split, bills.length, table.id]);
+    }, [parts, picked, split, bills.length, table.id]);
 
     const refuse = (errors) => toast.error(Object.values(errors ?? {})[0] ?? t("dine.tableBill.payFailed"));
 
     const chooseParts = (next) => setParts(Math.min(20, Math.max(2, Number(next) || 2)));
 
     const createSplit = () => {
+        if (!online) {
+            toast.error(t("dine.together.offline"));
+            return;
+        }
         router.post(
             route("dine.table-bill.split", table.id),
-            { type: "equal", parts },
+            { type: "equal", parts, with: picked },
             { preserveScroll: true, onError: refuse },
         );
     };
@@ -184,6 +196,35 @@ export default function TableBill({ table, bills = [], split = null, total = 0, 
         });
     };
 
+    const submitTogether = (event) => {
+        event.preventDefault();
+        if (payingTogether) return;
+        if (!online) {
+            toast.error(t("dine.together.offline"));
+            return;
+        }
+
+        setPayingTogether(true);
+        router.post(
+            route("dine.table-bill.pay-together", table.id),
+            {
+                with: picked,
+                expected_total: total,
+                tenders: [{ method: "cash", amount: total, cash_received: Number(togetherCash || 0) }],
+            },
+            {
+                preserveScroll: true,
+                onSuccess: (page) => {
+                    setTogetherCash("");
+                    if (page?.props?.flash?.togetherReceipt) setReceipt(page.props.flash.togetherReceipt);
+                    if (page?.props?.flash?.success) toast.success(page.props.flash.success);
+                },
+                onError: refuse,
+                onFinish: () => setPayingTogether(false),
+            },
+        );
+    };
+
     const canSplit = preview.length === parts && previewTotal >= parts;
 
     return (
@@ -245,6 +286,67 @@ export default function TableBill({ table, bills = [], split = null, total = 0, 
                         <span>{formatCurrency(total)}</span>
                     </div>
                 </section>
+
+                {tables.length > 1 && (
+                    <section className="rounded-lg border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
+                        <h2 className="border-b border-slate-200 px-4 py-3 font-semibold text-slate-700 dark:border-slate-700 dark:text-slate-200">
+                            {t("dine.together.perTable")}
+                        </h2>
+                        <ul className="divide-y divide-slate-100 dark:divide-slate-800">
+                            {tables.map((entry) => (
+                                <li key={entry.id} className="flex justify-between px-4 py-2 text-sm text-slate-700 dark:text-slate-200">
+                                    <span>{entry.name}</span>
+                                    <span>{formatCurrency(entry.subtotal)}</span>
+                                </li>
+                            ))}
+                        </ul>
+                    </section>
+                )}
+
+                {!split && <TogetherTablesPicker table={table} otherTables={otherTables} selected={picked} />}
+
+                {tables.length > 1 && bills.length > 0 && !split && (
+                    <section className="rounded-lg border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
+                        <h2 className="border-b border-slate-200 px-4 py-3 font-semibold text-slate-700 dark:border-slate-700 dark:text-slate-200">
+                            {t("dine.together.title")}
+                        </h2>
+                        <form onSubmit={submitTogether} className="flex flex-wrap items-end gap-3 px-4 py-3">
+                            <div>
+                                <label className="mb-1 block text-sm text-slate-600 dark:text-slate-300" htmlFor="together-cash">
+                                    {t("dine.tableBill.cashReceived")}
+                                </label>
+                                <input
+                                    id="together-cash"
+                                    type="number"
+                                    inputMode="numeric"
+                                    min="0"
+                                    value={togetherCash}
+                                    onChange={(event) => setTogetherCash(event.target.value)}
+                                    className="h-10 w-40 rounded-lg border border-slate-200 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                                />
+                            </div>
+                            {cashAdjustment(total, cashRoundingUnit) !== 0 && (
+                                <span className="text-sm text-slate-500 dark:text-slate-400" role="status">
+                                    {t("pos.cashRounding.rounding")} {formatCurrency(cashAdjustment(total, cashRoundingUnit))} · {t("pos.cashRounding.cashDue")} {formatCurrency(dueFor(total))}
+                                </span>
+                            )}
+                            <span className="text-sm text-slate-500 dark:text-slate-400">
+                                {t("dine.tableBill.change")}: {formatCurrency(Math.max(Number(togetherCash || 0) - dueFor(total), 0))}
+                            </span>
+                            <span className="text-sm font-medium text-slate-700 dark:text-slate-200">
+                                {t("dine.tableBill.total")}: {formatCurrency(total)}
+                            </span>
+                            <button
+                                type="submit"
+                                data-testid="pay-together"
+                                disabled={payingTogether}
+                                className="ml-auto h-10 rounded-lg bg-primary-600 px-4 text-sm font-semibold text-white hover:bg-primary-700 disabled:cursor-not-allowed disabled:opacity-60"
+                            >
+                                {t("dine.together.pay")}
+                            </button>
+                        </form>
+                    </section>
+                )}
 
                 {!split && bills.length > 0 && (
                     <section className="rounded-lg border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
