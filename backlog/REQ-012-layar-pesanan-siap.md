@@ -339,9 +339,9 @@ tautan lama dan menerbitkan tautan baru untuk Layar yang sama.
 
 ### Akses dan ketahanan
 
-- **AC-26:** Given permintaan ke Layar dengan token salah, tertukar, atau dicabut, atau
+- **AC-26:** Given permintaan ke Layar dengan token salah (tidak dikenal), dicabut, atau diganti, atau
   tanpa login, when server menerimanya, then tidak ada data nomor yang dikembalikan, halaman menampilkan
-  **Layar ini sudah tidak aktif**, dan percobaan berulang dibatasi per token. Halaman dan respons tidak
+  **Layar ini sudah tidak aktif**, dan percobaan berulang dibatasi per token. Tautan Layar lain yang masih berlaku selalu membuka Layar pemiliknya di outletnya sendiri (AC-30); Layar yang menampilkan papan yang salah diperbaiki dengan membuat tautan baru (keputusan #667 BR-1, 2026-12-01). Halaman dan respons tidak
   boleh disimpan cache dan tidak boleh diindeks mesin pencari. Token Layar hanya membaca satu outlet dan
   tidak memberi akses ke bagian aplikasi lain.
 - **AC-27:** Given fitur dimatikan atau outlet dinonaktifkan atau tidak lagi menjual, when Layar
