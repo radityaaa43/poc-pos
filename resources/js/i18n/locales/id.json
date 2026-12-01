@@ -999,7 +999,17 @@
             "completenessTitle": "Kelengkapan data",
             "completenessSummary": "{{complete}} dari {{items}} item dapur punya waktu lengkap sampai siap",
             "completenessBelow": "Di bawah target 95%",
-            "completenessHint": "Item yang masih berjalan ikut dihitung; angkanya naik saat item selesai."
+            "completenessHint": "Item yang masih berjalan ikut dihitung; angkanya naik saat item selesai.",
+            "queue": {
+                "title": "Nomor antrean",
+                "coverage": "Cakupan nomor",
+                "coverageValue": "{{numbered}} dari {{eligible}} pesanan ({{percent}}%)",
+                "median": "Median siap sampai diserahkan",
+                "medianValue": "{{value}} menit",
+                "timeLimit": "Keluar karena batas waktu",
+                "timeLimitValue": "{{left}} dari {{reached}} ({{percent}}%)",
+                "timeLimitNote": "Memakai batas waktu saat ini ({{minutes}} menit)."
+            }
         },
         "modifiers": {
             "title": "Penjualan per Opsi",

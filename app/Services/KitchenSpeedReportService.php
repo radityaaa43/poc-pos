@@ -115,9 +115,9 @@ class KitchenSpeedReportService
             'station_deleted' => $station?->trashed() ?? false,
             'count_rows' => $group->count(),
             'count_portions' => (int) $group->sum('qty'),
-            'make_median' => $this->median($make),
+            'make_median' => self::median($make),
             'make_avg' => $this->average($make),
-            'wait_make_median' => $this->median($waitMake),
+            'wait_make_median' => self::median($waitMake),
             'wait_make_avg' => $this->average($waitMake),
             'target' => $target,
             // The target is compared to preparing -> ready; an item without that time cannot be judged.
@@ -160,7 +160,7 @@ class KitchenSpeedReportService
     }
 
     /** The middle value, or the mean of the two middle values; computed here because SQLite has no percentile. */
-    private function median(Collection $minutes): ?float
+    public static function median(Collection $minutes): ?float
     {
         if ($minutes->isEmpty()) {
             return null;

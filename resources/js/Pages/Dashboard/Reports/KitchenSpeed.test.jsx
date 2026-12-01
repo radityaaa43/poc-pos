@@ -318,4 +318,43 @@ describe("Kitchen speed report page", () => {
 
         expect(screen.queryByRole("region", { name: "Kelengkapan data" })).not.toBeInTheDocument();
     });
+
+    const queue = {
+        coverage: { numbered: 3, eligible: 4, percent: 75 },
+        median_handover: 11,
+        time_limit: { left: 2, reached: 3, percent: 67, minutes: 15 },
+    };
+
+    it.each([
+        ["id", "Nomor antrean", ["Cakupan nomor", "3 dari 4 pesanan (75%)", "Median siap sampai diserahkan", "11,0 menit", "Keluar karena batas waktu", "2 dari 3 (67%)", "Memakai batas waktu saat ini (15 menit)."]],
+        ["en", "Queue numbers", ["Number coverage", "3 of 4 orders (75%)", "Median ready to handed over", "11.0 min", "Left by the time limit", "2 of 3 (67%)", "Uses the current time limit (15 min)."]],
+    ])("shows the three queue number figures in %s", async (language, name, texts) => {
+        await i18n.changeLanguage(language);
+        render(<KitchenSpeed {...props({ queue })} />);
+
+        const section = within(screen.getByRole("region", { name }));
+        texts.forEach((text) => expect(section.getByText(text)).toBeInTheDocument());
+    });
+
+    it("shows a dash for a queue figure with nothing to count", () => {
+        render(
+            <KitchenSpeed
+                {...props({
+                    queue: {
+                        coverage: { numbered: 0, eligible: 0, percent: null },
+                        median_handover: null,
+                        time_limit: { left: 0, reached: 0, percent: null, minutes: 15 },
+                    },
+                })}
+            />,
+        );
+
+        expect(within(screen.getByRole("region", { name: "Nomor antrean" })).getAllByText("-")).toHaveLength(3);
+    });
+
+    it("hides the queue section when the outlet has nothing to show", () => {
+        render(<KitchenSpeed {...props({ queue: null })} />);
+
+        expect(screen.queryByRole("region", { name: "Nomor antrean" })).not.toBeInTheDocument();
+    });
 });

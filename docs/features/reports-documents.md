@@ -80,6 +80,10 @@ Read-only report **Laporan Kecepatan Dapur** (`reports.kitchen-speed.index`, men
 - One card with the average time from payment to the last item served, over orders whose live items are all served. It is order level, so the station filter does not narrow it; with a station chosen the card carries the caption *Semua pesanan dari semua stasiun*.
 - A card above the table shows the data's completeness for the same filters: the kitchen items counted, how many have both a start and a ready time (cancelled and *tidak diambil* items are left out; an item still accepted or being prepared counts as incomplete), and the share of those with both, rounded to one decimal. Below the 95% target it carries the badge **Di bawah target 95%**; the target is `KitchenSpeedReportService::COMPLETENESS_TARGET`, not a setting.
 - Medians are computed in PHP (`KitchenSpeedReportService`); minutes show with one decimal ("4,5 mnt"). An empty period says so instead of showing zeros.
+- A **Nomor antrean** section (`QueueNumberMetricService`, REQ-012 success metrics) shows for one outlet when it has queue numbers on now or had a numbered order in the period; it is order level (the station filter does not narrow it), counts an add-on as its original order and writes nothing.
+  - *Cakupan nomor*: paid or pay-later in-store and takeaway checkout sales with kitchen food that got a number. Left out: QR or table bills, offline sales sent later, sales made while the feature was off (read from the settings audit log) and sales before the outlet's first numbered sale. A sale that found no free number counts against the share.
+  - *Median siap sampai diserahkan*: last handover minus last ready, over numbered orders whose items were all handed over; an order with a cancelled, returned or *tidak diambil* item is left out.
+  - *Keluar karena batas waktu*: of the numbered orders that reached *Siap diambil*, those not handed over within the outlet's **current** time limit, which the section names.
 
 ## Sales per Option
 
