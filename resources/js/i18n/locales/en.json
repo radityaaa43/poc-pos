@@ -1953,5 +1953,28 @@
     },
     "cart": {
         "shiftClosed": "Shift closed"
+    },
+    "readyScreen": {
+        "admin": {
+            "title": "Order-ready screens",
+            "back": "Back to outlets",
+            "add": "Add screen",
+            "name": "Screen name",
+            "language": "Language",
+            "create": "Create screen",
+            "off": "Turn on the order-ready display in the outlet settings first.",
+            "empty": "No screens yet.",
+            "active": "Active",
+            "revoked": "Revoked",
+            "lastSeen": "Last connected",
+            "never": "Never",
+            "revoke": "Revoke",
+            "regenerate": "New link",
+            "linkTitle": "Screen link (shown once)",
+            "linkHint": "Copy this link now. It will not be shown again.",
+            "copy": "Copy link",
+            "copied": "Link copied.",
+            "failed": "The screen change could not be saved."
+        }
     }
 }

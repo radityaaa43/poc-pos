@@ -465,6 +465,18 @@ return [
         'ready_minutes' => 'Batas waktu harus 1 sampai 120 menit.',
     ],
 
+    'ready_screen' => [
+        'name_required' => 'Nama layar wajib diisi.',
+        'name_taken' => 'Nama layar sudah dipakai di outlet ini.',
+        'language' => 'Pilih bahasa Indonesia atau English.',
+        'limit' => 'Maksimal 10 layar aktif per outlet.',
+        'disabled' => 'Nyalakan Layar Pesanan Siap di pengaturan outlet dulu.',
+        'already_revoked' => 'Layar ini sudah dicabut.',
+        'created' => 'Layar berhasil dibuat.',
+        'regenerated' => 'Tautan layar baru dibuat.',
+        'revoked' => 'Layar dicabut.',
+    ],
+
     'dine_reservations' => [
         'clash' => 'Meja ini sudah direservasi atas nama :name pada :time. Beri jarak minimal 2 jam.',
         'not_booked' => 'Reservasi ini sudah ditandai dan tidak bisa diubah lagi.',

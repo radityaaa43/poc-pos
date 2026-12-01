@@ -6,6 +6,7 @@ use App\Http\Controllers\Apps\ModifierGroupController;
 use App\Http\Controllers\Apps\OutletController;
 use App\Http\Controllers\Apps\PaymentSettingController;
 use App\Http\Controllers\Apps\PriceListController;
+use App\Http\Controllers\Apps\ReadyScreenController;
 use App\Http\Controllers\Apps\SettingController;
 use App\Http\Controllers\Apps\UnitController;
 use App\Http\Controllers\Apps\WarehouseController;
@@ -75,6 +76,18 @@ Route::put('/settings/outlets/{outlet}', [OutletController::class, 'update'])
 Route::delete('/settings/outlets/{outlet}', [OutletController::class, 'destroy'])
     ->middleware(['permission:outlets-delete', 'step_up'])
     ->name('settings.outlets.destroy');
+
+// Order-ready screens (REQ-012 AC-03). A screen link is a credential, so every write steps up.
+Route::prefix('/settings/outlets/{outlet}/ready-screens')
+    ->name('settings.outlets.ready-screens.')
+    ->middleware('permission:outlets-update')
+    ->scopeBindings()
+    ->group(function () {
+        Route::get('/', [ReadyScreenController::class, 'index'])->name('index');
+        Route::post('/', [ReadyScreenController::class, 'store'])->middleware('step_up')->name('store');
+        Route::post('/{screen}/regenerate', [ReadyScreenController::class, 'regenerate'])->middleware('step_up')->name('regenerate');
+        Route::delete('/{screen}', [ReadyScreenController::class, 'destroy'])->middleware('step_up')->name('revoke');
+    });
 
 // settings units
 Route::resource('/settings/units', UnitController::class)
