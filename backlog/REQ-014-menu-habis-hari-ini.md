@@ -1,6 +1,6 @@
 # REQ-014: Menu habis hari ini
 
-- **Status:** draft
+- **Status:** ready
 - **Owner:** @radityaaa43
 - **Module:** module:sales
 - **Updated:** 2026-12-01
@@ -23,7 +23,7 @@ Hari ini menu hanya tampil **Habis** kalau menu itu memakai resep dan bahannya k
 
 1. **Tanda berlaku per outlet dan sampai akhir hari (WIB).** Menu yang ditandai habis di outlet A tetap tersedia di outlet B. Tanda menyimpan tanggal hari itu, dan berakhir sendiri pukul 00.00 WIB tanpa tugas terjadwal. Alasan: kehabisan menu adalah kejadian harian; tanda yang harus dihapus manual sering terlupa dan menu hilang berhari-hari. Ditolak: sampai dihapus manual (risiko lupa), per shift (outlet dua shift kehilangan tanda di tengah hari). (Business/PM, didelegasikan pemilik, 2026-12-01)
 2. **Ditandai dan dibuka lagi dari POS** lewat aksi di kartu menu: **Tandai habis hari ini** dan **Tersedia lagi**. Alasan: POS sudah menampilkan katalog outlet dan dipegang orang yang pertama tahu menu habis. Ditolak: halaman pengaturan terpisah (terlalu jauh dari kasir), layar dapur (tidak menampilkan katalog; dicatat sebagai tindak lanjut). (Business/PM, 2026-12-01)
-3. **Izin baru `menu-sold-out-manage`,** diberikan saat rilis ke setiap peran yang punya `pos-access` dan ke super-admin; pemilik bisa mencabutnya per peran. Alasan: aturan peran bisa diatur per toko (bukan peran tetap). Ditolak: semua pemegang `pos-access` tanpa izin sendiri, karena toko tidak bisa membatasinya. (Business/PM, 2026-12-01)
+3. **Izin baru `menu-sold-out-manage`,** diberikan **sekali** saat rilis (migrasi data, bukan seeder peran) ke setiap peran yang punya `pos-access` dan ke super-admin; pemilik bisa mencabutnya per peran dan deploy berikutnya tidak memberikannya lagi (feasibility #692). Alasan: aturan peran bisa diatur per toko (bukan peran tetap). Ditolak: semua pemegang `pos-access` tanpa izin sendiri, karena toko tidak bisa membatasinya. (Business/PM, 2026-12-01)
 4. **Berlaku untuk semua menu,** dengan atau tanpa resep. Tanda tidak mengubah stok, HPP, atau resep. Menu resep yang bahannya kurang tetap **Habis** seperti sekarang; tanda manual hanya menambah alasan lain. (Business/PM, 2026-12-01)
 5. **Semua channel penjualan di outlet itu memakai tanda yang sama:** POS online, POS offline (saat katalog dimuat ulang), menu QR, dan API mobile. Server selalu menjadi penentu. (Business/PM, 2026-12-01)
 6. **Menu yang sudah di keranjang ditolak saat checkout** dengan pesan yang menyebut menunya; kasir menghapusnya lalu melanjutkan. Penolakan terjadi sebelum pembayaran apa pun disimpan, sehingga tidak ada uang yang harus dikembalikan. Alasan: sama dengan opsi modifier yang habis (REQ-008 AC-13). (Business/PM, 2026-12-01)
@@ -220,14 +220,20 @@ Status "Habis" karena bahan resep kurang (REQ-001) tetap terpisah dan dihitung d
 | Staf lupa membuka lagi setelah bahan datang | Menu tidak terjual sampai besok | **Tersedia lagi** satu ketukan; tanda berakhir sendiri esok hari |
 | POS lain atau menu QR yang sudah terbuka belum dimuat ulang | Menu masih bisa dipilih | Server menolak checkout dan pesanan (AC-08, AC-12, AC-13) |
 | Penjualan offline untuk menu habis | Menu terjual walau ditandai | Diterima sengaja (keputusan 7); uang dan menu sudah berpindah |
+| Tanda masuk beberapa milidetik setelah pemeriksaan checkout | Satu penjualan lagi lolos | Diterima: tanda tidak menjaga stok atau uang (keputusan 4); pemeriksaan adalah baca biasa, bukan kunci (feasibility #692) |
 
 - [assumption] Satu tanggal WIB untuk semua outlet cukup; aplikasi memakai `APP_TIMEZONE=Asia/Jakarta`.
 
 ## Open questions
 
-- **Q1:** Simpan tanda sebagai baris per outlet-menu-tanggal atau satu kolom tanggal di tabel per outlet-menu? — decides: tech-lead. Default: baris per outlet, menu, tanggal dengan kunci unik (AC-06).
-- **Q2:** POS offline menyimpan katalog kapan saja dimuat ulang? — decides: tech-lead. Default: sama dengan muat ulang katalog yang ada sekarang; tidak ada polling baru.
+- **Q1 (dijawab tech-lead, #692):** tabel baru, satu baris per outlet, menu, dan tanggal WIB dengan kunci unik; tandai = sisipkan bila belum ada, buka lagi = hapus baris hari ini; audit hanya bila baris benar-benar bertambah atau terhapus (AC-06). Baris lama tetap sebagai riwayat untuk metrik. Ditolak: kolom di `products` (bukan per outlet, butuh tugas reset), `product_warehouse` (gudang bukan outlet).
+- **Q2 (dijawab tech-lead, #692):** muat ulang katalog yang ada sekarang cukup; tidak ada polling baru.
+
+Tidak ada pertanyaan terbuka.
 
 ## Delivered by
 
-<!-- Issues and PRs, filled in as work ships. -->
+Tiket dipotong menurut feasibility read tech-lead (#692):
+
+- **T1 — Tandai di POS dan tolak saat checkout:** AC-01, AC-02, AC-04, AC-05, AC-06, AC-07, AC-08, AC-09 (sisi server: sync offline diterima), AC-10, AC-14. Penolakan di checkout bersama (POS web, API mobile) dan di pesanan meja bayar nanti; sync offline dikecualikan.
+- **T2 — Menu QR, filter POS, dan tampilan offline:** AC-03, AC-09 (tampilan POS offline setelah muat ulang), AC-11, AC-12, AC-13. Diblokir oleh T1.
