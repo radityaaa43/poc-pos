@@ -5,7 +5,7 @@ namespace Tests\Feature\Transactions;
 use App\Models\Outlet;
 use App\Models\User;
 use Illuminate\Database\QueryException;
-use Illuminate\Foundation\Testing\DatabaseMigrations;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
@@ -13,8 +13,9 @@ use Tests\TestCase;
 /** #670 TC-1, TC-17: the queue columns are added empty and reversibly, and (outlet, day, seq) is unique. */
 class QueueNumberMigrationTest extends TestCase
 {
-    // Changes the schema, so no test transaction around it (MySQL commits on DDL).
-    use DatabaseMigrations;
+    // MySQL commits on DDL; RefreshDatabase then migrates afresh for the next test. DatabaseMigrations would roll
+    // every migration back, and an old one's down() fails on MySQL.
+    use RefreshDatabase;
 
     private const COLUMNS = ['queue_outlet_id', 'queue_day', 'queue_seq', 'queue_number'];
 
