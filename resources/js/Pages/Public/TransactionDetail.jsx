@@ -69,6 +69,9 @@ export default function TransactionDetail({ transaction, token, error }) {
                         {transaction.payment_method === "cash" && transaction.cash > 0 && (
                             <div className="border-t border-slate-100 pt-4 space-y-1.5 text-sm">
                                 <div className="flex justify-between text-slate-500"><span>Tunai</span><span>{formatPrice(transaction.cash)}</span></div>
+                                {Number(transaction.cash_rounding || 0) !== 0 && (
+                                    <div className="flex justify-between text-slate-500"><span>{t("pos.cashRounding.rounding")}</span><span>{Number(transaction.cash_rounding) > 0 ? "+" : ""}{formatPrice(transaction.cash_rounding)}</span></div>
+                                )}
                                 {transaction.change > 0 && <div className="flex justify-between text-slate-500"><span>Kembali</span><span>{formatPrice(transaction.change)}</span></div>}
                             </div>
                         )}

@@ -3,6 +3,7 @@
 namespace Tests\Feature\Documents;
 
 use App\Exports\TransactionsExport;
+use App\Models\CashierShift;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\Transaction;
@@ -24,7 +25,7 @@ class ReceiptTotalsTest extends TestCase
     {
         $category = Category::create(['name' => 'Kategori', 'image' => '', 'description' => '']);
         $product = Product::create([
-            'title' => 'Nasi', 'barcode' => 'RT-1', 'sku' => 'RT-1', 'image' => '', 'description' => '',
+            'title' => 'Nasi', 'barcode' => 'RT-'.uniqid(), 'sku' => 'RT-'.uniqid(), 'image' => '', 'description' => '',
             'buy_price' => 5000, 'sell_price' => 10000, 'stock' => 5, 'category_id' => $category->id,
         ]);
         $sale = Transaction::create($bill + [
@@ -118,6 +119,59 @@ class ReceiptTotalsTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page
                 ->where('transaction.service_charge', 1000)
                 ->where('transaction.tax_kind', 'pb1')
-                ->where('transaction.tax_rate', 10));
+                ->where('transaction.tax_rate', 10)
+                ->where('transaction.cash_rounding', 0));
+    }
+
+    /** REQ-010: the thermal receipt prints the cash due and its rounding; a sale without rounding prints neither. */
+    public function test_receipt_text_shows_the_cash_rounding_lines(): void
+    {
+        $this->app->setLocale('id');
+        $sale = $this->sale(['grand_total' => 47250, 'cash' => 47500, 'change' => 0, 'cash_rounding' => 250]);
+        $text = $this->documents($sale)['thermal'];
+
+        $this->assertStringContainsString('Total tunai', $text);
+        $this->assertStringContainsString('Pembulatan', $text);
+        $this->assertStringContainsString('+250', $text);
+
+        $old = $this->sale(['grand_total' => 10000, 'cash' => 10000, 'change' => 0, 'cash_rounding' => 0]);
+        $this->assertStringNotContainsString('Pembulatan', $this->documents($old)['thermal']);
+    }
+
+    /** REQ-010 AC-12: the shift report shows one signed rounding row when the snapshot holds a rounding. */
+    public function test_shift_report_shows_cash_rounding(): void
+    {
+        $this->app->setLocale('id');
+        $service = app(ThermalPrintService::class);
+        $shift = $this->shift(250);
+
+        $text = $service->generateShiftReportText($shift, '80mm', 'Z');
+        $this->assertStringContainsString('Pembulatan Tunai', $text);
+        $this->assertStringContainsString('+250', $text);
+        $this->assertStringContainsString('Pembulatan Tunai', $service->generateShiftReportHtml($shift, 'Z'));
+
+        $this->assertStringNotContainsString('Pembulatan Tunai', $service->generateShiftReportText($this->shift(0), '80mm', 'Z'));
+    }
+
+    private function shift(int $rounding): CashierShift
+    {
+        $user = User::factory()->create();
+
+        return CashierShift::create([
+            'user_id' => $user->id,
+            'opened_by' => $user->id,
+            'opened_at' => now(),
+            'closed_at' => now(),
+            'opening_cash' => 100000,
+            'expected_cash' => 147500 + $rounding,
+            'cash_sales_total' => 47250,
+            'non_cash_sales_total' => 0,
+            'cash_refund_total' => 0,
+            'non_cash_refund_total' => 0,
+            'cash_rounding_total' => $rounding,
+            'transactions_count' => 1,
+            'sales_returns_count' => 0,
+            'status' => CashierShift::STATUS_CLOSED,
+        ]);
     }
 }

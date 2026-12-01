@@ -155,6 +155,7 @@ const OpenBillStatus = ({ transaction, canPay, onPay }) => {
 const History = ({ transactions, filters, warehouses = [], bankAccounts = [], paymentGateways = [] }) => {
     const { can } = useAuthorization();
     const { t } = useTranslation();
+    const cashRoundingUnit = usePage().props.activeCashierShift?.cash_rounding_unit ?? 0;
     const canCreateSalesReturn = can("sales-returns-create");
     const canConfirmPayment = can("transactions-confirm-payment");
     const canPayOpenBill = can("dine-orders-process");
@@ -792,7 +793,7 @@ const History = ({ transactions, filters, warehouses = [], bankAccounts = [], pa
 
             {/* Confirmation Modal */}
             {payingBill && (
-                <OpenBillPayModal bill={payingBill} bankAccounts={bankAccounts} paymentGateways={paymentGateways} onClose={() => setPayingBill(null)} />
+                <OpenBillPayModal bill={payingBill} bankAccounts={bankAccounts} paymentGateways={paymentGateways} cashRoundingUnit={cashRoundingUnit} onClose={() => setPayingBill(null)} />
             )}
 
             {confirmModal.open && confirmModal.transaction && (

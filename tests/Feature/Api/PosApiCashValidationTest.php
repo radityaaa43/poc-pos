@@ -4,7 +4,9 @@ namespace Tests\Feature\Api;
 
 use App\Models\Cart;
 use App\Models\Category;
+use App\Models\Outlet;
 use App\Models\Product;
+use App\Models\Setting;
 use App\Models\Transaction;
 use App\Models\User;
 use App\Models\Warehouse;
@@ -135,5 +137,50 @@ class PosApiCashValidationTest extends TestCase
             ->assertJsonPath('data.change', 40000);
 
         $this->assertEquals(49, $this->pivotStock());
+    }
+
+    /** REQ-010: turn rounding on for this test and price the product at 47.250 (unit 500 asks 47.500). */
+    private function withCashRounding(): void
+    {
+        $outlet = Outlet::create(['code' => 'CASH-OUT', 'name' => 'Outlet Cash', 'is_sales_enabled' => true]);
+        $this->warehouse->update(['outlet_id' => $outlet->id]);
+        Setting::setForOutlet('cash_rounding_unit', '500', $outlet);
+        $this->product->update(['sell_price' => 47250]);
+    }
+
+    public function test_cash_below_the_rounding_due_is_rejected(): void
+    {
+        $this->withCashRounding();
+        $this->addToCart();
+
+        // The exact sale total is below the rounded due.
+        $this->postJson('/api/v1/pos/checkout', [
+            'payment_method' => 'cash',
+            'cash' => 47250,
+        ])->assertStatus(422)
+            ->assertJsonValidationErrors('cash')
+            ->assertJsonPath('errors.cash.0', 'Uang tunai kurang dari total belanja.');
+
+        // The due is accepted, and the server records the rounding beside the sale.
+        $this->postJson('/api/v1/pos/checkout', [
+            'payment_method' => 'cash',
+            'cash' => 47500,
+        ])->assertCreated()
+            ->assertJsonPath('data.grand_total', 47250)
+            ->assertJsonPath('data.cash_rounding', 250)
+            ->assertJsonPath('data.change', 0);
+
+        $this->assertSame(250, (int) Transaction::sole()->cash_rounding);
+    }
+
+    public function test_preview_exposes_the_cash_rounding_unit(): void
+    {
+        $this->withCashRounding();
+        $this->addToCart();
+
+        $this->getJson(route('api.transactions.pricing-preview'))
+            ->assertOk()
+            ->assertJsonPath('data.summary.grand_total', 47250)
+            ->assertJsonPath('data.summary.cash_rounding_unit', 500);
     }
 }

@@ -139,6 +139,18 @@ class SplitBillReportTest extends TestCase
         $this->assertSame(1, $this->summary('2026-03')['split_bills']);
     }
 
+    // #639: #428 lets a bill hold paid parts of both kinds; it counts once, as per item, so the breakdown adds up.
+    public function test_a_bill_with_both_split_kinds_counts_once_as_per_item(): void
+    {
+        $bill = $this->paidBill('2026-03-10 10:00:00', $this->warehouseA);
+        $this->splitOf($bill, BillSplitPart::STATUS_PAID);
+        $this->splitOf($bill, BillSplitPart::STATUS_PAID, type: BillSplit::TYPE_ITEM);
+
+        $summary = $this->summary('2026-03');
+        $this->assertSame([1, 0, 1], [$summary['split_bills'], $summary['split_equal'], $summary['split_item']]);
+        $this->assertSame($summary['split_bills'], $summary['split_equal'] + $summary['split_item']);
+    }
+
     // A1: a split cancelled before any part was paid does not count.
     public function test_cancelled_split_without_a_paid_part_does_not_count(): void
     {
@@ -356,10 +368,10 @@ class SplitBillReportTest extends TestCase
     }
 
     /** @param  list<Transaction>  $bills */
-    private function splitOf(Transaction $bill, string $partStatus, string $status = BillSplit::STATUS_COMPLETED, array $bills = []): BillSplit
+    private function splitOf(Transaction $bill, string $partStatus, string $status = BillSplit::STATUS_COMPLETED, array $bills = [], string $type = BillSplit::TYPE_EQUAL): BillSplit
     {
         $split = BillSplit::create([
-            'outlet_id' => $this->outletA->id, 'dine_table_id' => $this->table->id, 'type' => BillSplit::TYPE_EQUAL,
+            'outlet_id' => $this->outletA->id, 'dine_table_id' => $this->table->id, 'type' => $type,
             'parts_count' => 2, 'status' => $status, 'created_by' => $this->owner->id,
         ]);
         foreach ($bills === [] ? [$bill] : $bills as $member) {

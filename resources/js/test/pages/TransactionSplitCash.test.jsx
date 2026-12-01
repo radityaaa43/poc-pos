@@ -54,14 +54,14 @@ beforeEach(() => {
     page.props = { auth: { user: { id: 1 }, super: true }, activeCashierShift: { warehouse_id: 1 }, flash: {} };
 });
 
-// #497: the "optional" cash received field left empty means exact cash, as the payload already treats it.
+// #497/#452: an empty cash received is sent as null, and the server charges the exact due (the tender's rounded cash).
 describe("POS split payment with cash", () => {
     it("accepts an empty cash received as exact cash", async () => {
         await paySplit();
 
         expect(toast.error).not.toHaveBeenCalled();
         const [, payload] = router.post.mock.calls[0];
-        expect(payload.tenders[0]).toMatchObject({ method: "cash", amount: 4000, cash_received: 4000 });
+        expect(payload.tenders[0]).toMatchObject({ method: "cash", amount: 4000, cash_received: null });
     });
 
     it("still refuses a typed amount below the cash tender", async () => {

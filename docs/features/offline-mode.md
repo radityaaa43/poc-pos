@@ -12,6 +12,7 @@ Offline mode membantu kasir menyelesaikan checkout yang sudah disiapkan ketika k
 - Server tetap menjadi sumber harga dan validasi akhir.
 - Offline the order type still changes the total: the POS recomputes it from the last preview's `bill_basis` and the outlet's bill settings cached in `localStorage` (`pos.billSettings.<outlet_id>`), so the service charge and its tax stay right. At an outlet without a service charge the total does not change.
 - Service charge and tax are computed again at sync from the outlet's settings and the queued order type. Cash below that total is refused and the sale stays in the queue as failed.
+- Cash rounding is recomputed at sync: the queued cash must cover the rounded due at the outlet's current unit, or the sale fails and stays queued. A replay of the same `client_uuid` is a duplicate and rounds nothing twice.
 - When a queued sale holds a line that needs preparation, the POS shows a persistent notice and marks the sale in the pending list: "Dapur belum menerima pesanan ini. Sampaikan langsung ke dapur." The kitchen receives it at sync and times it from that moment.
 - The shift page disables closing while this device still holds unsynced sales ("Sinkronkan transaksi offline dulu").
 

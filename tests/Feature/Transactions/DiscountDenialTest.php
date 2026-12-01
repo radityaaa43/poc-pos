@@ -295,6 +295,74 @@ class DiscountDenialTest extends TestCase
         $this->assertSame(0, $summary['non_cash_sales_total']);
     }
 
+    // REQ-010 (#452 finding 1): a rounded cash sale denied afterwards keeps its rounding in the drawer, and a later
+    // collect-rest does not drop it (the sale's cash_rounding is rebuilt from every tender's rounding).
+    public function test_a_denied_rounded_cash_sale_keeps_its_rounding_in_the_recap(): void
+    {
+        Setting::setForOutlet('cash_rounding_unit', '100', $this->outlet);
+        $sale = $this->sell(self::PPN_WITH_SERVICE);
+        $this->assertSame(-33, (int) $sale->cash_rounding); // 18.033 -> the 18.000 the cashier took
+
+        $this->deny($sale);
+
+        $sale->refresh();
+        $tender = $sale->tenders()->sole();
+        $this->assertSame([18033, -33], [(int) $tender->amount, (int) $tender->rounding]);
+
+        $summary = app(CashierShiftService::class)->calculateSummary($sale->cashierShift);
+        $this->assertSame(-33, $summary['cash_rounding_total']);
+        $this->assertSame(18000, $summary['expected_cash']); // the drawer holds the 18.000 the cashier took
+    }
+
+    // REQ-010: a rounding UP is in the drawer too — the tender holds the sale value and the +250 apart.
+    public function test_a_denied_rounded_up_cash_sale_keeps_the_full_drawer_amount(): void
+    {
+        Setting::setForOutlet('cash_rounding_unit', '500', $this->outlet);
+        $shift = app(CashierShiftService::class)->openShift($this->manager, $this->manager, 0, null, $this->warehouse->id);
+        $sale = Transaction::create([
+            'cashier_id' => $this->manager->id, 'cashier_shift_id' => $shift->id, 'warehouse_id' => $this->warehouse->id,
+            'invoice' => 'TRX-RND-UP', 'cash' => 47500, 'change' => 0, 'discount' => 5000, 'cash_rounding' => 250,
+            'grand_total' => 47250, 'payment_method' => 'cash', 'payment_status' => 'pending_approval',
+            'discount_approval_status' => 'pending',
+        ]);
+        DiscountApprovalLog::create([
+            'transaction_id' => $sale->id, 'cashier_id' => $this->manager->id, 'requested_discount' => 5000, 'status' => 'pending',
+        ]);
+
+        $this->actingAs($this->manager);
+        $this->deny($sale);
+
+        $sale->refresh();
+        $tender = $sale->tenders()->sole();
+        $this->assertSame([47250, 250], [(int) $tender->amount, (int) $tender->rounding]);
+
+        $summary = app(CashierShiftService::class)->calculateSummary($shift);
+        $this->assertSame(250, $summary['cash_rounding_total']);
+        $this->assertSame(47500, $summary['expected_cash']); // the 47.500 handed over
+    }
+
+    public function test_collecting_the_rest_of_a_denied_rounded_sale_keeps_the_rounding(): void
+    {
+        Setting::setForOutlet('cash_rounding_unit', '100', $this->outlet);
+        $sale = $this->sell(self::PPN_WITH_SERVICE);
+        $this->deny($sale);
+
+        $sale->refresh();
+        $this->assertSame(5277, (int) $sale->unpaidAmount());
+        $this->actingAs($this->manager);
+        $settled = app(TransactionSettlementService::class)->collectRest($sale, $this->manager, [
+            'payment_method' => 'cash', 'cash_amount' => 5300, // the rest rounds up to 5.300
+        ]);
+
+        $this->assertSame('paid', $settled->refresh()->payment_status);
+        $this->assertSame(-10, (int) $settled->cash_rounding); // the kept -33 and the rest's +23
+        $this->assertSame((int) $settled->tenders()->sum('rounding'), (int) $settled->cash_rounding);
+
+        $summary = app(CashierShiftService::class)->calculateSummary($settled->cashierShift);
+        $this->assertSame(-10, $summary['cash_rounding_total']);
+        $this->assertSame(23300, $summary['expected_cash']); // 18.000 + 5.300 taken, less the 10 rounded off
+    }
+
     /** @return array<string, array{string}> */
     public static function nonCashMethods(): array
     {
