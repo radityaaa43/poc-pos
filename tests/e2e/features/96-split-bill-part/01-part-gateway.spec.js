@@ -73,10 +73,10 @@ test.describe('96-split-bill-part', () => {
     });
 
     test('the waiting charge reads in English', { tag: ['@REQ-009-AC-22'] }, async ({ arrange, page }) => {
-        // Only the browser's language: changing a saved user language would affect other steps.
-        await page.addInitScript(() => localStorage.setItem('i18nextLng', 'en'));
         const bill = arrange('dine.bill', { gateway: 'midtrans', staff: '1', qty: '1' });
         await signIn(page, bill.cashier_email);
+        // After sign-in (the login helper reads Indonesian). Only the browser's language: a saved one would affect other steps.
+        await page.addInitScript(() => localStorage.setItem('i18nextLng', 'en'));
         await page.goto(`/dashboard/dine/tables/${bill.table_id}/bill`);
         await page.locator('#split-parts').fill('2');
         await page.getByTestId('create-split').click();
