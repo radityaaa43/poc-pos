@@ -460,11 +460,27 @@ return [
         'cash_rounding_unit' => 'Pembulatan tunai harus Tanpa, 100, atau 500.',
     ],
 
+    'queue_number' => [
+        'exhausted' => 'Nomor antrean habis, pilih format dengan lebih banyak digit',
+    ],
+
     'outlet_queue' => [
         'prefix' => 'Awalan nomor antrean harus 0 sampai 2 huruf.',
         'digits' => 'Jumlah digit harus 2 sampai 4.',
         'reset_time' => 'Jam reset harus berformat JJ:MM.',
         'ready_minutes' => 'Batas waktu harus 1 sampai 120 menit.',
+    ],
+
+    'ready_screen' => [
+        'name_required' => 'Nama layar wajib diisi.',
+        'name_taken' => 'Nama layar sudah dipakai di outlet ini.',
+        'language' => 'Pilih bahasa Indonesia atau English.',
+        'limit' => 'Maksimal 10 layar aktif per outlet.',
+        'disabled' => 'Nyalakan Layar Pesanan Siap di pengaturan outlet dulu.',
+        'already_revoked' => 'Layar ini sudah dicabut.',
+        'created' => 'Layar berhasil dibuat.',
+        'regenerated' => 'Tautan layar baru dibuat.',
+        'revoked' => 'Layar dicabut.',
     ],
 
     'dine_reservations' => [

@@ -40,6 +40,7 @@ class CheckoutService
         private readonly ProfitLedgerService $profitLedger,
         private readonly AuditLogService $auditLog,
         private readonly MenuSoldOutService $menuSoldOut,
+        private readonly QueueNumberService $queueNumber,
     ) {}
 
     public function execute(CheckoutContext $ctx): CheckoutResult
@@ -144,6 +145,8 @@ class CheckoutService
                 'cashier_id' => $ctx->userId,
                 'cashier_shift_id' => $activeShift->id,
                 'parent_transaction_id' => $parentId,
+                // An add-on carries the number of the order it joins, from the sale locked above (REQ-012 AC-09).
+                'queue_number' => $parentId ? $original->queue_number : null,
                 'warehouse_id' => $activeShift->warehouse_id,
                 'customer_id' => $ctx->customer?->id,
                 'invoice' => 'TRX-'.strtoupper(Str::random(10)),
@@ -222,6 +225,9 @@ class CheckoutService
                 ]);
             }
 
+            // Last: its counter lock is the final lock of the sale, and a refusal above has taken no number.
+            $queueWarning = $parentId ? null : $this->queueNumber->assign($transaction, $ctx);
+
             $needsDiscountApproval = $appliedManualDiscount > 0 && $transaction->needsDiscountApproval();
 
             return new CheckoutResult(
@@ -234,6 +240,7 @@ class CheckoutService
                 paymentMethod: $paymentMethod,
                 paymentStatus: $paymentStatus,
                 tenderBankAccountId: $tenderBankAccountId,
+                queueWarning: $queueWarning,
             );
         }, attempts: 3); // retried on a deadlock: an add-on holds sales of a shift that another cashier may be closing
     }

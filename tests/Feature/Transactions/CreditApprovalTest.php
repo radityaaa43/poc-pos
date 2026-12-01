@@ -265,6 +265,17 @@ class CreditApprovalTest extends TestCase
         $this->assertNotNull($request->decided_at);
     }
 
+    /** REQ-012 AC-04: an approved counter sale is numbered like any other, at the time it is booked. */
+    public function test_an_approved_credit_sale_takes_a_queue_number(): void
+    {
+        Setting::setForOutlet('queue_enabled', '1', $this->outlet);
+        $request = $this->requested(extra: ['order_type' => 'in_store']);
+
+        $this->decide('approve', $request)->assertSessionHas('success', 'Disetujui');
+
+        $this->assertSame('001', Transaction::sole()->queue_number);
+    }
+
     public function test_approval_is_audited(): void
     {
         $request = $this->requested();
