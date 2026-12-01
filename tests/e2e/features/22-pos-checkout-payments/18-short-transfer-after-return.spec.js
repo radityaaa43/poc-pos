@@ -26,6 +26,7 @@ test.describe('POS checkout: a short transfer on a returned sale', () => {
 
         await expect(boss.getByText('Belum Lunas', { exact: true })).toBeVisible();
         await expect(boss.getByText(/Sisa tagihan: Rp\s*5\.000/)).toBeVisible();
+        await expect(boss.getByText('Sisa tagihan', { exact: true }).locator('xpath=following-sibling::span')).toHaveText(/Rp\s*5\.000/);
         await boss.getByRole('button', { name: 'Bayar dengan cara lain' }).click();
         await boss.getByLabel('Metode pembayaran').selectOption('cash');
         await boss.getByLabel('Uang diterima').fill('5000');

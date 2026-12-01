@@ -4,6 +4,11 @@ import { addToCart, chooseCustomer, finish, openPos } from '../../support/pos.js
 import { field } from '../../support/inventory.js';
 
 const cashier = roles.find((role) => role.key === 'cashier');
+// The checkbox is visually hidden: a forced click on it can land on what covers it, so click the switch's label.
+async function payLater(page) {
+    await page.locator('label').filter({ hasText: 'Bayar Belakangan' }).click();
+    await expect(page.getByRole('checkbox')).toBeChecked();
+}
 
 // Bayar Belakangan is an outlet setting (REQ-003 #240): off by default, a receivable only for a "Boleh piutang"
 // customer, a guest bill needs a note, and the sale reaches the kitchen at once, unpaid.
@@ -22,7 +27,7 @@ test.describe('POS pay later per outlet', () => {
         await openPos(page);
         await addToCart(page, dish.title);
         await chooseCustomer(page, customer.name);
-        await page.getByRole('checkbox').check({ force: true });
+        await payLater(page);
         await field(page, 'Tanggal Jatuh Tempo').fill('2026-12-31');
         const invoice = await finish(page);
 
@@ -52,7 +57,7 @@ test.describe('POS pay later per outlet', () => {
 
         await openPos(page);
         await addToCart(page, product.title);
-        await page.getByRole('checkbox').check({ force: true });
+        await payLater(page);
 
         // One character is too short: refused with the note rule and nothing is saved.
         await field(page, 'Catatan (wajib untuk tamu)').fill('A');

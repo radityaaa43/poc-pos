@@ -473,7 +473,12 @@ class Transaction extends Model
 
         $due = $this->owesRestAsBill() ? $this->owedTotal() : $this->amountDue();
 
-        return $due < (int) $this->grand_total ? $due : null;
+        if ($due >= (int) $this->grand_total) {
+            return null;
+        }
+
+        // A partly paid sale with a return owes only what its paid parts leave (#647 BR-2).
+        return $this->isPartlyPaidSplit() ? $this->unpaidAmount() : $due;
     }
 
     /**
