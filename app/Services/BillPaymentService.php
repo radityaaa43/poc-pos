@@ -8,6 +8,7 @@ use App\Models\BillSplit;
 use App\Models\BillSplitPart;
 use App\Models\BillSplitPartItem;
 use App\Models\BillSplitTransaction;
+use App\Models\CashierShift;
 use App\Models\DineOrder;
 use App\Models\DiningTable;
 use App\Models\Outlet;
@@ -40,7 +41,7 @@ class BillPaymentService
      * bill in id order, all or nothing.
      *
      * @param  Collection<int, DiningTable>  $tables  the anchor table and the chosen ones
-     * @param  array<int, array<string, mixed>>  $tenderInput  exactly one cash tender
+     * @param  array<int, array<string, mixed>>  $tenderInput  exactly one tender: cash books now, a bank transfer waits
      *
      * @throws ValidationException when a bill cannot be paid or the amount changed; nothing is written then
      */
@@ -127,10 +128,10 @@ class BillPaymentService
             $allocations = $this->allocate($payment, $bills, $orders);
 
             $this->auditLogService->log(
-                event: 'bill_payment.together_paid',
+                event: $paid ? 'bill_payment.together_paid' : 'bill_payment.together_pending',
                 module: 'transactions',
                 auditable: $payment,
-                description: 'Tagihan beberapa meja dibayar bersama.',
+                description: $paid ? 'Tagihan beberapa meja dibayar bersama.' : 'Transfer bayar bersama menunggu konfirmasi.',
                 meta: [
                     'payment_id' => $payment->id,
                     'method' => $payment->method,
@@ -142,6 +143,82 @@ class BillPaymentService
 
             return $payment;
         }, 3);
+    }
+
+    /**
+     * Confirm a pay-together transfer (#663): every bill it was recorded for is paid, counted in the confirming shift.
+     * All or nothing, and only for the full amount, like a split part's transfer.
+     *
+     * @throws ValidationException when nothing waits, the amount is short or a bill changed; nothing is written then
+     */
+    public function confirmTogetherTransfer(BillPayment $payment, User $cashier, ?int $received = null): BillPayment
+    {
+        return DB::transaction(function () use ($payment, $cashier, $received) {
+            [$shift, $bills, $row, $amounts] = $this->lockTogetherTransfer($payment, $cashier);
+
+            if ($received !== null && $received !== (int) $row->amount) {
+                throw ValidationException::withMessages(['received_amount' => __('messages.bill_together.full_amount')]);
+            }
+
+            foreach ($bills as $bill) {
+                if ($bill->payment_status === 'paid' || $bill->wasRestocked(locking: true)
+                    || $bill->owedTotal() !== (int) $amounts[$bill->id]) {
+                    throw ValidationException::withMessages(['payment' => __('messages.bill_together.transfer_stale')]);
+                }
+            }
+
+            // The row first: the bills' paid hook reads what is paid.
+            $row->update(['status' => BillPayment::STATUS_PAID, 'paid_at' => now(), 'cashier_shift_id' => $shift->id, 'confirmed_at' => now(), 'confirmed_by' => $cashier->id]);
+            $bills->each(fn (Transaction $bill) => $this->markBillPaid($bill));
+
+            $this->auditLogService->log(event: 'bill_payment.transfer_confirmed', module: 'transactions', auditable: $row, description: 'Transfer bayar bersama dikonfirmasi.', meta: ['payment_id' => $row->id, 'bill_ids' => $bills->modelKeys(), 'amount' => $row->amount, 'shift_id' => $shift->id], actor: $cashier);
+
+            return $row;
+        }, 3);
+    }
+
+    /** Cancel an unconfirmed pay-together transfer (#663): the row fails and its bills are payable again. */
+    public function cancelTogetherTransfer(BillPayment $payment, User $cashier): void
+    {
+        DB::transaction(function () use ($payment, $cashier) {
+            [, $bills, $row] = $this->lockTogetherTransfer($payment, $cashier);
+
+            $row->update(['status' => BillPayment::STATUS_FAILED, 'failure_reason' => BillPayment::FAILURE_CANCELLED]);
+
+            $this->auditLogService->log(event: 'bill_payment.transfer_cancelled', module: 'transactions', auditable: $row, description: 'Transfer bayar bersama dibatalkan kasir.', meta: ['payment_id' => $row->id, 'bill_ids' => $bills->modelKeys(), 'amount' => $row->amount, 'cancelled_by' => $cashier->id, 'cancelled_at' => now()->toIso8601String()], actor: $cashier);
+        }, 3);
+    }
+
+    /**
+     * The one lock order (#638): the shift, the orders newest first, the bills newest first, then the payment row.
+     * Returns the shift, the bills oldest first, the waiting row and its amount per bill id.
+     *
+     * @return array{0: CashierShift, 1: EloquentCollection<int, Transaction>, 2: BillPayment, 3: Collection<int, int>}
+     *
+     * @throws ValidationException when no transfer waits or the shift is at another outlet
+     */
+    private function lockTogetherTransfer(BillPayment $payment, User $cashier): array
+    {
+        $shift = $this->cashierShiftService->requireActiveShiftForUser($cashier->id, lockForUpdate: true);
+
+        // A locking read: a plain one would fix the REPEATABLE READ view before the bills lock.
+        $amounts = BillPaymentAllocation::where('bill_payment_id', $payment->id)->sharedLock()->pluck('amount', 'transaction_id');
+        DineOrder::whereIn('transaction_id', $amounts->keys())->orderByDesc('id')->lockForUpdate()->get(['id']);
+        $bills = Transaction::whereIn('id', $amounts->keys())->orderByDesc('id')->lockForUpdate()->get()->sortBy('id')->values();
+
+        $row = BillPayment::whereKey($payment->id)
+            ->whereNull('bill_split_part_id')
+            ->where('method', TransactionTender::METHOD_BANK_TRANSFER)
+            ->where('status', BillPayment::STATUS_PENDING)
+            ->lockForUpdate()
+            ->first()
+            ?? throw ValidationException::withMessages(['payment' => __('messages.bill_together.no_transfer')]);
+
+        if ($row->outlet_id !== null && (int) $row->outlet_id !== (int) $shift->warehouse()->value('outlet_id')) {
+            throw ValidationException::withMessages(['shift' => 'Shift kasir harus berada di outlet yang sama dengan tagihan.']);
+        }
+
+        return [$shift, $bills, $row, $amounts];
     }
 
     /**
@@ -327,6 +404,16 @@ class BillPaymentService
         return $allocations->all();
     }
 
+    /** The paid hook fires on this update: kitchen already took the order at accept, so it does not run twice. */
+    private function markBillPaid(Transaction $bill): void
+    {
+        $bill->update([
+            'payment_status' => 'paid',
+            'payment_method' => Transaction::METHOD_BILL_SPLIT,
+            'paid_at' => now(),
+        ]);
+    }
+
     /** @param  EloquentCollection<int, Transaction>  $bills */
     private function allocateByItems(BillPayment $payment, EloquentCollection $bills, BillSplitPart $part): void
     {
@@ -348,12 +435,7 @@ class BillPaymentService
             ]);
 
             if ($take === $owed) {
-                // The paid hook fires on this update: kitchen already took the order at accept, so it does not run twice.
-                $bill->update([
-                    'payment_status' => 'paid',
-                    'payment_method' => Transaction::METHOD_BILL_SPLIT,
-                    'paid_at' => now(),
-                ]);
+                $this->markBillPaid($bill);
             }
         }
     }
@@ -395,12 +477,7 @@ class BillPaymentService
             $remaining -= $take;
 
             if ($markPaid && $take === $owed) {
-                // The paid hook fires on this update: kitchen already took the order at accept, so it does not run twice.
-                $bill->update([
-                    'payment_status' => 'paid',
-                    'payment_method' => Transaction::METHOD_BILL_SPLIT,
-                    'paid_at' => now(),
-                ]);
+                $this->markBillPaid($bill);
             }
 
             if ($remaining === 0) {
@@ -433,20 +510,12 @@ class BillPaymentService
             }
         }
 
-        // No EXISTS subquery (pre-review rule): read the allocations, then the pending payments, both locking.
-        $allocations = BillPaymentAllocation::whereIn('transaction_id', $bills->modelKeys())
-            ->sharedLock()
-            ->get(['transaction_id', 'bill_payment_id']);
-        $pendingPaymentIds = BillPayment::whereIn('id', $allocations->pluck('bill_payment_id')->unique()->all())
-            ->where('status', BillPayment::STATUS_PENDING)
-            ->sharedLock()
-            ->pluck('id')
-            ->all();
-        $pendingLedger = $allocations->whereIn('bill_payment_id', $pendingPaymentIds)->pluck('transaction_id')->all();
+        if (BillPayment::heldBillIds($bills->modelKeys(), locking: true) !== []) {
+            throw ValidationException::withMessages(['bill' => __('messages.bill_together.waiting')]);
+        }
 
         foreach ($bills as $bill) {
-            if (in_array($bill->id, $pendingLedger, true)
-                || ($bill->payment_status === 'pending' && ! $bill->tenders()->abandonedClaim()->exists())) {
+            if ($bill->payment_status === 'pending' && ! $bill->tenders()->abandonedClaim()->exists()) {
                 throw ValidationException::withMessages(['bill' => __('messages.bill_together.pending')]);
             }
 
@@ -457,7 +526,7 @@ class BillPaymentService
     }
 
     /**
-     * Exactly one cash tender for the whole union; transfer arrives with #429.
+     * Exactly one tender for the whole union: cash, or a bank transfer to an outlet account (#663).
      *
      * @param  array<int, array<string, mixed>>  $input
      * @return array{method: string, cash_received: ?int, change: int, rounding: int, bank_account_id: ?int}
@@ -469,7 +538,7 @@ class BillPaymentService
         }
 
         $method = strtolower(trim((string) ($input[0]['method'] ?? '')));
-        if ($method !== TransactionTender::METHOD_CASH) {
+        if (! in_array($method, [TransactionTender::METHOD_CASH, TransactionTender::METHOD_BANK_TRANSFER], true)) {
             throw ValidationException::withMessages(['tenders' => __('messages.bill_together.method')]);
         }
 

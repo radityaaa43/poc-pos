@@ -186,7 +186,7 @@ class BillPayTogetherTest extends TestCase
             ->assertSessionHasErrors('bill');
     }
 
-    public function test_pay_together_takes_one_cash_tender_only(): void
+    public function test_pay_together_takes_one_cash_or_transfer_tender_only(): void
     {
         [$first, $second] = $this->twoTables();
 
@@ -197,11 +197,6 @@ class BillPayTogetherTest extends TestCase
 
         $this->payTogether($this->table, [$second->table], 35000, [
             ['method' => 'qris', 'amount' => 35000],
-        ])->assertSessionHasErrors('tenders');
-
-        // Pay together is cash only until transfer arrives in #429: the transfer is refused and nothing is written.
-        $this->payTogether($this->table, [$second->table], 35000, [
-            ['method' => 'bank_transfer', 'amount' => 35000],
         ])->assertSessionHasErrors('tenders');
 
         $this->assertSame(0, BillPayment::count());
