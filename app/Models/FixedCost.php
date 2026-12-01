@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -14,6 +15,7 @@ use Illuminate\Support\Carbon;
  *
  * @property Carbon $start_month
  * @property Carbon|null $end_month
+ * @property string|null $cancel_reason
  */
 class FixedCost extends Model
 {
@@ -25,6 +27,9 @@ class FixedCost extends Model
 
     public const STATUS_CANCELLED = 'cancelled';
 
+    /** Stored as the cancel reason of a replaced row, so each reader sees it in their own language. */
+    public const REASON_REPLACED = 'messages.fixed_costs.replaced';
+
     protected $fillable = ['outlet_id', 'name', 'monthly_amount', 'start_month', 'end_month', 'status', 'created_by'];
 
     protected function casts(): array
@@ -35,12 +40,42 @@ class FixedCost extends Model
         ];
     }
 
+    /** A typed reason as it is; the replacement marker in the reader's language. */
+    public function shownCancelReason(): ?string
+    {
+        return $this->cancel_reason === self::REASON_REPLACED ? __(self::REASON_REPLACED) : $this->cancel_reason;
+    }
+
     /** The status the list shows: an active cost whose end month is past has ended. `$month` is Y-m-d. */
     public function shownStatus(string $month): string
     {
         $past = $this->end_month !== null && $this->end_month->toDateString() < $month;
 
         return $this->status === self::STATUS_ACTIVE && $past ? self::STATUS_ENDED : $this->status;
+    }
+
+    /** Shown as Aktif: the only cost `Ubah nominal` and `Akhiri` accept. `$month` is the running month, Y-m-d. */
+    public function isOpen(string $month): bool
+    {
+        return $this->shownStatus($month) === self::STATUS_ACTIVE;
+    }
+
+    /** `Akhiri` only brings an end month earlier (AC-14), so there must be a month left to move it to. */
+    public function canEnd(string $month): bool
+    {
+        return $this->isOpen($month)
+            && ($this->end_month === null || $this->end_month->toDateString() > max($month, $this->start_month->toDateString()));
+    }
+
+    /** `Batalkan` undoes a mistake: only a cost that started last month or later (AC-15). */
+    public function canCancel(string $month): bool
+    {
+        return $this->status === self::STATUS_ACTIVE && $this->startsSinceLastMonth($month);
+    }
+
+    public function startsSinceLastMonth(string $month): bool
+    {
+        return $this->start_month->toDateString() >= CarbonImmutable::parse($month)->subMonth()->toDateString();
     }
 
     /** The rows `shownStatus` gives this status. */

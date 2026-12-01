@@ -2067,7 +2067,15 @@
         "endMonth": "Bulan akhir (opsional)",
         "perMonth": "{{amount}} per bulan",
         "period": "{{start}} sampai {{end}}",
-        "periodOpen": "Mulai {{start}}"
+        "periodOpen": "Mulai {{start}}",
+        "changeAmount": "Ubah nominal",
+        "newAmount": "Nominal baru per bulan",
+        "effectiveMonth": "Mulai bulan",
+        "end": "Akhiri",
+        "endUntil": "Sampai bulan",
+        "cancel": "Batalkan",
+        "reason": "Alasan pembatalan",
+        "reasonShown": "Alasan: {{reason}}"
     },
     "expenses": {
         "title": "Biaya Harian",
@@ -2158,6 +2166,11 @@
             "soundOn": "Nyalakan suara",
             "more": "+{{count}} lagi",
             "disconnected": "Koneksi terputus, data mungkin tidak terbaru"
+        },
+        "uptime": {
+            "figure": "Layar terhubung (7 hari terakhir): {{percent}}% dari jam buka",
+            "figureNone": "Layar terhubung (7 hari terakhir): -",
+            "note": "Jam buka = waktu ada shift kasir terbuka di outlet ini."
         }
     }
 }

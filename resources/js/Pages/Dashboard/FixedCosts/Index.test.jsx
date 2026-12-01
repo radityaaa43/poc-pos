@@ -50,6 +50,7 @@ const mount = (costs = [row()]) =>
             filters={{ outlet_id: null, status: null }}
             outlets={[{ id: 4, code: "A", name: "Outlet Pusat" }]}
             minStartMonth="2027-02"
+            currentMonth="2027-03"
         />,
     );
 
@@ -62,7 +63,7 @@ const openForm = async () => {
 beforeEach(() => {
     vi.clearAllMocks();
     Object.assign(form, { sent: [], errors: {}, processing: false });
-    globalThis.route = (name) => `/route/${name}`;
+    globalThis.route = (name, id) => `/route/${name}${id ? `/${id}` : ""}`;
 });
 
 describe("FixedCosts Index", () => {
@@ -113,6 +114,72 @@ describe("FixedCosts Index", () => {
 
         Object.values(form.errors).forEach((message) => expect(within(dialog).getByText(message)).toBeInTheDocument());
         expect(within(dialog).getByRole("button", { name: "common.buttons.save" })).toBeDisabled();
+    });
+
+    const open = async (label, extra = {}) => {
+        mount([row({ can_change: true, can_end: true, can_cancel: true, ...extra })]);
+        await userEvent.click(screen.getByRole("button", { name: label }));
+
+        return screen.getByRole("dialog", { name: `${label}: Sewa` });
+    };
+    const save = (dialog) => userEvent.click(within(dialog).getByRole("button", { name: "common.buttons.save" }));
+
+    it("shows only the actions a row allows, and why a cancelled one was cancelled", () => {
+        mount([
+            row({ can_end: true }),
+            row({ id: 2, name: "Listrik", status: "cancelled", cancel_reason: "salah ketik" }),
+        ]);
+
+        const [running, cancelled] = screen.getAllByRole("listitem");
+        expect(within(running).getAllByRole("button").map((button) => button.textContent)).toEqual(["fixedCosts.end"]);
+        expect(within(cancelled).queryByRole("button")).toBeNull();
+        expect(cancelled).toHaveTextContent("fixedCosts.reasonShown salah ketik");
+    });
+
+    it("changes the amount from a month the row can still take", async () => {
+        const dialog = await open("fixedCosts.changeAmount", { start_month: "2027-01", end_month: "2027-06" });
+        const month = within(dialog).getByLabelText("fixedCosts.effectiveMonth");
+
+        // Started before last month, so the picker begins at this month and stops at the end month.
+        expect(month).toHaveAttribute("min", "2027-03");
+        expect(month).toHaveAttribute("max", "2027-06");
+        await userEvent.type(within(dialog).getByLabelText("fixedCosts.newAmount"), "3500000");
+        fireEvent.change(month, { target: { value: "2027-04" } });
+        await save(dialog);
+
+        expect(form.sent).toEqual([{
+            url: "/route/fixed-costs.change-amount/1",
+            data: { monthly_amount: "3500000", effective_month: "2027-04" },
+        }]);
+    });
+
+    it("offers the cost's own start month when it started last month", async () => {
+        const dialog = await open("fixedCosts.changeAmount", { start_month: "2027-02" });
+
+        expect(within(dialog).getByLabelText("fixedCosts.effectiveMonth")).toHaveAttribute("min", "2027-02");
+    });
+
+    it("ends a cost at a month that is not past", async () => {
+        const dialog = await open("fixedCosts.end", { start_month: "2027-01" });
+        const month = within(dialog).getByLabelText("fixedCosts.endUntil");
+
+        expect(month).toHaveAttribute("min", "2027-03");
+        fireEvent.change(month, { target: { value: "2027-03" } });
+        await save(dialog);
+
+        expect(form.sent).toEqual([{ url: "/route/fixed-costs.end/1", data: { end_month: "2027-03" } }]);
+    });
+
+    it("cancels with a reason and shows the server's refusal", async () => {
+        form.errors = { fixed_cost: "gunakan akhiri", reason: "alasan wajib" };
+        const dialog = await open("fixedCosts.cancel");
+
+        expect(within(dialog).getByRole("alert")).toHaveTextContent("gunakan akhiri");
+        expect(within(dialog).getByText("alasan wajib")).toBeInTheDocument();
+        await userEvent.type(within(dialog).getByLabelText("fixedCosts.reason"), "salah");
+        await save(dialog);
+
+        expect(form.sent).toEqual([{ url: "/route/fixed-costs.cancel/1", data: { reason: "salah" } }]);
     });
 
     it("filters by status", async () => {

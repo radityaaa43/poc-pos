@@ -214,7 +214,7 @@ class ReadyScreenPublicTest extends TestCase
         $this->assertDatabaseCount('sessions', 1);
     }
 
-    public function test_last_seen_is_written_at_most_once_a_minute_in_five_queries_at_most(): void
+    public function test_last_seen_is_written_at_most_once_a_minute_in_six_queries_at_most(): void
     {
         [$screen, $token] = $this->screen($this->outlet());
         $seen = fn (): ?string => $screen->refresh()->last_seen_at?->toDateTimeString();
@@ -222,7 +222,8 @@ class ReadyScreenPublicTest extends TestCase
         $this->travelTo('2026-12-01 03:00:00');
         DB::enableQueryLog();
         $this->poll($token);
-        $this->assertLessThanOrEqual(5, count(DB::getQueryLog()));
+        // The first poll of a minute also records the outlet's minute.
+        $this->assertLessThanOrEqual(6, count(DB::getQueryLog()));
         DB::disableQueryLog();
         $this->assertSame('2026-12-01 03:00:00', $seen());
 

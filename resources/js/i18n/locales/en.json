@@ -2067,7 +2067,15 @@
         "endMonth": "End month (optional)",
         "perMonth": "{{amount}} per month",
         "period": "{{start}} to {{end}}",
-        "periodOpen": "From {{start}}"
+        "periodOpen": "From {{start}}",
+        "changeAmount": "Change amount",
+        "newAmount": "New amount per month",
+        "effectiveMonth": "From month",
+        "end": "End",
+        "endUntil": "Until month",
+        "cancel": "Cancel cost",
+        "reason": "Cancellation reason",
+        "reasonShown": "Reason: {{reason}}"
     },
     "expenses": {
         "title": "Daily Expenses",
@@ -2158,6 +2166,11 @@
             "soundOn": "Turn on sound",
             "more": "+{{count}} more",
             "disconnected": "Connection lost, data may be out of date"
+        },
+        "uptime": {
+            "figure": "Screens connected (last 7 days): {{percent}}% of opening hours",
+            "figureNone": "Screens connected (last 7 days): -",
+            "note": "Opening hours = time with an open cashier shift at this outlet."
         }
     }
 }

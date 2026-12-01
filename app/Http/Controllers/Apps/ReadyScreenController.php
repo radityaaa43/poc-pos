@@ -8,6 +8,7 @@ use App\Models\Outlet;
 use App\Models\ReadyScreen;
 use App\Services\QueueNumberSettingsService;
 use App\Services\ReadyScreenService;
+use App\Services\ReadyScreenUptimeService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -18,7 +19,7 @@ class ReadyScreenController extends Controller
 {
     public function __construct(private readonly ReadyScreenService $screens) {}
 
-    public function index(Request $request, Outlet $outlet, QueueNumberSettingsService $queueSettings): Response
+    public function index(Request $request, Outlet $outlet, QueueNumberSettingsService $queueSettings, ReadyScreenUptimeService $uptime): Response
     {
         $this->ensureAccess($request, $outlet);
 
@@ -32,6 +33,7 @@ class ReadyScreenController extends Controller
                 'last_seen_at' => $screen->last_seen_at?->toIso8601String(),
             ]),
             'feature_enabled' => $queueSettings->get($outlet)['queue_enabled'],
+            'uptime' => $uptime->forOutlet($outlet),
         ]);
     }
 

@@ -6,6 +6,7 @@ use App\Models\Category;
 use App\Models\KitchenItem;
 use App\Models\Outlet;
 use App\Models\Product;
+use App\Models\ReadyScreen;
 use App\Models\Transaction;
 use App\Models\User;
 use App\Models\Warehouse;
@@ -299,8 +300,17 @@ class ReadyBoardTest extends TestCase
 
         $this->assertLessThanOrEqual(6, count($queries));
         $this->assertCount(1, array_filter($queries, fn (string $query) => str_contains($query, 'kitchen_items')));
-        // The one write is the screen's own last-seen time.
-        $this->assertCount(1, array_filter($queries, fn (string $query) => ! str_starts_with($query, 'select')));
+        // The two writes of a minute's first poll: the screen's last-seen time and the outlet's connected minute.
+        $this->assertCount(2, array_filter($queries, fn (string $query) => ! str_starts_with($query, 'select')));
+
+        // A later poll in the same minute records nothing.
+        $seen = ReadyScreen::sole()->last_seen_at;
+        $this->travel(20)->seconds();
+        DB::flushQueryLog();
+        $this->poll($token);
+
+        $this->assertSame([], array_filter(array_column(DB::getQueryLog(), 'query'), fn (string $query) => str_contains($query, 'ready_screen_minutes')));
+        $this->assertEquals($seen, ReadyScreen::sole()->last_seen_at);
     }
 
     /** @return array{0: Outlet, 1: Warehouse} a selling outlet with its display on */

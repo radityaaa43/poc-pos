@@ -9,6 +9,8 @@ import Modal from "@/Components/Dashboard/Modal";
 import Pagination from "@/Components/Dashboard/Pagination";
 import Select from "@/Components/Dashboard/Select";
 import { SkeletonTable } from "@/Components/Dashboard/Skeleton";
+import ActionModal, { ACTION_LABELS } from "./ActionModal";
+import { PRIMARY, SECONDARY } from "./buttons";
 
 const TONES = {
     active: "bg-success-100 text-success-700 dark:bg-success-900/40 dark:text-success-300",
@@ -18,15 +20,17 @@ const TONES = {
 
 const BLANK = { outlet_id: "", name: "", monthly_amount: "", start_month: "", end_month: "" };
 
-const PRIMARY = "inline-flex h-11 items-center gap-2 rounded-xl bg-primary-500 px-4 text-sm font-medium text-white hover:bg-primary-600 disabled:cursor-not-allowed disabled:opacity-50";
+// Which row flag allows which action.
+const ALLOWED = { "change-amount": "can_change", end: "can_end", cancel: "can_cancel" };
 
 const rupiah = (value) => Number(value).toLocaleString("id-ID", { style: "currency", currency: "IDR", minimumFractionDigits: 0 });
 
-export default function Index({ costs, filters, outlets, minStartMonth }) {
+export default function Index({ costs, filters, outlets, minStartMonth, currentMonth }) {
     const { t, i18n } = useTranslation();
     const { flash } = usePage().props;
     const [loading, setLoading] = useState(false);
     const [adding, setAdding] = useState(false);
+    const [action, setAction] = useState(null);
     const form = useForm(BLANK);
     // Months arrive as Y-m; formatted in UTC so no time zone moves them to the month before.
     const monthName = new Intl.DateTimeFormat(i18n.language === "en" ? "en-GB" : "id-ID", { month: "long", year: "numeric", timeZone: "UTC" });
@@ -109,6 +113,16 @@ export default function Index({ costs, filters, outlets, minStartMonth }) {
                                     : t("fixedCosts.periodOpen", { start: month(cost.start_month) })}
                             </span>
                             <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${TONES[cost.status]}`}>{t(`fixedCosts.statuses.${cost.status}`)}</span>
+                            {cost.cancel_reason && <span>{t("fixedCosts.reasonShown", { reason: cost.cancel_reason })}</span>}
+                            <span className="ml-auto flex flex-wrap gap-2">
+                                {Object.entries(ALLOWED)
+                                    .filter(([, flag]) => cost[flag])
+                                    .map(([type]) => (
+                                        <button key={type} type="button" onClick={() => setAction({ type, cost })} className={SECONDARY}>
+                                            {t(ACTION_LABELS[type])}
+                                        </button>
+                                    ))}
+                            </span>
                         </li>
                     ))}
                 </ul>
@@ -128,7 +142,7 @@ export default function Index({ costs, filters, outlets, minStartMonth }) {
                     <Input {...field("start_month")} label={t("fixedCosts.startMonth")} type="month" min={minStartMonth} placeholder="YYYY-MM" errors={form.errors.start_month} />
                     <Input {...field("end_month")} label={t("fixedCosts.endMonth")} type="month" min={form.data.start_month || minStartMonth} placeholder="YYYY-MM" errors={form.errors.end_month} />
                     <div className="flex justify-end gap-2">
-                        <button type="button" onClick={close} className="h-11 rounded-xl border border-slate-300 px-4 text-sm font-medium text-slate-700 dark:border-slate-600 dark:text-slate-200">
+                        <button type="button" onClick={close} className={SECONDARY}>
                             {t("common.buttons.cancel")}
                         </button>
                         <button type="submit" disabled={form.processing} className={PRIMARY}>
@@ -137,6 +151,9 @@ export default function Index({ costs, filters, outlets, minStartMonth }) {
                     </div>
                 </form>
             </Modal>
+            {action && (
+                <ActionModal {...action} currentMonth={currentMonth} minStartMonth={minStartMonth} onClose={() => setAction(null)} />
+            )}
             <Pagination links={costs.links} />
         </>
     );
