@@ -654,6 +654,8 @@ class PaymentWebhookController extends Controller
 
         return match (true) {
             ! $splitPart && $bill->hasBlockingTenders() => 'still_held',
+            // #663: a pay-together transfer waiting for its confirm holds the bill.
+            BillPayment::heldBillIds([$bill->id], locking: true) !== [] => 'still_held',
             ! is_numeric($amount) || (int) round((float) $amount) !== $owed => 'amount_mismatch',
             // A sale that expired and was restocked has no goods left to pay for: refund, do not book.
             $bill->wasRestocked() => 'restocked',

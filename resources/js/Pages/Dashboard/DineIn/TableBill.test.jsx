@@ -8,9 +8,10 @@ import i18n from "@/i18n";
 import TableBill from "./TableBill";
 
 let roundingUnit = 0;
+let auth = {};
 const poll = vi.hoisted(() => ({ start: vi.fn(), stop: vi.fn() }));
 vi.mock("@inertiajs/react", () => ({
-    usePage: () => ({ props: { activeCashierShift: { cash_rounding_unit: roundingUnit } } }),
+    usePage: () => ({ props: { auth, activeCashierShift: { cash_rounding_unit: roundingUnit } } }),
     Head: () => null,
     Link: ({ children }) => <a>{children}</a>,
     router: { post: vi.fn(), delete: vi.fn(), get: vi.fn() },
@@ -32,6 +33,7 @@ beforeEach(() => {
     vi.clearAllMocks();
     onlineState.online = true;
     roundingUnit = 0;
+    auth = {};
     axios.get.mockResolvedValue({ data: { total: 100000, parts: [50000, 50000] } });
 });
 
@@ -317,6 +319,67 @@ describe("TableBill pay together", () => {
 
         expect(toast.error).toHaveBeenCalledWith("Tidak ada koneksi. Tidak ada yang dibayar.");
         expect(router.post).not.toHaveBeenCalled();
+    });
+
+    // #663: a bank transfer names the destination account and sends no cash.
+    it("pays together by bank transfer to the chosen account", async () => {
+        router.post.mockImplementation(() => {});
+        render(
+            <TableBill
+                table={table}
+                tables={togetherTables}
+                selected={[8]}
+                bills={togetherBills}
+                total={35000}
+                bankAccounts={[{ id: 3, bank_name: "BCA", account_number: "123" }]}
+            />,
+        );
+        const user = userEvent.setup();
+
+        await user.selectOptions(screen.getByLabelText("Metode pembayaran"), "bank_transfer");
+        expect(screen.queryByLabelText("Uang diterima")).not.toBeInTheDocument();
+        await user.selectOptions(screen.getByLabelText("Rekening tujuan"), "3");
+        await user.click(screen.getByTestId("pay-together"));
+
+        expect(router.post.mock.calls[0][1].tenders).toEqual([{ method: "bank_transfer", amount: 35000, bank_account_id: "3" }]);
+    });
+
+    const waiting = { id: 21, amount: 35000, bill_ids: [1, 2], tables: ["Meja 7", "Meja 8"] };
+    const renderWaiting = () =>
+        render(<TableBill table={table} tables={togetherTables} selected={[8]} bills={togetherBills} total={35000} togetherTransfers={[waiting]} />);
+
+    it("shows a waiting together transfer and offers no other way to pay its bills", () => {
+        auth = { permissions: { "transactions-confirm-payment": true } };
+        renderWaiting();
+
+        expect(screen.getByTestId("together-transfer")).toHaveTextContent(/Meja 7, Meja 8 · Rp\s35\.000/);
+        expect(screen.getByText("Menunggu transfer, lalu konfirmasi")).toBeInTheDocument();
+        expect(screen.getByText(/^Konfirmasi hanya jika transfer masuk penuh \(Rp\s35\.000\)\./)).toBeInTheDocument();
+        expect(screen.queryByTestId("pay-together")).not.toBeInTheDocument();
+        expect(screen.queryByTestId("pay-full-1")).not.toBeInTheDocument();
+        expect(screen.queryByTestId("create-split")).not.toBeInTheDocument();
+    });
+
+    it.each([
+        ["confirm-together", "dine.table-bill.confirm-together"],
+        ["cancel-together", "dine.table-bill.cancel-together"],
+    ])("posts %s for the waiting transfer and shows the receipt it returns", async (testId, name) => {
+        auth = { permissions: { "transactions-confirm-payment": true } };
+        router.post.mockImplementation((url, data, options) => options.onSuccess({ props: { flash: { togetherReceipt: "Transfer Bank 35.000" } } }));
+        renderWaiting();
+
+        await userEvent.click(screen.getByTestId(testId));
+
+        expect(router.post.mock.calls[0][0]).toContain(name);
+        expect(screen.getByTestId("part-receipt")).toHaveTextContent("Transfer Bank 35.000");
+    });
+
+    it("shows the waiting transfer without its buttons to a user who cannot confirm", () => {
+        renderWaiting();
+
+        expect(screen.getByTestId("together-transfer")).toBeInTheDocument();
+        expect(screen.queryByTestId("confirm-together")).not.toBeInTheDocument();
+        expect(screen.queryByTestId("cancel-together")).not.toBeInTheDocument();
     });
 
     // REQ-010: 35.065 is 35.100 in cash, so 40.000 gives 4.900 change.

@@ -70,4 +70,7 @@ return [
     'payment_settings' => [
         'updated' => 'Payment settings updated',
     ],
+    'fixed_costs' => [
+        'created' => 'Fixed cost added',
+    ],
 ];
