@@ -287,6 +287,8 @@ class TableBillController extends Controller
             ])
             ->values();
     }
+
+    /** The table must be in one of the cashier's outlets; a legacy table without an area falls back to single-outlet installs. */
     private function ensureTableAccess(Request $request, DiningTable $table): void
     {
         $user = $request->user();
