@@ -12,6 +12,8 @@ test.describe('68-menu-sold-out', () => {
         await page.evaluate(() => localStorage.setItem('i18nextLng', 'en'));
         await openPos(page);
         await addToCart(page, shop.nasi);
+        // The add's redirect must land first: the next visit would cancel it and the cart would stay empty on screen.
+        await expect(page.getByText('Rp 10.000 × 1')).toBeVisible();
         const options = 'Set availability';
 
         await chooseAction(page, shop.nasi, 'Mark sold out for today', options);

@@ -566,7 +566,6 @@ class CreditApprovalTest extends TestCase
     /** REQ-014 AC-08: an approval is a checkout too, so a menu marked while the sale waited stops it. */
     public function test_approving_a_held_sale_of_a_sold_out_menu_is_refused(): void
     {
-        $this->cart(210000);
         $request = $this->requested();
         app(MenuSoldOutService::class)->mark($this->outlet, $this->product, $this->cashier);
 
