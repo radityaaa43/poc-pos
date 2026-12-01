@@ -11,14 +11,14 @@ use Illuminate\Pagination\LengthAwarePaginator;
  */
 trait ApiResponder
 {
-    protected function ok(mixed $data = null, string $message = 'OK', int $status = 200): JsonResponse
+    protected function ok(mixed $data = null, string $message = 'OK', int $status = 200, array $meta = []): JsonResponse
     {
-        return ApiResponse::success($data, $message, $status);
+        return ApiResponse::success($data, $message, $status, $meta);
     }
 
-    protected function created(mixed $data = null, string $message = 'Berhasil dibuat'): JsonResponse
+    protected function created(mixed $data = null, string $message = 'Berhasil dibuat', array $meta = []): JsonResponse
     {
-        return ApiResponse::created($data, $message);
+        return ApiResponse::created($data, $message, $meta);
     }
 
     protected function noContent(): JsonResponse

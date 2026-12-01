@@ -12,6 +12,7 @@ class TransactionResource extends JsonResource
         return [
             'id' => $this->id,
             'invoice' => $this->invoice,
+            'queue_number' => $this->resource->queue_number,
             'cashier' => $this->whenLoaded('cashier', fn () => [
                 'id' => $this->cashier->id,
                 'name' => $this->cashier->name,

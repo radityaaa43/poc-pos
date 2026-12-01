@@ -1849,6 +1849,7 @@
         }
     },
     "receipt": {
+        "queueNumber": "Queue number",
         "orderName": "Order name"
     },
     "waste": {

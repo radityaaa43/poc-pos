@@ -666,7 +666,7 @@ class PosApiController extends Controller
             return $this->ok(
                 new TransactionResource($transaction->load('details.product', 'customer', 'cashier', 'tenders')),
                 'Transaksi menunggu approval supervisor.',
-                202
+                202, ['queue_warning' => $result->queueWarning]
             );
         }
 
@@ -721,10 +721,10 @@ class PosApiController extends Controller
             $data = $resource->toArray(request());
             $data['payment_method'] = $transaction->payment_method;
 
-            return $this->created($data, 'Transaksi berhasil — scan QR untuk membayar');
+            return $this->created($data, 'Transaksi berhasil — scan QR untuk membayar', ['queue_warning' => $result->queueWarning]);
         }
 
-        return $this->created($resource, 'Transaksi berhasil');
+        return $this->created($resource, 'Transaksi berhasil', ['queue_warning' => $result->queueWarning]);
     }
 
     /**

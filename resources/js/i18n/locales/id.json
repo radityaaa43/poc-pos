@@ -1849,6 +1849,7 @@
         }
     },
     "receipt": {
+        "queueNumber": "Nomor antrean",
         "orderName": "Nama pesanan"
     },
     "waste": {

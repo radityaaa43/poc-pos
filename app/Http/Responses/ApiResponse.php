@@ -10,13 +10,15 @@ class ApiResponse
     /**
      * Success response (200/201).
      */
-    public static function success(mixed $data = null, string $message = 'OK', int $status = 200): JsonResponse
+    public static function success(mixed $data = null, string $message = 'OK', int $status = 200, array $meta = []): JsonResponse
     {
+        $meta = array_filter($meta, fn ($value) => $value !== null);
+
         return response()->json([
             'success' => true,
             'message' => $message,
             'data' => $data,
-        ], $status);
+        ] + ($meta === [] ? [] : ['meta' => $meta]), $status);
     }
 
     /**
@@ -54,9 +56,9 @@ class ApiResponse
     /**
      * 201 Created.
      */
-    public static function created(mixed $data = null, string $message = 'Berhasil dibuat'): JsonResponse
+    public static function created(mixed $data = null, string $message = 'Berhasil dibuat', array $meta = []): JsonResponse
     {
-        return self::success($data, $message, 201);
+        return self::success($data, $message, 201, $meta);
     }
 
     /**

@@ -16,5 +16,6 @@ class CheckoutResult
         public readonly string $paymentMethod,
         public readonly string $paymentStatus,
         public readonly ?int $tenderBankAccountId,
+        public readonly ?string $queueWarning = null, // no queue number was left for this sale (REQ-012)
     ) {}
 }

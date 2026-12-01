@@ -605,6 +605,7 @@ class TransactionController extends Controller
 
         // "Minta pengecualian" posts the refused sale again with credit_exception: it is then held for an approver.
         $result = $creditApprovals->checkout($context, $request->boolean('credit_exception'));
+        $request->session()->flash('queueWarning', $result?->queueWarning);
         if (! $result || $result->needsDiscountApproval) {
             return $this->awaitApproval($result, $request->user()->id);
         }
@@ -768,9 +769,7 @@ class TransactionController extends Controller
         }
 
         $query
-            ->when($filters['invoice'], function (Builder $builder, $invoice) {
-                $builder->where('invoice', 'like', '%'.$invoice.'%');
-            })
+            ->when($filters['invoice'], fn (Builder $builder, $term) => $builder->matchesInvoiceOrQueue($term))
             ->when($filters['start_date'], function (Builder $builder, $date) {
                 $builder->whereDate('created_at', '>=', $date);
             })

@@ -11,6 +11,7 @@ use App\Models\KitchenItem;
 use App\Models\Outlet;
 use App\Models\PaymentSetting;
 use App\Models\Product;
+use App\Models\QueueCounter;
 use App\Models\Setting;
 use App\Models\Transaction;
 use App\Models\User;
@@ -82,6 +83,29 @@ class PosTransactionSyncTest extends TestCase
             ],
             'cash' => 100000,
         ], $overrides);
+    }
+
+    /** REQ-012 AC-11: a sale rung up offline has no queue number, before and after it is sent, even sent twice. */
+    public function test_a_synced_sale_gets_no_queue_number(): void
+    {
+        $outlet = Outlet::create(['code' => 'WH-SYNC-Q', 'name' => 'Outlet Antrean', 'is_sales_enabled' => true]);
+        $this->warehouse->update(['outlet_id' => $outlet->id]);
+        $this->cashier->outlets()->attach($outlet->id, ['is_default' => true]);
+        $this->product->update(['needs_preparation' => true]);
+        Setting::setForOutlet('queue_enabled', '1', $outlet);
+        Sanctum::actingAs($this->cashier, ['*']);
+        app(CashierShiftService::class)->openShift($this->cashier, $this->cashier, 100000, null, $this->warehouse->id);
+
+        foreach (['synced', 'duplicate'] as $attempt) {
+            $this->postJson('/api/v1/pos/transactions/sync', [
+                'transactions' => [$this->syncPayload(['order_type' => 'in_store'])],
+            ])->assertOk();
+        }
+
+        $sale = Transaction::sole();
+        $this->assertSame('in_store', $sale->order_type);
+        $this->assertSame([null, null], [$sale->queue_number, $sale->queue_seq]);
+        $this->assertSame(0, QueueCounter::count());
     }
 
     public function test_sync_creates_transaction_with_server_side_pricing(): void
