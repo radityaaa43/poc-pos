@@ -245,6 +245,17 @@ class ProfitReportPaymentFeeTest extends TestCase
         $this->assertSame($summary['profit_after_waste'], $summary['net_profit']);
     }
 
+    /** #690 BR-1: a method without a rate has no figure, a saved 0 % rate is a figure. */
+    public function test_a_saved_zero_rate_is_zero_and_a_missing_rate_is_no_figure(): void
+    {
+        $this->rate('cash', 0);
+        $this->sale('cash', 50000);
+        $this->sale('qris', 100000);
+
+        $this->assertSame([0, null], array_column($this->detail(self::DAY)['methods'], 'fee'));
+        $this->assertSame(0, $this->fee(self::DAY));
+    }
+
     public function test_net_profit_takes_the_fee_off_and_can_be_negative(): void
     {
         $this->rate('qris', 1);

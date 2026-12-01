@@ -139,6 +139,13 @@ describe("Profit report page: payment fee line", () => {
         expect(screen.queryByRole("rowheader", { name: "Metode lain" })).not.toBeInTheDocument();
     });
 
+    it("shows Rp 0 for a method with a saved 0 % rate", () => {
+        const zero = detail({ methods: [{ method: "cash", payments: 1, received: 50000, fee: 0 }] });
+        render(<Profit {...props({ summary: withFee({ amount: 0, detail: zero }) })} />);
+
+        expect(cells("Tunai")).toEqual(["1", "Rp50.000", "Rp0"]);
+    });
+
     it("says Belum diatur, with no fee number, when the outlet has no rate", () => {
         const unrated = detail({
             configured: false,
