@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Apps\CrmCampaignController;
+use App\Http\Controllers\Apps\OperatingExpenseController;
 use App\Http\Controllers\Apps\PayableController;
 use App\Http\Controllers\Apps\PaymentFeeController;
 use App\Http\Controllers\Apps\ReceivableController;
@@ -43,3 +44,7 @@ Route::get('/documents/payables/{payable}/pdf', [DocumentController::class, 'pay
 // payment fees (REQ-013): what each payment method costs an outlet
 Route::get('/payment-fees', [PaymentFeeController::class, 'index'])->middleware('permission:payment-fees-manage')->name('payment-fees.index');
 Route::post('/payment-fees', [PaymentFeeController::class, 'store'])->middleware('permission:payment-fees-manage')->name('payment-fees.store');
+
+// daily operating expenses (REQ-013): recorded, never edited
+Route::get('/expenses', [OperatingExpenseController::class, 'index'])->middleware('permission:expenses-record|expenses-void')->name('expenses.index');
+Route::post('/expenses', [OperatingExpenseController::class, 'store'])->middleware('permission:expenses-record')->name('expenses.store');

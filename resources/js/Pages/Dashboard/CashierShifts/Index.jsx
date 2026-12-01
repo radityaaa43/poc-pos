@@ -5,6 +5,7 @@ import Table from "@/Components/Dashboard/Table";
 import Pagination from "@/Components/Dashboard/Pagination";
 import { useAuthorization } from "@/Utils/authorization";
 import ForceCloseSummary from "./ForceCloseSummary";
+import CashRoundingMetric from "./CashRoundingMetric";
 import {
     IconCashBanknote,
     IconClockHour4,
@@ -37,7 +38,7 @@ export default function Index({
     activeShift = null,
     warehouses = [],
 }) {
-    const { auth, errors, forceCloseSummary, summaryFilters, summaryOutlets } = usePage().props;
+    const { auth, errors, forceCloseSummary, summaryFilters, summaryOutlets, cashRoundingMetric, billRuleOutlets } = usePage().props;
     const { can } = useAuthorization();
     const [openingCash, setOpeningCash] = useState("");
     const [notes, setNotes] = useState("");
@@ -135,6 +136,8 @@ export default function Index({
                 </div>
 
                 <ForceCloseSummary forceCloseSummary={forceCloseSummary} summaryFilters={summaryFilters} summaryOutlets={summaryOutlets} listFilters={filters} errors={errors} />
+
+                <CashRoundingMetric cashRoundingMetric={cashRoundingMetric} billRuleOutlets={billRuleOutlets} />
 
                 {!activeShift && canOpenShift && (
                     <div

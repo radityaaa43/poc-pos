@@ -600,4 +600,14 @@ return [
         'integer' => 'Field :attribute harus berupa bilangan bulat.',
         'positive' => 'Field :attribute harus bernilai positif.',
     ],
+    'expense' => [
+        'recorded' => 'Biaya harian dicatat.',
+        'outlet_invalid' => 'Pilih outlet yang bisa Anda akses.',
+        'date_invalid' => 'Tanggal biaya harus antara tanggal 1 bulan lalu dan hari ini.',
+        'category_invalid' => 'Pilih kategori dari daftar.',
+        'amount_invalid' => 'Jumlah harus angka bulat dari 1 sampai 1.000.000.000 rupiah.',
+        'note_invalid' => 'Catatan maksimal 255 karakter.',
+        'key_invalid' => 'Formulir tidak lengkap. Muat ulang halaman lalu coba lagi.',
+        'audit_recorded' => 'Biaya harian #:id dicatat.',
+    ],
 ];

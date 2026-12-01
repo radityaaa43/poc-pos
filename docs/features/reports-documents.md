@@ -13,6 +13,7 @@ Menyediakan visibilitas operasional melalui laporan dan dokumen siap cetak / sha
 - laporan waste
 - laporan pajak per outlet dan bulan
 - Advanced Sales Insights
+- daily operating expenses (see Daily Operating Expenses below)
 - invoice transaksi publik dan internal
 - receipt thermal 58mm / 80mm
 - shipping label
@@ -26,6 +27,7 @@ Menyediakan visibilitas operasional melalui laporan dan dokumen siap cetak / sha
 - `dashboard/reports/waste`
 - `dashboard/reports/tax`
 - `dashboard/reports/insights`
+- `dashboard/expenses`
 - `pdf.transactions.invoice`
 - `pdf.transactions.receipt`
 - `pdf.transactions.shipping`
@@ -37,6 +39,7 @@ Menyediakan visibilitas operasional melalui laporan dan dokumen siap cetak / sha
 - `reports-access`
 - `profits-access`
 - `reports-insights-access`
+- `expenses-record`, `expenses-void`
 - akses dokumen mengikuti modul asal seperti `transactions-access`, `receivables-access`, dan `payables-access`
 
 ## Alur User
@@ -53,6 +56,7 @@ Menyediakan visibilitas operasional melalui laporan dan dokumen siap cetak / sha
 - `profits`
 - `sales_returns` untuk pajak dan service charge yang dikembalikan (laporan pajak)
 - `stock_wastes` untuk biaya waste (lihat bagian Waste di bawah)
+- `operating_expenses` for daily operating expenses
 - `receivables`
 - `payables`
 - `settings` untuk identitas toko
@@ -117,6 +121,32 @@ stored rows.
 
 Laporan yang sama juga menampilkan **waste per pencatat dan per hari** (jumlah catatan, nilai, dan berapa catatan yang nilainya di batas persetujuan outlet atau sampai 10% di bawahnya; batas yang dipakai adalah batas outlet saat ini, ditulis di tabel) supaya deretan catatan kecil di bawah batas terlihat, dan **persentase waste**: biaya waste bersih periode itu dibagi HPP penjualan periode itu (harga pokok `cost_total` penjualan, dikurangi retur yang barangnya dikembalikan ke stok; penjualan yang dibatalkan permanen tidak dihitung). Tanpa penjualan, persentase tidak ditampilkan.
 
+## Daily Operating Expenses (REQ-013)
+
+**Biaya Harian** (`dashboard/expenses`, route names `expenses.index` and `expenses.store`) records an outlet's daily
+spending other than raw materials and lists one outlet's month, with category and status filters.
+
+- **Permissions**: `expenses-record` records and reads the list; `expenses-void` reads the list. `manager` and
+  `super-admin` get both from the seeders, `cashier` gets neither. A user lists and records only for the active outlets
+  they can access.
+- **Date window**: from the 1st of last month to today, both in the application time zone (`APP_TIMEZONE`).
+- **Categories**: `utilities` (Listrik dan air), `fuel` (Gas dan bahan bakar), `cleaning` (Kebersihan), `maintenance`
+  (Perawatan dan perbaikan), `transport` (Transport), `supplies` (Kemasan dan perlengkapan), `marketing` (Pemasaran),
+  `other` (Lainnya).
+- **Amount** is whole rupiah from 1 to 1,000,000,000; the note is optional, up to 255 characters. A record cannot be
+  edited or deleted, and one form sent twice stores one record (`client_key`).
+- **Total bulan** is every record dated in the month, whatever its status, minus the records cancelled in the month: a
+  record cancelled in a later month stays in its own month and reverses in the cancellation month, so a total can be
+  negative. The list shows the records dated or cancelled in the month; the filters narrow the rows, not the total.
+- Recording changes no stock, cashier shift or drawer cash. The audit event `operating_expense.recorded` holds outlet,
+  category, date, amount and actor, never the note.
+- An outlet with an expense record, whatever its status, cannot be deleted; deactivate it instead.
+- **Rollout**: `php artisan migrate`, `php artisan db:seed --class=PermissionSeeder`, then
+  `php artisan db:seed --class=RoleSeeder`. The seeders do not grant them to a shop's own roles: the owner does that
+  under Settings → Roles.
+- **Not in this release**: cancelling a record, and the profit report's expense line and net profit, arrive with PR B of
+  #674.
+
 ## QR Payment Report (REQ-005 success metrics)
 
 **Pembayaran Online QR** (`reports.qr-payment.index`, menu Reports → Pembayaran Online QR, permission `reports-access`) menunjukkan satu outlet dan satu bulan (zona waktu aplikasi): jumlah tagihan QR yang lunas, berapa yang dibayar online oleh tamu (metode gateway, tanpa baris tender — bayaran kasir selalu punya tender, jadi tidak terhitung online), porsi online, median waktu dari pesanan diterima sampai masukan dapur pertama untuk tagihan bayar-sekarang yang dibayar online dan punya baris dapur (satu desimal; "-" bila tidak ada), dan jumlah tagihan bertanda *Bayar ganda — refund manual* di bulan itu. Sumbernya penjualan yang punya pesanan dine-in, dihitung pada bulan `dine_orders.accepted_at`; `QrPaymentReportService::monthSummary()` mengembalikan `month, paid, paid_online, online_percent, median_minutes, timed, double_paid`. Bulan tanpa tagihan lunas menampilkan catatan kosong.
@@ -138,6 +168,8 @@ Laporan yang sama juga menampilkan **waste per pencatat dan per hari** (jumlah c
 - `app/Http/Controllers/Reports/ProfitReportController.php`
 - `app/Http/Controllers/Reports/WasteReportController.php`
 - `app/Services/StockWasteReportService.php`
+- `app/Http/Controllers/Apps/OperatingExpenseController.php`
+- `app/Services/OperatingExpenseService.php`
 - `app/Http/Controllers/DocumentController.php`
 
 ## Split Bill Report
