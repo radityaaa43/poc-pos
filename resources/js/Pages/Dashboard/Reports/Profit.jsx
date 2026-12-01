@@ -5,6 +5,7 @@ import DashboardLayout from "@/Layouts/DashboardLayout";
 import { useAuthorization } from "@/Utils/authorization";
 import InputSelect from "@/Components/Dashboard/InputSelect";
 import Pagination from "@/Components/Dashboard/Pagination";
+import PaymentFeeBreakdown from "./Profit/PaymentFeeBreakdown";
 import {
     IconCoin,
     IconDatabaseOff,
@@ -184,12 +185,20 @@ const ProfitReport = ({
         );
     }
 
+    // An outlet with no payment-fee rate at all has no fee to state, so no "Rp 0" (REQ-013).
+    const costValue = (line) => {
+        if (line.failed) return "-";
+        if (line.detail?.configured === false) return t("profitReport.paymentFee.notSet");
+        return formatCurrency(line.amount);
+    };
+    const feeDetail = costLines.find((line) => line.key === "payment_fee")?.detail;
+
     // REQ-013: one card per cost line after waste, then the net profit; a line a filter hides shows no card.
     for (const line of costLines) {
         if (line.amount === null && !line.failed) continue;
         summaryCards.push({
             title: t(`profitReport.costs.${line.key}`),
-            value: line.failed ? "-" : formatCurrency(line.amount),
+            value: costValue(line),
             description: line.failed ? t("profitReport.costs.failed") : t(`profitReport.costs.${line.key}Description`),
             icon: <IconReceipt />,
             gradient: "from-danger-500 to-danger-700",
@@ -389,6 +398,8 @@ const ProfitReport = ({
                         </form>
                     </div>
                 )}
+
+                {feeDetail && <PaymentFeeBreakdown detail={feeDetail} formatCurrency={formatCurrency} />}
 
                 {/* Table & Mobile Cards */}
                 {rows.length > 0 ? (

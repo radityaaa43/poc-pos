@@ -108,6 +108,7 @@ return [
         'item_discount' => 'Diskon',
         'item_charges' => 'Pajak dan biaya',
         'order_name' => 'Nama pesanan',
+        'queue_number' => 'Nomor antrean',
     ],
 
     /*

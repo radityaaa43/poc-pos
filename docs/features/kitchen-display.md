@@ -13,6 +13,7 @@ One screen for the kitchen: every paid order that still has something to prepare
 - Only paid sales. A sale waiting for a transfer or gateway payment is added when it is paid (see `KitchenIntakeService`). The card has a **Belum lunas** / "Unpaid" chip for a sale that is in the kitchen but not paid yet (reserved for pay-later orders).
 - Lines that are served leave the queue.
 - Empty queue: "Belum ada pesanan" / "No orders yet". No outlet: "Pilih outlet terlebih dahulu".
+- The order-ready screen reads the same items and shows only their queue numbers (`order-ready-display.md`).
 
 ## Who sees it
 
@@ -159,3 +160,7 @@ A kitchen station is a named place in the kitchen (Dapur, Bar, Panggang). Each p
 - **Semua siap** (`POST kitchen.orders.all-ready`) takes an optional `station_ids` (array of integers). A filtered display sends its stations, so only their items become ready (`KitchenItemService::allReady($transaction, $user, $stationIds)`); without it every open item of the sale does. An unknown id changes nothing; anything that is not an array of integers is a 422. The dine order still becomes `ready` only when every item of every station is ready. The whole-order buttons on the Dine-in Orders page call it without a scope.
 - **Serahkan semua** (`POST kitchen.orders.hand-over-all`) takes the same optional `station_ids` and applies the same rule through one shared scope (`KitchenItem::scopeInStations`): the stations asked for, and, when the default station Dapur is among them, also items with no station or whose station was removed. Only `ready` items are touched; cancelled items never.
 - Payload code: `app/Support/Kitchen/KitchenOrders.php`, `app/Http/Controllers/Apps/KitchenController.php`. Tests: `tests/Feature/Kitchen/KitchenStationDisplayTest.php`; e2e `34-kitchen-stations/05..08`.
+
+## Nomor antrean
+
+A sale with a [queue number](pos-transactions.md) shows it largest, above the table, order name or invoice, on its card and first on its kitchen ticket (triple size), cancellation tickets included. An add-on shows its order's number. A sale without one looks as before.

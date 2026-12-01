@@ -25,6 +25,7 @@ use App\Services\CheckoutPreviewService;
 use App\Services\CheckoutService;
 use App\Services\CreditApprovalService;
 use App\Services\LoyaltyService;
+use App\Services\MenuSoldOutService;
 use App\Services\Modifiers\ModifierSelection;
 use App\Services\OpenBillListService;
 use App\Services\OutletAccessService;
@@ -160,8 +161,7 @@ class TransactionController extends Controller
             'openBills' => app(OpenBillListService::class)->rowsFor(auth()->user()),
             'payLaterEnabled' => $outlet ? Setting::getBoolForOutlet('pay_later_enabled', $outlet) : false,
             'customers' => $customers,
-            'products' => $products,
-            'modifierGroups' => $modifierGroups,
+            'products' => app(MenuSoldOutService::class)->flagRows($outlet, $products), 'modifierGroups' => $modifierGroups,
             'categories' => $categories,
             'initialPricingPreview' => $initialPricingPreview,
             'paymentGateways' => $paymentSetting?->enabledGateways($outlet) ?? [],
@@ -605,6 +605,7 @@ class TransactionController extends Controller
 
         // "Minta pengecualian" posts the refused sale again with credit_exception: it is then held for an approver.
         $result = $creditApprovals->checkout($context, $request->boolean('credit_exception'));
+        $request->session()->flash('queueWarning', $result?->queueWarning);
         if (! $result || $result->needsDiscountApproval) {
             return $this->awaitApproval($result, $request->user()->id);
         }
@@ -768,9 +769,7 @@ class TransactionController extends Controller
         }
 
         $query
-            ->when($filters['invoice'], function (Builder $builder, $invoice) {
-                $builder->where('invoice', 'like', '%'.$invoice.'%');
-            })
+            ->when($filters['invoice'], fn (Builder $builder, $term) => $builder->matchesInvoiceOrQueue($term))
             ->when($filters['start_date'], function (Builder $builder, $date) {
                 $builder->whereDate('created_at', '>=', $date);
             })
@@ -826,69 +825,6 @@ class TransactionController extends Controller
             'bankAccounts' => BankAccount::active()->forOutlet($billOutlet)->ordered()->get(['id', 'bank_name', 'account_number', 'account_name']),
             'paymentGateways' => PaymentSetting::forOutlet($billOutlet)?->enabledGateways($billOutlet) ?? [],
         ]);
-    }
-
-    /**
-     * Confirm payment for bank transfer transactions
-     */
-    public function confirmPayment(Request $request, Transaction $transaction)
-    {
-        $this->ensureTransactionAccess($request, $transaction);
-        if ($transaction->payment_status === 'paid') {
-            return redirect()
-                ->back()
-                ->with('error', 'Transaksi sudah dibayar.');
-        }
-
-        $tenderService = app(TransactionTenderService::class);
-
-        if (! $tenderService->hasTransfer($transaction)) {
-            return redirect()
-                ->back()
-                ->with('error', 'Hanya transaksi transfer bank yang dapat dikonfirmasi pembayarannya.');
-        }
-
-        if (! $tenderService->bankAccountIdFor($transaction)) {
-            return redirect()
-                ->back()
-                ->with('error', 'Transaksi transfer bank belum memiliki rekening tujuan.');
-        }
-
-        if (! $tenderService->canConfirmTransfer($transaction)) {
-            return redirect()
-                ->back()
-                ->with('error', 'Status transaksi tidak dapat dikonfirmasi saat ini.');
-        }
-
-        $beforeStatus = $transaction->payment_status;
-        $newStatus = $tenderService->confirmTransfer($transaction, $request->input('received_amount'));
-
-        $this->auditLogService->log(
-            event: 'transaction.payment_confirmed',
-            module: 'transactions',
-            auditable: $transaction,
-            description: "Pembayaran untuk invoice {$transaction->invoice} dikonfirmasi.",
-            before: [
-                'invoice' => $transaction->invoice,
-                'payment_method' => $transaction->payment_method,
-                'payment_status' => $beforeStatus,
-                'bank_account_id' => $transaction->bank_account_id,
-            ],
-            after: [
-                'invoice' => $transaction->invoice,
-                'payment_method' => $transaction->payment_method,
-                'payment_status' => $newStatus,
-                'bank_account_id' => $transaction->bank_account_id,
-            ],
-            meta: [
-                'invoice' => $transaction->invoice,
-                'bank_account_id' => $transaction->bank_account_id,
-            ],
-        );
-
-        return redirect()
-            ->back()
-            ->with('success', "Pembayaran untuk invoice {$transaction->invoice} berhasil dikonfirmasi.");
     }
 
     protected function ensureTransactionAccess(Request $request, Transaction $transaction): void

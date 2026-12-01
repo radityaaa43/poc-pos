@@ -9,6 +9,7 @@ use App\Http\Middleware\EnsurePublicRegistrationEnabled;
 use App\Http\Middleware\EnsureRecentPasswordConfirmation;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\KeepFlashForPolls;
+use App\Http\Middleware\ReadyScreenHeaders;
 use App\Http\Middleware\SecureHeaders;
 use App\Http\Middleware\SetLocale;
 use Illuminate\Auth\AuthenticationException;
@@ -17,6 +18,7 @@ use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Laravel\Sanctum\Exceptions\MissingAbilityException;
@@ -34,6 +36,11 @@ return Application::configure(basePath: dirname(__DIR__))
         api: __DIR__.'/../routes/api.php',
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
+        // Outside the `web` group: no session or cookie on every poll of an order-ready screen.
+        then: function () {
+            Route::middleware(['ready-screen.headers', SecureHeaders::class])
+                ->group(base_path('routes/ready-screen.php'));
+        },
     )
     ->withMiddleware(function (Middleware $middleware) {
         $middleware->web(append: [
@@ -56,6 +63,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'api_step_up' => EnsureApiStepUp::class,
             'abilities' => CheckAbilities::class,
             'keep_flash' => KeepFlashForPolls::class,
+            'ready-screen.headers' => ReadyScreenHeaders::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {

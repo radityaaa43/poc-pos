@@ -20,6 +20,7 @@ use App\Models\User;
 use App\Models\Warehouse;
 use App\Services\CashierShiftService;
 use App\Services\CreditApprovalService;
+use App\Services\MenuSoldOutService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -262,6 +263,17 @@ class CreditApprovalTest extends TestCase
             [$request->status, $request->decided_by, $request->decision_reason, $request->transaction_id],
         );
         $this->assertNotNull($request->decided_at);
+    }
+
+    /** REQ-012 AC-04: an approved counter sale is numbered like any other, at the time it is booked. */
+    public function test_an_approved_credit_sale_takes_a_queue_number(): void
+    {
+        Setting::setForOutlet('queue_enabled', '1', $this->outlet);
+        $request = $this->requested(extra: ['order_type' => 'in_store']);
+
+        $this->decide('approve', $request)->assertSessionHas('success', 'Disetujui');
+
+        $this->assertSame('001', Transaction::sole()->queue_number);
     }
 
     public function test_approval_is_audited(): void
@@ -560,5 +572,21 @@ class CreditApprovalTest extends TestCase
 
         $migration->up();
         $this->assertTrue(Schema::hasTable('credit_approval_requests'));
+    }
+
+    /** REQ-014 AC-08: an approval is a checkout too, so a menu marked while the sale waited stops it. */
+    public function test_approving_a_held_sale_of_a_sold_out_menu_is_refused(): void
+    {
+        $request = $this->requested();
+        app(MenuSoldOutService::class)->mark($this->outlet, $this->product, $this->cashier);
+
+        $this->from(route('transactions.index'))->actingAs($this->approver)
+            ->post(route('credit-approvals.approve', $request), ['reason' => 'Pelanggan lama'])
+            ->assertSessionHasErrors(['cart' => 'Produk Kasir sudah habis hari ini. Hapus dari keranjang untuk melanjutkan.']);
+
+        $this->assertSame(0, Transaction::count());
+        $this->assertSame(0, Receivable::count());
+        $this->assertSame('pending', $request->fresh()->status);
+        $this->assertSame(1, Cart::count());
     }
 }

@@ -50,10 +50,9 @@ class FixedCostReportTest extends TestCase
 
         $summary = $this->summary();
 
-        $this->assertSame([
-            ['key' => 'operating_expense', 'amount' => 0, 'failed' => false],
-            ['key' => 'fixed_cost', 'amount' => 1_000_000, 'failed' => false],
-        ], $summary['cost_lines']);
+        $this->assertSame(['operating_expense', 'fixed_cost', 'payment_fee'], array_column($summary['cost_lines'], 'key'));
+        $this->assertSame(['key' => 'operating_expense', 'amount' => 0, 'failed' => false], $summary['cost_lines'][0]);
+        $this->assertSame(['key' => 'fixed_cost', 'amount' => 1_000_000, 'failed' => false], $summary['cost_lines'][1]);
         $this->assertSame(1_000_000, $summary['fixed_cost_total']);
         $this->assertSame(500_000, $summary['net_profit']);
     }
@@ -104,10 +103,9 @@ class FixedCostReportTest extends TestCase
 
         $summary = $this->summary([$filter => $filter === 'warehouse_id' ? $this->warehouse->id : '1']);
 
-        $this->assertSame([
-            ['key' => 'operating_expense', 'amount' => null, 'failed' => false],
-            ['key' => 'fixed_cost', 'amount' => null, 'failed' => false],
-        ], $summary['cost_lines']);
+        $this->assertSame(['operating_expense', 'fixed_cost', 'payment_fee'], array_column($summary['cost_lines'], 'key'));
+        $this->assertSame(['key' => 'operating_expense', 'amount' => null, 'failed' => false], $summary['cost_lines'][0]);
+        $this->assertSame(['key' => 'fixed_cost', 'amount' => null, 'failed' => false], $summary['cost_lines'][1]);
         $this->assertNull($summary['fixed_cost_total']);
         $this->assertNull($summary['net_profit']);
     }

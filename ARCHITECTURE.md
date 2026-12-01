@@ -141,6 +141,8 @@ Ada tiga file route utama yang didaftarkan di [bootstrap/app.php](bootstrap/app.
 | [routes/api.php](routes/api.php) | `/api/webhooks/{midtrans,xendit}` dan `/api/v1/*` | Webhook: verifikasi signature/token. v1: `auth:sanctum` + `throttle:api` + `abilities:<permission>` per endpoint; POS butuh `abilities:pos-access`; aksi sensitif `api_step_up` |
 | [routes/console.php](routes/console.php) | Jadwal: `transactions:expire` tiap jam, `crm:sync-segments` 01:00, `crm:generate-reminders` 01:15, `reorder:generate` 02:00 | — |
 
+Satu pengecualian di luar tiga file itu: [routes/ready-screen.php](routes/ready-screen.php) (polling Layar Pesanan Siap, `GET /layar/{token}/state`) didaftarkan lewat `then:` **tanpa group `web`**, jadi tanpa session dan cookie; lihat `docs/features/order-ready-display.md`.
+
 Pola otorisasi di `routes/web/*.php` konsisten: `Route::resource(...)->middlewareFor('index', 'permission:x-access')->middlewareFor('store', 'permission:x-create')`. Aksi sensitif ditambah `step_up` (konfirmasi password ulang). Seluruh aksi POS (cart, hold/resume, checkout) ditambah `active_shift`.
 
 ### 4.2 Controller
@@ -167,6 +169,7 @@ Logika domain yang dipakai lebih dari satu tempat ada di sini dan di-inject lewa
 | | `BillTotalService` | Satu-satunya penyusun total tagihan: service charge dan PB1/PPN dari `BillSettingsService`; dipakai preview, checkout, dan offline sync lewat `previewCheckout()` |
 | | `UnitConversionService` | Konversi satuan (pcs ↔ box ↔ karton) ke base unit |
 | Loyalty | `LoyaltyService` | Tier (regular/silver/gold/platinum), earn/redeem poin, voucher, `previewCheckout()` + `finalizeTransaction()` |
+| Ketersediaan | `MenuSoldOutService` | Menu "habis hari ini" per outlet (`menu_sold_outs`, satu baris per outlet, menu, dan tanggal): satu-satunya pembaca dan penulis tabelnya; tandai/batal beserta audit, `markedIds()` sekali per muat daftar produk, dan `refuseMarked()` di checkout web/API, pesanan meja POS, dan tambah keranjang (sinkronisasi offline dilewati) |
 | Inventory | `StockMutationService` | Ledger stok terpusat (`recordMutation`): penjualan, dine-in, stok awal, opname, retur, inbound PO, retur supplier, expire transaksi gateway |
 | | `StockTransferService` | Draft → send → receive antar gudang |
 | | `BatchService` | Batch/expiry, alokasi FEFO, peringatan kedaluwarsa |
