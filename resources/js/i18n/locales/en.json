@@ -1666,7 +1666,8 @@
                 "expiresIn": "Expires in {{time}}",
                 "scan": "Scan the QR to pay",
                 "received": "Part payment received",
-                "held": "A payment is waiting. Wait until it succeeds, fails or expires, or cancel the transfer, before cancelling the split."
+                "held": "A payment is waiting. Wait until it succeeds, fails or expires, or cancel the transfer, before cancelling the split.",
+                "fullAmountOnly": "Confirm only when the full amount ({{amount}}) arrived. If it is short, cancel the transfer and pay another way."
             },
             "itemSplit": {
                 "title": "Split per item",

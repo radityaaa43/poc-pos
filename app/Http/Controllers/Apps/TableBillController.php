@@ -275,7 +275,8 @@ class TableBillController extends Controller
         $this->ensureTableAccess($request, $split->dineTable);
         abort_unless((int) $part->bill_split_id === (int) $split->id, 404);
 
-        $payment = app(BillPaymentGatewayService::class)->confirmTransfer($part, $request->user());
+        $received = $request->validate(['received_amount' => ['nullable', 'integer']])['received_amount'] ?? null;
+        $payment = app(BillPaymentGatewayService::class)->confirmTransfer($part, $request->user(), $received === null ? null : (int) $received);
 
         $part->refresh()->loadMissing('billSplit.dineTable');
         $payment->loadMissing(['cashier', 'outlet']);

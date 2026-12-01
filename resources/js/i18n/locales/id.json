@@ -1666,7 +1666,8 @@
                 "expiresIn": "Kedaluwarsa dalam {{time}}",
                 "scan": "Pindai QR untuk membayar",
                 "received": "Pembayaran bagian diterima",
-                "held": "Ada pembayaran yang menunggu. Tunggu sampai berhasil, gagal atau kedaluwarsa, atau batalkan transfernya, sebelum membatalkan split."
+                "held": "Ada pembayaran yang menunggu. Tunggu sampai berhasil, gagal atau kedaluwarsa, atau batalkan transfernya, sebelum membatalkan split.",
+                "fullAmountOnly": "Konfirmasi hanya jika transfer masuk penuh ({{amount}}). Jika kurang, batalkan transfer lalu bayar dengan cara lain."
             },
             "itemSplit": {
                 "title": "Split per item",

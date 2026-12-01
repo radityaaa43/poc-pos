@@ -22,13 +22,15 @@ async function transferPart(page, arrange) {
     await expect(page.getByTestId('cancel-split')).toBeDisabled();
 }
 
-// REQ-009 AC-09/BR-3/BR-4: a split part paid by bank transfer waits pending; the cashier confirms it (step-up) and it
+// REQ-009 AC-09, BR-3..BR-5: a split part paid by bank transfer waits pending; the cashier confirms it (step-up) and it
 // books, or cancels it and the part is payable again.
 test.describe('96-split-bill-part', () => {
     test.describe.configure({ timeout: 180_000 });
 
-    test('a part paid by bank transfer waits, is confirmed and prints its receipt', { tag: ['@REQ-009-AC-09', '@BR-3'] }, async ({ arrange, page }) => {
+    test('a part paid by bank transfer waits, is confirmed and prints its receipt', { tag: ['@REQ-009-AC-09', '@BR-3', '@BR-5'] }, async ({ arrange, page }) => {
         await transferPart(page, arrange);
+        // BR-5: no amount to type; a short receipt is cancelled, never confirmed.
+        await expect(page.getByText(/^Konfirmasi hanya jika transfer masuk penuh \(Rp\s5\.000\)\. Jika kurang, batalkan transfer lalu bayar dengan cara lain\.$/)).toBeVisible();
 
         await page.getByTestId('confirm-transfer-1').click();
 

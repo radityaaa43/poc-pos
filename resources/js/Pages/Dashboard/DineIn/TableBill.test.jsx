@@ -153,6 +153,8 @@ describe("TableBill part gateway and transfer", () => {
             />,
         );
 
+        expect(screen.getByText(/^Konfirmasi hanya jika transfer masuk penuh \(Rp\s10\.000\)\./)).toBeInTheDocument();
+
         const user = userEvent.setup();
         await user.click(screen.getByTestId("confirm-transfer-2"));
 

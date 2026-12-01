@@ -496,7 +496,8 @@ jumlah terutang dan total, serta menawarkan **Bayar penuh** per tagihan dan **Ba
 - **Transfer (#429):** bagian transfer berupa baris `bill_payments` `bank_transfer` `pending` sampai kasir
   mengonfirmasinya (permission `transactions-confirm-payment` + step-up, seperti konfirmasi transfer penjualan);
   uangnya dihitung di shift yang mengonfirmasi (`confirmed_by`, `confirmed_at`), dan kasir bisa membatalkannya
-  (bagian bisa dibayar lagi, BR-4). Transfer yang masih menunggu menahan tutup shift yang menerimanya
+  (bagian bisa dibayar lagi, BR-4). Konfirmasi hanya untuk jumlah penuh bagian; uang yang kurang tidak bisa
+  dikonfirmasi (BR-5): batalkan lalu bayar dengan cara lain. Transfer yang masih menunggu menahan tutup shift yang menerimanya
   ([Cashier shifts](cashier-shifts.md#closing-a-shift-hold-force-close-auto-cancel)).
   Bagian yang sudah dibayar — termasuk lewat webhook — punya tombol **Cetak struk**.
 - **Struk bagian** menampilkan meja, "Bagian k dari N", porsi, tunai/kembalian, kasir, waktu, dan total

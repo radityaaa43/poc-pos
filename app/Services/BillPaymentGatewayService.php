@@ -400,11 +400,12 @@ class BillPaymentGatewayService
 
     /**
      * Confirm a pending bank-transfer part (TC-12): book its pending row under the #427 lock order, counted in the
-     * confirming shift (BR-3). A second confirm is refused (the row is no longer pending).
+     * confirming shift (BR-3). A second confirm is refused (the row is no longer pending), and so is any received amount
+     * but the part's own (BR-5): a short receipt is cancelled and paid another way.
      */
-    public function confirmTransfer(BillSplitPart $part, User $cashier): BillPayment
+    public function confirmTransfer(BillSplitPart $part, User $cashier, ?int $received = null): BillPayment
     {
-        return DB::transaction(function () use ($part, $cashier) {
+        return DB::transaction(function () use ($part, $cashier, $received) {
             $shift = $this->cashierShiftService->requireActiveShiftForUser($cashier->id, lockForUpdate: true);
 
             $billIds = BillSplitTransaction::where('bill_split_id', $part->bill_split_id)->sharedLock()->pluck('transaction_id')->all();
@@ -426,6 +427,10 @@ class BillPaymentGatewayService
             $shift->load('warehouse');
             if ($split->outlet_id !== null && (int) $split->outlet_id !== (int) $shift->warehouse?->outlet_id) {
                 throw ValidationException::withMessages(['shift' => 'Shift kasir harus berada di outlet yang sama dengan tagihan.']);
+            }
+
+            if ($received !== null && $received !== (int) $row->amount) {
+                throw ValidationException::withMessages(['received_amount' => 'Transfer bagian hanya bisa dikonfirmasi untuk jumlah penuh. Batalkan transfer lalu bayar dengan cara lain.']);
             }
 
             // The confirming shift takes the money: it is counted in non-cash there (BR-3).

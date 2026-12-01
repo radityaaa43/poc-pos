@@ -387,6 +387,9 @@ export default function TableBill({ table, bills = [], split = null, total = 0, 
                                             {part.charge.transfer ? (
                                                 <div className="flex flex-wrap items-center gap-3">
                                                     <span className="text-sm text-slate-600 dark:text-slate-300">{t("dine.tableBill.gateway.waitingTransfer")}</span>
+                                                    <p className="basis-full text-sm text-slate-500 dark:text-slate-400">
+                                                        {t("dine.tableBill.gateway.fullAmountOnly", { amount: formatCurrency(part.amount) })}
+                                                    </p>
                                                     <button
                                                         type="button"
                                                         data-testid={`confirm-transfer-${part.position}`}

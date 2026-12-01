@@ -209,6 +209,20 @@ class TableBillGatewayPartTest extends TestCase
         $this->transferAction('confirm', $split, $part)->assertSessionHasErrors('part');
     }
 
+    public function test_a_transfer_is_never_confirmed_for_less_than_the_part(): void
+    {
+        $split = $this->split();
+        $part = $this->partAt($split);
+        $this->payPart($split, $part, $this->transferTender())->assertSessionHasNoErrors();
+
+        $this->actingAs($this->cashier)->withSession(['auth.password_confirmed_at' => time()])
+            ->post(route('dine.table-bill.confirm-transfer', ['split' => $split->id, 'part' => $part->id]), ['received_amount' => (int) $part->amount - 500])
+            ->assertSessionHasErrors('received_amount');
+
+        $this->assertSame('pending', BillPayment::latest('id')->firstOrFail()->status);
+        $this->assertSame('unpaid', $part->fresh()->status);
+    }
+
     public function test_a_cashier_cancels_an_unconfirmed_transfer_so_the_part_is_payable_again(): void
     {
         $split = $this->split();
