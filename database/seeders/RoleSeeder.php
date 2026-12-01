@@ -108,6 +108,11 @@ class RoleSeeder extends Seeder
             ->get()
             ->each->givePermissionTo('modifiers-manage');
 
+        // #650 BR-2: the built-in roles-access role is re-synced above, so give it the settings save right back.
+        // A shop's own roles got it once, from the migration. manager and super-admin already sync it.
+        // A query, not the name: seeding roles without that permission (some tests do) must not throw.
+        Role::findByName('roles-access')->givePermissionTo(Permission::where('name', 'settings-manage')->get());
+
         app(PermissionRegistrar::class)->forgetCachedPermissions();
     }
 

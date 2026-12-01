@@ -46,6 +46,8 @@ Setiap modul memakai permission sendiri, contohnya:
   yang bisa diberikan ke role apa pun di Settings → Roles (mis. role dapur hanya `dine-orders-access` + `dine-orders-prepare`);
   `cashier` dan `manager` mendapat semuanya. Di production jalankan ulang `PermissionSeeder` lalu `RoleSeeder` (idempoten).
 - **`modifiers-manage`** — pengaturan modifier (`docs/features/modifiers.md`); default: role ber-`products-edit`.
+- **`settings-manage`** — menyimpan profil toko, target penjualan, printer, dan loyalty (`docs/features/settings-payments.md`);
+  default: `manager`, `super-admin`, dan role ber-`roles-update`.
 - Role per modul lain (mis. `products-access`, `transactions-access`) dibuat otomatis dari pola
   permission.
 

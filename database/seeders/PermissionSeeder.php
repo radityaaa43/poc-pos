@@ -199,6 +199,9 @@ class PermissionSeeder extends Seeder
         // modifiers (REQ-008)
         $create('modifiers-manage');
 
+        // store, loyalty, printer and sales-target writes (#650)
+        $create('settings-manage');
+
         app(PermissionRegistrar::class)->forgetCachedPermissions();
     }
 }
