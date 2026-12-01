@@ -323,7 +323,8 @@
             "taxReport": "Tax Report",
             "fixedCosts": "Fixed costs",
             "dailyExpenses": "Daily Expenses",
-            "paymentFees": "Payment fees"
+            "paymentFees": "Payment fees",
+            "menuSoldOutReport": "Sold-out menus"
         },
         "menu": {
             "overview": "Overview",
@@ -1143,6 +1144,23 @@
             "splitItem": "Per item",
             "splitPercent": "Split percentage",
             "empty": "No paid table bills this month"
+        },
+        "menuSoldOut": {
+            "title": "Sold-out menus",
+            "month": "Month",
+            "apply": "Apply",
+            "noOutlet": "You have no outlet you can access yet.",
+            "marks": "Sold-out marks this month: {{count}}",
+            "topCaption": "Menus most often sold out",
+            "menu": "Menu",
+            "markCount": "Marks",
+            "noMarks": "No menu was marked sold out this month.",
+            "startedOn": "Started marking {{date}}",
+            "rejectedRow": "QR orders rejected as sold out",
+            "before": "Before",
+            "after": "After",
+            "shortAfter": "The after period has only {{count}} days so far.",
+            "never": "This outlet has never marked a menu sold out."
         }
     },
     "auditLogs": {
