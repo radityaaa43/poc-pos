@@ -92,6 +92,7 @@ class CancelFixedCostTest extends TestCase
         // Listed newest start month first.
         $this->rent(['name' => 'Next', 'start_month' => '2027-05-01']);
         $this->rent(['name' => 'Last month', 'start_month' => '2027-02-01', 'end_month' => '2027-03-01']);
+        $this->rent(['name' => 'One month', 'start_month' => '2027-02-01', 'end_month' => '2027-02-01']);
         $this->rent(['name' => 'Old']);
         $gone = $this->rent(['name' => 'Gone', 'start_month' => '2026-12-01']);
         $gone->forceFill(['status' => FixedCost::STATUS_CANCELLED, 'cancel_reason' => 'dobel'])->save();
@@ -100,13 +101,15 @@ class CancelFixedCostTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page
                 ->where('currentMonth', '2027-03')
                 ->where('costs.data', fn ($rows) => collect($rows)
-                    ->map(fn ($row) => [$row['name'], $row['can_change'], $row['can_end'], $row['can_cancel'], $row['cancel_reason']])
+                    ->map(fn ($row) => [$row['name'], $row['status'], $row['can_change'], $row['can_end'], $row['can_cancel'], $row['cancel_reason']])
                     ->all() === [
-                        ['Next', true, true, true, null],
+                        ['Next', 'active', true, true, true, null],
+                        // Ran out last month: only Batalkan can still undo the mistake (AC-15).
+                        ['One month', 'ended', false, false, true, null],
                         // Ends this month: nothing earlier to move the end to.
-                        ['Last month', true, false, true, null],
-                        ['Old', true, true, false, null],
-                        ['Gone', false, false, false, 'dobel'],
+                        ['Last month', 'active', true, false, true, null],
+                        ['Old', 'active', true, true, false, null],
+                        ['Gone', 'cancelled', false, false, false, 'dobel'],
                     ]));
     }
 }
