@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\BillPayment;
+use App\Models\BillPaymentAllocation;
 use App\Models\CashierShift;
 use App\Models\KitchenItem;
 use App\Models\Transaction;
@@ -58,12 +59,12 @@ class ShiftCloseBlockerService
             ->orderBy('id')
             ->get();
 
-        // #429 BR-3: a split part's bank transfer this shift took and nobody confirmed or cancelled yet.
+        // #429 BR-3, #663: a bank transfer (a split part's or several tables') this shift took that nobody confirmed or cancelled yet.
         $transfers = BillPayment::query()
             ->where('cashier_shift_id', $shift->id)
             ->where('method', TransactionTender::METHOD_BANK_TRANSFER)
             ->where('status', BillPayment::STATUS_PENDING)
-            ->with('part.billSplit.dineTable:id,name')
+            ->with(['part.billSplit.dineTable:id,name', 'allocations.transaction.dineOrder.table:id,name'])
             ->orderBy('id')
             ->get();
 
@@ -109,9 +110,13 @@ class ShiftCloseBlockerService
 
         $transfers = $blockers['transfers']->toBase()->map(fn (BillPayment $payment) => [
             'type' => 'transfer',
-            // Language-neutral: the table, and which part of how many.
-            'order' => (string) $payment->part?->billSplit?->dineTable?->name,
-            'label' => "{$payment->part?->position}/{$payment->part?->billSplit?->parts_count}",
+            // Language-neutral: the table and which part of how many, or the tables paid together (#663).
+            'order' => $payment->part
+                ? (string) $payment->part->billSplit?->dineTable?->name
+                : $payment->allocations->sortBy('transaction_id')
+                    ->map(fn (BillPaymentAllocation $allocation) => $allocation->transaction->dineOrder?->table?->name)
+                    ->filter()->unique()->implode(', '),
+            'label' => $payment->part ? "{$payment->part->position}/{$payment->part->billSplit?->parts_count}" : null,
             'amount' => $payment->amount,
         ]);
 

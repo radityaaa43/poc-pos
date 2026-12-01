@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Exceptions\PaymentGatewayException;
 use App\Http\Controllers\Api\PaymentWebhookController;
+use App\Models\BillPayment;
 use App\Models\BillSplit;
 use App\Models\CashierShift;
 use App\Models\DineOrder;
@@ -122,6 +123,11 @@ class TransactionSettlementService
             // Lock order: taking shift, then the sale; the sale's own shift is only read (BR-4, TC-14).
             $shift = $this->cashierShiftService->requireActiveShiftForUser($cashier->id, lockForUpdate: true);
             $sale = Transaction::with('warehouse')->whereKey($transaction->id)->lockForUpdate()->firstOrFail();
+
+            // #663: a pay-together transfer waiting for its confirm holds the sale; collecting the rest would charge it twice.
+            if (BillPayment::heldBillIds([$sale->id], locking: true) !== []) {
+                throw ValidationException::withMessages(['payment' => __('messages.bill_together.waiting')]);
+            }
 
             if ($sale->payment_status === 'pending_approval') {
                 throw ValidationException::withMessages(['payment' => 'Diskon penjualan ini masih menunggu persetujuan.']);

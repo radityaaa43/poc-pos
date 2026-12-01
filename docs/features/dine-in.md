@@ -214,6 +214,8 @@ Dikontrol via `Setting` table:
 | POST | `/dashboard/dine-orders/{order}/pay` | permission:dine-orders-process, active_shift |
 | POST | `/dashboard/dine-orders/{order}/reject` | permission:dine-orders-process |
 | POST | `/dashboard/dine/tables/{table}/pay-together` | permission:dine-orders-process, active_shift |
+| POST | `/dashboard/dine/pay-together/{payment}/confirm-transfer` | permission:transactions-confirm-payment, step_up, active_shift |
+| POST | `/dashboard/dine/pay-together/{payment}/cancel-transfer` | permission:transactions-confirm-payment, step_up, active_shift |
 | GET | `/dashboard/dine-orders/{order}/move-targets` | permission:dine-orders-move (JSON: the outlet's other active tables) |
 | POST | `/dashboard/dine-orders/{order}/move` | permission:dine-orders-move |
 | GET | `/dashboard/transactions/tables` | permission:transactions-access (JSON: the POS table list) |
@@ -518,18 +520,28 @@ jumlah terutang dan total, serta menawarkan **Bayar penuh** per tagihan dan **Ba
 Halaman **Tagihan meja** bisa memilih meja lain yang masih punya Belum Lunas (**Pilih** menyegarkan halaman dengan
 `with[]`). Tagihan ditampilkan per meja dengan subtotal dan total gabungan. **Bayar bersama** membayar semuanya
 dalam satu pembayaran (`POST /dashboard/dine/tables/{table}/pay-together`, `BillPaymentService::payBills`): satu
-`bill_payments` + satu alokasi per tagihan (waterfall, urut id), tunai saja, dan semua-atau-tidak-sama-sekali.
-Transfer menyusul di #429.
+`bill_payments` + satu alokasi per tagihan (waterfall, urut id), tunai atau transfer bank, dan
+semua-atau-tidak-sama-sekali.
 
 - Tagihan harus dua meja atau lebih yang masih terutang; `expected_total` yang dikirim klien hanya pengecekan basi,
   bukan nominal. Total dari server.
 - Ditolak: tagihan sudah lunas (pembayaran kedua), tamu sedang membayar online (diambil alih lewat **Bayar penuh**
-  dulu, bukan lewat sini), tagihan di split terbuka, dan meja di luar outlet shift. Metode selain tunai ditolak
-  (422) sampai transfer tersedia di #429.
+  dulu, bukan lewat sini), tagihan di split terbuka, dan meja di luar outlet shift. Metode selain tunai dan transfer
+  bank ditolak (422).
+- **Transfer (#663):** kasir memilih rekening tujuan milik outlet; baris `bill_payments` dan alokasinya tersimpan
+  `pending`, tagihan tetap Belum Lunas, belum ada uang yang dihitung dan belum ada struk. Selama menunggu
+  (`BillPayment::heldBillIds`), tagihan itu menolak tunai, transfer lain, **Bayar penuh**, split, retur, tagih sisa, dan
+  bayar online tamu (halaman status: bayar di kasir); pembayaran tamu yang terlambat tidak dicatat dan ditandai untuk
+  refund manual; tutup shift tertahan (baris transfer berisi nama meja). **Konfirmasi transfer** / **Batalkan
+  transfer** di halaman tagihan meja memakai `transactions-confirm-payment` + step-up dan shift aktif outlet yang sama:
+  konfirmasi hanya untuk jumlah penuh dan hanya bila setiap tagihan masih terutang persis sebesar alokasinya, lalu
+  semua tagihan lunas dan uangnya dihitung di shift pengonfirmasi; pembatalan menandai baris `failed` dan tagihan bisa
+  dibayar lagi.
 - **Bagi rata** atas pilihan yang sama memakai `BillSplitService::createForTables`, mencakup tagihan semua meja;
   `BillSplitService::create` meneruskan ke sana. Pembayaran bagian, pembatalan, dan rekap tidak berubah.
 - Struk (`ThermalPrintService::generateTogetherReceiptText`) menampilkan satu blok per meja (nama, invoice, nominal),
-  lalu metode, kembalian, kasir, waktu, dan total. Audit `bill_payment.together_paid` (module `transactions`).
+  lalu metode, kembalian, kasir, waktu, dan total. Audit `bill_payment.together_paid` (module `transactions`); transfer:
+  `bill_payment.together_pending`, lalu `bill_payment.transfer_confirmed` atau `bill_payment.transfer_cancelled`.
 - Pembulatan tunai outlet berlaku sekali atas total gabungan (REQ-010): `bill_payments.amount` tetap nilai
   penjualan, selisihnya di `bill_payments.rounding`; form dan struk menampilkan **Pembulatan** dan **Total tunai**.
 - Offline: kedua tombol menolak dengan pesan dan tidak mengantre apa pun.
