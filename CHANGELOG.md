@@ -8,6 +8,7 @@ All notable application releases are listed here. Git tags using the same
 ### Added
 
 - **Queue number settings per outlet** (Layar Pesanan Siap): switch, prefix, digits, daily reset, ready timeout and chime in the outlet form and the outlet API, with a preview and an audit row. Every outlet is off; numbering at checkout follows. `QueueNumberSettingsService`, `#655`.
+- **Saving the store settings needs `settings-manage`** (#650): the store profile, loyalty, printer and sales-target writes, web and API, answer 403 without it, and the pages are read-only with no save button. `manager`, `super-admin` and every role holding `roles-update` get it on release; API users log in again for a new token.
 - **A rounded cash split part prints Pembulatan** (#649): its receipt shows the cash due and the rounding, like the sale and pay-together receipts. `ThermalPrintService`, `REQ-010 AC-08`.
 - `manager` role and `manager@gmail.com` demo account (scoped to outlets MAL + TKB) to demonstrate multi-outlet RBAC without super-admin privileges.
 - `docs/demo-data.md` — single reference for the demo dataset, credentials, reset steps, and production-safety guidance. Linked from `README.md`, `docs/README.md`, and `docs/getting-started.md`.
@@ -51,6 +52,7 @@ All notable application releases are listed here. Git tags using the same
 
 ### Fixed
 
+- **Two cashiers on one table no longer deadlock**: split, part payment, cancel, pay together, move, the kitchen taps and the shift close now lock an add-on group newest first, as accept and add-on payment already did. Amounts and the order bills are paid in are unchanged. `#638`.
 - **API writes now ask the same permission as their web twins**: opening/closing a shift, creating a goods receiving, a purchase order, a stock opname (and its items), a stock transfer or a supplier return each need the web route's `-create`/`-open`/`-close` ability on top of the group's `-access`; a token without it gets 403. `ApiAbilityAlignmentTest` walks the routes and fails CI when a new API write misses its twin's permission. `routes/api.php`, `#627`.
 - **The API can no longer confirm a bank transfer without the confirm permission**: `POST /api/v1/transactions/{transaction}/confirm-payment` now requires the `transactions-confirm-payment` token ability before the step-up, the same rule as the web route; a token with `transactions-access` only gets 403 and the sale is unchanged. `routes/api.php`, `#622`.
 
