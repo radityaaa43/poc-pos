@@ -4,3 +4,5 @@ import { test, expect } from '../../support/fixtures.js';
 test('draft evidence: this assertion is false on purpose', () => {
     expect(1).toBe(2);
 });
+
+// Second push: the run for the first one is cancelled [TC-5].
