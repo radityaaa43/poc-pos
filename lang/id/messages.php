@@ -572,6 +572,15 @@ return [
     | Validation Messages
     |--------------------------------------------------------------------------
     */
+    'payment_fees' => [
+        'saved' => 'Tarif biaya pembayaran disimpan.',
+        'outlet' => 'Outlet tidak bisa diakses.',
+        'method' => 'Metode pembayaran tidak dikenal.',
+        'rate_percent' => 'Persen harus 0 sampai 100, paling banyak dua angka desimal.',
+        'fixed_amount' => 'Biaya tetap harus rupiah bulat dari 0 sampai 1.000.000.',
+        'effective_from' => 'Tanggal berlaku paling awal hari ini.',
+    ],
+
     'validation' => [
         'required' => 'Field :attribute wajib diisi.',
         'email' => 'Format email tidak valid.',

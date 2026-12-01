@@ -65,6 +65,7 @@ class RoleSeeder extends Seeder
 
         $this->createRoleWithPermissions('dine-tables-access', '%dine-tables%');
         $this->createRoleWithPermissions('dine-orders-access', '%dine-orders%');
+        $this->createRoleWithPermissions('payment-fees-manage', 'payment-fees-manage');
         // Whoever manages tables also takes their bookings; the pattern above does not match this name.
         // A query, not the name: seeding roles without that permission (some tests do) must not throw.
         Role::findByName('dine-tables-access')->givePermissionTo(Permission::where('name', 'dine-reservations-manage')->get());
@@ -123,7 +124,7 @@ class RoleSeeder extends Seeder
         $managerRole = Role::firstOrCreate(['name' => 'manager']);
 
         $excluded = Permission::where(function ($query) {
-            foreach (['users-%', 'roles-%', 'permissions-%', 'outlets-%', 'whatsapp-settings-%', 'payment-settings-update'] as $pattern) {
+            foreach (['users-%', 'roles-%', 'permissions-%', 'outlets-%', 'whatsapp-settings-%', 'payment-settings-update', 'payment-fees-%'] as $pattern) {
                 $query->orWhere('name', 'like', $pattern);
             }
         })->pluck('id');
