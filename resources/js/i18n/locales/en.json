@@ -210,7 +210,11 @@
             "registerLink": "Register Now",
             "heroTitle": "Manage Your Business with Ease",
             "heroDescription": "A modern Point of Sale system that helps you manage transactions, inventory, and financial reports efficiently.",
-            "features": ["Fast Transactions", "Real-time Reports", "Multi User"]
+            "features": [
+                "Fast Transactions",
+                "Real-time Reports",
+                "Multi User"
+            ]
         },
         "register": {
             "title": "Register",
@@ -1644,7 +1648,25 @@
             "receipt": "Part receipt",
             "print": "Print",
             "close": "Close",
-            "payFailed": "Payment failed"
+            "payFailed": "Payment failed",
+            "itemSplit": {
+                "title": "Split per item",
+                "addGuest": "Add guest",
+                "activePart": "Active part: {{number}}",
+                "unassigned": "Unassigned: {{n}}",
+                "allAssigned": "All assigned",
+                "subtotal": "Subtotal",
+                "billDiscount": "Bill discount",
+                "total": "Total",
+                "create": "Create split",
+                "reasonIncomplete": "Some items are still unassigned.",
+                "reasonEmptyPart": "Each part must hold at least one item.",
+                "sourceQr": "QR",
+                "sourcePos": "POS",
+                "sourceAddOn": "Add-on",
+                "remainingToPart": "Rest to this part",
+                "charges": "Tax and charges"
+            }
         },
         "bill": {
             "subtotal": "Subtotal",

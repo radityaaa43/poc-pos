@@ -210,7 +210,11 @@
             "registerLink": "Daftar Sekarang",
             "heroTitle": "Kelola Bisnis Anda dengan Mudah",
             "heroDescription": "Sistem Point of Sale modern yang membantu Anda mengelola transaksi, inventori, dan laporan keuangan dengan efisien.",
-            "features": ["Transaksi Cepat", "Laporan Real-time", "Multi User"]
+            "features": [
+                "Transaksi Cepat",
+                "Laporan Real-time",
+                "Multi User"
+            ]
         },
         "register": {
             "title": "Daftar",
@@ -1644,7 +1648,25 @@
             "receipt": "Struk bagian",
             "print": "Cetak",
             "close": "Tutup",
-            "payFailed": "Pembayaran gagal"
+            "payFailed": "Pembayaran gagal",
+            "itemSplit": {
+                "title": "Split per item",
+                "addGuest": "Tambah tamu",
+                "activePart": "Bagian aktif: {{number}}",
+                "unassigned": "Belum ditetapkan: {{n}}",
+                "allAssigned": "Semua ditetapkan",
+                "subtotal": "Subtotal",
+                "billDiscount": "Diskon tagihan",
+                "total": "Total",
+                "create": "Buat split",
+                "reasonIncomplete": "Masih ada item yang belum ditetapkan.",
+                "reasonEmptyPart": "Setiap bagian harus berisi minimal satu item.",
+                "sourceQr": "QR",
+                "sourcePos": "POS",
+                "sourceAddOn": "Tambahan",
+                "remainingToPart": "Sisa ke bagian ini",
+                "charges": "Pajak dan biaya"
+            }
         },
         "bill": {
             "subtotal": "Subtotal",

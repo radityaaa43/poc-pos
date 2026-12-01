@@ -4,7 +4,7 @@ import { roles } from '../../support/roles.js';
 const cashier = roles.find((role) => role.key === 'cashier');
 
 // REQ-009 AC-12: a guest's online charge is in flight, so the bill is not split and nothing is written.
-test.describe('92-split-bill', () => {
+test.describe('93-split-bill', () => {
     test('a split is refused while a guest online payment waits and writes nothing', { tag: ['@REQ-009-AC-12'] }, async ({ asRole, arrange, uniq }) => {
         test.setTimeout(180_000);
         const { table_id, table_name, token } = arrange('dine.table', { area: uniq('Area'), name: uniq('M') });

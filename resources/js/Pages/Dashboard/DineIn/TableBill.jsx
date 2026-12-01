@@ -6,6 +6,7 @@ import axios from "axios";
 import toast from "react-hot-toast";
 import OpenBillPayModal from "@/Components/POS/OpenBillPayModal";
 import { cashAdjustment } from "@/Utils/cashRounding";
+import ItemSplitPanel from "@/Components/Dine/ItemSplitPanel";
 
 const formatCurrency = (value = 0) =>
     new Intl.NumberFormat("id-ID", {
@@ -23,7 +24,7 @@ const PART_STATUS = {
 };
 
 /** A table's unpaid bills, its equal split, and per-part payment (#427, AC-06..AC-11). */
-export default function TableBill({ table, bills = [], split = null, total = 0, flash = {} }) {
+export default function TableBill({ table, bills = [], split = null, total = 0, flash = {}, lines = [] }) {
     const { t } = useTranslation();
     // REQ-010: a cash part is paid at the outlet's rounded due; the server computes the change the same way.
     const cashRoundingUnit = usePage().props.activeCashierShift?.cash_rounding_unit ?? 0;
@@ -36,6 +37,7 @@ export default function TableBill({ table, bills = [], split = null, total = 0, 
     const [cashReceived, setCashReceived] = useState("");
     const [payingPart, setPayingPart] = useState(null);
     const [receipt, setReceipt] = useState(flash?.partReceipt ?? null);
+    const [itemSplit, setItemSplit] = useState(false);
 
     // The equal-split amounts come from the server (no write); the remainder is already on the last part.
     useEffect(() => {
@@ -203,10 +205,19 @@ export default function TableBill({ table, bills = [], split = null, total = 0, 
 
                             <button
                                 type="button"
+                                data-testid="open-item-split"
+                                onClick={() => setItemSplit(true)}
+                                disabled={lines.length === 0}
+                                className="ml-auto rounded-lg border border-primary-500 px-4 py-2 text-sm font-semibold text-primary-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60 dark:text-primary-300"
+                            >
+                                {t("dine.tableBill.itemSplit.title")}
+                            </button>
+                            <button
+                                type="button"
                                 data-testid="create-split"
                                 onClick={createSplit}
                                 disabled={!canSplit}
-                                className="ml-auto rounded-lg bg-primary-600 px-4 py-2 text-sm font-semibold text-white hover:bg-primary-700 disabled:cursor-not-allowed disabled:opacity-60"
+                                className="rounded-lg bg-primary-600 px-4 py-2 text-sm font-semibold text-white hover:bg-primary-700 disabled:cursor-not-allowed disabled:opacity-60"
                             >
                                 {t("dine.tableBill.equalSplit")}
                             </button>
@@ -348,6 +359,14 @@ export default function TableBill({ table, bills = [], split = null, total = 0, 
                     </section>
                 )}
             </div>
+
+            {itemSplit && (
+                <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-900/50 p-4" role="dialog" aria-modal="true" aria-label={t("dine.tableBill.itemSplit.title")}>
+                    <div className="mt-10 w-full max-w-2xl rounded-xl bg-white shadow-xl dark:bg-slate-900">
+                        <ItemSplitPanel table={table} lines={lines} onClose={() => setItemSplit(false)} />
+                    </div>
+                </div>
+            )}
 
             {payBill && (
                 <OpenBillPayModal

@@ -470,6 +470,19 @@ return [
         'table_has_booking_at_outlet' => 'Meja ini punya reservasi outlet :outlet pada :time — tandai atau batalkan dulu',
     ],
 
+    'dine_split' => [
+        'foreign_line' => 'Item ini bukan bagian dari tagihan meja ini.',
+        'qty_over' => 'Jumlah item melebihi yang masih tersisa di tagihan.',
+        'unassigned' => 'Masih ada item yang belum ditetapkan.',
+        'part_empty' => 'Setiap bagian harus berisi minimal satu item.',
+        'no_items' => 'Tagihan ini tidak punya item untuk dibagi per item. Gunakan Bagi rata.',
+        'part_zero' => 'Total setiap bagian harus minimal Rp 1.',
+        'negative_row' => 'Ada bagian yang nilainya di bawah nol. Bagi ulang itemnya atau gunakan Bagi rata.',
+        'invariant' => 'Perhitungan split tidak cocok dengan tagihan. Batalkan split dan buat ulang.',
+        'already_paid' => 'Sebagian tagihan sudah dibayar lewat split; bayar sisanya penuh atau Bagi rata',
+        'stale' => 'Tagihan berubah, batalkan split dan buat ulang',
+    ],
+
     'dine_move' => [
         'audit' => 'Pesanan #:order dipindah dari :from ke :to.',
         'moved' => 'Pesanan dipindah ke :table.',

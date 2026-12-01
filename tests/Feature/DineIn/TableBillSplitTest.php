@@ -560,6 +560,19 @@ class TableBillSplitTest extends TestCase
         $this->assertSame(25000, app(CashierShiftService::class)->calculateSummary($shift->fresh())['cash_sales_total']);
     }
 
+    // #428: the page must render after any payment; an equal part paid leaves no item lines, but no error either.
+    public function test_the_bill_page_still_renders_after_an_equal_part_is_paid(): void
+    {
+        $this->acceptedBill();
+        $split = $this->createSplit(2);
+        $part = $this->partAt($split, 1);
+        $this->payPart($split, $part, $this->cash((int) $part->amount))->assertSessionHasNoErrors();
+
+        $this->actingAs($this->cashier)->get(route('dine.table-bill.show', $this->table))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->where('lines', []));
+    }
+
     public function test_parts_count_in_the_shift_that_took_them(): void
     {
         $order = $this->acceptedBill(25000);

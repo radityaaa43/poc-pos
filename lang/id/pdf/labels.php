@@ -104,6 +104,9 @@ return [
         'points_redeemed' => 'Poin Ditukar',
         'voucher_used' => 'Voucher',
         'footer' => 'Barang yang sudah dibeli tidak dapat dikembalikan.',
+        'item_subtotal' => 'Subtotal',
+        'item_discount' => 'Diskon',
+        'item_charges' => 'Pajak dan biaya',
         'order_name' => 'Nama pesanan',
     ],
 
