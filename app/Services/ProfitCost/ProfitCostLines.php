@@ -8,7 +8,9 @@ use Throwable;
 final class ProfitCostLines
 {
     /** Display order: Biaya harian, Biaya tetap, Biaya transaksi. A source adds one line here. */
-    private const PROVIDERS = [];
+    private const PROVIDERS = [
+        FixedCostLines::class,
+    ];
 
     /** @param  array<int, class-string<ProfitCostLine>>  $providers  replaced by tests only */
     public function __construct(private readonly array $providers = self::PROVIDERS) {}
