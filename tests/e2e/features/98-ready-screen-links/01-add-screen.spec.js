@@ -25,7 +25,7 @@ test.describe('order-ready screens', () => {
         await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
 
         await page.goto('/dashboard/settings/outlets');
-        const outletRow = page.locator('div.p-4').filter({ has: page.getByRole('heading', { name: 'Outlet E2E', level: 2 }) });
+        const outletRow = page.locator('div.p-4').filter({ has: page.getByRole('heading', { name: 'Outlet E2E', exact: true, level: 2 }) });
         await outletRow.getByRole('link', { name: 'Layar Pesanan Siap' }).click();
         const main = page.getByRole('main');
         await expect(main.getByRole('heading', { name: 'Layar Pesanan Siap', level: 1 })).toBeVisible();

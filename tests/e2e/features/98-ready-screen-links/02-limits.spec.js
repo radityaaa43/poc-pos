@@ -42,7 +42,7 @@ test.describe('order-ready screens: limits', () => {
 
         await signIn(page, viewer.email);
         await page.goto('/dashboard/settings/outlets');
-        await expect(page.getByRole('heading', { name: 'Outlet E2E', level: 2 })).toBeVisible();
+        await expect(page.getByRole('heading', { name: 'Outlet E2E', exact: true, level: 2 })).toBeVisible();
         await expect(page.getByRole('main').getByRole('link', { name: 'Layar Pesanan Siap' })).toHaveCount(0);
 
         expect((await page.request.get(`/dashboard/settings/outlets/${outlet_id}/ready-screens`)).status()).toBe(403);
