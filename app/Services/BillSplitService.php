@@ -738,13 +738,14 @@ class BillSplitService
     public static function refuseReceivedMoney(Collection $bills, bool $locking): void
     {
         // A locking read when writing: a confirm may have recorded the money after this transaction's first read.
-        $received = TransactionTender::whereIn('transaction_id', $bills->pluck('id')->all())
+        $holder = TransactionTender::whereIn('transaction_id', $bills->pluck('id')->all())
             ->where('payment_status', TransactionTender::STATUS_PAID)
             ->when($locking, fn ($tenders) => $tenders->sharedLock())
-            ->value('id');
+            ->value('transaction_id');
 
-        if ($received !== null) {
-            throw ValidationException::withMessages(['bill' => __('messages.bill_split.has_received')]);
+        if ($holder !== null) {
+            // Named: pay together picks several bills (#648 BR-4).
+            throw ValidationException::withMessages(['bill' => __('messages.bill_split.has_received', ['invoice' => $bills->firstWhere('id', $holder)->invoice])]);
         }
     }
 

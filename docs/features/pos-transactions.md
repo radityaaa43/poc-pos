@@ -130,7 +130,7 @@ recovers the sale from its receipt (`transactions.print`) instead of cancelling 
   money for (`Transaction::owedTotal()`). **Belum Lunas** and Riwayat show that rest with **Bayar selisih**, and any
   method pays it. The money received is never deleted or asked again: paying the rest keeps its paid tender (also when
   that payment fails or its transfer is rejected), and the guest is sent to the counter. Such a bill is not split or
-  paid together (`messages.bill_split.has_received`) and is not retried from its receipt. A completed return that
+  paid together (`messages.bill_split.has_received`, naming its invoice) and is not retried from its receipt. A completed return that
   covers what is still owed makes it **Lunas**, with any excess flagged.
 - **Split and returned sales** (#647): on a split sale only the transfer part is short and the other parts stay as they
   are; after a return the amount is measured against what the sale still owes, and a partly paid sale with a return keeps

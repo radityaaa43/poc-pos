@@ -483,7 +483,7 @@ return [
     ],
 
     'bill_split' => [
-        'has_received' => 'Tagihan ini sudah menerima sebagian pembayaran. Tagih sisanya dari tagihan ini di kasir.',
+        'has_received' => 'Tagihan :invoice sudah menerima sebagian pembayaran. Tagih sisanya dari tagihan itu di kasir.',
     ],
 
     'bill_together' => [

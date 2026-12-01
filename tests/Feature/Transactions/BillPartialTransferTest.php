@@ -31,7 +31,7 @@ class BillPartialTransferTest extends TestCase
     use MakesDineBills;
     use RefreshDatabase;
 
-    private const HAS_RECEIVED = 'Tagihan ini sudah menerima sebagian pembayaran. Tagih sisanya dari tagihan ini di kasir.';
+    private const HAS_RECEIVED = 'Tagihan %s sudah menerima sebagian pembayaran. Tagih sisanya dari tagihan itu di kasir.';
 
     protected function setUp(): void
     {
@@ -157,14 +157,14 @@ class BillPartialTransferTest extends TestCase
             ->map(fn ($detail) => ['items' => [['transaction_detail_id' => $detail->id, 'qty' => (int) $detail->qty]]])->all();
 
         $this->actingAs($this->cashier)->post(route('dine.table-bill.split', $this->table), ['type' => BillSplit::TYPE_EQUAL, 'parts' => 2])
-            ->assertSessionHasErrors(['bill' => self::HAS_RECEIVED]);
+            ->assertSessionHasErrors(['bill' => sprintf(self::HAS_RECEIVED, $bill->invoice)]);
         $this->actingAs($this->cashier)->post(route('dine.table-bill.split', $this->table), ['type' => BillSplit::TYPE_ITEM, 'parts' => $items])
-            ->assertSessionHasErrors(['bill' => self::HAS_RECEIVED]);
+            ->assertSessionHasErrors(['bill' => sprintf(self::HAS_RECEIVED, $bill->invoice)]);
 
         $this->assertSame(0, BillSplit::count());
     }
 
-    /** Decision 2 (#648): paying the table together with another is refused too. */
+    /** Decision 2 (#648 BR-4): paying the table together with another is refused too, naming the bill that holds money. */
     public function test_pay_together_is_refused_on_a_bill_with_received_money(): void
     {
         $bill = $this->billByTransfer('dine');
@@ -180,7 +180,7 @@ class BillPartialTransferTest extends TestCase
         $this->actingAs($this->cashier)->post(route('dine.table-bill.pay-together', $this->table), [
             'with' => [$other->id], 'expected_total' => 15000,
             'tenders' => [['method' => 'cash', 'amount' => 15000, 'cash_received' => 15000]],
-        ])->assertSessionHasErrors(['bill' => self::HAS_RECEIVED]);
+        ])->assertSessionHasErrors(['bill' => sprintf(self::HAS_RECEIVED, $bill->invoice)]);
 
         $this->assertSame(['unpaid', 'unpaid'], [$bill->fresh()->payment_status, $order->fresh()->transaction->payment_status]);
         $this->assertSame(1, $bill->tenders()->count());

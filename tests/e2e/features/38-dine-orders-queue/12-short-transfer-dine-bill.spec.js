@@ -19,7 +19,7 @@ const openRow = async (page, invoice) => {
 test.describe('38-dine-orders-queue', () => {
     test.describe.configure({ timeout: 240_000 });
 
-    test('a dine bill received short asks only the rest, refuses a split, and cash completes it', { tag: ['@BR-1', '@BR-2'] }, async ({ arrange, uniq, browser, asRole }) => {
+    test('a dine bill received short asks only the rest, refuses a split, and cash completes it', { tag: ['@BR-1', '@BR-2', '@BR-4', '@BR-5'] }, async ({ arrange, uniq, browser, asRole }) => {
         const { table_id, table_name, token } = arrange('dine.table', { area: uniq('Area'), name: uniq('M') });
         const { product_id } = arrange('product', { title: uniq('Kerupuk'), stock: 5 });
         const { shift_id } = arrange('pos.open-shift', { cash: 100000 });
@@ -42,7 +42,7 @@ test.describe('38-dine-orders-queue', () => {
         await till.goto(`/dashboard/dine/tables/${table_id}/bill`);
         await expect(till.getByText(invoice)).toBeVisible();
         await till.getByTestId('create-split').click();
-        await expect(till.getByText('Tagihan ini sudah menerima sebagian pembayaran. Tagih sisanya dari tagihan ini di kasir.')).toBeVisible();
+        await expect(till.getByText(`Tagihan ${invoice} sudah menerima sebagian pembayaran. Tagih sisanya dari tagihan itu di kasir.`)).toBeVisible();
         await expect(till.getByTestId('cancel-split')).toHaveCount(0);
         expect(arrange('dine.split-state', { name: table_name })).toMatchObject({ splits: 0, parts: 0 });
 

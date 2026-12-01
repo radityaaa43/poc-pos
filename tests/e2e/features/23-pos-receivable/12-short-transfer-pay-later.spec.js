@@ -11,7 +11,7 @@ const manager = roles.find((role) => role.key === 'manager');
 test.describe('POS: a short transfer on a pay-later bill', () => {
     test.describe.configure({ timeout: 240_000 });
 
-    test('the bill keeps the money received, asks only the rest in Belum Lunas, and cash pays it', { tag: ['@BR-1', '@BR-2'] }, async ({ arrange, browser, asRole }) => {
+    test('the bill keeps the money received, asks only the rest in Belum Lunas, and cash pays it', { tag: ['@BR-1', '@BR-2', '@BR-5'] }, async ({ arrange, browser, asRole }) => {
         const { shift_id } = arrange('pos.open-shift', { cash: 100000 });
         const { invoice } = arrange('posretry.pay-later-transfer');
         const boss = await signedIn(browser, manager.email);

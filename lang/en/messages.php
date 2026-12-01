@@ -483,7 +483,7 @@ return [
     ],
 
     'bill_split' => [
-        'has_received' => 'This bill has already received part of its payment. Collect the rest from this bill at the cashier.',
+        'has_received' => 'Bill :invoice has already received part of its payment. Collect the rest from that bill at the cashier.',
     ],
 
     'bill_together' => [
