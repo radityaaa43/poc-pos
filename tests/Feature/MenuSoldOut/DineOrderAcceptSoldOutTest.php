@@ -70,6 +70,7 @@ class DineOrderAcceptSoldOutTest extends TestCase
         $order = $this->qrOrder();
         $this->markSoldOut();
         Sanctum::actingAs($this->cashier, ['*']);
+        app()->setLocale('id'); // the API has no locale middleware: it answers in the app's language
 
         $this->postJson("/api/v1/dine-orders/{$order->id}/accept")
             ->assertUnprocessable()
