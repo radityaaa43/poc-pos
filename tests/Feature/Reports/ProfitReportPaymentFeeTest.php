@@ -239,9 +239,9 @@ class ProfitReportPaymentFeeTest extends TestCase
 
         $summary = $this->page()['summary'];
 
-        $this->assertSame(0, $summary['cost_lines'][0]['amount']);
-        $this->assertFalse($summary['cost_lines'][0]['detail']['configured']);
-        $this->assertNull($summary['cost_lines'][0]['detail']['methods'][0]['fee']);
+        $this->assertSame(0, $this->feeLine($summary)['amount']);
+        $this->assertFalse($this->feeLine($summary)['detail']['configured']);
+        $this->assertNull($this->feeLine($summary)['detail']['methods'][0]['fee']);
         $this->assertSame($summary['profit_after_waste'], $summary['net_profit']);
     }
 
@@ -263,7 +263,7 @@ class ProfitReportPaymentFeeTest extends TestCase
 
         $summary = $this->page()['summary'];
 
-        $this->assertSame(1000, $summary['cost_lines'][0]['amount']);
+        $this->assertSame(1000, $this->feeLine($summary)['amount']);
         $this->assertSame(-600, $summary['net_profit']);
     }
 
@@ -331,6 +331,7 @@ class ProfitReportPaymentFeeTest extends TestCase
             'invoice' => [['invoice' => 'INV']],
             'cashier' => [['cashier_id' => 1]],
             'customer' => [['customer_id' => 1]],
+            'warehouse' => [['warehouse_id' => 'own']],
         ];
     }
 
@@ -339,10 +340,14 @@ class ProfitReportPaymentFeeTest extends TestCase
     {
         $this->rate('cash', 1);
         $this->sale('cash', 100000);
+        // The shop's warehouse is made in setUp, after the provider has run.
+        if (isset($filter['warehouse_id'])) {
+            $filter['warehouse_id'] = $this->warehouse->id;
+        }
 
         $summary = $this->page($filter)['summary'];
 
-        $this->assertSame(['key' => 'payment_fee', 'amount' => null, 'failed' => false], $summary['cost_lines'][0]);
+        $this->assertSame(['key' => 'payment_fee', 'amount' => null, 'failed' => false], $this->feeLine($summary));
         $this->assertNull($summary['net_profit']);
     }
 
@@ -374,7 +379,7 @@ class ProfitReportPaymentFeeTest extends TestCase
 
         $summary = $this->page()['summary'];
 
-        $this->assertSame(['key' => 'payment_fee', 'amount' => null, 'failed' => true], $summary['cost_lines'][0]);
+        $this->assertSame(['key' => 'payment_fee', 'amount' => null, 'failed' => true], $this->feeLine($summary));
         $this->assertNull($summary['net_profit']);
         $this->assertSame(0, $summary['profit_after_waste']);
         Exceptions::assertReported(RuntimeException::class);
@@ -494,7 +499,13 @@ class ProfitReportPaymentFeeTest extends TestCase
     {
         $end = array_key_exists(1, $period) ? $period[1] : $period[0];
 
-        return $this->page(['start_date' => $period[0], 'end_date' => $end])['summary']['cost_lines'][0];
+        return $this->feeLine($this->page(['start_date' => $period[0], 'end_date' => $end])['summary']);
+    }
+
+    /** By key, so the order of the providers does not matter. */
+    private function feeLine(array $summary): array
+    {
+        return collect($summary['cost_lines'])->firstWhere('key', 'payment_fee');
     }
 
     private function fee(?string ...$period): int

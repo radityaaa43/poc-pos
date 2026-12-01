@@ -13,12 +13,15 @@ test.describe('87-payment-fees: breakdown per method', () => {
         sell(arrange, 20000, 'cash');
         sell(arrange, 30000, 'cash');
         arrange('paymentfees.confirm-transfer', { id: sell(arrange, 80000, 'cash:30000,bank_transfer:50000').id });
+        // No rate can be set for a gateway's own method name.
+        sell(arrange, 10000, 'gopay');
 
         const page = await openReport(asRole, superAdmin);
         await expect(page.getByRole('heading', { name: 'Rincian biaya transaksi' })).toBeVisible();
         await expectCard(page, feeTitle, rp(1800));
         await expectMethod(page, 'Tunai', 3, rp(80000), rp(800));
         await expectMethod(page, 'Transfer Bank', 1, rp(50000), rp(1000));
+        await expectMethod(page, 'Metode lain', 1, rp(10000), '-');
 
         openShop(arrange);
         sell(arrange, 20000, 'cash');

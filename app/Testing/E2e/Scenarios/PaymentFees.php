@@ -103,7 +103,7 @@ class PaymentFees
             },
 
             // A real checkout of one new product (cost: half the price) in the shop the super-admin's shift is open in.
-            // --arg=price=<rupiah> --arg=pay=cash|qris|later, or split parts <method>:<amount>,<method>:<amount>.
+            // --arg=price=<rupiah> --arg=pay=cash|qris|gopay|later, or split parts <method>:<amount>,<method>:<amount>.
             'paymentfees.sale' => function (array $options): array {
                 $admin = self::admin();
                 $shift = CashierShift::open()->where('user_id', $admin->id)->with('warehouse.outlet')->firstOrFail();
@@ -151,7 +151,7 @@ class PaymentFees
                     customerNpwp: null,
                     isCashPayment: $pay === 'cash',
                     cashAmount: $pay === 'cash' ? $price : 0,
-                    paymentGateway: $pay === 'qris' ? 'qris' : null,
+                    paymentGateway: in_array($pay, ['qris', 'gopay'], true) ? 'qris' : null,
                     useTenders: $tenders !== [],
                     tenderInput: $tenders,
                     outlet: $outlet,
@@ -167,6 +167,10 @@ class PaymentFees
                 ];
                 if ($pay === 'qris') {
                     $sale->update($stored($gateway->createQrisPayment($sale, PaymentSetting::forOutlet($outlet))));
+                }
+                // A QRIS charge paid by GoPay: the API POS stores the gateway's own name for the method.
+                if ($pay === 'gopay') {
+                    $sale->update(['payment_method' => 'gopay', 'payment_status' => 'paid']);
                 }
                 foreach ($sale->tenders()->whereIn('method', TransactionTenderService::GATEWAY_METHODS)->get() as $tender) {
                     $tender->update($stored($gateway->createTenderPayment($sale, $tender, PaymentSetting::forOutlet($outlet))));
