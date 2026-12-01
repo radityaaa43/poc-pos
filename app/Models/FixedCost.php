@@ -27,6 +27,9 @@ class FixedCost extends Model
 
     public const STATUS_CANCELLED = 'cancelled';
 
+    /** Stored as the cancel reason of a replaced row, so each reader sees it in their own language. */
+    public const REASON_REPLACED = 'messages.fixed_costs.replaced';
+
     protected $fillable = ['outlet_id', 'name', 'monthly_amount', 'start_month', 'end_month', 'status', 'created_by'];
 
     protected function casts(): array
@@ -35,6 +38,12 @@ class FixedCost extends Model
             'outlet_id' => 'integer', 'monthly_amount' => 'integer', 'start_month' => 'date:Y-m-d', 'end_month' => 'date:Y-m-d',
             'cancelled_at' => 'datetime',
         ];
+    }
+
+    /** A typed reason as it is; the replacement marker in the reader's language. */
+    public function shownCancelReason(): ?string
+    {
+        return $this->cancel_reason === self::REASON_REPLACED ? __(self::REASON_REPLACED) : $this->cancel_reason;
     }
 
     /** The status the list shows: an active cost whose end month is past has ended. `$month` is Y-m-d. */

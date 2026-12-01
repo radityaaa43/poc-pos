@@ -74,7 +74,7 @@ class FixedCostService
             $before = $this->values($row);
 
             if ($replace) {
-                $this->markCancelled($row, __('messages.fixed_costs.replaced'), $actor);
+                $this->markCancelled($row, FixedCost::REASON_REPLACED, $actor);
             } else {
                 $row->forceFill([
                     'end_month' => CarbonImmutable::parse($from)->subMonth()->toDateString(),

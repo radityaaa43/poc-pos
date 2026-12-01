@@ -59,6 +59,27 @@ class ChangeFixedCostAmountTest extends TestCase
         $this->assertSame(3_500_000, $this->line('2027-06-01', '2027-12-31'));
     }
 
+    public function test_a_period_across_the_change_adds_each_rows_own_days(): void
+    {
+        $this->send('change-amount', $this->rent(), ['monthly_amount' => 4_500_000, 'effective_month' => '2027-04'])->assertSessionHasNoErrors();
+
+        // 16-31 March of the old 3.100.000 (16/31) plus 1-15 April of the new 4.500.000 (15/30).
+        $this->assertSame(1_600_000 + 2_250_000, $this->line('2027-03-16', '2027-04-15'));
+    }
+
+    public function test_the_replaced_reason_is_shown_in_the_readers_language(): void
+    {
+        $this->send('change-amount', $this->rent(['start_month' => '2027-03-01']), ['monthly_amount' => 3_500_000, 'effective_month' => '2027-03'])
+            ->assertSessionHasNoErrors();
+
+        foreach (['id' => 'diganti', 'en' => 'replaced'] as $locale => $shown) {
+            $this->user->forceFill(['locale' => $locale])->save();
+
+            $this->actingAs($this->user)->get(route('fixed-costs.index', ['status' => FixedCost::STATUS_CANCELLED]))
+                ->assertInertia(fn ($page) => $page->where('costs.data.0.cancel_reason', $shown));
+        }
+    }
+
     /** @return array<string, array{string, string, string}> start month, the same month as the form sends it, its last day */
     public static function replaceableStarts(): array
     {
@@ -78,7 +99,7 @@ class ChangeFixedCostAmountTest extends TestCase
 
         $old->refresh();
         $this->assertSame(
-            [FixedCost::STATUS_CANCELLED, __('messages.fixed_costs.replaced'), $this->user->id],
+            [FixedCost::STATUS_CANCELLED, FixedCost::REASON_REPLACED, $this->user->id],
             [$old->status, $old->cancel_reason, (int) $old->getAttribute('cancelled_by')],
         );
         $this->assertNotNull($old->getAttribute('cancelled_at'));

@@ -44,7 +44,7 @@ class FixedCostController extends Controller
                 'start_month' => $cost->start_month->format('Y-m'),
                 'end_month' => $cost->end_month?->format('Y-m'),
                 'status' => $cost->shownStatus($month->toDateString()),
-                'cancel_reason' => $cost->cancel_reason,
+                'cancel_reason' => $cost->shownCancelReason(),
                 'can_change' => $cost->isOpen($month->toDateString()),
                 'can_end' => $cost->canEnd($month->toDateString()),
                 'can_cancel' => $cost->canCancel($month->toDateString()),
