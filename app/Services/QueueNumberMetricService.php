@@ -96,7 +96,6 @@ class QueueNumberMetricService
             // shortcut: an offline sale is told apart only by a client_uuid without a number, so an online API sale that
             // sent one and found every number held drops out too; store a flag at checkout if that stops being rare.
             ->where(fn (Builder $online) => $online->whereNull('client_uuid')->orWhereNotNull('queue_number'))
-            ->where('payment_status', '!=', 'cancelled')
             ->where(fn (Builder $owed) => $owed->where('payment_status', 'paid')->orWhere('is_pay_later', true));
     }
 
@@ -138,10 +137,11 @@ class QueueNumberMetricService
      */
     private function kitchenOrders(Collection $roots): Collection
     {
-        // shortcut: one period of one outlet in memory, like the report around it; chunk it beyond ~30k orders.
-        $addOns = Transaction::whereIn('parent_transaction_id', $roots)->pluck('parent_transaction_id', 'id');
+        // Raw integer lists: a long range holds more ids than MySQL takes as placeholders (65,535).
+        // shortcut: one period of one outlet's items held in memory; aggregate in SQL if long ranges get slow or run out.
+        $addOns = Transaction::query()->whereIntegerInRaw('parent_transaction_id', $roots)->pluck('parent_transaction_id', 'id');
 
-        return KitchenItem::whereIn('transaction_id', $roots->merge($addOns->keys()))
+        return KitchenItem::query()->whereIntegerInRaw('transaction_id', $roots->merge($addOns->keys()))
             ->get(['transaction_id', 'transaction_detail_id', 'status', 'ready_at', 'served_at'])
             ->toBase()
             ->groupBy(fn (KitchenItem $item) => $addOns->get($item->transaction_id, $item->transaction_id));
@@ -155,7 +155,8 @@ class QueueNumberMetricService
      */
     private function medianHandover(Collection $orders): ?float
     {
-        $returned = SalesReturnItem::whereIn('transaction_detail_id', $orders->flatten(1)->pluck('transaction_detail_id'))
+        $returned = SalesReturnItem::query()
+            ->whereIntegerInRaw('transaction_detail_id', $orders->flatten(1)->pluck('transaction_detail_id'))
             ->whereHas('salesReturn', fn (Builder $return) => $return->where('status', 'completed'))
             ->pluck('transaction_detail_id')
             ->flip();

@@ -23,6 +23,7 @@ use Database\Seeders\RoleSeeder;
 use Database\Seeders\UserSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
@@ -139,10 +140,10 @@ class QueueNumberMetricTest extends TestCase
     public function test_a_cancelled_unpaid_sale_is_not_eligible(): void
     {
         $this->order();
-        foreach (['cancelled', 'expired', 'failed', 'pending'] as $status) {
+        // A cancelled sale is stored as "failed".
+        foreach (['expired', 'failed', 'pending'] as $status) {
             $this->order(sale: ['payment_status' => $status, 'queue_number' => null]);
         }
-        $this->order(sale: ['payment_status' => 'cancelled', 'is_pay_later' => true, 'queue_number' => null]);
         $this->order(sale: ['payment_status' => 'unpaid', 'is_pay_later' => true, 'queue_number' => null]);
 
         $this->assertSame(['numbered' => 1, 'eligible' => 2, 'percent' => 50], $this->figures()['coverage']);
@@ -241,6 +242,33 @@ class QueueNumberMetricTest extends TestCase
 
         $this->order();
         $this->assertNotNull($this->figures());
+
+        // No single outlet: a user attached to none of them.
+        Setting::setForOutlet('queue_enabled', '1', $this->outlet);
+        $auditor = User::factory()->create();
+        $auditor->givePermissionTo('reports-access');
+        $this->actingAs($auditor)->get(route('reports.kitchen-speed.index'))->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->where('queue', null));
+    }
+
+    /** A long range holds more ids than MySQL takes as placeholders (65,535), so the id lists are not bound. */
+    public function test_the_reads_bind_no_value_per_order(): void
+    {
+        $bound = function (): int {
+            DB::flushQueryLog();
+            DB::enableQueryLog();
+            $this->figures();
+            DB::disableQueryLog();
+
+            return array_sum(array_map(fn (array $query) => count($query['bindings']), DB::getQueryLog()));
+        };
+        $this->order([['served', 0, 4]]);
+        $bound(); // warm the settings reads
+        $one = $bound();
+        $this->order([['served', 0, 4]]);
+        $this->order([['served', 0, 4]]);
+
+        $this->assertSame($one, $bound());
     }
 
     public function test_the_range_uses_the_report_day_bounds(): void
