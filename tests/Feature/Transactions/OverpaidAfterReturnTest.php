@@ -316,7 +316,7 @@ class OverpaidAfterReturnTest extends TestCase
         $this->cashier->update(['locale' => 'id']);
         $this->actingAs($this->cashier)->withSession(['auth.password_confirmed_at' => time()])
             ->patch(route('transactions.confirm-payment', $sale), ['received_amount' => 4000])
-            ->assertSessionHasErrors(['received_amount' => 'Jumlah diterima kurang dari tagihan transfer (Rp 10.000). Biarkan menunggu sampai kekurangannya masuk.']);
+            ->assertSessionHasErrors(['received_amount' => 'Jumlah diterima kurang dari tagihan transfer (Rp 10.000). Biarkan menunggu sampai kekurangannya masuk, atau tolak transfernya dan terima pembayaran dengan metode lain.']);
 
         // The API runs outside the web locale middleware; the test's own request set the app to id, so set en here.
         app()->setLocale('en');
@@ -324,7 +324,7 @@ class OverpaidAfterReturnTest extends TestCase
         cache()->put('api_step_up:user:'.$this->cashier->id, time());
         $this->postJson('/api/v1/transactions/'.$sale->id.'/confirm-payment', ['received_amount' => 4000])
             ->assertStatus(422)
-            ->assertJsonPath('errors.received_amount.0', 'The amount received is less than the transfer asked (Rp 10.000). Leave it pending until the rest arrives.');
+            ->assertJsonPath('errors.received_amount.0', 'The amount received is less than the transfer asked (Rp 10.000). Leave it pending until the rest arrives, or reject the transfer and take the payment another way.');
 
         $sale->refresh();
         $this->assertSame('unpaid', $sale->payment_status);

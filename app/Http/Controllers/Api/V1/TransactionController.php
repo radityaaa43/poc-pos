@@ -231,4 +231,17 @@ class TransactionController extends AppsTransactionController
 
         return $this->ok($transaction->fresh(), "Pembayaran untuk invoice {$transaction->invoice} berhasil dikonfirmasi.");
     }
+
+    /**
+     * POST /api/v1/transactions/{transaction}/reject-transfer
+     * Reject a pending bank transfer with a reason (#599). Requires step-up.
+     */
+    public function rejectTransfer(Request $request, Transaction $transaction): JsonResponse
+    {
+        $this->ensureTransactionAccess($request, $transaction);
+
+        app(TransactionTenderService::class)->rejectTransfer($transaction, $request->user(), $request->input('reason'));
+
+        return $this->ok($transaction->fresh(), __('messages.transactions.transfer_rejected', ['invoice' => $transaction->invoice]));
+    }
 }

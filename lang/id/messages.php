@@ -114,7 +114,9 @@ return [
         'share_success' => 'Transaksi berhasil dishare.',
         'print_success' => 'Struk siap dicetak.',
         // BR-6 (#507): a transfer receipt below what it asked is refused with this, in both languages.
-        'received_below_ask' => 'Jumlah diterima kurang dari tagihan transfer (Rp :amount). Biarkan menunggu sampai kekurangannya masuk.',
+        'received_below_ask' => 'Jumlah diterima kurang dari tagihan transfer (Rp :amount). Biarkan menunggu sampai kekurangannya masuk, atau tolak transfernya dan terima pembayaran dengan metode lain.',
+        'transfer_rejected' => 'Transfer untuk invoice :invoice ditolak. Penjualan dapat dibayar dengan metode lain.',
+        'reject_reason_required' => 'Alasan penolakan wajib diisi (minimal 3 huruf).',
         // #646: a short receipt on a pay-now single transfer is recorded; the rest is collected later.
         'partial_received' => 'Pembayaran sebagian untuk invoice :invoice dicatat: Rp :received dari Rp :asked. Sisa Rp :rest ditagih dengan Bayar selisih.',
         'short_receipt_needs_shift' => 'Buka shift dulu untuk mencatat transfer setelah shift ditutup.',

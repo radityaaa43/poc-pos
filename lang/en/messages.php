@@ -114,7 +114,9 @@ return [
         'share_success' => 'Transaction shared successfully.',
         'print_success' => 'Receipt ready to print.',
         // BR-6 (#507): a transfer receipt below what it asked is refused with this, in both languages.
-        'received_below_ask' => 'The amount received is less than the transfer asked (Rp :amount). Leave it pending until the rest arrives.',
+        'received_below_ask' => 'The amount received is less than the transfer asked (Rp :amount). Leave it pending until the rest arrives, or reject the transfer and take the payment another way.',
+        'transfer_rejected' => 'Transfer for invoice :invoice rejected. The sale can be paid another way.',
+        'reject_reason_required' => 'A reason of at least 3 characters is required.',
         // #646: a short receipt on a pay-now single transfer is recorded; the rest is collected later.
         'partial_received' => 'Partial payment for invoice :invoice recorded: Rp :received of Rp :asked. The rest, Rp :rest, is collected with Pay the difference.',
         'short_receipt_needs_shift' => 'Open a shift first to record a transfer after the shift closed.',
