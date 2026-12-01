@@ -296,6 +296,7 @@
             "modifierSalesReport": "Sales per Option",
             "cashierShifts": "Cashier Shifts",
             "auditLogs": "Audit Logs",
+            "dailyExpenses": "Daily Expenses",
             "permissions": "Permissions",
             "roles": "Access Groups",
             "users": "Users",
@@ -1942,5 +1943,41 @@
     },
     "cart": {
         "shiftClosed": "Shift closed"
+    },
+    "expenses": {
+        "title": "Daily Expenses",
+        "subtitle": "The outlet's daily spending other than raw materials.",
+        "outlet": "Outlet",
+        "month": "Month",
+        "category": "Category",
+        "allCategories": "All categories",
+        "status": "Status",
+        "allStatuses": "All statuses",
+        "total": "Month total",
+        "formTitle": "Record a new expense",
+        "date": "Date",
+        "amount": "Amount (Rp)",
+        "note": "Note (optional)",
+        "chooseCategory": "Choose a category",
+        "notice": "This expense does not change the cashier's cash drawer.",
+        "submit": "Record expense",
+        "recordedBy": "Recorded by {{name}}",
+        "voidedBy": "Voided {{date}} by {{name}}: {{reason}}",
+        "empty": "No daily expenses this month yet.",
+        "noOutlet": "You have no outlet you can access yet.",
+        "statuses": {
+            "recorded": "Recorded",
+            "voided": "Voided"
+        },
+        "categories": {
+            "utilities": "Electricity and water",
+            "fuel": "Gas and fuel",
+            "cleaning": "Cleaning",
+            "maintenance": "Maintenance and repairs",
+            "transport": "Transport",
+            "supplies": "Packaging and supplies",
+            "marketing": "Marketing",
+            "other": "Other"
+        }
     }
 }

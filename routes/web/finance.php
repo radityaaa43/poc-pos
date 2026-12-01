@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Apps\CrmCampaignController;
+use App\Http\Controllers\Apps\OperatingExpenseController;
 use App\Http\Controllers\Apps\PayableController;
 use App\Http\Controllers\Apps\ReceivableController;
 use App\Http\Controllers\Apps\SupplierController;
@@ -38,3 +39,7 @@ Route::get('/documents/transactions/{invoice}/print/thermal', [DocumentControlle
 Route::get('/documents/transactions/{invoice}/pdf/shipping', [DocumentController::class, 'shipping'])->middleware('permission:transactions-access')->name('pdf.transactions.shipping');
 Route::get('/documents/receivables/{receivable}/pdf', [DocumentController::class, 'receivable'])->middleware('permission:receivables-access')->name('pdf.receivables.show');
 Route::get('/documents/payables/{payable}/pdf', [DocumentController::class, 'payable'])->middleware('permission:payables-access')->name('pdf.payables.show');
+
+// daily operating expenses (REQ-013): recorded, never edited
+Route::get('/expenses', [OperatingExpenseController::class, 'index'])->middleware('permission:expenses-record|expenses-void')->name('expenses.index');
+Route::post('/expenses', [OperatingExpenseController::class, 'store'])->middleware('permission:expenses-record')->name('expenses.store');

@@ -417,6 +417,13 @@ export default function Menu() {
                     permissions: hasAnyPermission(["cashier-shifts-access"]),
                 },
                 {
+                    title: t("sidebar.items.dailyExpenses"),
+                    href: route("expenses.index"),
+                    active: url.startsWith("/dashboard/expenses"),
+                    icon: <IconReceipt2 size={20} strokeWidth={1.5} />,
+                    permissions: hasAnyPermission(["expenses-record", "expenses-void"]),
+                },
+                {
                     title: t("sidebar.items.auditLogs"),
                     href: route("audit-logs.index"),
                     active: url.startsWith("/dashboard/audit-logs"),
