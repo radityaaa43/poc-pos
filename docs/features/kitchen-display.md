@@ -13,6 +13,7 @@ One screen for the kitchen: every paid order that still has something to prepare
 - Only paid sales. A sale waiting for a transfer or gateway payment is added when it is paid (see `KitchenIntakeService`). The card has a **Belum lunas** / "Unpaid" chip for a sale that is in the kitchen but not paid yet (reserved for pay-later orders).
 - Lines that are served leave the queue.
 - Empty queue: "Belum ada pesanan" / "No orders yet". No outlet: "Pilih outlet terlebih dahulu".
+- The order-ready screen reads the same items and shows only their queue numbers (`order-ready-display.md`).
 
 ## Who sees it
 

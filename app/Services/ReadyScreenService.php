@@ -110,11 +110,15 @@ class ReadyScreenService
             ->first();
     }
 
-    /** `disabled` while the outlet's display is off, or the outlet is inactive or no longer sells. */
-    public function stateOf(ReadyScreen $screen): string
+    /**
+     * `disabled` while the outlet's display is off, or the outlet is inactive or no longer sells.
+     *
+     * @param  array{queue_enabled: bool}|null  $settings  the outlet's queue settings, when the caller has read them
+     */
+    public function stateOf(ReadyScreen $screen, ?array $settings = null): string
     {
         $outlet = $screen->outlet;
-        $on = $outlet?->is_active && $outlet->is_sales_enabled && $this->queueSettings->get($outlet)['queue_enabled'];
+        $on = $outlet?->is_active && $outlet->is_sales_enabled && ($settings ?? $this->queueSettings->get($outlet))['queue_enabled'];
 
         return $on ? 'active' : 'disabled';
     }

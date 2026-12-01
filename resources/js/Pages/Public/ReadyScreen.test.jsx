@@ -1,5 +1,5 @@
 import React from "react";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import i18n from "@/i18n";
 import useReadyScreenState from "@/Hooks/useReadyScreenState";
@@ -24,6 +24,27 @@ describe("order-ready screen", () => {
 
         expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Malabar");
         expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual(["Sedang dibuat", "Siap diambil"]);
+    });
+
+    it("lists each column's numbers in the order sent, and nothing in an empty column", () => {
+        useReadyScreenState.mockReturnValueOnce({ state: "active", outlet: "Malabar", preparing: ["A002", "A001"], ready: [], preparing_more: 3, ready_more: 0 });
+        page();
+
+        const items = (name) => within(screen.getByRole("list", { name })).queryAllByRole("listitem").map((item) => item.textContent);
+        expect(items("Sedang dibuat")).toEqual(["A002", "A001"]);
+        expect(items("Siap diambil")).toEqual([]);
+        expect(screen.getByRole("list", { name: "Siap diambil" }).textContent).toBe("");
+        expect(screen.getByRole("main").textContent).not.toContain("3");
+    });
+
+    it("replaces the lists with the next answer", () => {
+        useReadyScreenState.mockReturnValueOnce({ state: "active", outlet: "Malabar", preparing: ["A001"], ready: [] });
+        const { rerender } = page();
+        useReadyScreenState.mockReturnValueOnce({ state: "active", outlet: "Malabar", preparing: [], ready: ["A001"] });
+        rerender(<ReadyScreen state="active" language="id" outlet="Malabar" screenName="TV depan" stateUrl="/s" />);
+
+        expect(screen.getByRole("list", { name: "Sedang dibuat" }).textContent).toBe("");
+        expect(screen.getByRole("list", { name: "Siap diambil" }).textContent).toBe("A001");
     });
 
     it("speaks the screen's language without changing the browser's", () => {
