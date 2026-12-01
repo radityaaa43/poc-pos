@@ -210,6 +210,8 @@ class PaymentFees
             'paymentfees.waste' => function (array $options): array {
                 $shift = CashierShift::open()->where('user_id', self::admin()->id)->with('warehouse.outlet')->firstOrFail();
                 Setting::setForOutlet(StockWasteService::LIMIT_KEY, '999999999', $shift->warehouse->outlet);
+                // Only a raw material or a menu can be wasted. A query, so no model hook rewrites the sold product.
+                Product::whereKey($options['product_id'])->update(['is_raw_material' => true]);
                 $waste = app(StockWasteService::class)->record([
                     'warehouse_id' => $shift->warehouse_id, 'reason' => 'damaged', 'note' => null,
                     'client_key' => (string) Str::uuid(),

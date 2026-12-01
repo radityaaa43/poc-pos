@@ -1913,6 +1913,16 @@
         }
     },
     "profitReport": {
+        "costs": {
+            "fixed_cost": "Biaya tetap",
+            "fixed_costDescription": "Nominal bulanan dibagi per hari",
+            "payment_fee": "Biaya transaksi pembayaran",
+            "payment_feeDescription": "Dari tarif dan pembayaran yang diterima",
+            "net": "Laba bersih (sebelum pajak penghasilan)",
+            "netDescription": "Setelah waste dan biaya",
+            "hiddenNote": "Biaya harian, biaya tetap, biaya transaksi pembayaran, dan laba bersih tidak ditampilkan saat filter faktur, kasir, pelanggan, atau gudang aktif.",
+            "failed": "Sebagian biaya tidak bisa dihitung; Laba bersih tidak ditampilkan."
+        },
         "waste": {
             "cost": "Biaya waste",
             "costDescription": "Tidak termasuk HPP penjualan",
@@ -1920,14 +1930,6 @@
             "afterWasteDescription": "Setelah dikurangi waste",
             "hiddenNote": "Biaya waste tidak ditampilkan saat filter faktur, kasir atau pelanggan aktif",
             "link": "Lihat laporan waste"
-        },
-        "costs": {
-            "payment_fee": "Biaya transaksi pembayaran",
-            "payment_feeDescription": "Dari tarif dan pembayaran yang diterima",
-            "net": "Laba bersih (sebelum pajak penghasilan)",
-            "netDescription": "Setelah waste dan biaya",
-            "hiddenNote": "Biaya harian, biaya tetap, biaya transaksi pembayaran, dan laba bersih tidak ditampilkan saat filter faktur, kasir, pelanggan, atau gudang aktif.",
-            "failed": "Sebagian biaya tidak bisa dihitung; Laba bersih tidak ditampilkan."
         },
         "paymentFee": {
             "title": "Rincian biaya transaksi",
