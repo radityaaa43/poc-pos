@@ -9,6 +9,8 @@ use App\Models\Transaction;
 use App\Models\TransactionDetail;
 use App\Models\User;
 use App\Services\OutletAccessService;
+use App\Services\ProfitCost\ProfitCostLines;
+use App\Services\ProfitCost\ProfitCostScope;
 use App\Services\StockWasteReportService;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -92,6 +94,23 @@ class ProfitReportController extends Controller
         // Kept out of profit_total and margin: waste is its own line, never part of sales cost.
         $summary['waste_cost_total'] = $waste;
         $summary['profit_after_waste'] = $waste === null ? null : $summary['profit_total'] - $waste;
+
+        // REQ-013: the cost lines after waste, and the net profit that is left when every one of them can be shown.
+        $costs = app(ProfitCostLines::class)->compute(new ProfitCostScope(
+            // The outlet(s) the profit lines cover: the active one, else every one the user may see.
+            outletIds: $activeOutlet ? [$activeOutlet->id] : $outletAccessService->accessibleOutlets($request->user())->modelKeys(),
+            start: $filters['start_date'] ?: null,
+            end: $filters['end_date'] ?: null,
+            wholeOutlet: ! $wasteHidden && ! filled($filters['warehouse_id']),
+            transactionIds: $transactionIds,
+        ));
+        $summary['cost_lines'] = $costs['lines'];
+        foreach ($costs['lines'] as $line) {
+            $summary[$line['key'].'_total'] = $line['amount'];
+        }
+        $summary['net_profit'] = $summary['profit_after_waste'] === null || $costs['total'] === null
+            ? null
+            : $summary['profit_after_waste'] - $costs['total'];
 
         return [
             'transactions' => $transactions,

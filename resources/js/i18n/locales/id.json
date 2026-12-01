@@ -1860,6 +1860,14 @@
         }
     },
     "profitReport": {
+        "costs": {
+            "fixed_cost": "Biaya tetap",
+            "fixed_costDescription": "Nominal bulanan dibagi per hari",
+            "net": "Laba bersih (sebelum pajak penghasilan)",
+            "netDescription": "Setelah waste dan biaya",
+            "hiddenNote": "Biaya harian, biaya tetap, dan laba bersih tidak ditampilkan saat filter faktur, kasir, pelanggan, atau gudang aktif.",
+            "failed": "Sebagian biaya tidak bisa dihitung; Laba bersih tidak ditampilkan."
+        },
         "waste": {
             "cost": "Biaya waste",
             "costDescription": "Tidak termasuk HPP penjualan",
