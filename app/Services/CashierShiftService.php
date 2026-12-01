@@ -471,7 +471,7 @@ class CashierShiftService
     {
         $lockKitchen = function (Collection $ids): void {
             KitchenItem::whereIn('transaction_id', $ids)->lockForUpdate()->get(['id']);
-            DineOrder::whereIn('transaction_id', $ids)->orderByDesc('transaction_id')->lockForUpdate()->get(['id']);
+            DineOrder::whereIn('transaction_id', $ids)->orderByDesc('id')->lockForUpdate()->get(['id']);
         };
         $lockKitchen($saleIds);
         // A late arrival's rows are locked too, or a kitchen tap on it could be overwritten with "not collected".

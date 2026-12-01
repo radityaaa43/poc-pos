@@ -148,14 +148,43 @@ class AddOnGroupLockOrderTest extends TestCase
         $this->assertSame($target->id, $this->second->fresh()->dine_table_id);
     }
 
-    /** TC-6: the kitchen taps and a shift close take the group the same way. */
+    /**
+     * TC-6: the kitchen taps and a shift close take the group the same way, by the order's own id: a POS add-on can
+     * carry an older sale than its root's, so ordering by the sale would cross a move.
+     */
     public function test_kitchen_hand_over_and_shift_close_lock_the_group_newest_first(): void
     {
         $this->actingAs($this->cashier);
         $sale = Transaction::findOrFail($this->root->transaction_id);
+        $this->crossSales($this->root, $this->second);
 
-        $this->assertNewestFirst('kitchen', fn () => app(KitchenItemService::class)->allReadyOrderGroup($sale, $this->cashier));
-        $this->assertNewestFirst('close', fn () => $this->closeShiftOf($sale));
+        $paths = [
+            'kitchen' => fn () => app(KitchenItemService::class)->allReadyOrderGroup($sale, $this->cashier),
+            'close' => fn () => $this->closeShiftOf($sale),
+        ];
+
+        foreach ($paths as $path => $run) {
+            $orderLocks = array_filter(
+                $this->assertNewestFirst($path, $run),
+                fn (array $read) => $read['locks'] && $read['table'] === 'dine_orders' && str_contains($read['sql'], ' in ('),
+            );
+            $this->assertNotEmpty($orderLocks, "{$path} locked no group of orders");
+
+            foreach ($orderLocks as $read) {
+                // Replayed, the lock read returns the rows in the order it takes them.
+                $ids = array_column(DB::select($read['sql'], $read['bindings']), 'id');
+                $this->assertSame([$this->second->id, $this->first->id, $this->root->id], array_map('intval', $ids), $path);
+            }
+        }
+    }
+
+    /** Swaps two orders' sales, so the newer order carries the older sale. */
+    private function crossSales(DineOrder $older, DineOrder $newer): void
+    {
+        [$olderSale, $newerSale] = [$older->transaction_id, $newer->transaction_id];
+        DineOrder::whereKey($older->id)->update(['transaction_id' => null]);
+        DineOrder::whereKey($newer->id)->update(['transaction_id' => $olderSale]);
+        DineOrder::whereKey($older->id)->update(['transaction_id' => $newerSale]);
     }
 
     private function orderOn(DiningTable $table, ?DineOrder $addOnTo = null): DineOrder
@@ -197,7 +226,7 @@ class AddOnGroupLockOrderTest extends TestCase
         $this->assertNotEmpty($group, "{$path} locked no group of orders or sales");
 
         foreach ($group as $read) {
-            $this->assertMatchesRegularExpression('/order by [`"](\w+[`"]\.[`"])?(id|transaction_id)[`"] desc/i', $read['sql'], $path);
+            $this->assertMatchesRegularExpression('/order by [`"](\w+[`"]\.[`"])?id[`"] desc/i', $read['sql'], $path);
         }
 
         return $reads;
