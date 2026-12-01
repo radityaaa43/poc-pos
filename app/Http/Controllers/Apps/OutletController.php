@@ -190,9 +190,12 @@ class OutletController extends Controller
 
     protected function hasOperationalHistory(Outlet $outlet): bool
     {
-        // Reservations cascade with their outlet, and an outlet without a warehouse can hold them (#431 BR-3).
-        if (DB::table('dine_reservations')->where('outlet_id', $outlet->id)->exists()) {
-            return true;
+        // An outlet without a warehouse can hold reservations (they cascade with it, #431 BR-3) and
+        // payment-fee rates (REQ-013 AC-33).
+        foreach (['dine_reservations', 'payment_fee_rates'] as $table) {
+            if (DB::table($table)->where('outlet_id', $outlet->id)->exists()) {
+                return true;
+            }
         }
 
         $warehouseIds = $outlet->warehouses()->pluck('id');
