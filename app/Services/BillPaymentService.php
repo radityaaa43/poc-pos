@@ -47,7 +47,7 @@ class BillPaymentService
     public function payBills(Collection $tables, int $expectedTotal, array $tenderInput, User $cashier): BillPayment
     {
         return DB::transaction(function () use ($tables, $expectedTotal, $tenderInput, $cashier) {
-            // A2's one lock order: the shift, then the orders by id, then the bills (sales) by id.
+            // The one lock order: the shift, then the orders, then the bills (sales), each newest first (#638).
             $shift = $this->cashierShiftService->requireActiveShiftForUser($cashier->id, lockForUpdate: true);
             // A locking read for the outlet, like BillSplitService::create: no plain read may fix the REPEATABLE READ
             // view before the bills lock, or owedTotal() and assertBillsPayable() would miss a payment made while we wait.
@@ -66,17 +66,19 @@ class BillPaymentService
             $orders = DineOrder::query()
                 ->whereIn('dine_table_id', $tableIds)
                 ->whereIn('status', DineOrder::IN_PROGRESS)
-                ->orderBy('id')
+                ->orderByDesc('id')
                 ->lockForUpdate()
                 ->get()
+                ->sortBy('id')
                 ->keyBy('transaction_id');
 
             // One id-ordered locking read for every selected table's open bills; the same scope as a table's bill page.
             $bills = $this->billSplitService->openBillsFor($tableIds)
                 ->whereIn('transactions.id', $orders->keys()->filter())
-                ->orderBy('transactions.id')
+                ->orderByDesc('transactions.id')
                 ->lockForUpdate()
                 ->get()
+                ->sortBy('id') // locked newest first (#638); paid oldest first
                 ->filter(fn (Transaction $bill) => $bill->owedTotal() > 0)
                 ->values();
 
@@ -157,7 +159,7 @@ class BillPaymentService
         }
 
         return DB::transaction(function () use ($part, $tenderInput, $cashier) {
-            // A2's one lock order: shift -> the split's bills by id -> the split and its parts (as cancel does).
+            // The one lock order: shift -> the split's bills, newest first (#638) -> the split and its parts (as cancel does).
             // Read the shift as an ACTIVE shift under the lock, so a close cannot race this payment into a closed recap.
             $shift = $this->cashierShiftService->requireActiveShiftForUser($cashier->id, lockForUpdate: true);
 
@@ -165,7 +167,7 @@ class BillPaymentService
             // bills lock, so allocate()'s owedTotal() would miss a payment committed while this waited on that lock.
             $billIds = BillSplitTransaction::where('bill_split_id', $part->bill_split_id)->sharedLock()->pluck('transaction_id')->all();
             DineOrder::lockForBills($billIds); // before the bills (#664)
-            $bills = Transaction::whereIn('id', $billIds)->orderBy('id')->lockForUpdate()->get();
+            $bills = Transaction::whereIn('id', $billIds)->orderByDesc('id')->lockForUpdate()->get()->sortBy('id')->values();
 
             $split = BillSplit::whereKey($part->bill_split_id)->lockForUpdate()->firstOrFail();
             $parts = $split->parts()->orderBy('id')->lockForUpdate()->get()->keyBy('id');
@@ -357,7 +359,7 @@ class BillPaymentService
     }
 
     /**
-     * Fill each bill's owed amount in id order until the part's amount is used, the same order as the locks.
+     * Fill each bill's owed amount in id order, oldest first, until the part's amount is used (the locks go newest first).
      * A pending transfer writes its allocations but leaves the bills unpaid until it is confirmed.
      *
      * @param  EloquentCollection<int, Transaction>  $bills

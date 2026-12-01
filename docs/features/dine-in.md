@@ -503,7 +503,8 @@ jumlah terutang dan total, serta menawarkan **Bayar penuh** per tagihan dan **Ba
   Bagian yang sudah dibayar — termasuk lewat webhook — punya tombol **Cetak struk**. Split yang lunas lewat gateway
   atau transfer tetap tampil satu jam selama meja tidak punya tagihan terbuka, agar struk bagian terakhir bisa dicetak.
 - **Struk bagian** menampilkan meja, "Bagian k dari N", porsi, tunai/kembalian, kasir, waktu, dan total
-  (`ThermalPrintService::generatePartReceiptText`); split rata mencetak "Porsi", bukan item.
+  (`ThermalPrintService::generatePartReceiptText`); split rata mencetak "Porsi", bukan item. Bagian tunai yang
+  dibulatkan (REQ-010 AC-08) juga mencetak **Total tunai** dan **Pembulatan**.
 - **Batalkan split** membatalkan bagian yang belum dibayar saja. Bagian yang sudah dibayar beserta alokasinya
   tetap; bila ada bagian terbayar, tagihan tetap terutang sisanya dan dilunasi lewat **Bayar penuh** (yang
   menagih `Transaction::owedTotal()`, bukan total penjualan). Split tanpa bagian terbayar menjadi `cancelled`.

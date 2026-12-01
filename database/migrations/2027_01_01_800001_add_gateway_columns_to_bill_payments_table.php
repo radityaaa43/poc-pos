@@ -9,8 +9,9 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('bill_payments', function (Blueprint $table) {
-            // #429: an attempt's row finds its part after a retry; null for cash, transfer (#427) and pay-together (#430) rows.
-            $table->foreignId('bill_split_part_id')->nullable()->after('bank_account_id')->constrained('bill_split_parts')->nullOnDelete();
+            // #429: a gateway or transfer attempt finds its part; null for cash and pay-together (#430) rows. No foreign
+            // key: bill_split_parts.bill_payment_id already points back, and a cycle breaks the demo reset's delete order.
+            $table->unsignedBigInteger('bill_split_part_id')->nullable()->after('bank_account_id');
             // The screen says Kedaluwarsa or Gagal: the gateway's reason for a failed charge.
             $table->string('failure_reason', 20)->nullable()->after('status');
             // The "Bayar ganda — refund manual" marker, set once when a payment cannot be booked.
@@ -28,9 +29,8 @@ return new class extends Migration
     {
         Schema::table('bill_payments', function (Blueprint $table) {
             $table->dropIndex(['bill_split_part_id', 'status']);
-            $table->dropConstrainedForeignId('bill_split_part_id');
             $table->dropConstrainedForeignId('confirmed_by');
-            $table->dropColumn(['failure_reason', 'refund_flagged_at', 'paid_after_close_at', 'confirmed_at']);
+            $table->dropColumn(['bill_split_part_id', 'failure_reason', 'refund_flagged_at', 'paid_after_close_at', 'confirmed_at']);
         });
     }
 };

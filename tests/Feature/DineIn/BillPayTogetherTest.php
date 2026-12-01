@@ -299,6 +299,25 @@ class BillPayTogetherTest extends TestCase
         app(BillPaymentService::class)->payBills(collect([$this->table, $second->table]), 35000, $this->cash(35000), $noShift);
     }
 
+    /** #638 A2: only() and keyBy() must hold when an order's id never equals its sale's id. */
+    public function test_pay_together_when_order_ids_and_sale_ids_differ(): void
+    {
+        foreach (range(1, 3) as $n) {
+            Transaction::create([
+                'cashier_id' => $this->cashier->id, 'invoice' => "TRX-OTHER-{$n}", 'cash' => 0, 'change' => 0,
+                'discount' => 0, 'grand_total' => 1000, 'payment_method' => 'cash', 'payment_status' => 'paid',
+            ]);
+        }
+        [$first, $second] = $this->twoTables();
+        $this->assertNotSame($first->id, $first->transaction_id);
+
+        $this->payTogether($this->table, [$second->table], 35000, $this->cash(35000))->assertSessionHasNoErrors();
+
+        foreach ([$first, $second] as $order) {
+            $this->assertSame('paid', $this->bill($order)->payment_status);
+        }
+    }
+
     public function test_pay_together_locks_shift_then_orders_then_bills_in_id_order(): void
     {
         [, $second] = $this->twoTables();
