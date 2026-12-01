@@ -31,18 +31,22 @@ test.describe('queue number at checkout', () => {
         }
         expect(arrange('queue.state', {}).last_seq).toBe(3);
 
-        await page.goto('/dashboard/transactions/history');
+        // Each sale is looked up by its invoice: other steps seed sales dated years ahead for this cashier,
+        // so today's sales can be off the first page of the newest-first list.
         const rows = page.getByRole('row').filter({ hasText: 'TRX-' });
         for (const { invoice, number } of sales) {
+            await page.goto(`/dashboard/transactions/history?invoice=${invoice}`);
             await expect(rows.filter({ hasText: invoice })).toContainText(`Nomor antrean ${number}`);
         }
 
+        await page.goto('/dashboard/transactions/history');
         await page.getByRole('button', { name: 'Filter', exact: true }).click();
         const search = page.getByPlaceholder('TRX-...');
         await search.fill('A002');
         await page.locator('form').filter({ has: search }).getByRole('button', { name: 'Cari', exact: true }).click();
-        await expect(rows).toHaveCount(1);
-        await expect(rows).toContainText(sales[1].invoice);
-        await expect(rows).toContainText('Nomor antrean A002');
+        await page.waitForURL(/invoice=A002/);
+        // A retried run leaves its own A002 sale in the database, so more than one row may match.
+        await expect(rows.filter({ hasText: sales[1].invoice })).toContainText('Nomor antrean A002');
+        await expect(rows.filter({ hasNotText: 'Nomor antrean A002' })).toHaveCount(0);
     });
 });
