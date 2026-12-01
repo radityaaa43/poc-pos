@@ -321,7 +321,8 @@
             "qrPaymentReport": "QR Online Payment",
             "doublePpnReport": "Double PPN Report",
             "splitBillReport": "Split Bill Report",
-            "taxReport": "Tax Report"
+            "taxReport": "Tax Report",
+            "paymentFees": "Payment fees"
         },
         "menu": {
             "overview": "Overview",
@@ -499,6 +500,9 @@
         "addToCart": "Add to Cart",
         "checkout": "Checkout",
         "receivedAmount": "Amount received",
+        "rejectTransfer": "Reject transfer",
+        "rejectReason": "Reason for rejection",
+        "confirmRejection": "Confirm rejection",
         "hold": "Hold",
         "resume": "Resume",
         "clearHold": "Clear Hold",
@@ -1508,6 +1512,17 @@
             "label": "Waste approval limit (Rp)",
             "hint": "Waste above this value waits for approval"
         },
+        "queue": {
+            "title": "Order-ready display",
+            "enabled": "Give counter orders a queue number",
+            "prefix": "Prefix",
+            "prefixHint": "0 to 2 letters",
+            "digits": "Digits",
+            "resetTime": "Daily reset time",
+            "readyMinutes": "Ready-for-pickup timeout (minutes)",
+            "chime": "Chime when an order is ready",
+            "preview": "Example number: {{number}}"
+        },
         "bill": {
             "title": "Bill",
             "appliesToNew": "Applies to new bills only; bills already made do not change.",
@@ -2003,5 +2018,27 @@
             "marketing": "Marketing",
             "other": "Other"
         }
+    },
+    "paymentFees": {
+        "title": "Payment fees",
+        "subtitle": "What each payment provider takes, per method. A rate effective today also applies to today's earlier payments.",
+        "outlet": "Outlet",
+        "noOutlet": "There is no outlet you can access yet.",
+        "methods": {
+            "cash": "Cash",
+            "bank_transfer": "Bank transfer",
+            "midtrans": "Midtrans",
+            "xendit": "Xendit",
+            "qris": "QRIS"
+        },
+        "notSet": "Not set",
+        "rate": "{{percent}} % + {{fixed}}",
+        "rate_percent": "Percent",
+        "fixed_amount": "Fixed fee per payment (Rp)",
+        "effective_from": "Effective from",
+        "example": "{{amount}} → fee {{fee}}",
+        "history": "Rate history",
+        "rateHeading": "Rate",
+        "offline": "No connection. The rate was not saved."
     }
 }

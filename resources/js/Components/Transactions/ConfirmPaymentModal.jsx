@@ -1,15 +1,45 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { router, usePage } from "@inertiajs/react";
 import { useTranslation } from "react-i18next";
+import toast from "react-hot-toast";
 import { IconAlertCircle, IconBuildingBank, IconCheck } from "@tabler/icons-react";
 
 // Confirm a pending bank transfer: the cashier records what the bank shows (Jumlah diterima), prefilled with what
-// the sale still owes. Its own component so the history page does not grow (#507).
+// the sale still owes, or rejects the transfer with a reason (#599). Its own component so the history page does not
+// grow (#507).
 export default function ConfirmPaymentModal({ transaction, onClose }) {
     const { t } = useTranslation();
     const errors = usePage().props.errors ?? {};
     const [isConfirming, setIsConfirming] = useState(false);
     const [receivedAmount, setReceivedAmount] = useState(String(transaction.transfer_due ?? transaction.amount_due ?? transaction.grand_total ?? ""));
+
+    const [showReject, setShowReject] = useState(false);
+    const [reason, setReason] = useState("");
+    const reasonField = useRef(null);
+    const rejectError = errors.reason ?? errors.payment;
+
+    useEffect(() => {
+        if (showReject) reasonField.current?.focus();
+    }, [showReject]);
+
+    const rejectTransfer = () => {
+        setIsConfirming(true);
+        router.patch(
+            route("transactions.reject-transfer", transaction.id),
+            { reason },
+            {
+                // A password step-up also lands here, without a success message: only the server's own is shown.
+                onSuccess: (page) => {
+                    const flash = page?.props?.flash;
+                    if (flash?.success) toast.success(flash.success, { duration: 8000 });
+                    else if (flash?.error) toast.error(flash.error);
+                    onClose();
+                    setIsConfirming(false);
+                },
+                onError: () => setIsConfirming(false),
+            }
+        );
+    };
 
     const formatCurrency = (value = 0) =>
         new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", minimumFractionDigits: 0 }).format(value);
@@ -117,6 +147,50 @@ export default function ConfirmPaymentModal({ transaction, onClose }) {
                             mengkonfirmasi pembayaran ini. Tindakan ini
                             tidak dapat dibatalkan.
                         </p>
+                    </div>
+
+                    {/* Nothing arrived: reject the transfer, so the sale can be paid another way (#599). */}
+                    <div>
+                        <button
+                            type="button"
+                            aria-expanded={showReject}
+                            onClick={() => setShowReject((open) => !open)}
+                            disabled={isConfirming}
+                            className="text-sm font-medium text-danger-600 dark:text-danger-400 underline disabled:opacity-50"
+                        >
+                            {t("transactions.rejectTransfer")}
+                        </button>
+                        {showReject && (
+                            <div className="mt-3 space-y-2">
+                                <label htmlFor="reject_reason" className="block text-sm font-medium text-slate-700 dark:text-slate-300">
+                                    {t("transactions.rejectReason")}
+                                </label>
+                                <textarea
+                                    id="reject_reason"
+                                    ref={reasonField}
+                                    rows={2}
+                                    maxLength={255}
+                                    value={reason}
+                                    onChange={(e) => setReason(e.target.value)}
+                                    aria-invalid={rejectError ? "true" : undefined}
+                                    aria-describedby={rejectError ? "reject_reason_error" : undefined}
+                                    className="w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-4 py-2 text-slate-900 dark:text-white"
+                                />
+                                {rejectError && (
+                                    <p id="reject_reason_error" role="alert" className="text-sm text-danger-600 dark:text-danger-400">
+                                        {rejectError}
+                                    </p>
+                                )}
+                                <button
+                                    type="button"
+                                    onClick={rejectTransfer}
+                                    disabled={isConfirming}
+                                    className="w-full px-4 py-2 rounded-xl bg-danger-500 hover:bg-danger-600 text-white font-medium transition-colors disabled:opacity-50"
+                                >
+                                    {t("transactions.confirmRejection")}
+                                </button>
+                            </div>
+                        )}
                     </div>
                 </div>
 

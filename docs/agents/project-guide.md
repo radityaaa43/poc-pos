@@ -142,6 +142,7 @@ Master-data API routes (`/api/v1/products`, `/customers`, `/categories`, `/wareh
 | suppliers (all verbs) | `suppliers-access` |
 | `/api/v1/pos/*` (all verbs) | `pos-access` |
 | `/api/v1/transactions/{transaction}/confirm-payment` | `transactions-access` + `transactions-confirm-payment` (checked before `api_step_up`, the web route's twin) |
+| `/api/v1/transactions/{transaction}/reject-transfer` | `transactions-access` + `transactions-confirm-payment` (checked before `api_step_up`, the web route's twin) |
 | `/api/v1/cashier-shifts` (POST) / `…/{cashierShift}/close` | `cashier-shifts-access` + `cashier-shifts-open` / `cashier-shifts-close` (the close ability before the step-up) |
 | inventory writes: `/api/v1/goods-receivings`, `/purchase-orders` (POST), `/stock-opnames` (POST, PATCH, and its item POST/PATCH), `/stock-transfers` (POST), `/supplier-returns` (POST) | the group's `*-access` + the web route's `*-create`, as their dashboard twins |
 | every other `/api/v1/*` write | the dashboard twin's non-access `permission:` via `abilities:`; `ApiAbilityAlignmentTest` fails CI when one is missing |
