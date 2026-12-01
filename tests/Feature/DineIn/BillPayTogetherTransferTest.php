@@ -46,6 +46,7 @@ class BillPayTogetherTransferTest extends TestCase
         parent::setUp();
 
         $this->setUpDineBill();
+        $this->cashier->update(['locale' => 'id']); // the test client asks for English; the messages below are Indonesian
         $this->seed(PermissionSeeder::class);
         $this->cashier->givePermissionTo(['dine-orders-access', 'dine-orders-process', 'transactions-confirm-payment']);
         $this->bank = BankAccount::create(['bank_name' => 'BCA', 'account_number' => '1234567890', 'account_name' => 'Toko', 'is_active' => true]);
