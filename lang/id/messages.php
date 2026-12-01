@@ -458,6 +458,13 @@ return [
         'cash_rounding_unit' => 'Pembulatan tunai harus Tanpa, 100, atau 500.',
     ],
 
+    'outlet_queue' => [
+        'prefix' => 'Awalan nomor antrean harus 0 sampai 2 huruf.',
+        'digits' => 'Jumlah digit harus 2 sampai 4.',
+        'reset_time' => 'Jam reset harus berformat JJ:MM.',
+        'ready_minutes' => 'Batas waktu harus 1 sampai 120 menit.',
+    ],
+
     'dine_reservations' => [
         'clash' => 'Meja ini sudah direservasi atas nama :name pada :time. Beri jarak minimal 2 jam.',
         'not_booked' => 'Reservasi ini sudah ditandai dan tidak bisa diubah lagi.',

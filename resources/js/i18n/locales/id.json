@@ -1506,6 +1506,17 @@
             "label": "Batas persetujuan waste (Rp)",
             "hint": "Waste di atas nilai ini menunggu persetujuan"
         },
+        "queue": {
+            "title": "Layar Pesanan Siap",
+            "enabled": "Beri nomor antrean untuk pesanan di kasir",
+            "prefix": "Awalan",
+            "prefixHint": "0 sampai 2 huruf",
+            "digits": "Jumlah digit",
+            "resetTime": "Jam reset harian",
+            "readyMinutes": "Batas waktu Siap diambil (menit)",
+            "chime": "Bunyi saat pesanan siap",
+            "preview": "Contoh nomor: {{number}}"
+        },
         "bill": {
             "title": "Tagihan",
             "appliesToNew": "Berlaku untuk tagihan berikutnya; tagihan yang sudah dibuat tidak berubah.",
