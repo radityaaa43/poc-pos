@@ -114,7 +114,9 @@ return [
         'share_success' => 'Transaction shared successfully.',
         'print_success' => 'Receipt ready to print.',
         // BR-6 (#507): a transfer receipt below what it asked is refused with this, in both languages.
-        'received_below_ask' => 'The amount received is less than the transfer asked (Rp :amount). Leave it pending until the rest arrives.',
+        'received_below_ask' => 'The amount received is less than the transfer asked (Rp :amount). Leave it pending until the rest arrives, or reject the transfer and take the payment another way.',
+        'transfer_rejected' => 'Transfer for invoice :invoice rejected. The sale can be paid another way.',
+        'reject_reason_required' => 'A reason of at least 3 characters is required.',
     ],
 
     /*

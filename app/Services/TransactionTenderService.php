@@ -11,6 +11,7 @@ use App\Models\PaymentSetting;
 use App\Models\Receivable;
 use App\Models\Transaction;
 use App\Models\TransactionTender;
+use App\Models\User;
 use App\Support\CashRounding;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -315,9 +316,7 @@ class TransactionTenderService
     /**
      * Mark the transfer tender paid, then store and return the sale's new status: a split sale with another pending
      * tender (a gateway) stays pending. Under the sale's row lock, because a shift close, the expiry command or a return
-     * may have changed it since the page was read. Locks in the webhook's order
-     * (PaymentWebhookController::applyNotification): every involved shift (shared, ascending id), dine order (marking the
-     * bill paid may complete it), receivable, sale.
+     * may have changed it since the page was read. Locks as lockTransferSale() orders them.
      */
     public function confirmTransfer(Transaction $transaction, mixed $receivedAmount = null): string
     {
@@ -335,10 +334,7 @@ class TransactionTenderService
         $shiftIds = $this->shiftIdsFor($transaction, TransactionTender::METHOD_BANK_TRANSFER);
 
         return DB::transaction(function () use ($transaction, $receivedAmount, $shiftIds) {
-            CashierShift::whereIn('id', $shiftIds)->orderBy('id')->sharedLock()->pluck('id');
-            DineOrder::where('transaction_id', $transaction->id)->lockForUpdate()->first();
-            Receivable::where('transaction_id', $transaction->id)->lockForUpdate()->value('id'); // no row is fine
-            $bill = Transaction::whereKey($transaction->id)->lockForUpdate()->firstOrFail();
+            $bill = $this->lockTransferSale($transaction, $shiftIds);
 
             // A denied discount leaves the sale unpaid with its transfer tender pending; that can still be confirmed
             // with Jumlah diterima (business BR-5, #507 TC-4). A sale that moved to another shift meanwhile is refused
@@ -422,6 +418,85 @@ class TransactionTenderService
 
             return $newStatus;
         });
+    }
+
+    /**
+     * Reject a pending transfer (#599 BR-5): nothing arrived, so the sale becomes a failed sale, which the existing
+     * retry, collect-rest and open-bill payment already take by any method. No money, stock or shift row changes.
+     * The tenders are read with a lock after the sale, so a confirm or a payment that got there first is seen.
+     *
+     * @throws ValidationException without a reason, or when no transfer waits to be rejected any more
+     */
+    public function rejectTransfer(Transaction $transaction, User $actor, mixed $reason): void
+    {
+        $missing = __('messages.transactions.reject_reason_required');
+        $reason = Validator::make(['reason' => $reason], ['reason' => ['required', 'string', 'min:3', 'max:255']], [
+            'reason.required' => $missing, 'reason.string' => $missing, 'reason.min' => $missing,
+        ])->validate()['reason'];
+
+        $shiftIds = $this->shiftIdsFor($transaction, TransactionTender::METHOD_BANK_TRANSFER);
+
+        DB::transaction(function () use ($transaction, $actor, $reason, $shiftIds) {
+            $bill = $this->lockTransferSale($transaction, $shiftIds);
+            $tenders = $bill->tenders()->lockForUpdate()->get();
+            $transfers = $tenders->where('method', TransactionTender::METHOD_BANK_TRANSFER);
+            $pending = $transfers->where('payment_status', TransactionTender::STATUS_PENDING);
+
+            if ($bill->payment_status === 'pending_approval') {
+                throw ValidationException::withMessages(['payment' => 'Diskon penjualan ini masih menunggu persetujuan.']);
+            }
+
+            // Something must still wait: a pending transfer tender, or a single transfer that has no tender at all. A
+            // split whose transfer arrived and still waits for its gateway part passes the confirm guard, not this one.
+            if (! $this->canConfirmTransferWith($bill, $bill->payment_method === TransactionTender::METHOD_BANK_TRANSFER || $transfers->isNotEmpty(), $pending->isNotEmpty())
+                || ($pending->isEmpty() && $tenders->isNotEmpty())
+                || $bill->cashier_shift_id !== $transaction->cashier_shift_id
+                || array_diff($pending->pluck('cashier_shift_id')->filter()->map(fn ($id) => (int) $id)->all(), $shiftIds) !== []) {
+                throw ValidationException::withMessages(['payment' => 'Status transaksi tidak dapat dikonfirmasi saat ini.']);
+            }
+
+            // Read before the status changes: a failed sale's amount due follows another rule.
+            $asked = $pending->isNotEmpty() ? (int) $pending->sum('amount') : $bill->amountDue();
+            $before = $bill->payment_status;
+
+            TransactionTender::whereKey($pending->modelKeys())->update(['payment_status' => TransactionTender::STATUS_FAILED]);
+            $bill->update(['payment_status' => 'failed']);
+
+            app(AuditLogService::class)->log(
+                event: 'transaction.transfer_rejected',
+                module: 'transactions',
+                auditable: $bill,
+                description: "Transfer untuk invoice {$bill->invoice} ditolak.",
+                before: ['payment_status' => $before],
+                after: ['payment_status' => 'failed'],
+                meta: [
+                    'invoice' => $bill->invoice,
+                    'asked' => $asked,
+                    'reason' => $reason,
+                    'tender_ids' => $pending->modelKeys(),
+                    'bank_account_id' => $bill->bank_account_id ?: $pending->first()?->bank_account_id,
+                ],
+                actor: $actor,
+            );
+
+            Log::info('Transfer rejected', ['invoice' => $bill->invoice, 'asked' => $asked]);
+        });
+    }
+
+    /**
+     * The sale under its row lock for a transfer action, taking the locks in the webhook's order
+     * (PaymentWebhookController::applyNotification): every involved shift (shared, ascending id), dine order, receivable,
+     * sale. Call it first inside a transaction.
+     *
+     * @param  array<int, int>  $shiftIds
+     */
+    private function lockTransferSale(Transaction $transaction, array $shiftIds): Transaction
+    {
+        CashierShift::whereIn('id', $shiftIds)->orderBy('id')->sharedLock()->pluck('id');
+        DineOrder::where('transaction_id', $transaction->id)->lockForUpdate()->first();
+        Receivable::where('transaction_id', $transaction->id)->lockForUpdate()->value('id'); // no row is fine
+
+        return Transaction::whereKey($transaction->id)->lockForUpdate()->firstOrFail();
     }
 
     /**
