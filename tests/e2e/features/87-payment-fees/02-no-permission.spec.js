@@ -1,7 +1,7 @@
 import { test, expect } from '../../support/fixtures.js';
 import { roles } from '../../support/roles.js';
 
-test.describe('99-payment-fees: no permission', () => {
+test.describe('87-payment-fees: no permission', () => {
     test('without payment-fees-manage the menu is hidden and the server answers 403', { tag: ['@REQ-013-AC-25'] }, async ({ asRole }) => {
         for (const key of ['manager', 'cashier']) {
             const page = await asRole(roles.find((role) => role.key === key));

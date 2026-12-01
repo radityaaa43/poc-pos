@@ -3,7 +3,7 @@ import { roles } from '../../support/roles.js';
 
 const superAdmin = roles.find((role) => role.key === 'super-admin');
 
-test.describe('99-payment-fees: save a rate', () => {
+test.describe('87-payment-fees: save a rate', () => {
     test('a saved rate shows its example, and a later one keeps the earlier in the history', { tag: ['@REQ-013-AC-18'] }, async ({ asRole, arrange }) => {
         const outlet = arrange('paymentfees.outlet');
         const page = await asRole(superAdmin);
