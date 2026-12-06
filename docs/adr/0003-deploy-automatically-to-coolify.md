@@ -1,0 +1,26 @@
+# 0003. Deploy automatically from main to Coolify
+
+- **Status:** accepted
+- **Date:** 2026-12-06
+- **Issue:** #735
+
+## Context
+
+ADR 0001 removed the upstream VPS deploy job: deploying was a manual step. The maintainer now wants a
+running site that follows `main` without manual work, on free hosting (Oracle Cloud Always Free).
+
+## Decision
+
+Every push to `main` deploys automatically. Coolify, self-hosted on the Oracle VM, watches the
+repository through its GitHub App, builds `docker/prod/Dockerfile` and runs `docker-compose.prod.yml`
+(app, queue, scheduler, MySQL). GitHub Actions still only build and test; they do not deploy.
+Setup and operations: `docs/deployment.md`.
+
+## Consequences
+
+- What merges to `main` is live minutes later; `main` must stay releasable. Merges already require
+  green CI.
+- Migrations run on every deploy (`migrate --force`); a broken migration fails the deploy and is fixed
+  forward.
+- Secrets live only in Coolify's environment, never in the repository.
+- Supersedes the "No automatic deploy" point of ADR 0001.

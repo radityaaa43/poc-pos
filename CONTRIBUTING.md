@@ -213,7 +213,7 @@ criteria needs, per criterion, a test under `tests/e2e/features/` tagged `@<ID>-
 (`{ tag: '@REQ-002-AC-05' }`; it may come from an earlier PR, `fixme`/`skip` tests do not count) or an
 exception with a reason on the `E2E:` line (`E2E: AC-07 none — data migration`). The *PR checklist*
 reads the tags from the PR's checkout (`e2e_rule.ac_tags`); the `E2E` check runs them; the reviewer
-judges whether the test really proves the criterion. CI does not deploy: deploying to the VPS is a manual step outside CI/CD (ADR 0001).
+judges whether the test really proves the criterion. CI does not deploy; Coolify deploys every push to `main` (ADR 0003, `docs/deployment.md`).
 
 All limits and lists live in `.github/governance.json` (a Standards file).
 
