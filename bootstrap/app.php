@@ -43,6 +43,9 @@ return Application::configure(basePath: dirname(__DIR__))
         },
     )
     ->withMiddleware(function (Middleware $middleware) {
+        // Production runs behind Coolify's proxy, which ends TLS (docs/deployment.md); the app port is not public.
+        $middleware->trustProxies(at: '*');
+
         $middleware->web(append: [
             SetLocale::class,
             SecureHeaders::class,
