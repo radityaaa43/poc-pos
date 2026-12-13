@@ -33,6 +33,8 @@ class PurchaseOrderService
 
     public function createOrder(array $data, array $items, int $userId): PurchaseOrder
     {
+        $this->rejectRecipeItems($items);
+
         $warehouseId = $data['warehouse_id'] ?? null;
         if ($warehouseId) {
             $user = User::findOrFail($userId);
@@ -81,6 +83,21 @@ class PurchaseOrderService
 
             return $order;
         });
+    }
+
+    /** A recipe product has no stock of its own (it comes from its components), so a supplier cannot be asked for it. */
+    private function rejectRecipeItems(array $items): void
+    {
+        $recipes = Product::whereIn('id', array_column($items, 'product_id'))
+            ->where('is_composite', true)->pluck('title', 'id');
+
+        foreach ($items as $index => $item) {
+            if ($recipes->has($item['product_id'])) {
+                throw ValidationException::withMessages([
+                    "items.$index.product_id" => $recipes[$item['product_id']].' dibuat dari resep; tidak bisa dipesan ke supplier.',
+                ]);
+            }
+        }
     }
 
     /** Raw materials that central buys cannot be ordered by an outlet (central may order anything). */
