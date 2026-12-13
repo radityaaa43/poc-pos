@@ -15,8 +15,8 @@ case "$1" in
     if [ "$1" = all ]; then
       # One container for hosts that cannot redeploy the queue and scheduler with each build (Northflank
       # Sandbox): both run here on the same code, restarted when they exit.
-      (while true; do php artisan queue:work --tries=3 --sleep=3 --max-time=3600; sleep 5; done) &
-      (while true; do php artisan schedule:work; sleep 5; done) &
+      (while true; do php artisan queue:work --tries=3 --sleep=3 --max-time=3600 || true; sleep 5; done) &
+      (while true; do php artisan schedule:work || true; sleep 5; done) &
     fi
     exec frankenphp run --config /etc/frankenphp/Caddyfile
     ;;
