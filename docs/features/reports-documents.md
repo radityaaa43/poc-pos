@@ -150,7 +150,12 @@ new rate never rewrites an earlier day.
 - Counted: every paid sale by its own method and every paid part of a split by the part's method, on the day the money
   arrived (`paid_at`, else the sale's `created_at`). A transfer counts the amount received. A completed return keeps
   its fee. Pending, expired, unpaid and cancelled payments carry none.
-- Not counted yet: payments on dine-in bills and receivables (#676).
+- Also counted: a table-bill payment taken at the counter (one payment over several bills is one payment, by its
+  method, on the day it was paid, in the outlet of the shift that took it) and a receivable payment (by the method and
+  the date typed on it, so a backdated one lands on its own day and a future one waits for it; whole rupiah, rounded
+  per payment). The sales these pay carry a method that is not money (`bill_split`, `pay_later`), so nothing counts twice.
+- A payment of nothing pays no fixed fee. The cost lines follow the report's one active outlet and are hidden when
+  there is none; they are never a total across outlets.
 - A method without a rate shows **Belum diatur** and adds nothing; only a saved 0 % rate shows Rp 0. An outlet with no
   rate at all shows **Belum diatur** instead of a figure. A gateway's own method names (for example `gopay`) are summed
   under **Metode lain** without a fee.
