@@ -14,13 +14,23 @@ operations. Every change starts from an issue (`AGENTS.md`).
 - **List issues**: `gh issue list --state open --label <label> --json number,title,labels,assignees`.
 - **Sub-issues**: `gh issue create --parent <parent> ...`, or `gh issue edit <parent> --add-sub-issue <child>`
   (newer `gh`). Without sub-issues, put `Part of #<parent>` at the top of the child body.
-- **Order**: `Blocked by #<n>` in the body of the issue that waits.
+- **Blocking**: GitHub's native issue dependencies are the canonical edge: `gh issue create
+  --blocked-by <n>,<n> ...` or `gh issue edit <child> --add-blocked-by <blocker>` (`gh` 2.94+). Also
+  keep a `Blocked by #<n>` line at the top of the waiting issue's body: the board tooling reads that
+  line. A ticket is unblocked when every blocker is closed.
+- **Count open blockers**: `gh api repos/{owner}/{repo}/issues/<n> --jq .issue_dependencies_summary.blocked_by`
+  (open blockers only; 0 means startable).
 - **Comment**: `gh issue comment <number> --body "..."`
 - **Labels**: `gh issue edit <number> --add-label "..."` / `--remove-label "..."`
 - **Claim**: `gh issue edit <number> --add-assignee @me`
-- **Close**: through the PR (`Closes #<n>`), or `gh issue close <number> --comment "..."`.
+- **Close**: through the PR (`Closes #<n>`), or post the reason with `gh issue comment`, then
+  `gh issue close <number>` (on an already-closed issue, `--comment` is dropped silently).
 
-Infer the repo from `git remote -v`; `gh` does this automatically inside a clone.
+Infer the repo from `git remote -v`; `gh` does this automatically inside a clone. File issues only
+into this repo, never into `mattpocock/skills`.
+
+When a skill says "publish to the issue tracker", create a GitHub issue; when it says "fetch the
+relevant ticket", read it as in **Read an issue**.
 
 ### Titles
 
@@ -57,6 +67,19 @@ enforce the lowercase first word, because acronyms such as `POS` or `QR` can sta
 ## Pull requests as a triage surface
 
 **PRs as a request surface: no.** _(Set to `yes` if this repo treats external PRs as feature requests; `/triage` reads this flag.)_
+
+## Wayfinding operations
+
+Used by `/wayfinder`. The **map** is one issue labelled `wayfinder:map` (Notes / Decisions so far /
+Fog); its tickets are sub-issues labelled `wayfinder:<type>` (`research`, `prototype`, `grilling`,
+`task`), linked by the blocking edges above.
+
+- **Frontier**: the map's open sub-issues with no assignee and no open blocker, in map order; the
+  first wins: `gh api --paginate repos/{owner}/{repo}/issues/<map>/sub_issues --jq '.[] | select(.state
+  == "open" and (.assignees | length) == 0 and .issue_dependencies_summary.blocked_by == 0) | "#\(.number) \(.title)"'`.
+- **Claim**: `gh issue edit <n> --add-assignee @me`, the session's first write.
+- **Resolve**: `gh issue comment <n> --body "<answer>"`, `gh issue close <n>`, then add a gist and
+  link under the map's `## Decisions so far`.
 
 ## Board and roles
 
@@ -102,8 +125,8 @@ it on the issue.
 | **Review** | Tech Lead | The Tech Lead reviews in full in one Requirement & AC checklist, each criterion read against its tagged e2e test; the `Tech Lead review` status is posted on the head commit and CI is green. On a failed check the card goes back to In progress | GitHub auto-merge, armed by the developer |
 | **Done** | Tech Lead | — | The *Item closed* workflow; the Tech Lead checks it, once the review passed and the PR is merged ([`handoff.md`](handoff.md) → 3) |
 
-New issues land in Backlog. Dependencies stay as `Blocked by #<n>` and sub-issues; there is no
-Blocked column.
+New issues land in Backlog. Dependencies stay as native blocked-by links (with their `Blocked by
+#<n>` line) and sub-issues; there is no Blocked column.
 
 **Business Definition of Ready.** *What good looks like* holds the requester's answers with no `?`
 left; exactly one `module:*` label; every item under `## Business acceptance criteria` is tagged with its criterion (or
