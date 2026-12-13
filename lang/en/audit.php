@@ -76,4 +76,7 @@ return [
         'ended' => 'Fixed cost ended',
         'cancelled' => 'Fixed cost cancelled',
     ],
+    'attendance_roster' => [
+        'updated' => 'Work schedule changed.',
+    ],
 ];

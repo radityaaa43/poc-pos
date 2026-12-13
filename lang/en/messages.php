@@ -617,6 +617,14 @@ return [
         'cancel_old' => 'A fixed cost whose start month has passed cannot be cancelled. Use End.',
     ],
 
+    'attendance_roster' => [
+        'saved' => 'Work schedule saved.',
+        'cleared' => 'Work schedule cleared.',
+        'same_time' => 'The end time must differ from the start time.',
+        'past' => "A schedule for a past day can't be changed.",
+        'foreign_user' => 'Choose a staff member of this outlet.',
+    ],
+
     /*
     |--------------------------------------------------------------------------
     | Validation Messages
