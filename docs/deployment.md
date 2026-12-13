@@ -1,7 +1,31 @@
 # Deployment
 
-Every merge to `main` deploys automatically (ADR 0003). The app runs on
-[Coolify](https://coolify.io) (self-hosted) on an Oracle Cloud Always Free VM.
+Every merge to `main` deploys automatically (ADR 0003). The demo runs on
+[Northflank](https://northflank.com)'s free Sandbox (next section). Sections 1–4 describe the
+self-hosted alternative: [Coolify](https://coolify.io) on an Oracle Cloud Always Free VM.
+
+## Northflank (current demo host)
+
+Project `pos-demo`, region Europe West. Every push to the tracked branch rebuilds `web`; `worker` and
+`scheduler` run the image `web` built.
+
+| Resource | Kind | What it runs |
+|---|---|---|
+| `web` | combined service, `docker/prod/Dockerfile`, port 80 public | `start.sh app`: caches, `migrate --force`, FrankenPHP |
+| `worker` | deployment service, image of `web` | `start.sh queue` |
+| `scheduler` | cron job `* * * * *`, image of `web` | `php artisan schedule:run` |
+| `mysql` | MySQL 8.4 addon, external access off | database |
+| `storage` | volume, mounted on `web` at `/app/storage/app` | uploads |
+| `app-env` | secret group (all services) | `APP_KEY`, `DB_*`, `APP_URL` and the rest of the environment |
+
+- Free Sandbox limits: 0.2 vCPU / 512 MB per service, one project, and slow downloads to Indonesia
+  (Europe West is one of two free regions). Hashed assets are cached after the first visit.
+- Import a database: `northflank forward addon --projectId pos-demo --addonId mysql`, then
+  `mysql -h <forwarded address> -u <DB_USERNAME> <DB_DATABASE> < dump`. Files:
+  `northflank upload service file --serviceId web --localPath <dir> --remotePath /app/storage/app/public`
+  (in Git Bash set `MSYS_NO_PATHCONV=1`, or the remote path is rewritten). A dump made elsewhere
+  must use this app's `APP_KEY`: payment keys are encrypted with it.
+- Run an artisan command: `northflank exec service --projectId pos-demo --serviceId web --shell-cmd 'sh -c' --cmd 'cd /app && php artisan ...'`.
 
 ```
 GitHub main ──push──▶ Coolify (build, proxy, HTTPS)
@@ -49,8 +73,8 @@ The first deploy migrates an empty database; open the site and finish the setup 
 
 ## 3. Every deploy
 
-Coolify rebuilds the image and recreates the containers. `app` runs `php artisan optimize` and
-`migrate --force` before it serves; `queue` and `scheduler` start only once `app` is healthy (`/up`),
+Coolify rebuilds the image and recreates the containers. `app` caches routes, views and events and
+runs `migrate --force` before it serves (not `config:cache`: `config/scramble.php` cannot be cached); `queue` and `scheduler` start only once `app` is healthy (`/up`),
 so they always run the new code. A failing migration stops `app` from becoming healthy and the deploy
 shows as failed in Coolify: fix forward with a new PR.
 
