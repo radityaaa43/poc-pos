@@ -40,7 +40,8 @@ class RoleSeeder extends Seeder
         $this->createRoleWithPermissions('transactions-access', '%transactions%');
         $this->createRoleWithPermissions('transactions-confirm-payment', 'transactions-confirm-payment');
         $this->createRoleWithPermissions('receivables-access', '%receivables%');
-        $this->createRoleWithPermissions('payables-access', '%payables%');
+        // Not '%payables%': paying a supplier is only for finance and super-admin (#744).
+        $this->createRoleWithPermissions('payables-access', 'payables-access');
         $this->createRoleWithPermissions('suppliers-access', '%suppliers%');
         $this->createRoleWithPermissions('reports-access', '%reports%');
         $this->createRoleWithPermissions('profits-access', '%profits%');
@@ -94,7 +95,6 @@ class RoleSeeder extends Seeder
             'receivables-access',
             'receivables-pay',
             'payables-access',
-            'payables-pay',
             'suppliers-access',
             'dine-orders-access',
             'dine-orders-process',
@@ -105,6 +105,13 @@ class RoleSeeder extends Seeder
         $cashierRole->syncPermissions($cashierPermissions);
 
         $this->createManagerRole();
+
+        // #744: head-office finance, with super-admin the only built-in roles that pay supplier payables.
+        Role::firstOrCreate(['name' => 'finance'])->syncPermissions(Permission::whereIn('name', [
+            'dashboard-access', 'reports-access', 'profits-access', 'transactions-access', 'customers-access',
+            'receivables-access', 'receivables-pay', 'suppliers-access', 'payables-access', 'payables-pay',
+            'payment-settings-access', 'audit-logs-access',
+        ])->get());
 
         // REQ-008 BR-3: by default, roles that edit products also manage modifiers. A shop's own roles get it
         // on the first run only, so a re-run never gives back what the owner took away (products-access is re-synced).
@@ -132,14 +139,14 @@ class RoleSeeder extends Seeder
 
     /**
      * Manager: full operational scope across assigned outlets, but no
-     * user/role/permission/outlet administration, gateway secrets or fixed costs.
+     * user/role/permission/outlet administration, gateway secrets, fixed costs or paying supplier payables.
      */
     private function createManagerRole(): void
     {
         $managerRole = Role::firstOrCreate(['name' => 'manager']);
 
         $excluded = Permission::where(function ($query) {
-            foreach (['users-%', 'roles-%', 'permissions-%', 'outlets-%', 'whatsapp-settings-%', 'payment-settings-update', 'payment-fees-%', 'fixed-costs-%'] as $pattern) {
+            foreach (['users-%', 'roles-%', 'permissions-%', 'outlets-%', 'whatsapp-settings-%', 'payment-settings-update', 'payment-fees-%', 'fixed-costs-%', 'payables-pay'] as $pattern) {
                 $query->orWhere('name', 'like', $pattern);
             }
         })->pluck('id');

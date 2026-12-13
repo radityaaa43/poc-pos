@@ -17,7 +17,7 @@ Dokumen ini menjelaskan bagaimana sistem disusun: lapisan-lapisan aplikasi, alur
 | Frontend | React 19, Vite 5, Tailwind CSS 3 | Entry: `resources/js/app.jsx` |
 | Routing JS | Ziggy (`@routes` di `resources/views/app.blade.php`) | Fungsi `route()` tersedia global di React |
 | Auth | Laravel Breeze (session) + Sanctum (token API) | `routes/auth.php`, `routes/api.php` |
-| RBAC | Spatie Laravel Permission v8 | ±110 permission string, role `super-admin`, `manager`, `cashier` |
+| RBAC | Spatie Laravel Permission v8 | ±110 permission string, role `super-admin`, `manager`, `cashier`, `finance` |
 | Database | MySQL (default), SQLite in-memory untuk test | 100 migration |
 | Error tracking | sentry/sentry-laravel | Aktif hanya jika `SENTRY_LARAVEL_DSN` diisi |
 | Lisensi | AGPL-3.0-only (sebelumnya MIT) | `composer.json`, `LICENSE` |
@@ -452,7 +452,7 @@ Aturan integritas:
 | Anti-bot | Honeypot + timer (`bot.guard`), throttle register 3/10 menit & forgot password 5/10 menit |
 | Session | Lifetime absolut 12 jam, `SESSION_SECURE_COOKIE` untuk production |
 | Step-up auth | Konfirmasi password ulang untuk aksi sensitif (15 menit): `step_up` di web, `api_step_up` + `POST /api/v1/auth/confirm-password` di API |
-| RBAC | ±110 permission; `super-admin` mendapat semua, `manager` dan `cashier` subset; dicek di setiap route dashboard |
+| RBAC | ±110 permission; `super-admin` mendapat semua, `manager`, `cashier` dan `finance` subset (`payables-pay`, bayar hutang supplier, default hanya `super-admin` dan `finance`); dicek di setiap route dashboard |
 | Outlet scoping | User hanya melihat/mengubah data outlet yang di-assign (`user_outlets`); dicek di server lewat `OutletAccessService` |
 | API | Sanctum token (kedaluwarsa `SANCTUM_TOKEN_EXPIRATION=1440` menit); ability token = nama permission Spatie yang di-stamp saat login (+ `user:read`); rate limit 120/menit (`API_RATE_LIMIT_PER_MINUTE`) |
 | Webhook | Signature SHA-512 (Midtrans) & `hash_equals` callback token (Xendit) |

@@ -10,6 +10,7 @@ const sees = {
     'super-admin': (page) => expect(page.getByText('E2E Super Admin', { exact: true })).toBeVisible(),
     manager: (page) => expect(page.getByText('E2E Manager', { exact: true })).toBeVisible(),
     cashier: (page) => expect(page.getByText('E2E Cashier', { exact: true })).toBeVisible(),
+    finance: (page) => expect(page.getByText('E2E Finance', { exact: true })).toBeVisible(),
     'stock-opname': (page) => expect(page.getByRole('link', { name: 'Stock Opname' })).toBeVisible(),
     'dine-orders': (page) => expect(page.getByRole('link', { name: 'Pesanan Dine-In' })).toBeVisible(),
     // Records waste but holds no approval permission: only the waste module is in its sidebar.
