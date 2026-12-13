@@ -3,7 +3,9 @@ import { roles } from '../../support/roles.js';
 
 const expect = baseExpect.configure({ timeout: 45_000 });
 
+// Finance pays the debt (#744) but holds no purchasing permission: the manager receives the goods.
 const finance = roles.find((role) => role.key === 'finance');
+const manager = roles.find((role) => role.key === 'manager');
 
 // The figure under a label of the payable summary ("Total", "Terbayar", "Sisa").
 const figure = (page, label) => page.getByText(label, { exact: true }).locator('xpath=following-sibling::p[1]');
@@ -33,12 +35,13 @@ test.describe('53-goods-receiving', () => {
         await expect(page.getByText('Parsial', { exact: true }).first()).toBeVisible();
 
         // The remaining 3 kg arrive.
-        await page.goto('/dashboard/goods-receivings/create');
-        await page.locator('select').filter({ hasText: 'Pilih PO yang sudah dipesan' })
+        const warehouse = await asRole(manager);
+        await warehouse.goto('/dashboard/goods-receivings/create');
+        await warehouse.locator('select').filter({ hasText: 'Pilih PO yang sudah dipesan' })
             .selectOption({ label: `${order.document_number} - ${order.supplier}` });
-        await expect(page.getByRole('spinbutton').first()).toHaveValue('3');
-        await page.getByRole('button', { name: 'Konfirmasi Penerimaan' }).click();
-        await expect(page.getByText('Penerimaan barang berhasil dicatat')).toBeVisible();
+        await expect(warehouse.getByRole('spinbutton').first()).toHaveValue('3');
+        await warehouse.getByRole('button', { name: 'Konfirmasi Penerimaan' }).click();
+        await expect(warehouse.getByText('Penerimaan barang berhasil dicatat')).toBeVisible();
 
         // The debt covers all 5 kg now; the Rp 100.000 payment is still there and the status follows.
         await page.goto(`/dashboard/payables/${order.payable_id}`);
@@ -49,8 +52,8 @@ test.describe('53-goods-receiving', () => {
         await expect(page.getByText(/• cash/)).toBeVisible();
 
         // The order is complete and links to the same debt.
-        await page.goto(`/dashboard/purchase-orders/${order.po_id}`);
-        await expect(page.getByText('Selesai', { exact: true })).toBeVisible();
-        await expect(page.getByRole('heading', { name: 'Hutang Supplier' })).toBeVisible();
+        await warehouse.goto(`/dashboard/purchase-orders/${order.po_id}`);
+        await expect(warehouse.getByText('Selesai', { exact: true })).toBeVisible();
+        await expect(warehouse.getByRole('heading', { name: 'Hutang Supplier' })).toBeVisible();
     });
 });
