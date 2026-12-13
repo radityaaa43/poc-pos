@@ -39,7 +39,7 @@ jobs:
           EVENT: ${{ github.event_name }}
         run: |
           code=true
-          if [ "$EVENT" = pull_request ] && ! git diff --name-only HEAD^1 HEAD | grep -qvE '\.md$|^docs/'; then
+          if [ "$EVENT" = pull_request ] && ! git diff --no-renames --name-only HEAD^1 HEAD | grep -qvE '\.md$|^docs/'; then
             code=false
           fi
           echo "code=$code" >> "$GITHUB_OUTPUT"
