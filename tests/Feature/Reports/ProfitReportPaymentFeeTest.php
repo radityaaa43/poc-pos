@@ -491,6 +491,7 @@ class ProfitReportPaymentFeeTest extends TestCase
         $this->payTwoTables(['method' => 'bank_transfer', 'bank_account_id' => $account->id]);
         $this->assertSame([], $this->detail(self::DAY)['methods']);
         $this->travelToDay(self::NEXT);
+        $this->flushSession(); // a new day, a new login: a session older than 12 hours is ended (EnforceAbsoluteSessionLifetime)
 
         $this->actingAs($this->cashier, 'web')->withSession(['auth.password_confirmed_at' => time()])
             ->post(route('dine.table-bill.confirm-together', BillPayment::sole()))
@@ -542,6 +543,7 @@ class ProfitReportPaymentFeeTest extends TestCase
         $this->assertSame(100, $this->fee(null, null));
 
         $this->travelToDay(self::NEXT);
+        $this->flushSession(); // a new day, a new login: a session older than 12 hours is ended (EnforceAbsoluteSessionLifetime)
 
         $this->assertSame(200, $this->fee(self::NEXT));
     }
