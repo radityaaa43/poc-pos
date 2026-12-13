@@ -1,5 +1,5 @@
 #!/bin/sh
-# One image, three roles (docker-compose.prod.yml): app (web), queue, scheduler.
+# One image, three roles (docker-compose.prod.yml): app (web), queue, scheduler; or all three in one (all).
 set -e
 
 # Not config:cache: config/scramble.php holds objects that cannot be cached.
@@ -8,10 +8,16 @@ php artisan view:cache
 php artisan event:cache
 
 case "$1" in
-  app)
+  app|all)
     # Only the web container migrates; queue and scheduler start after it is healthy.
     php artisan migrate --force
     [ -e public/storage ] || php artisan storage:link
+    if [ "$1" = all ]; then
+      # One container for hosts that cannot redeploy the queue and scheduler with each build (Northflank
+      # Sandbox): both run here on the same code, restarted when they exit.
+      (while true; do php artisan queue:work --tries=3 --sleep=3 --max-time=3600; sleep 5; done) &
+      (while true; do php artisan schedule:work; sleep 5; done) &
+    fi
     exec frankenphp run --config /etc/frankenphp/Caddyfile
     ;;
   queue)

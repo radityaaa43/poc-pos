@@ -6,14 +6,13 @@ self-hosted alternative: [Coolify](https://coolify.io) on an Oracle Cloud Always
 
 ## Northflank (current demo host)
 
-Project `pos-demo`, region Europe West. Every push to the tracked branch rebuilds `web`; `worker` and
-`scheduler` run the image `web` built.
+Project `pos-demo`, region Europe West. Every push to the tracked branch rebuilds and redeploys `web`.
+Northflank does not redeploy other services with a combined service's new build, so the queue and
+scheduler run inside `web` (`start.sh all`) and always run the deployed code.
 
 | Resource | Kind | What it runs |
 |---|---|---|
-| `web` | combined service, `docker/prod/Dockerfile`, port 80 public | `start.sh app`: caches, `migrate --force`, FrankenPHP |
-| `worker` | deployment service, image of `web` | `start.sh queue` |
-| `scheduler` | cron job `* * * * *`, image of `web` | `php artisan schedule:run` |
+| `web` | combined service, `docker/prod/Dockerfile`, port 80 public, custom command `all` | caches, `migrate --force`, queue worker, `schedule:work`, FrankenPHP |
 | `mysql` | MySQL 8.4 addon, external access off | database |
 | `storage` | volume, mounted on `web` at `/app/storage/app` | uploads |
 | `app-env` | secret group (all services) | `APP_KEY`, `DB_*`, `APP_URL` and the rest of the environment |
