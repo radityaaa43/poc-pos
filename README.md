@@ -250,7 +250,7 @@ attribution lines, and asks before destructive commands. If it blocks something 
 do that step yourself; don't disable the hook.
 
 Then follow [`AGENTS.md`](AGENTS.md): `/grill-with-docs` → `/to-spec` → `/implement` →
-`/code-review` → `/pr` (or `/ship-issue <n>` for a `ready-for-agent` issue). Use the plugin's
+`/code-review` → `/pr` → `/retro` (or `/ship-issue <n>` for a `ready-for-agent` issue). Use the plugin's
 `/code-review`; it checks the diff against `CODING_STANDARDS.md` and the issue, and follows
 [`REVIEW.md`](REVIEW.md).
 

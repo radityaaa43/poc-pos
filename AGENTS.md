@@ -29,8 +29,13 @@ Nothing goes directly to `main`. Workflow skills come from
 | 5. Verify | Fast static checks locally; PHPUnit and e2e run **only on CI**; no manual test, no screenshots | — |
 | 6. Review | Self code review of the diff against the issue, the standards and `REVIEW.md`; only on a ticket with Expected size L or larger | `/code-review` |
 | 7. PR | A PR that closes the issue, with an e2e test per criterion, docs, and green CI | `/pr` |
+| 8. Retro | After a build, above all one that went sideways: change the environment (checks, standards, steering files, tooling), not the code. A human types it, in the session it looks back on | `/retro` |
 
 For a `ready-for-agent` issue, `/ship-issue <n>` runs steps 3–7 in order.
+
+On-ramps onto this flow: `/triage` for issues someone else raised (never for tickets `/to-tickets`
+made: they are already agent-ready), `/diagnosing-bugs` for a hard bug, and `/wayfinder` for an
+effort too big for one session (it hands off at step 2, `/to-spec`, never straight to `/implement`).
 
 Four roles carry an issue across the project board (Backlog → Planning → Todo → In progress →
 Review → Done): **Business / PM** (steps 1–2), **Tech Lead** (step 2b, the only review of every
@@ -181,6 +186,7 @@ Anyone must be able to pick up any area from the repo alone, without a chat log 
 - Non-obvious code (a workaround, an external constraint) gets a short *why* comment.
 - **Same mistake twice → write it down.** When an agent repeats a mistake or a review finding keeps
   coming back, add the rule here, to `CODING_STANDARDS.md`, or to `REVIEW.md` (a Standards change).
+  `/retro` (step 8) finds these; a mechanical mistake gets an automated check, a judgement call a rule.
 
 ## Never
 

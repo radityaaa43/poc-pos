@@ -29,8 +29,8 @@ name the date you read it.
    item under `## Business acceptance criteria` with the criterion it covers (`- [ ] [AC-01] ...`). Only IDs, numbers and short
    names go into the tracker: no copied confidential text, no personal data.
 5. **Split** (`/to-tickets`) into thin end-to-end slices (all layers plus tests for one behavior)
-   that merge independently, not into a backend ticket and a frontend ticket. Mark order with
-   `Blocked by #<n>`.
+   that merge independently, not into a backend ticket and a frontend ticket. Mark order with a
+   native blocked-by link plus a `Blocked by #<n>` line ([`docs/agents/issue-tracker.md`](docs/agents/issue-tracker.md) → Blocking).
 6. **Plan, then build.** Exactly one `module:*` label per ticket. Business / PM moves a ticket that
    meets the Definition of Ready to Planning; the Tech Lead plans it, sets Effort and a `Builder:`,
    and sets `ready-for-agent`; the developer runs `/ship-issue <n>` (roles and board:
