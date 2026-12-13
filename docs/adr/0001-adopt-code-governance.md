@@ -49,7 +49,7 @@ Adopt the code governance standard (tier `full`, version 1.0.0):
   active since 2026-11-20. Path-filtered checks are not required, so they cannot block unrelated PRs.
 - **No automatic deploy:** the upstream `deploy.yml` deployed to a VPS on every push to `main`. The
   deploy job is removed; CI only builds and tests. Deploying is a manual step, decided by the
-  maintainer.
+  maintainer. *Superseded by ADR 0003 (2026-12-06): Coolify deploys every push to `main`.*
 - **Project detail** from the old `AGENTS.md` moved unchanged to `docs/agents/project-guide.md`.
 
 ## Consequences

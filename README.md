@@ -263,6 +263,7 @@ Prerequisites: `git`, [`gh`](https://cli.github.com/) (logged in: `gh auth login
 | `docs/getting-started.md` | Setup lengkap |
 | `docs/demo-data.md` | Seeder demo lengkap + akun demo |
 | `docs/configuration.md` | Konfigurasi environment, payment, pajak, printer, WhatsApp |
+| `docs/deployment.md` | Deploy otomatis dari `main` ke Coolify (Oracle Cloud) |
 | `docs/architecture-overview.md` | Arsitektur, middleware, service layer, Node service |
 | `docs/feature-index.md` | Indeks semua modul (44 fitur) |
 

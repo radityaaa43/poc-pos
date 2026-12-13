@@ -96,8 +96,8 @@ After seeding, a default `PUSAT` warehouse is created and existing product stock
 
 ## Release process
 
-`main` is the only long-lived branch. CI/CD does not deploy; deploying to the VPS is done by hand
-(ADR 0001).
+`main` is the only long-lived branch. Every push to `main` deploys automatically through Coolify
+(ADR 0003, `docs/deployment.md`); GitHub Actions do not deploy.
 
 1. In a `chore(release): vX.Y.Z` PR: run `python3 .github/scripts/join_changelog.py` (joins the
    `changelog.d/` fragments into `CHANGELOG.md`), then rename `## [Unreleased]` to the version and date.

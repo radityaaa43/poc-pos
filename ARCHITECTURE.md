@@ -502,7 +502,7 @@ Webhook gateway hanya bisa bekerja jika `APP_URL` dapat diakses publik.
 - 88 file test, 591 test (POS & checkout integrity, split payment, outlet scoping, cart authorization, FEFO, komposit, transfer, opname, loyalty concurrency, API V1, webhook, security hardening, setup wizard). Hasil lokal 2026-11-20: 590 lulus, 1 di-skip.
 - `phpunit.xml` memaksa SQLite in-memory, queue `sync`, cache/session `array`. Jangan pakai fitur khusus MySQL di query.
 - Konvensi: `RefreshDatabase`, seed `PermissionSeeder → RoleSeeder → UserSeeder`, `tax_rate=0` di produk test.
-- CI ([.github/workflows/tests.yml](.github/workflows/tests.yml)): push/PR ke `main` → tiga job wajib: Backend (`composer validate`, Pint, PHPUnit di MySQL 8.4), Frontend (Vitest + `npm run build`), E2E (Playwright per fitur di `tests/e2e/features/`). CI tidak men-deploy; deploy ke VPS dilakukan manual (ADR 0001).
+- CI ([.github/workflows/tests.yml](.github/workflows/tests.yml)): push/PR ke `main` → tiga job wajib: Backend (`composer validate`, Pint, PHPUnit di MySQL 8.4), Frontend (Vitest + `npm run build`), E2E (Playwright per fitur di `tests/e2e/features/`). CI tidak men-deploy; setiap merge ke `main` di-deploy otomatis oleh host (ADR 0003, [docs/deployment.md](docs/deployment.md)).
 
 ---
 
@@ -527,7 +527,7 @@ Status per upstream `81a91b8`. Temuan dari review awal (snapshot 2026-09-10) yan
 1. **Offline sync dari web (sudah diperbaiki).** Browser mengirim queue lewat route session `POST /dashboard/transactions/sync` (`transactions.sync`, permission `transactions-access`) yang memakai `PosApiController::syncTransactions`; route `POST /api/v1/pos/transactions/sync` tetap untuk klien Bearer token (mobile). `bootstrap/app.php` sengaja tidak memakai `statefulApi()`.
 2. **Stok dipotong sebelum approval diskon.** `needsDiscountApproval` dihitung di `CheckoutService` dan status `pending_approval` diset setelah commit, jadi transaksi yang menunggu approval sudah memotong stok. Jika supervisor menolak, diskon dibatalkan (`grand_total` dinaikkan, status `unpaid`) dan transaksi tetap berlaku. Tidak ada route pembatalan transaksi; stok hanya kembali lewat retur penjualan.
 3. **Beban per request.** `HandleInertiaRequests` menjalankan beberapa query notifikasi (stok menipis, batch, piutang, hutang, approval, dine-in), daftar outlet, dan 9× `Setting::get*()` tanpa cache di **setiap** request Inertia.
-4. **`package-lock.json` tidak sinkron dengan `package.json`.** Lockfile upstream tidak memuat `driver.js` dan `concurrently`, sehingga `npm ci` gagal (`Missing: concurrently@10.0.7 from lock file`). Job CI build sudah beralih ke `npm install`, tetapi langkah deploy di VPS masih memakai `npm ci`, jadi kemungkinan besar gagal. Lockfile hasil `npm install` di working tree ini sudah benar.
+4. **`package-lock.json` tidak sinkron dengan `package.json`.** Lockfile upstream tidak memuat `driver.js` dan `concurrently`, sehingga `npm ci` gagal (`Missing: concurrently@10.0.7 from lock file`). Job CI build sudah beralih ke `npm install`. Lockfile hasil `npm install` di working tree ini sudah benar; image produksi (`docker/prod/Dockerfile`) memakai `npm ci` dan berhasil dengannya.
 
 ### Sudah diperbaiki upstream
 
