@@ -3,20 +3,27 @@
 namespace Tests\Feature\Reports;
 
 use App\Models\BankAccount;
+use App\Models\BillPayment;
+use App\Models\BillSplit;
 use App\Models\CashierShift;
+use App\Models\DineOrder;
+use App\Models\DiningTable;
 use App\Models\Outlet;
 use App\Models\PaymentFeeRate;
 use App\Models\Profit;
+use App\Models\Receivable;
 use App\Models\Transaction;
 use App\Models\User;
 use App\Models\Warehouse;
 use App\Services\CashierShiftService;
+use App\Services\DineOrderService;
 use App\Services\ProfitCost\PaymentFeeCostLine;
 use App\Services\ProfitCost\ProfitCostScope;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Exceptions;
+use Illuminate\Support\Facades\Schema;
 use Inertia\Testing\AssertableInertia as Assert;
 use Laravel\Sanctum\Sanctum;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -308,6 +315,7 @@ class ProfitReportPaymentFeeTest extends TestCase
         $warehouse = Warehouse::create(['outlet_id' => $other->id, 'code' => 'WH-B', 'name' => 'WH-B', 'type' => 'branch', 'is_active' => true, 'sort_order' => 0]);
         PaymentFeeRate::create(['outlet_id' => $other->id, 'method' => 'cash', 'rate_percent' => 5, 'fixed_amount' => 0, 'effective_from' => self::DAY]);
         $this->sale('cash', 100000, 'paid', $warehouse);
+        $this->creditPayment('cash', 5000, self::DAY, $warehouse);
         $this->sale('cash', 100000);
 
         $this->assertSame(0, $this->fee(self::DAY));
@@ -401,6 +409,8 @@ class ProfitReportPaymentFeeTest extends TestCase
         $settled = $this->sale('cash', 12000, 'paid', null, $shift);
         $settled->update(['is_pay_later' => true]);
         $this->tender($settled, 'cash', 12000, 'paid', now()->toDateTimeString());
+        // Two tables paid in one go: the money is a ledger row, not either bill's total.
+        $this->payTwoTables(['method' => 'cash', 'cash_received' => 35000]);
 
         $recap = app(CashierShiftService::class)->calculateSummary($shift->fresh());
         $received = collect($this->detail(self::DAY)['methods'])->pluck('received', 'method');
@@ -442,6 +452,182 @@ class ProfitReportPaymentFeeTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.summary.cost_lines', $web['cost_lines'])
             ->assertJsonPath('data.summary.net_profit', $web['net_profit']);
+    }
+
+    public function test_pay_together_counts_once(): void
+    {
+        $this->rate('cash', 1, 1000);
+
+        $this->payTwoTables(['method' => 'cash', 'cash_received' => 35000]);
+
+        // One payment over two bills: one fixed fee.
+        $this->assertSame([['method' => 'cash', 'payments' => 1, 'received' => 35000, 'fee' => 1350]], $this->detail(self::DAY)['methods']);
+    }
+
+    public function test_bill_split_sale_is_not_counted_twice(): void
+    {
+        $this->rate('cash', 1, 100);
+        $this->allowBills();
+        $this->acceptedOrder();
+        $this->actingAs($this->cashier, 'web')
+            ->post(route('dine.table-bill.split', $this->table), ['type' => BillSplit::TYPE_EQUAL, 'parts' => 2])
+            ->assertSessionHasNoErrors();
+        $split = BillSplit::sole();
+
+        foreach ($split->parts as $part) {
+            $this->post(route('dine.table-bill.pay-part', ['split' => $split->id, 'part' => $part->id]), [
+                'tenders' => [['method' => 'cash', 'amount' => 12500, 'cash_received' => 12500]],
+            ])->assertSessionHasNoErrors();
+        }
+
+        $this->assertSame('paid', Transaction::where('payment_method', Transaction::METHOD_BILL_SPLIT)->sole()->payment_status);
+        $this->assertSame([['method' => 'cash', 'payments' => 2, 'received' => self::TOTAL, 'fee' => 450]], $this->detail(self::DAY)['methods']);
+    }
+
+    public function test_pending_ledger_transfer_counts_on_the_day_it_is_confirmed(): void
+    {
+        $this->rate('bank_transfer', 1);
+        $account = BankAccount::create(['bank_name' => 'BCA', 'account_number' => '123', 'account_name' => 'Toko', 'is_active' => true, 'sort_order' => 0]);
+        $this->payTwoTables(['method' => 'bank_transfer', 'bank_account_id' => $account->id]);
+        $this->assertSame([], $this->detail(self::DAY)['methods']);
+        $this->travelToDay(self::NEXT);
+        $this->flushSession(); // a new day, a new login: a session older than 12 hours is ended (EnforceAbsoluteSessionLifetime)
+
+        $this->actingAs($this->cashier, 'web')->withSession(['auth.password_confirmed_at' => time()])
+            ->post(route('dine.table-bill.confirm-together', BillPayment::sole()))
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame(0, $this->fee(self::DAY));
+        $this->assertSame(350, $this->fee(self::NEXT));
+    }
+
+    public function test_ledger_money_belongs_to_the_outlet_of_the_shift_that_took_it(): void
+    {
+        $this->rate('cash', 1);
+        $this->payTwoTables(['method' => 'cash', 'cash_received' => 35000]);
+        $other = Outlet::create(['code' => 'OUT-B', 'name' => 'Outlet B', 'is_active' => true]);
+        $warehouse = Warehouse::create(['outlet_id' => $other->id, 'code' => 'WH-B', 'name' => 'WH-B', 'type' => 'branch', 'is_active' => true, 'sort_order' => 0]);
+
+        CashierShift::query()->update(['warehouse_id' => $warehouse->id]);
+
+        $this->assertSame([], $this->detail(self::DAY)['methods']);
+    }
+
+    public function test_receivable_payments_count_by_their_method_in_whole_rupiah(): void
+    {
+        $this->rate('cash', 1);
+        $this->rate('midtrans', 2);
+        $this->creditPayment('Cash ', 50000.40);
+        $this->creditPayment('midtrans', 100000);
+        $this->creditPayment('giro', 10000);
+
+        $detail = $this->detail(self::DAY);
+
+        $this->assertSame([
+            ['method' => 'cash', 'payments' => 1, 'received' => 50000, 'fee' => 500],
+            ['method' => 'midtrans', 'payments' => 1, 'received' => 100000, 'fee' => 2000],
+        ], $detail['methods']);
+        $this->assertSame(['payments' => 1, 'received' => 10000], $detail['other']);
+    }
+
+    public function test_a_receivable_payment_counts_on_its_typed_day_and_a_future_day_waits(): void
+    {
+        $this->rate('cash', 1);
+        $this->creditPayment('cash', 10000, '2026-05-09'); // typed today for yesterday
+        $this->creditPayment('cash', 20000, self::NEXT);   // typed today for tomorrow
+
+        $this->assertSame(100, $this->fee('2026-05-09'));
+        $this->assertSame(0, $this->fee(self::DAY));
+        $this->assertSame(0, $this->fee(self::NEXT));
+        $this->assertSame(100, $this->fee('2026-05-09', '2026-05-31'));
+        $this->assertSame(100, $this->fee(null, null));
+
+        $this->travelToDay(self::NEXT);
+        $this->flushSession(); // a new day, a new login: a session older than 12 hours is ended (EnforceAbsoluteSessionLifetime)
+
+        $this->assertSame(200, $this->fee(self::NEXT));
+    }
+
+    public function test_a_payment_of_nothing_pays_no_fixed_fee(): void
+    {
+        $this->rate('cash', 0, 1000);
+        $this->sale('cash', 0);
+        $this->creditPayment('cash', 0.40);
+
+        $this->assertSame(0, $this->fee(self::DAY));
+        $this->assertSame([], $this->detail(self::DAY)['methods']);
+    }
+
+    /** AC-30: one outlet, never a total across outlets; without one there is nothing to cost. */
+    public function test_without_an_active_outlet_the_cost_lines_are_hidden(): void
+    {
+        $this->sale('cash', 100000);
+        $this->user->outlets()->detach();
+
+        $summary = $this->page()['summary'];
+
+        $this->assertNotEmpty($summary['cost_lines']);
+        foreach ($summary['cost_lines'] as $line) {
+            $this->assertNull($line['amount'], $line['key']);
+        }
+        $this->assertNull($summary['net_profit']);
+    }
+
+    public function test_a_user_of_two_outlets_gets_the_active_outlets_fee_never_a_total(): void
+    {
+        $other = Outlet::create(['code' => 'OUT-B', 'name' => 'Outlet B', 'is_active' => true]);
+        $warehouse = Warehouse::create(['outlet_id' => $other->id, 'code' => 'WH-B', 'name' => 'WH-B', 'type' => 'branch', 'is_active' => true, 'sort_order' => 0]);
+        $this->user->outlets()->attach($other->id, ['is_default' => false]);
+        $this->rate('cash', 1);
+        PaymentFeeRate::create(['outlet_id' => $other->id, 'method' => 'cash', 'rate_percent' => 5, 'fixed_amount' => 0, 'effective_from' => '2026-01-01']);
+        $this->sale('cash', 100000);
+        $this->sale('cash', 100000, 'paid', $warehouse);
+        $this->creditPayment('cash', 20000, self::DAY, $warehouse);
+
+        $this->assertSame(1000, $this->fee(self::DAY));
+    }
+
+    public function test_the_ledger_and_receivable_reads_are_indexed(): void
+    {
+        $this->assertContains('bill_payments_status_paid_at_index', array_column(Schema::getIndexes('bill_payments'), 'name'));
+        $this->assertContains('receivable_payments_paid_at_index', array_column(Schema::getIndexes('receivable_payments'), 'name'));
+    }
+
+    private function allowBills(): void
+    {
+        foreach (['dine-orders-process', 'transactions-confirm-payment'] as $name) {
+            $this->cashier->givePermissionTo(Permission::firstOrCreate(['name' => $name, 'guard_name' => 'web']));
+        }
+    }
+
+    /**
+     * Rp 25.000 on Meja 7 and Rp 10.000 on Meja 8 in one payment, through the cashier's screen.
+     *
+     * @param  array<string, int|string>  $tender
+     */
+    private function payTwoTables(array $tender): void
+    {
+        $this->allowBills();
+        $this->acceptedOrder();
+        $second = DiningTable::create(['name' => 'Meja 8', 'is_active' => true, 'capacity' => 4, 'sort_order' => 0]);
+        $order = DineOrder::create([
+            'dine_table_id' => $second->id, 'cashier_id' => $this->cashier->id, 'status' => DineOrder::STATUS_SUBMITTED,
+            'submitted_at' => now(), 'payment_option' => DineOrder::PAY_AT_COUNTER, 'subtotal' => 10000, 'item_count' => 1,
+        ]);
+        $order->items()->create(['product_id' => $this->flagged->id, 'qty' => 1, 'price' => 10000]);
+        app(DineOrderService::class)->accept($order);
+
+        $this->actingAs($this->cashier, 'web')->post(route('dine.table-bill.pay-together', $this->table), [
+            'with' => [$second->id], 'expected_total' => 35000, 'tenders' => [$tender + ['amount' => 35000]],
+        ])->assertSessionHasNoErrors();
+    }
+
+    /** A credit sale and one payment on its receivable, dated as typed. */
+    private function creditPayment(string $method, float $amount, string $day = self::DAY, ?Warehouse $warehouse = null): void
+    {
+        $sale = $this->sale('pay_later', 200000, 'unpaid', $warehouse);
+        Receivable::create(['transaction_id' => $sale->id, 'invoice' => $sale->invoice, 'total' => 200000])
+            ->payments()->create(['paid_at' => $day, 'amount' => $amount, 'method' => $method]);
     }
 
     /** Noon keeps the day clear of any midnight edge. */
