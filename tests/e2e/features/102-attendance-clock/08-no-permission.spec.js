@@ -6,6 +6,8 @@ test.describe('102-attendance-clock', () => {
     test('without attendance-clock there is no button, no menu entry, and the server refuses', { tag: ['@REQ-015-AC-08'] }, async ({ page, arrange }) => {
         const staff = arrange('attendance.no-permission');
         await signIn(page, staff.email);
+        // The sign-in may land on the POS, which has no sidebar.
+        await page.goto('/dashboard');
         const menu = page.locator('nav.dashboard-scrollbar');
         await expect(menu.getByRole('link').first()).toBeVisible();
         await expect(menu.getByRole('link', { name: 'Absensi saya' })).toHaveCount(0);

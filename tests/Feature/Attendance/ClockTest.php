@@ -149,9 +149,9 @@ class ClockTest extends TestCase
         // SQLite renders no `for update`, so assert the order: the users select sits right before the transaction's
         // open-entry select (the last attendance_entries select; the shared props read the open entry earlier).
         $queries = array_column(DB::getQueryLog(), 'query');
-        $reads = collect($queries)->keys()->filter(fn ($i) => str_starts_with($queries[$i], 'select') && str_contains($queries[$i], 'from "attendance_entries"'));
+        $reads = collect($queries)->keys()->filter(fn ($i) => str_starts_with($queries[$i], 'select') && preg_match('/from [`"]attendance_entries[`"]/', $queries[$i]));
         $this->assertNotEmpty($reads);
-        $this->assertStringContainsString('from "users"', $queries[$reads->last() - 1]);
+        $this->assertMatchesRegularExpression('/from [`"]users[`"]/', $queries[$reads->last() - 1]);
         $this->assertStringStartsWith('select', $queries[$reads->last() - 1]);
     }
 

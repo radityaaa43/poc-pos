@@ -21,7 +21,10 @@ class AttendanceEntry extends Model
     /** An entry open this long without a clock-out is a missed clock-out (REQ-015 AC-04). */
     public const MISSED_AFTER_HOURS = 16;
 
-    protected $fillable = ['outlet_id', 'user_id', 'user_name', 'clock_in_at', 'clock_out_at', 'source'];
+    protected $fillable = [
+        'outlet_id', 'user_id', 'user_name', 'clock_in_at', 'clock_out_at', 'source',
+        'corrected_at', 'corrected_by', 'reason', 'voided_at', 'voided_by',
+    ];
 
     protected function casts(): array
     {
