@@ -23,6 +23,9 @@ class RoleSeeder extends Seeder
         // Read before the syncs below hand modifiers-manage to any role.
         $firstModifierGrant = Permission::where('name', 'modifiers-manage')->whereHas('roles')->doesntExist();
         $firstSoldOutGrant = Permission::where('name', 'menu-sold-out-manage')->whereHas('roles')->doesntExist();
+        // REQ-015 BR-1: attendance-clock goes to every role once; later runs give it back only to its holders.
+        $firstAttendanceGrant = Permission::where('name', 'attendance-clock')->whereHas('roles')->doesntExist();
+        $attendanceHolders = Role::whereHas('permissions', fn ($query) => $query->where('name', 'attendance-clock'))->pluck('id');
         $cashierMaySellOut = Role::where('name', 'cashier')
             ->whereHas('permissions', fn ($query) => $query->where('name', 'menu-sold-out-manage'))->exists();
 
@@ -128,6 +131,12 @@ class RoleSeeder extends Seeder
                 ->get()
                 ->each->givePermissionTo(Permission::where('name', 'menu-sold-out-manage')->get());
         }
+
+        // Every built-in role is re-synced above, which strips attendance-clock: restore exactly its snapshot (all roles
+        // on the first run). A query, not the name: seeding roles without that permission (some tests do) must not throw.
+        Role::when(! $firstAttendanceGrant, fn ($query) => $query->whereIn('id', $attendanceHolders))
+            ->get()
+            ->each->givePermissionTo(Permission::where('name', 'attendance-clock')->get());
 
         // #650 BR-2: the built-in roles-access role is re-synced above, so give it the settings save right back.
         // A shop's own roles got it once, from the migration. manager and super-admin already sync it.
