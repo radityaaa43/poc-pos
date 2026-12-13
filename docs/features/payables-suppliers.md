@@ -29,7 +29,7 @@ Menangani master supplier dan pencatatan hutang supplier beserta pelunasannya.
 
 - `suppliers-access`
 - `payables-access`
-- `payables-pay`: by default only `super-admin` and the built-in `finance` role hold it (cashier and manager do not); a shop can tick it for any other role on the Roles page
+- `payables-pay`: secara default hanya `super-admin` dan role bawaan `finance` yang memilikinya (kasir dan manager tidak); toko dapat mencentangnya untuk role lain di halaman Roles
 
 ## Alur User
 

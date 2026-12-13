@@ -77,12 +77,13 @@ class PayablesPayRolesTest extends TestCase
         $this->assertSame(1, $payable->payments()->count());
     }
 
-    public function test_migration_takes_payables_pay_from_built_in_cashier_and_manager_only(): void
+    public function test_migration_takes_payables_pay_from_the_built_in_roles_only(): void
     {
         $this->seed([PermissionSeeder::class, RoleSeeder::class]);
         // The state of an install from before this change.
         Role::findByName('cashier')->givePermissionTo('payables-pay');
         Role::findByName('manager')->givePermissionTo('payables-pay');
+        Role::findByName('payables-access')->givePermissionTo('payables-pay');
         Role::findByName('finance')->delete();
         $shopRole = Role::create(['name' => 'bendahara', 'guard_name' => 'web']);
         $shopRole->givePermissionTo(['payables-access', 'payables-pay']);
@@ -94,6 +95,7 @@ class PayablesPayRolesTest extends TestCase
         $this->assertTrue(Role::findByName('cashier')->hasPermissionTo('receivables-pay'));
         $this->assertTrue(Role::findByName('cashier')->hasPermissionTo('payables-access'));
         $this->assertTrue(Role::findByName('manager')->hasPermissionTo('payables-access'));
+        $this->assertTrue(Role::findByName('payables-access')->hasPermissionTo('payables-access'));
         $this->assertEqualsCanonicalizing(
             ['dashboard-access', 'reports-access', 'profits-access', 'transactions-access', 'customers-access',
                 'receivables-access', 'receivables-pay', 'suppliers-access', 'payables-access', 'payables-pay',
@@ -113,7 +115,7 @@ class PayablesPayRolesTest extends TestCase
 
         $this->migration()->down();
 
-        $this->assertSame(['cashier', 'manager', 'super-admin'], $this->holders('payables-pay'));
+        $this->assertSame(['cashier', 'manager', 'payables-access', 'super-admin'], $this->holders('payables-pay'));
     }
 
     public function test_migration_does_nothing_on_an_empty_database(): void
