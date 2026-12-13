@@ -188,6 +188,7 @@ on every turn.
 
 | Check | Blocks? | What it checks |
 |---|---|---|
+| Tests → Changes (`tests.yml`) | no | Whether the PR changes anything besides Markdown and `docs/`; if not, Backend and E2E are skipped (a skipped job counts as passed). Pushes to `main` always run them |
 | Tests → Frontend (`tests.yml`) | yes | Vitest coverage, the e2e scaffold test and the production build (`npm run build`), with a coverage summary and the `frontend-coverage` artifact |
 | Tests → Backend (`tests.yml`) | yes | `composer validate`, Pint on changed PHP files (`--diff=origin/main`), PHPUnit on MySQL 8.4 with pcov line coverage, summary and `backend-coverage` artifact |
 | Tests → E2E (shard i/N) (`tests.yml`) | no (informational; `E2E` is the gate) | Playwright features against the real app on MySQL, one job per shard (`tests/e2e/README.md`) |
