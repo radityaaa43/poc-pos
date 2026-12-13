@@ -156,3 +156,33 @@ API tests must use `Sanctum::actingAs($user, ['*'])` or real tokens via `$user->
 - Price list sidebar link: `price-lists.index` (NOT `settings.price-lists.index`)
 - Profile URL: `/dashboard/profile` (NOT `/apps/profile`)
 - Public invoice: `/share/transactions/{invoice}?token={access_token}`
+
+## Parallel agent work
+
+Run independent work in parallel by default; work in sequence only when the rules below require it.
+The ownership, branch and PR rules for parallel work are in `CONTRIBUTING.md` and still apply.
+
+- **Split first.** Before building, list the units: each ready issue, or the independent parts of one
+  issue (server, interface, e2e) that change different files. Two units are independent when they
+  change no file in common and neither needs the other's unmerged PR.
+- **One builder per unit, started together.** Launch every independent unit's builder subagent in the
+  same message, so they run concurrently. Each one gets its own worktree
+  (`../poc-pos-wt-<issue>`) and branch, and its own `npm ci`. Never link `node_modules` between
+  worktrees: removing a worktree deletes the main checkout's packages through the link.
+- **Cap: 3 builders at a time on one machine.** At most one of them runs a heavy local job (a full
+  build or a dependency install) at a time. Queue the rest and start the next one when a builder finishes.
+- **Load the developer role.** In Claude Code, start builders with `subagent_type: "developer"`
+  (definition `~/.claude/agents/developer.md`), model `sonnet`, effort `high`. Its *Running as a
+  subagent* section skips the session loop and the board. Agents without that definition give a
+  general subagent the same brief and tell it to read `AGENTS.md` and this file first.
+- **The brief** names: the issue number, the worktree and branch, the files the unit owns, the
+  touch points already found, the local checks to run (Pint, Vitest, build; PHPUnit and e2e run on
+  CI), and the report to return (PR link, files changed, tests added, what was skipped). Builders
+  open the PR and never merge, arm auto-merge, or change labels.
+- **Stay sequential when:**
+  - two units touch the same file, especially a hotspot file (`AGENTS.md` → Working in parallel);
+  - both add a migration in the same area;
+  - a unit needs another unit's unmerged PR. Stack at most one level and say `Blocked by #<n>`.
+- **The spawning session owns the result.** It reads every builder's diff and PR before review.
+  While builders run, it does other work that touches none of their files, then reports each PR
+  and its CI result.
