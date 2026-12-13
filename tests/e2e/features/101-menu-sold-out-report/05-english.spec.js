@@ -9,7 +9,7 @@ test.describe('101-menu-sold-out-report', () => {
         await page.evaluate(() => localStorage.setItem('i18nextLng', 'en'));
         await page.goto('/dashboard/reports/menu-sold-out');
 
-        await expect(page.getByRole('heading', { name: 'Sold-out menus' })).toBeVisible();
+        await expect(page.getByRole('main').getByRole('heading', { name: 'Sold-out menus' })).toBeVisible();
         await expect(page.getByText('Sold-out marks this month: 4', { exact: true })).toBeVisible();
         const table = page.getByRole('table', { name: 'Menus most often sold out' });
         await expect(table.getByRole('columnheader')).toHaveText(['Menu', 'Marks']);

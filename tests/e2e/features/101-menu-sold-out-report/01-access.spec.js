@@ -22,6 +22,6 @@ test.describe('101-menu-sold-out-report', () => {
         await page.locator('nav.dashboard-scrollbar').getByRole('link', { name: 'Menu habis', exact: true }).click();
 
         await expect(page).toHaveURL(/\/dashboard\/reports\/menu-sold-out/);
-        await expect(page.getByRole('heading', { name: 'Menu habis' })).toBeVisible();
+        await expect(page.getByRole('main').getByRole('heading', { name: 'Menu habis' })).toBeVisible();
     });
 });
