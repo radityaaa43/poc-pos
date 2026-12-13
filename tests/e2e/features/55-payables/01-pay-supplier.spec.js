@@ -3,7 +3,7 @@ import { roles } from '../../support/roles.js';
 
 const expect = baseExpect.configure({ timeout: 45_000 });
 
-const manager = roles.find((role) => role.key === 'manager');
+const finance = roles.find((role) => role.key === 'finance');
 
 // The figure under a label of the payable summary ("Total", "Terbayar", "Sisa").
 const figure = (page, label) => page.getByText(label, { exact: true }).locator('xpath=following-sibling::p[1]');
@@ -22,7 +22,7 @@ test.describe('55-payables', () => {
         const { material_id } = arrange('purchasing.material', { title: uniq('Garam'), purchased_by: 'outlet' });
         // 2 kg at Rp 250.000 received: the debt is Rp 500.000, due in 30 days.
         const order = arrange('purchasing.po', { material_id, qty: 2, receive: 2 });
-        const page = await asRole(manager);
+        const page = await asRole(finance);
 
         // The list finds it by document number: unpaid, with the supplier and the amount.
         await page.goto('/dashboard/payables');

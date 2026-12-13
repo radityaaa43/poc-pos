@@ -3,7 +3,7 @@ import { roles } from '../../support/roles.js';
 
 const expect = baseExpect.configure({ timeout: 45_000 });
 
-const manager = roles.find((role) => role.key === 'manager');
+const finance = roles.find((role) => role.key === 'finance');
 
 // The figure under a label of the payable summary ("Total", "Terbayar", "Sisa").
 const figure = (page, label) => page.getByText(label, { exact: true }).locator('xpath=following-sibling::p[1]');
@@ -19,7 +19,7 @@ test.describe('53-goods-receiving', () => {
         const { material_id } = arrange('purchasing.material', { title, purchased_by: 'outlet' });
         // 5 kg at Rp 250.000, 2 kg received: the debt is Rp 500.000.
         const order = arrange('purchasing.po', { material_id, qty: 5, receive: 2 });
-        const page = await asRole(manager);
+        const page = await asRole(finance);
 
         await page.goto(`/dashboard/payables/${order.payable_id}`);
         await expect(figure(page, 'Total')).toHaveText(/Rp\s*500\.000/);
