@@ -25,7 +25,8 @@ test.describe('outlet pay later setting', () => {
         await row.getByRole('button').first().click();
         await page.getByLabel('Bayar Belakangan').check();
         await page.getByRole('button', { name: 'Simpan Perubahan' }).click();
-        await expect(page.getByRole('heading', { name: 'Outlet E2E', level: 2 })).toBeVisible();
+        // The form closes only when the save has answered; reopening before that gets closed by the late answer.
+        await expect(page.getByRole('button', { name: 'Simpan Perubahan' })).toBeHidden();
 
         const after = arrange('paylater.outlet-state', {});
         expect(after).toEqual({ enabled: true, audits: before.audits + 1 });
@@ -34,7 +35,7 @@ test.describe('outlet pay later setting', () => {
         await row.getByRole('button').first().click();
         await expect(page.getByLabel('Bayar Belakangan')).toBeChecked();
         await page.getByRole('button', { name: 'Simpan Perubahan' }).click();
-        await expect(page.getByRole('heading', { name: 'Outlet E2E', level: 2 })).toBeVisible();
+        await expect(page.getByRole('button', { name: 'Simpan Perubahan' })).toBeHidden();
         expect(arrange('paylater.outlet-state', {})).toEqual(after);
 
         // A cashier has no outlets-update.

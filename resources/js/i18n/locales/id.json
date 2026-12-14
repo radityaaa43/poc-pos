@@ -323,7 +323,8 @@
             "taxReport": "Laporan Pajak",
             "fixedCosts": "Biaya tetap",
             "dailyExpenses": "Biaya Harian",
-            "paymentFees": "Biaya pembayaran"
+            "paymentFees": "Biaya pembayaran",
+            "menuSoldOutReport": "Menu habis"
         },
         "menu": {
             "overview": "Overview",
@@ -1143,6 +1144,23 @@
             "splitItem": "Per item",
             "splitPercent": "Persentase split",
             "empty": "Belum ada tagihan meja lunas bulan ini"
+        },
+        "menuSoldOut": {
+            "title": "Menu habis",
+            "month": "Bulan",
+            "apply": "Terapkan",
+            "noOutlet": "Belum ada outlet yang bisa Anda akses.",
+            "marks": "Tanda habis bulan ini: {{count}}",
+            "topCaption": "Menu paling sering habis",
+            "menu": "Menu",
+            "markCount": "Jumlah tanda",
+            "noMarks": "Belum ada menu yang ditandai habis bulan ini.",
+            "startedOn": "Mulai menandai {{date}}",
+            "rejectedRow": "Pesanan QR ditolak karena habis",
+            "before": "Sebelum",
+            "after": "Sesudah",
+            "shortAfter": "Periode sesudah baru {{count}} hari.",
+            "never": "Outlet ini belum pernah menandai menu habis."
         }
     },
     "auditLogs": {
