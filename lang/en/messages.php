@@ -113,8 +113,6 @@ return [
         'already_paid' => 'Transaction already paid.',
         'share_success' => 'Transaction shared successfully.',
         'print_success' => 'Receipt ready to print.',
-        // BR-6 (#507): a transfer receipt below what it asked is refused with this, in both languages.
-        'received_below_ask' => 'The amount received is less than the transfer asked (Rp :amount). Leave it pending until the rest arrives, or reject the transfer and take the payment another way.',
         'transfer_rejected' => 'Transfer for invoice :invoice rejected. The sale can be paid another way.',
         'reject_reason_required' => 'A reason of at least 3 characters is required.',
         // #646: a short receipt on a pay-now single transfer is recorded; the rest is collected later.
@@ -501,6 +499,10 @@ return [
         'table_has_booking_at_outlet' => 'This table has a reservation of outlet :outlet on :time — mark or cancel it first',
     ],
 
+    'bill_split' => [
+        'has_received' => 'Bill :invoice has already received part of its payment. Collect the rest from that bill at the cashier.',
+    ],
+
     'bill_together' => [
         'empty' => 'Choose at least two tables with an unpaid bill.',
         'changed' => 'The bill changed, reload the page.',
@@ -615,6 +617,14 @@ return [
         'cancel_old' => 'A fixed cost whose start month has passed cannot be cancelled. Use End.',
     ],
 
+    'attendance_roster' => [
+        'saved' => 'Work schedule saved.',
+        'cleared' => 'Work schedule cleared.',
+        'same_time' => 'The end time must differ from the start time.',
+        'past' => "A schedule for a past day can't be changed.",
+        'foreign_user' => 'Choose a staff member of this outlet.',
+    ],
+
     /*
     |--------------------------------------------------------------------------
     | Validation Messages
@@ -650,9 +660,24 @@ return [
         'note_invalid' => 'The note may hold at most 255 characters.',
         'key_invalid' => 'The form is incomplete. Reload the page and try again.',
         'audit_recorded' => 'Daily expense #:id recorded.',
+        'voided' => 'Daily expense voided.',
+        'already_voided' => ':name already voided this expense.',
+        'reason_invalid' => 'A reason is required, at most 500 characters.',
+        'audit_voided' => 'Daily expense #:id voided.',
     ],
     'menu_sold_out' => [
         'refused' => ':menu is sold out today. Remove it from the cart to continue.',
         'no_outlet' => 'The cashier shift is not linked to an outlet.',
+        'qr_refused' => 'Sorry, :menu has just sold out. Remove it from your order to continue.',
+        'accept_refused' => 'This order has :menu, which is sold out today. Reject the order or ask the guest to change it.',
+    ],
+    'attendance' => [
+        'clocked_in' => 'Clocked in at :time.',
+        'clocked_out' => 'Clocked out at :time. Total :duration.',
+        'duration' => ':h h :m min',
+        'already_in' => 'You are already clocked in at :outlet since :time.',
+        'not_in' => 'You are not clocked in.',
+        'no_outlet' => 'Choose an active outlet before clocking in.',
+        'outlet_delete_refused' => "This outlet has attendance records and can't be deleted.",
     ],
 ];

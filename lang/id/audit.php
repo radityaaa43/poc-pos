@@ -76,4 +76,7 @@ return [
         'ended' => 'Biaya tetap diakhiri',
         'cancelled' => 'Biaya tetap dibatalkan',
     ],
+    'attendance_roster' => [
+        'updated' => 'Jadwal kerja diubah.',
+    ],
 ];

@@ -125,6 +125,10 @@ class OutletController extends AppsOutletController
             ]);
         }
 
+        if ($this->hasAttendance($outlet)) {
+            throw ValidationException::withMessages(['outlet' => __('messages.attendance.outlet_delete_refused')]);
+        }
+
         $outlet->delete();
 
         return $this->noContent();

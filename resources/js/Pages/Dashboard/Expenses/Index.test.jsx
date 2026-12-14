@@ -141,6 +141,47 @@ describe("Expenses Index", () => {
         expect(submitButton()).toBeEnabled();
     });
 
+    // REQ-013 AC-04, AC-05, AC-08.
+    it("voids a recorded row only with a reason and shows a refusal in the modal", async () => {
+        auth.permissions = ["expenses-void"];
+        mount();
+        await userEvent.click(screen.getByRole("button", { name: "expenses.void" }));
+        const save = () => screen.getByRole("button", { name: "expenses.voidConfirm" });
+
+        expect(save()).toBeDisabled();
+        await userEvent.type(screen.getByLabelText("expenses.reason"), "   ");
+        expect(save()).toBeDisabled();
+        await userEvent.type(screen.getByLabelText("expenses.reason"), "Salah input");
+        await userEvent.click(save());
+
+        const [url, sent, options] = router.post.mock.lastCall;
+        expect(url).toBe("/expenses.void");
+        expect(sent).toEqual({ reason: "   Salah input" });
+        expect(save()).toBeDisabled();
+
+        await act(async () => {
+            await options.onError({ expense: "Sudah dibatalkan oleh Budi." });
+            options.onFinish({});
+        });
+
+        expect(screen.getByRole("alert")).toHaveTextContent("Sudah dibatalkan oleh Budi.");
+        expect(screen.getByLabelText("expenses.reason")).toHaveAccessibleDescription("Sudah dibatalkan oleh Budi.");
+        await act(async () => {
+            await userEvent.click(save());
+            await router.post.mock.lastCall[2].onSuccess({ props: { flash: {} } });
+        });
+        expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+
+    it("offers no void without expenses-void or on a voided row", () => {
+        mount();
+        expect(screen.queryByRole("button", { name: "expenses.void" })).not.toBeInTheDocument();
+
+        auth.permissions = ["expenses-void"];
+        mount({ rows: [row({ status: "voided", voided_on: "2026-11-30", voider: { name: "Budi" }, void_reason: "x" })] });
+        expect(screen.queryByRole("button", { name: "expenses.void" })).not.toBeInTheDocument();
+    });
+
     it("says the month is empty", () => {
         mount({ rows: [] });
 

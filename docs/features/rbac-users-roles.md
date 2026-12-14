@@ -55,6 +55,9 @@ Setiap modul memakai permission sendiri, contohnya:
   tidak mengembalikannya ke role yang izinnya sudah dicabut pemilik.
 - **`fixed-costs-manage`** — halaman Biaya tetap (`docs/features/reports-documents.md`); default hanya `super-admin`
   (`manager` tidak mendapatnya). Di production jalankan ulang `PermissionSeeder` lalu `RoleSeeder`.
+- **`attendance-roster-manage`** — mengisi dan mengubah Jadwal kerja mingguan (`docs/features/attendance.md`); default:
+  `manager` dan `super-admin` lewat sinkronisasi `RoleSeeder`. Pemilik `attendance-clock` melihat barisnya sendiri saja.
+  `attendance-clock`, `attendance-roster-manage` dan `attendance-manage` dibuat oleh `PermissionSeeder` dan migrasi tabel jadwal.
 - Role per modul lain (mis. `products-access`, `transactions-access`) dibuat otomatis dari pola
   permission.
 

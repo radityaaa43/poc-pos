@@ -76,6 +76,7 @@ Route::group(['prefix' => 'dashboard', 'middleware' => ['auth']], function () {
     require __DIR__.'/web/reports.php';
     require __DIR__.'/web/dine-in.php';
     require __DIR__.'/web/kitchen.php';
+    require __DIR__.'/web/attendance.php';
 
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');

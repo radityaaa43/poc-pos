@@ -5,7 +5,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const SLUG = /^\d{2}-[a-z0-9]+(-[a-z0-9]+)*$/;
+const SLUG = /^\d{2,3}-[a-z0-9]+(-[a-z0-9]+)*$/;
 const STEP = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
 export function scaffold(e2eDir, feature, step = 'happy-path') {
@@ -13,7 +13,7 @@ export function scaffold(e2eDir, feature, step = 'happy-path') {
         throw new Error('Usage: npm run e2e:new -- <NN-feature-slug> [first-step-slug], e.g. npm run e2e:new -- 08-purchase-orders create-order');
     }
     if (!SLUG.test(feature)) {
-        throw new Error(`Feature slug must look like 08-purchase-orders (NN-kebab-case), got '${feature}'.`);
+        throw new Error(`Feature slug must look like 08-purchase-orders (NN-kebab-case, two or three digits), got '${feature}'.`);
     }
     if (!STEP.test(step)) {
         throw new Error(`Step slug must be kebab-case, got '${step}'.`);

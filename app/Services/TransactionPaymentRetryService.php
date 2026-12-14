@@ -36,10 +36,12 @@ class TransactionPaymentRetryService
 
         // A dine-in bill is paid through its open bill (dine-orders.pay), which already settles failed bills.
         // A credit sale is collected through its receivable: a retry would charge it a second time.
+        // A sale holding money is never retried: the retry would replace its paid tender (#648: Belum Lunas takes its rest).
         return in_array($transaction->payment_status, self::RETRYABLE_STATUSES, true)
             && ! $transaction->dineOrder()->exists()
             && ! $transaction->receivable()->exists()
-            && ! $transaction->wasRestocked();
+            && ! $transaction->wasRestocked()
+            && ! $transaction->tenders()->where('payment_status', TransactionTender::STATUS_PAID)->exists();
     }
 
     /** A pay-now split sale with money received and not paid as a whole: the #396 hold predicate. */

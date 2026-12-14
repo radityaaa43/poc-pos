@@ -250,7 +250,7 @@ attribution lines, and asks before destructive commands. If it blocks something 
 do that step yourself; don't disable the hook.
 
 Then follow [`AGENTS.md`](AGENTS.md): `/grill-with-docs` → `/to-spec` → `/implement` →
-`/code-review` → `/pr` (or `/ship-issue <n>` for a `ready-for-agent` issue). Use the plugin's
+`/code-review` → `/pr` → `/retro` (or `/ship-issue <n>` for a `ready-for-agent` issue). Use the plugin's
 `/code-review`; it checks the diff against `CODING_STANDARDS.md` and the issue, and follows
 [`REVIEW.md`](REVIEW.md).
 
@@ -263,6 +263,7 @@ Prerequisites: `git`, [`gh`](https://cli.github.com/) (logged in: `gh auth login
 | `docs/getting-started.md` | Setup lengkap |
 | `docs/demo-data.md` | Seeder demo lengkap + akun demo |
 | `docs/configuration.md` | Konfigurasi environment, payment, pajak, printer, WhatsApp |
+| `docs/deployment.md` | Deploy otomatis dari `main` ke Coolify (Oracle Cloud) |
 | `docs/architecture-overview.md` | Arsitektur, middleware, service layer, Node service |
 | `docs/feature-index.md` | Indeks semua modul (44 fitur) |
 

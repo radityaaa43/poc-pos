@@ -46,9 +46,10 @@ Route::get('/documents/payables/{payable}/pdf', [DocumentController::class, 'pay
 Route::get('/payment-fees', [PaymentFeeController::class, 'index'])->middleware('permission:payment-fees-manage')->name('payment-fees.index');
 Route::post('/payment-fees', [PaymentFeeController::class, 'store'])->middleware('permission:payment-fees-manage')->name('payment-fees.store');
 
-// daily operating expenses (REQ-013): recorded, never edited
+// daily operating expenses (REQ-013): recorded, never edited; a wrong one is voided
 Route::get('/expenses', [OperatingExpenseController::class, 'index'])->middleware('permission:expenses-record|expenses-void')->name('expenses.index');
 Route::post('/expenses', [OperatingExpenseController::class, 'store'])->middleware('permission:expenses-record')->name('expenses.store');
+Route::post('/expenses/{expense}/void', [OperatingExpenseController::class, 'void'])->middleware('permission:expenses-void')->name('expenses.void');
 
 // outlet monthly fixed costs (REQ-013)
 Route::get('/fixed-costs', [FixedCostController::class, 'index'])->middleware('permission:fixed-costs-manage')->name('fixed-costs.index');

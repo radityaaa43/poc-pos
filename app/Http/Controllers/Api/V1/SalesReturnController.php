@@ -14,6 +14,7 @@ use App\Services\KitchenItemService;
 use App\Services\LoyaltyService;
 use App\Services\SalesReturnProfitService;
 use App\Services\SalesReturnRestockService;
+use App\Services\TransactionTenderService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -326,6 +327,9 @@ class SalesReturnController extends AppsSalesReturnController
                 'status' => 'completed',
                 'completed_at' => now(),
             ]);
+
+            // #647: the money already received may now cover what the sale owes.
+            app(TransactionTenderService::class)->settleIfCovered($sale);
 
             if ($salesReturn->transaction->payment_method === 'pay_later' && $salesReturn->transaction->receivable) {
                 $receivable = $salesReturn->transaction->receivable()->lockForUpdate()->first();

@@ -487,10 +487,20 @@ class ShiftCloseHoldTest extends TestCase
         $this->assertEqualsCanonicalizing($cancelled->all(), Transaction::query()->unpaidPayNow()->pluck('id')->all());
     }
 
-    public function test_split_with_completed_return_does_not_hold(): void
+    // #647 BR-2: a return does not release a partly paid split; it holds for what is still owed after it.
+    public function test_split_with_completed_return_holds_while_it_still_owes(): void
     {
         $split = $this->splitSale($this->shift);
-        $this->completedReturn($split);
+        $this->completedReturn($split, 4000);
+        $this->close($this->shift)->assertSessionHasErrors('shift');
+        $this->assertSame(11000, app(ShiftCloseBlockerService::class)->blockersFor($this->shift)['splits']->sole()->unpaidAmount());
+        $this->assertFalse($split->fresh()->wasRestocked());
+    }
+
+    public function test_split_whose_return_covers_the_rest_does_not_hold(): void
+    {
+        $split = $this->splitSale($this->shift);
+        $this->completedReturn($split, 15000);
         $this->close($this->shift)->assertSessionHasNoErrors();
         $this->assertSame('pending', $split->fresh()->payment_status);
         $this->assertFalse($split->fresh()->wasRestocked());
@@ -855,7 +865,7 @@ class ShiftCloseHoldTest extends TestCase
         return $sale;
     }
 
-    /** A completed return, of no value by default: enough to take the sale out of the close's cancel and hold (BR-15). */
+    /** A completed return, of no value by default: enough to take the sale out of the close's cancel (BR-15). */
     private function completedReturn(Transaction $sale, int $amount = 0): void
     {
         DB::table('sales_returns')->insert([

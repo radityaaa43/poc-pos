@@ -96,8 +96,8 @@ class ReadyScreen
                 return ['deleted' => ReadyScreenMinute::query()->delete()];
             },
 
-            // --arg=count screens named "Layar 1".. on an outlet whose display is on; --arg=revoked=1 revokes them;
-            // --arg=created_ago=<minutes> backdates them.
+            // --arg=count screens named "Layar 1".. on an outlet whose display is on, in --arg=language=id|en;
+            // --arg=revoked=1 revokes them; --arg=created_ago=<minutes> backdates them.
             'screen.create' => function (array $options) use ($outlet): array {
                 $target = $outlet($options);
                 $actor = User::where('email', 'superadmin@e2e.test')->firstOrFail();
@@ -106,7 +106,7 @@ class ReadyScreen
                 $tokens = [];
 
                 foreach (range(1, (int) ($options['count'] ?? 1)) as $number) {
-                    [$screen, $token] = $service->create($target, "Layar {$number}", 'id', $actor);
+                    [$screen, $token] = $service->create($target, "Layar {$number}", $options['language'] ?? 'id', $actor);
 
                     if (($options['revoked'] ?? '0') === '1') {
                         $service->revoke($screen, $actor);

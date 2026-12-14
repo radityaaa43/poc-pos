@@ -7,8 +7,9 @@ use App\Models\User;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
-/** Records daily operating expenses and totals them (REQ-013). No stock, shift or cash row is ever touched. */
+/** Records, voids and totals daily operating expenses (REQ-013). No stock, shift or cash row is ever touched. */
 class OperatingExpenseService
 {
     public function __construct(private readonly AuditLogService $auditLogService) {}
@@ -26,13 +27,17 @@ class OperatingExpenseService
     }
 
     /**
-     * Records a validated form. The same client_key returns the first record and writes nothing (AC-03).
+     * Records a validated form. The same user sending the same client_key for the same outlet gets the first record
+     * back and writes nothing (AC-03); anyone else's key is refused.
      *
      * @param  array{outlet_id: int|string, category: string, expense_date: string, amount: int|string, note?: ?string, client_key: string}  $data
      */
     public function record(array $data, User $user): OperatingExpense
     {
-        $first = fn (): ?OperatingExpense => OperatingExpense::where('client_key', $data['client_key'])->first();
+        $first = fn (): ?OperatingExpense => OperatingExpense::where('client_key', $data['client_key'])
+            ->where('outlet_id', (int) $data['outlet_id'])
+            ->where('created_by', $user->id)
+            ->first();
 
         if ($existing = $first()) {
             return $existing;
@@ -68,10 +73,50 @@ class OperatingExpenseService
 
                 return $expense;
             });
-        } catch (UniqueConstraintViolationException $e) {
+        } catch (UniqueConstraintViolationException) {
             // Two posts of one form at the same moment: the unique client_key picks the winner.
-            return $first() ?? throw $e;
+            return $first() ?? throw ValidationException::withMessages(['client_key' => __('messages.expense.key_invalid')]);
         }
+    }
+
+    /** Voids a recorded expense with a reason; the reversal lands in today's period (decision 5). */
+    public function voidExpense(OperatingExpense $expense, User $user, string $reason): void
+    {
+        DB::transaction(function () use ($expense, $user, $reason) {
+            // The lock is the transaction's first read, so a second void sees the first one's commit.
+            $locked = OperatingExpense::whereKey($expense->getKey())->lockForUpdate()->firstOrFail();
+
+            if ($locked->status !== OperatingExpense::STATUS_RECORDED) {
+                throw ValidationException::withMessages([
+                    'expense' => __('messages.expense.already_voided', ['name' => $locked->voider->name ?? '-']),
+                ]);
+            }
+
+            $voidedOn = $this->today();
+            $locked->forceFill([
+                'status' => OperatingExpense::STATUS_VOIDED,
+                'voided_by' => $user->id,
+                'voided_at' => now(),
+                'voided_on' => $voidedOn,
+                'void_reason' => $reason,
+            ])->save();
+
+            $this->auditLogService->log(
+                event: 'operating_expense.voided',
+                module: 'expenses',
+                auditable: $locked,
+                description: __('messages.expense.audit_voided', ['id' => $locked->id]),
+                meta: [
+                    'outlet_id' => $locked->outlet_id,
+                    'category' => $locked->category,
+                    'expense_date' => $locked->expense_date->toDateString(),
+                    'amount' => $locked->amount,
+                    'reason' => $reason,
+                    'voided_on' => $voidedOn,
+                ],
+                actor: $user,
+            );
+        }, 3);
     }
 
     /**

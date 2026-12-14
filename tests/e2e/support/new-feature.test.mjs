@@ -27,7 +27,7 @@ test('creates the step file from the template and the folder coverage note', () 
 test('refuses bad slugs and an existing feature', () => {
     const dir = sandbox();
     try {
-        for (const bad of ['purchase-orders', '8-po', '08-Purchase', '08_po', '08-']) {
+        for (const bad of ['purchase-orders', '8-po', '1000-po', '08-Purchase', '08_po', '08-']) {
             assert.throws(() => scaffold(dir, bad), /NN-kebab-case/, bad);
         }
         assert.throws(() => scaffold(dir), /Usage: npm run e2e:new/);
@@ -37,6 +37,9 @@ test('refuses bad slugs and an existing feature', () => {
         scaffold(dir, '08-po');
         assert.ok(existsSync(join(dir, 'features', '08-po', '01-happy-path.spec.js')));
         assert.throws(() => scaffold(dir, '08-po'), /already exists/);
+
+        scaffold(dir, '100-po');
+        assert.ok(existsSync(join(dir, 'features', '100-po', '01-happy-path.spec.js')));
     } finally {
         rmSync(dir, { recursive: true });
     }

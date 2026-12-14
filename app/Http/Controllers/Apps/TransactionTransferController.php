@@ -89,7 +89,7 @@ class TransactionTransferController extends Controller
                     'invoice' => $transaction->invoice,
                     'received' => $rupiah($meta['received']),
                     'asked' => $rupiah($asked),
-                    'rest' => $rupiah($transaction->unpaidAmount()),
+                    'rest' => $rupiah($transaction->owedTotal()),
                 ])
                 : "Pembayaran untuk invoice {$transaction->invoice} berhasil dikonfirmasi.");
     }

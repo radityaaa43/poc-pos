@@ -322,8 +322,11 @@
             "splitBillReport": "Split Bill Report",
             "taxReport": "Tax Report",
             "fixedCosts": "Fixed costs",
+            "workSchedule": "Work schedule",
             "dailyExpenses": "Daily Expenses",
-            "paymentFees": "Payment fees"
+            "paymentFees": "Payment fees",
+            "myAttendance": "My attendance",
+            "menuSoldOutReport": "Sold-out menus"
         },
         "menu": {
             "overview": "Overview",
@@ -1143,6 +1146,23 @@
             "splitItem": "Per item",
             "splitPercent": "Split percentage",
             "empty": "No paid table bills this month"
+        },
+        "menuSoldOut": {
+            "title": "Sold-out menus",
+            "month": "Month",
+            "apply": "Apply",
+            "noOutlet": "You have no outlet you can access yet.",
+            "marks": "Sold-out marks this month: {{count}}",
+            "topCaption": "Menus most often sold out",
+            "menu": "Menu",
+            "markCount": "Marks",
+            "noMarks": "No menu was marked sold out this month.",
+            "startedOn": "Started marking {{date}}",
+            "rejectedRow": "QR orders rejected as sold out",
+            "before": "Before",
+            "after": "After",
+            "shortAfter": "The after period has only {{count}} days so far.",
+            "never": "This outlet has never marked a menu sold out."
         }
     },
     "auditLogs": {
@@ -1536,7 +1556,8 @@
             "clear": "Available again",
             "marked": "{{menu}} is marked sold out until the end of today.",
             "cleared": "{{menu}} is available again.",
-            "failed": "Could not change the menu status."
+            "failed": "Could not change the menu status.",
+            "filter": "Sold out today ({{count}})"
         }
     },
     "outlets": {
@@ -1938,6 +1959,9 @@
     },
     "profitReport": {
         "costs": {
+            "operating_expense": "Daily expenses",
+            "operating_expenseDescription": "Recorded minus cancelled",
+            "operating_expenseLink": "View daily expenses",
             "fixed_cost": "Fixed costs",
             "fixed_costDescription": "Monthly amounts spread per day",
             "payment_fee": "Payment transaction fees",
@@ -2077,6 +2101,26 @@
         "reason": "Cancellation reason",
         "reasonShown": "Reason: {{reason}}"
     },
+    "attendanceRoster": {
+        "title": "Work schedule",
+        "previousWeek": "Previous week",
+        "nextWeek": "Next week",
+        "staff": "Staff",
+        "empty": "No staff for this outlet yet.",
+        "nextDay": "(+1)",
+        "editTitle": "{{name}}, {{date}}",
+        "startsAt": "Start time",
+        "endsAt": "End time",
+        "days": {
+            "mon": "Monday",
+            "tue": "Tuesday",
+            "wed": "Wednesday",
+            "thu": "Thursday",
+            "fri": "Friday",
+            "sat": "Saturday",
+            "sun": "Sunday"
+        }
+    },
     "expenses": {
         "title": "Daily Expenses",
         "subtitle": "The outlet's daily spending other than raw materials.",
@@ -2098,6 +2142,10 @@
         "voidedBy": "Voided {{date}} by {{name}}: {{reason}}",
         "empty": "No daily expenses this month yet.",
         "noOutlet": "You have no outlet you can access yet.",
+        "void": "Void",
+        "voidTitle": "Void daily expense",
+        "reason": "Reason",
+        "voidConfirm": "Save",
         "statuses": {
             "recorded": "Recorded",
             "voided": "Voided"
@@ -2162,12 +2210,43 @@
             "ready": "Ready for pickup",
             "updated": "Updated {{time}}",
             "inactive": "This screen is no longer active",
-            "disabled": "The order-ready screen is turned off for this outlet"
+            "disabled": "The order-ready screen is turned off for this outlet",
+            "soundOn": "Turn on sound",
+            "more": "+{{count}} more",
+            "disconnected": "Connection lost, data may be out of date"
         },
         "uptime": {
             "figure": "Screens connected (last 7 days): {{percent}}% of opening hours",
             "figureNone": "Screens connected (last 7 days): -",
             "note": "Opening hours = time with an open cashier shift at this outlet."
+        }
+    },
+    "attendance": {
+        "clockIn": "Clock in",
+        "clockOut": "Clock out",
+        "inSince": "In since {{time}}",
+        "offline": "Clocking in or out needs an internet connection.",
+        "duration": "{{h}} h {{m}} min",
+        "mine": {
+            "title": "My attendance",
+            "month": "Month",
+            "date": "Date",
+            "outlet": "Outlet",
+            "in": "In",
+            "out": "Out",
+            "duration": "Duration",
+            "status": "Status",
+            "empty": "No attendance entries this month."
+        },
+        "status": {
+            "open": "In",
+            "done": "Done",
+            "missed": "Missed clock-out",
+            "voided": "Voided"
+        },
+        "tags": {
+            "corrected": "Corrected",
+            "added": "Added by a manager"
         }
     }
 }

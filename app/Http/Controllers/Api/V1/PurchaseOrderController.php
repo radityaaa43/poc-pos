@@ -53,7 +53,7 @@ class PurchaseOrderController extends AppsPurchaseOrderController
     {
         return $this->ok([
             'suppliers' => Supplier::orderBy('name')->get(['id', 'name']),
-            'products' => Product::with('units:units.id,units.name,units.symbol')->orderBy('title')->get(['id', 'title', 'sku', 'buy_price', 'stock']),
+            'products' => Product::with('units:units.id,units.name,units.symbol')->where('is_composite', false)->orderBy('title')->get(['id', 'title', 'sku', 'buy_price', 'stock']),
             'warehouses' => $this->outletAccessService->warehousesFor($request->user()),
         ]);
     }

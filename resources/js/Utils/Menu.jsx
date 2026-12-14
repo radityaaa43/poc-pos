@@ -52,6 +52,8 @@ IconRulerMeasure,
     IconChefHat,
     IconAdjustments,
     IconCalendarEvent,
+    IconCalendarWeek,
+    IconClockCheck,
 } from "@tabler/icons-react";
 import hasAnyPermission from "./Permission";
 import React from "react";
@@ -406,6 +408,13 @@ export default function Menu() {
                     icon: <IconReceiptTax size={20} strokeWidth={1.5} />,
                     permissions: hasAnyPermission(["reports-access"]),
                 },
+                {
+                    title: t("sidebar.items.menuSoldOutReport"),
+                    href: route("reports.menu-sold-out.index"),
+                    active: url.startsWith("/dashboard/reports/menu-sold-out"),
+                    icon: <IconToolsKitchen2 size={20} strokeWidth={1.5} />,
+                    permissions: hasAnyPermission(["reports-access"]),
+                },
             ],
         },
         {
@@ -426,6 +435,13 @@ export default function Menu() {
                     permissions: hasAnyPermission(["expenses-record", "expenses-void"]),
                 },
                 {
+                    title: t("sidebar.items.myAttendance"),
+                    href: route("attendance.mine"),
+                    active: url.startsWith("/dashboard/attendance/mine"),
+                    icon: <IconClockCheck size={20} strokeWidth={1.5} />,
+                    permissions: hasAnyPermission(["attendance-clock"]),
+                },
+                {
                     title: t("sidebar.items.auditLogs"),
                     href: route("audit-logs.index"),
                     active: url.startsWith("/dashboard/audit-logs"),
@@ -438,6 +454,13 @@ export default function Menu() {
                     active: url.startsWith("/dashboard/fixed-costs"),
                     icon: <IconCalendarDollar size={20} strokeWidth={1.5} />,
                     permissions: hasAnyPermission(["fixed-costs-manage"]),
+                },
+                {
+                    title: t("sidebar.items.workSchedule"),
+                    href: route("attendance.roster.index"),
+                    active: url.startsWith("/dashboard/attendance/roster"),
+                    icon: <IconCalendarWeek size={20} strokeWidth={1.5} />,
+                    permissions: hasAnyPermission(["attendance-roster-manage", "attendance-clock"]),
                 },
             ],
         },

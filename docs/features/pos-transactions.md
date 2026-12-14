@@ -35,6 +35,7 @@ Menyediakan alur kasir cepat untuk pencarian produk, pengelolaan cart, checkout,
 - pelanggan berbatas piutang yang ditolak: dialog bayar sekarang atau minta pengecualian persetujuan (lihat `receivables.md`)
 - add customer langsung dari POS
 - **Menu habis hari ini** (#695): user dengan `menu-sold-out-manage` menandai sebuah menu **Tandai habis hari ini** dari kartu menu POS untuk outlet shift-nya; kartunya berlabel **Habis hari ini** dan tidak bisa ditambahkan, sampai **Tersedia lagi** atau tanggal berganti (`APP_TIMEZONE`). Keranjang yang sudah memuatnya ditolak saat checkout (semua metode, termasuk persetujuan kredit), saat dikirim sebagai pesanan meja, dan di API mobile (`sold_out` juga `true` di daftar produknya), sebelum ada pembayaran yang ditulis; keranjangnya tetap. Penjualan offline yang memuatnya tetap diterima saat sinkronisasi. Tanda tidak mengubah stok atau HPP; setiap perubahan tercatat di audit log (`menu.sold_out_marked`, `menu.sold_out_cleared`)
+- **Menu habis hari ini di QR dan filter POS** (#696): tab **Habis hari ini (n)** di POS menampilkan hanya menu yang ditandai (tersembunyi bila tidak ada). Di menu QR meja outlet itu menunya berlabel **Habis** dan tidak bisa ditambahkan. Pesanan QR yang memuat menu yang baru ditandai ditolak saat dikirim (pesanan tamu tetap di halaman), dan staf tidak bisa menerima pesanan QR yang masih menunggu dan memuatnya; stok tidak berubah, dan pesanan yang sudah diterima tidak tersentuh. POS offline menampilkan tanda dari katalog yang terakhir dimuat saat online
 - penjualan walk-in: tunai, QRIS, dan transfer selesai tanpa memilih pelanggan; pelanggan wajib hanya untuk memakai poin, voucher, atau harga member; pay later (Bayar Belakangan) tidak lagi butuh pelanggan: tamu cukup mengisi catatan minimal 2 karakter
 - Bill settings (**Tagihan**: service charge, PPN or PB1, cash rounding) are set per outlet; see [tax management](tax-management.md#bill-settings-tagihan-per-outlet). The service charge and the tax type change the total ([how](tax-management.md#how-a-bill-is-computed)); cash rounding changes only the cash handed over: at a rounding outlet the checkout button asks the rounded due (and refuses cash below it), the receipt prints **Pembulatan** and **Total tunai**, and the sale, its tax and every non-cash payment stay as computed. Cash rounding is computed per cash payment, so a split's cash tender rounds on its own amount and a retry or a settled bill rounds what it asks.
 - **Layar Pesanan Siap** / "Order-ready display" settings are set per outlet (Settings → Outlets → edit, or `PUT /api/v1/settings/outlets/{outlet}`; `outlets-update` and a recent password confirmation): `queue_enabled` (default off), `queue_prefix` (0 to 2 letters, stored upper case; empty clears it), `queue_digits` (2 to 4, default 3), `queue_reset_time` (HH:MM, default 00:00), `queue_ready_minutes` (1 to 120, default 15) and `queue_chime` (default on). An absent field is unchanged. Each effective change writes one `outlet.queue_settings_updated` audit row with the old and new values; the outlet lists return them as `queue_settings`. Only `QueueNumberSettingsService` reads or writes them.
@@ -127,8 +128,20 @@ recovers the sale from its receipt (`transactions.print`) instead of cancelling 
   sale into a **partly paid split** (`payment_method = split`, Belum Lunas) and leaves the rest to **Bayar selisih**, by
   any method. The money counts in the shift that holds the transfer while it is open, else in the confirming user's open
   shift at the sale's outlet (refused without one); a closed recap never changes. The sale holds its shift close like any
-  partly paid split. A short receipt on a split sale, a sale with a completed return, a sale awaiting discount approval,
-  a Bayar Belakangan bill or a dine-in bill is still refused and records nothing (#507 BR-6).
+  partly paid split. A short receipt on a sale awaiting discount approval
+  is refused and records nothing.
+- **A bill received short** (#648): on a dine-in bill, or a Bayar Belakangan bill without a receivable, the amount is
+  recorded the same way, but the sale stays a bill (a dine order stays in progress) that owes only what it holds no
+  money for (`Transaction::owedTotal()`). **Belum Lunas** and Riwayat show that rest with **Bayar selisih**, and any
+  method pays it. The money received is never deleted or asked again: paying the rest keeps its paid tender (also when
+  that payment fails or its transfer is rejected), and the guest is sent to the counter. Such a bill is not split or
+  paid together (`messages.bill_split.has_received`, naming its invoice) and is not retried from its receipt. A completed return that
+  covers what is still owed makes it **Lunas**, with any excess flagged. That decision locks the sale's tenders after the
+  sale, so a transfer confirmed while the return waited for the sale is counted (#726).
+- **Split and returned sales** (#647): on a split sale only the transfer part is short and the other parts stay as they
+  are; after a return the amount is measured against what the sale still owes, and a partly paid sale with a return keeps
+  **Bayar selisih** and holds its close. A completed return that brings what is owed to or below the money received makes
+  the sale **Lunas**, with any excess flagged "Bayar ganda - refund manual". Such sales are no longer refused.
 - **Paid more than owed after a return** (#444): when a waiting gateway charge or bank transfer makes a sale paid for more
   than `Transaction::owedAfterReturns()` (total less the completed returns that refunded nothing), the sale is paid, the
   excess goes to `overpaid_amount`, "Bayar ganda — refund manual" is set, the sale page names the amount and one audit

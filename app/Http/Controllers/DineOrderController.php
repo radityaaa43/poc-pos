@@ -9,6 +9,7 @@ use App\Models\Setting;
 use App\Services\AddOnOrderService;
 use App\Services\DineOrderOnlinePaymentService;
 use App\Services\DineOrderService;
+use App\Services\MenuSoldOutService;
 use App\Services\Modifiers\ModifierSelection;
 use App\Services\OutletAccessService;
 use App\Services\PricingService;
@@ -27,6 +28,7 @@ class DineOrderController extends Controller
         private OutletAccessService $outletAccessService,
         private AddOnOrderService $addOnOrder,
         private DineOrderService $dineOrders,
+        private MenuSoldOutService $menuSoldOut,
     ) {}
 
     public function store(Request $request, string $token)
@@ -72,6 +74,9 @@ class DineOrderController extends Controller
             ->where('is_raw_material', false)
             ->get()
             ->keyBy('id');
+
+        // The menu left open may still offer what staff have marked since (REQ-014 AC-12).
+        $this->menuSoldOut->refuseMarked($productModels, $outlet, 'order', 'qr_refused');
 
         $previews = $this->pricingService->previewProducts($productModels, null, null, $outlet);
         // Options are checked for the outlet's own warehouse at submit; accept re-resolves against the shift's warehouse.

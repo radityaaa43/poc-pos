@@ -29,7 +29,7 @@ Menangani master supplier dan pencatatan hutang supplier beserta pelunasannya.
 
 - `suppliers-access`
 - `payables-access`
-- `payables-pay`
+- `payables-pay`: secara default hanya `super-admin` dan role bawaan `finance` yang memilikinya (kasir dan manager tidak); toko dapat mencentangnya untuk role lain di halaman Roles
 
 ## Alur User
 

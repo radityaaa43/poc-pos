@@ -1,0 +1,5 @@
+# 102-attendance-clock
+
+| Steps | Roles |
+|---|---|
+| `01-clock-in` (REQ-015 AC-01): **Absen masuk** toasts the WIB time, the bar shows **Masuk sejak** and **Absen pulang**, both buttons are 44 px tall; `02-clock-out` (AC-02): clocking out with another outlet active keeps the entry's outlet and toasts the total; `03-already-in` (AC-03): a stale tab's clock-in is refused with the outlet and time; `04-missed` (AC-04): a 17-hour entry is **Lupa absen pulang**, shows no duration and does not block a new clock-in; `05-double-tap` (AC-05): two clock-ins at once leave one open entry, a clock-out with none open is refused; `06-offline` (AC-06): no request is sent offline; `07-mine` (AC-07, BR-8): **Absensi saya** columns, **Dikoreksi** and **Ditambahkan manajer** tags, durations, month switch, empty month; `08-no-permission` (AC-08): no button, no menu entry, 403 on the page and on both posts; `09-outlet-delete` (BR-5): an outlet with an entry cannot be deleted; `10-english` (BR-7): buttons, bar and messages in English | own staff user with `attendance-clock` (09: super-admin; 08: a user without it) |

@@ -3,19 +3,29 @@
 namespace App\Testing\E2e\Scenarios;
 
 use App\Models\BankAccount;
+use App\Models\BillSplitPart;
 use App\Models\Cart;
 use App\Models\CashierShift;
 use App\Models\Category;
+use App\Models\DineArea;
+use App\Models\DineOrder;
+use App\Models\DiningTable;
 use App\Models\Outlet;
 use App\Models\PaymentFeeRate;
 use App\Models\PaymentSetting;
 use App\Models\Product;
+use App\Models\Receivable;
+use App\Models\ReceivablePayment;
 use App\Models\Setting;
 use App\Models\Transaction;
 use App\Models\User;
 use App\Models\Warehouse;
+use App\Services\BillPaymentGatewayService;
+use App\Services\BillPaymentService;
+use App\Services\BillSplitService;
 use App\Services\CashierShiftService;
 use App\Services\CheckoutService;
+use App\Services\DineOrderService;
 use App\Services\Payments\PaymentGatewayManager;
 use App\Services\StockWasteService;
 use App\Services\TransactionTenderService;
@@ -184,6 +194,74 @@ class PaymentFees
                 $status = app(TransactionTenderService::class)->confirmTransfer(Transaction::findOrFail($options['id']));
 
                 return ['status' => $status];
+            },
+
+            // A table bill of Rp 40.000 (one product, two at Rp 20.000) split in two equal parts, each part paid at the till
+            // through the ledger: --arg=pay=cash,bank_transfer (a transfer waits for `paymentfees.confirm-part`).
+            // Returns the id of the last part, the one a transfer leaves pending.
+            'paymentfees.table-bill' => function (array $options): array {
+                $admin = self::admin();
+                $shift = CashierShift::open()->where('user_id', $admin->id)->with('warehouse')->firstOrFail();
+                $outletId = $shift->warehouse->outlet_id;
+
+                $product = Product::create([
+                    'category_id' => Category::where('name', 'E2E Kategori')->firstOrFail()->id,
+                    'barcode' => 'E2E-'.Str::upper(Str::random(10)),
+                    'title' => 'Meja '.Str::upper(Str::random(6)),
+                    'buy_price' => 10000, 'sell_price' => 20000, 'stock' => 20,
+                    'tax_type' => 'exclusive', 'tax_rate' => 0,
+                ]);
+                $shift->warehouse->products()->attach($product->id, ['stock' => 20]);
+
+                $suffix = Str::upper(Str::random(5));
+                $area = DineArea::create(['name' => "Area {$suffix}", 'outlet_id' => $outletId, 'sort_order' => 0, 'is_active' => true]);
+                $table = DiningTable::create(['dine_area_id' => $area->id, 'name' => "M{$suffix}", 'capacity' => 4, 'is_active' => true]);
+                $order = DineOrder::create([
+                    'dine_table_id' => $table->id, 'cashier_id' => $admin->id, 'status' => DineOrder::STATUS_SUBMITTED,
+                    'submitted_at' => now(), 'payment_option' => DineOrder::PAY_AT_COUNTER, 'subtotal' => 40000, 'item_count' => 2,
+                ]);
+                $order->items()->create(['product_id' => $product->id, 'qty' => 2, 'price' => 20000]);
+                app(DineOrderService::class)->accept($order);
+
+                $split = app(BillSplitService::class)->create($table, 2, $admin);
+                $methods = explode(',', $options['pay']);
+                $last = null;
+                foreach ($split->parts()->orderBy('id')->get() as $index => $part) {
+                    $tender = $methods[$index] === 'cash'
+                        ? ['method' => 'cash', 'amount' => (int) $part->amount, 'cash_received' => (int) $part->amount]
+                        : ['method' => 'bank_transfer', 'amount' => (int) $part->amount, 'bank_account_id' => BankAccount::where('outlet_id', $outletId)->value('id')];
+                    app(BillPaymentService::class)->payPart($part, [$tender], $admin);
+                    $last = $part->id;
+                }
+
+                return ['part_id' => $last];
+            },
+
+            // Confirms the waiting bank transfer of one table-bill part, as the cashier does when the money shows in the bank.
+            'paymentfees.confirm-part' => function (array $options): array {
+                $payment = app(BillPaymentGatewayService::class)->confirmTransfer(BillSplitPart::findOrFail($options['id']), self::admin());
+
+                return ['status' => $payment->status];
+            },
+
+            // One payment on the receivable of a credit sale (`pay=later`), dated --arg=days_ago days back (default today),
+            // as the receivables screen does with the date the user types.
+            'paymentfees.receivable-payment' => function (array $options): array {
+                $day = now()->subDays((int) ($options['days_ago'] ?? 0))->toDateString();
+                // A guest's credit sale leaves no receivable at checkout (only a customer with credit owes one): it gets the one a customer would.
+                $sale = Transaction::findOrFail($options['id']);
+                $receivable = Receivable::firstOrCreate(
+                    ['transaction_id' => $sale->id],
+                    ['invoice' => $sale->invoice, 'total' => $sale->grand_total, 'status' => 'unpaid'],
+                );
+                ReceivablePayment::create([
+                    'receivable_id' => $receivable->id,
+                    'paid_at' => $day,
+                    'amount' => (int) $options['amount'],
+                    'method' => $options['method'],
+                ]);
+
+                return ['day' => $day];
             },
 
             // Cancels a sale nobody paid, through the service `transactions:expire` uses (without expiring others).

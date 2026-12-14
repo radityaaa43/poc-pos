@@ -32,9 +32,11 @@ class ReadyScreenPublicController extends Controller
     {
         $screen = $this->screens->resolve($token);
         $wait = $screen ? null : $this->countFailure($request, $token);
+        $settings = $screen ? $this->queueSettings->get($screen->outlet) : null;
 
         $response = Inertia::render('Public/ReadyScreen', [
-            'state' => $screen ? $this->screens->stateOf($screen) : 'inactive',
+            'state' => $screen ? $this->screens->stateOf($screen, $settings) : 'inactive',
+            'chime' => $settings['queue_chime'] ?? false,
             'language' => $screen?->language,
             'outlet' => $screen?->outlet?->name,
             'screenName' => $screen?->name,
@@ -71,7 +73,8 @@ class ReadyScreenPublicController extends Controller
             'state' => $state,
             'outlet' => $screen->outlet?->name,
             'clock' => now()->format('H:i'),
-        ] + ($state === 'active' ? $this->board->forOutlet($screen->outlet, $settings) : ReadyBoardService::EMPTY));
+        ] + ($state === 'active' ? $this->board->forOutlet($screen->outlet, $settings) : ReadyBoardService::EMPTY)
+            + ['chime' => $settings['queue_chime']]);
     }
 
     /**

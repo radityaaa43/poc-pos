@@ -113,8 +113,6 @@ return [
         'already_paid' => 'Transaksi sudah dibayar.',
         'share_success' => 'Transaksi berhasil dishare.',
         'print_success' => 'Struk siap dicetak.',
-        // BR-6 (#507): a transfer receipt below what it asked is refused with this, in both languages.
-        'received_below_ask' => 'Jumlah diterima kurang dari tagihan transfer (Rp :amount). Biarkan menunggu sampai kekurangannya masuk, atau tolak transfernya dan terima pembayaran dengan metode lain.',
         'transfer_rejected' => 'Transfer untuk invoice :invoice ditolak. Penjualan dapat dibayar dengan metode lain.',
         'reject_reason_required' => 'Alasan penolakan wajib diisi (minimal 3 huruf).',
         // #646: a short receipt on a pay-now single transfer is recorded; the rest is collected later.
@@ -501,6 +499,10 @@ return [
         'table_has_booking_at_outlet' => 'Meja ini punya reservasi outlet :outlet pada :time — tandai atau batalkan dulu',
     ],
 
+    'bill_split' => [
+        'has_received' => 'Tagihan :invoice sudah menerima sebagian pembayaran. Tagih sisanya dari tagihan itu di kasir.',
+    ],
+
     'bill_together' => [
         'empty' => 'Pilih minimal dua meja yang punya tagihan belum lunas.',
         'changed' => 'Tagihan berubah, muat ulang halaman.',
@@ -615,6 +617,14 @@ return [
         'cancel_old' => 'Biaya tetap yang bulan awalnya sudah lewat tidak bisa dibatalkan. Gunakan Akhiri.',
     ],
 
+    'attendance_roster' => [
+        'saved' => 'Jadwal kerja berhasil disimpan.',
+        'cleared' => 'Jadwal kerja berhasil dihapus.',
+        'same_time' => 'Jam selesai harus berbeda dari jam mulai.',
+        'past' => 'Jadwal hari yang sudah lewat tidak bisa diubah.',
+        'foreign_user' => 'Pilih staf dari outlet ini.',
+    ],
+
     /*
     |--------------------------------------------------------------------------
     | Validation Messages
@@ -650,9 +660,24 @@ return [
         'note_invalid' => 'Catatan maksimal 255 karakter.',
         'key_invalid' => 'Formulir tidak lengkap. Muat ulang halaman lalu coba lagi.',
         'audit_recorded' => 'Biaya harian #:id dicatat.',
+        'voided' => 'Biaya harian dibatalkan.',
+        'already_voided' => 'Biaya ini sudah dibatalkan oleh :name.',
+        'reason_invalid' => 'Alasan wajib diisi, maksimal 500 karakter.',
+        'audit_voided' => 'Biaya harian #:id dibatalkan.',
     ],
     'menu_sold_out' => [
         'refused' => ':menu sudah habis hari ini. Hapus dari keranjang untuk melanjutkan.',
         'no_outlet' => 'Shift kasir tidak terhubung ke outlet.',
+        'qr_refused' => 'Maaf, :menu baru saja habis. Hapus dari pesanan untuk melanjutkan.',
+        'accept_refused' => 'Pesanan ini berisi :menu yang habis hari ini. Tolak pesanan atau minta tamu mengganti menu.',
+    ],
+    'attendance' => [
+        'clocked_in' => 'Absen masuk tercatat pukul :time.',
+        'clocked_out' => 'Absen pulang tercatat pukul :time. Total :duration.',
+        'duration' => ':h jam :m menit',
+        'already_in' => 'Anda sudah absen masuk di :outlet sejak :time.',
+        'not_in' => 'Anda belum absen masuk.',
+        'no_outlet' => 'Pilih outlet aktif sebelum absen.',
+        'outlet_delete_refused' => 'Outlet ini punya data absensi dan tidak bisa dihapus.',
     ],
 ];

@@ -29,8 +29,8 @@ name the date you read it.
    item under `## Business acceptance criteria` with the criterion it covers (`- [ ] [AC-01] ...`). Only IDs, numbers and short
    names go into the tracker: no copied confidential text, no personal data.
 5. **Split** (`/to-tickets`) into thin end-to-end slices (all layers plus tests for one behavior)
-   that merge independently, not into a backend ticket and a frontend ticket. Mark order with
-   `Blocked by #<n>`.
+   that merge independently, not into a backend ticket and a frontend ticket. Mark order with a
+   native blocked-by link plus a `Blocked by #<n>` line ([`docs/agents/issue-tracker.md`](docs/agents/issue-tracker.md) → Blocking).
 6. **Plan, then build.** Exactly one `module:*` label per ticket. Business / PM moves a ticket that
    meets the Definition of Ready to Planning; the Tech Lead plans it, sets Effort and a `Builder:`,
    and sets `ready-for-agent`; the developer runs `/ship-issue <n>` (roles and board:
@@ -190,6 +190,7 @@ on every turn.
 
 | Check | Blocks? | What it checks |
 |---|---|---|
+| Tests → Changes (`tests.yml`) | no | Whether the PR changes anything besides Markdown and `docs/`; if not, Backend and E2E are skipped (a skipped job counts as passed). Pushes to `main` always run them |
 | Tests → Frontend (`tests.yml`) | yes | Vitest coverage, the e2e scaffold test and the production build (`npm run build`), with a coverage summary and the `frontend-coverage` artifact |
 | Tests → Backend (`tests.yml`) | yes | `composer validate`, Pint on changed PHP files (`--diff=origin/main`), PHPUnit on MySQL 8.4 with pcov line coverage, summary and `backend-coverage` artifact |
 | Tests → E2E (shard i/N) (`tests.yml`) | no (informational; `E2E` is the gate) | Playwright features against the real app on MySQL, one job per shard (`tests/e2e/README.md`) |
@@ -218,7 +219,7 @@ criteria needs, per criterion, a test under `tests/e2e/features/` tagged `@<ID>-
 (`{ tag: '@REQ-002-AC-05' }`; it may come from an earlier PR, `fixme`/`skip` tests do not count) or an
 exception with a reason on the `E2E:` line (`E2E: AC-07 none — data migration`). The *PR checklist*
 reads the tags from the PR's checkout (`e2e_rule.ac_tags`); the `E2E` check runs them; the reviewer
-judges whether the test really proves the criterion. CI does not deploy: deploying to the VPS is a manual step outside CI/CD (ADR 0001).
+judges whether the test really proves the criterion. CI does not deploy; Coolify deploys every push to `main` (ADR 0003, `docs/deployment.md`).
 
 All limits and lists live in `.github/governance.json` (a Standards file).
 

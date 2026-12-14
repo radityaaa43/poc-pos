@@ -685,7 +685,7 @@ class TransactionController extends Controller
 
         // Pay-another-way choices are only needed while the sale can be retried.
         $retryable = $this->paymentRetryService->isRetryable($transaction);
-        $transaction->forceFill(['retry_amount' => $retryable ? $this->paymentRetryService->amountFor($transaction) : null, 'amount_due' => $transaction->reducedAmountDue(), 'can_confirm_transfer' => app(TransactionTenderService::class)->canConfirmTransfer($transaction), 'transfer_due' => app(TransactionTenderService::class)->transferDue($transaction), ...$transaction->cashRefundNotice()]);
+        $transaction->forceFill(['retry_amount' => $retryable ? $this->paymentRetryService->amountFor($transaction) : null, 'amount_due' => $transaction->reducedAmountDue(), 'can_confirm_transfer' => app(TransactionTenderService::class)->canConfirmTransfer($transaction), 'transfer_due' => app(TransactionTenderService::class)->transferDue($transaction), 'transfer_short_below' => app(TransactionTenderService::class)->shortBelow($transaction), ...$transaction->cashRefundNotice()]);
         $outlet = $retryable ? $transaction->warehouse?->outlet : null;
 
         return Inertia::render('Dashboard/Transactions/Print', [
@@ -809,7 +809,7 @@ class TransactionController extends Controller
             return [
                 ...$transaction->toArray(),
                 // what the dialogs ask: after returns, not the grand total; the ask only for a row that can confirm
-                'can_create_sales_return' => $canCreateSalesReturn, 'partly_paid_split' => $transaction->isPartlyPaidSplit(), 'can_confirm_transfer' => $confirmableTransfer[$transaction->id] ?? false, 'transfer_due' => ($confirmableTransfer[$transaction->id] ?? false) ? app(TransactionTenderService::class)->transferDue($transaction) : null,
+                'can_create_sales_return' => $canCreateSalesReturn, 'partly_paid_split' => $transaction->isPartlyPaidSplit(), 'can_confirm_transfer' => $confirmableTransfer[$transaction->id] ?? false, 'transfer_due' => ($confirmableTransfer[$transaction->id] ?? false) ? app(TransactionTenderService::class)->transferDue($transaction) : null, 'transfer_short_below' => ($confirmableTransfer[$transaction->id] ?? false) ? app(TransactionTenderService::class)->shortBelow($transaction) : null,
                 ...($salesReturnTablesReady ? $transaction->screenAmounts() : ['owed_total' => (int) $transaction->grand_total]),
             ];
         });

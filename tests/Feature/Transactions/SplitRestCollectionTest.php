@@ -385,21 +385,21 @@ class SplitRestCollectionTest extends TestCase
         $this->assertSame(2, $sale->tenders()->count());
     }
 
-    public function test_split_with_a_completed_return_is_not_collectable(): void
+    // #647 BR-2: 20000 with 5000 paid and a 4000 return still owes 11000.
+    public function test_split_with_a_completed_return_takes_the_rest_of_what_it_still_owes(): void
     {
         $sale = $this->failedSplit();
         SalesReturn::create([
             'code' => 'SR-REST-'.++self::$seq, 'transaction_id' => $sale->id,
-            'status' => 'completed', 'total_return_amount' => 0,
+            'status' => 'completed', 'total_return_amount' => 4000,
         ]);
 
-        // A completed return leaves the partly-paid-split predicate: the sale cannot take a rest.
         $this->actingAs($this->cashier)
-            ->post(route('transactions.retry-payment', $sale), ['payment_method' => 'cash', 'cash_amount' => 20000])
-            ->assertSessionHasErrors('payment');
+            ->post(route('transactions.retry-payment', $sale), ['payment_method' => 'cash', 'cash_amount' => 11000])
+            ->assertSessionHasNoErrors();
 
-        $this->assertSame('failed', $sale->fresh()->payment_status);
-        $this->assertSame(0, $sale->fresh()->payment_attempt);
+        $this->assertSame('paid', $sale->fresh()->payment_status);
+        $this->assertSame(16000, (int) $sale->tenders()->where('payment_status', 'paid')->sum('amount'));
     }
 
     public function test_a_restocked_split_is_not_collectable(): void

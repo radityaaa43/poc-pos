@@ -35,7 +35,7 @@ class ReadyScreenPublicTest extends TestCase
             ->where('stateUrl', "/layar/{$token}/state"));
 
         $this->poll($token)->assertOk()->assertExactJson([
-            'state' => 'active', 'outlet' => 'Outlet MAL', 'clock' => '03:04', 'preparing' => [], 'ready' => [], 'preparing_more' => 0, 'ready_more' => 0,
+            'state' => 'active', 'outlet' => 'Outlet MAL', 'clock' => '03:04', 'preparing' => [], 'ready' => [], 'preparing_more' => 0, 'ready_more' => 0, 'chime' => true,
         ]);
     }
 
@@ -162,7 +162,7 @@ class ReadyScreenPublicTest extends TestCase
         app(QueueNumberSettingsService::class)->update($outlet, ['queue_enabled' => $displayOn]);
 
         $this->poll($token)->assertOk()->assertExactJson([
-            'state' => 'disabled', 'outlet' => 'Outlet MAL', 'clock' => '03:04', 'preparing' => [], 'ready' => [], 'preparing_more' => 0, 'ready_more' => 0,
+            'state' => 'disabled', 'outlet' => 'Outlet MAL', 'clock' => '03:04', 'preparing' => [], 'ready' => [], 'preparing_more' => 0, 'ready_more' => 0, 'chime' => true,
         ]);
         $this->get(route('ready-screen.show', $token))->assertOk()
             ->assertInertia(fn (Assert $page) => $page->where('state', 'disabled'));

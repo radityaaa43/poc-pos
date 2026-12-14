@@ -258,11 +258,17 @@ class Transaction extends Model
     /** Bayar sekarang sales: never a bill (pay later or dine-in), one with a completed return (BR-15) or a cancelled one. */
     public function scopePayNow($query)
     {
+        return $query->payNowKind()
+            ->whereDoesntHave('salesReturns', fn ($returns) => $returns->where('status', 'completed'));
+    }
+
+    /** The same without the return rule: a sale with money received stays collectable after a return (#647). */
+    public function scopePayNowKind($query)
+    {
         return $query->where('is_pay_later', false)
             ->whereNotIn('payment_method', ['pay_later', self::METHOD_OPEN_BILL])
             ->doesntHave('dineOrder')
             ->doesntHave('receivable')
-            ->whereDoesntHave('salesReturns', fn ($returns) => $returns->where('status', 'completed'))
             ->notRestocked();
     }
 
@@ -274,10 +280,18 @@ class Transaction extends Model
             ->whereDoesntHave('tenders', self::receivedTender());
     }
 
+    /** Pay-later and dine-in bills, never a credit sale: a short transfer leaves them bills that owe less (#648). */
+    public function scopeBillKind($query)
+    {
+        return $query->where(fn ($bills) => $bills->where('is_pay_later', true)->orWhereHas('dineOrder'))
+            ->doesntHave('receivable')
+            ->notRestocked();
+    }
+
     /** Bayar sekarang split sales with some money received but not all of it: they hold their shift's close (#396). */
     public function scopePartlyPaidSplit($query)
     {
-        return $query->payNow()
+        return $query->payNowKind()
             ->where('payment_method', 'split')
             ->where('payment_status', '!=', 'paid')
             ->whereHas('tenders', self::receivedTender());
@@ -330,9 +344,15 @@ class Transaction extends Model
     /** What is still owed after returns, paid tenders and the split parts already paid (paid allocations). */
     public function owedTotal(): int
     {
-        return max(0, $this->unpaidAmount() - (int) $this->billPaymentAllocations()
+        return max(0, $this->unpaidAmount() - $this->paidAllocationsTotal());
+    }
+
+    /** What the split ledger has already collected on this bill. */
+    public function paidAllocationsTotal(): int
+    {
+        return (int) $this->billPaymentAllocations()
             ->whereHas('payment', fn ($query) => $query->where('status', BillPayment::STATUS_PAID))
-            ->sum('amount'));
+            ->sum('amount');
     }
 
     /** @return HasMany<BillPaymentAllocation, $this> */
@@ -445,9 +465,28 @@ class Transaction extends Model
             return null;
         }
 
-        $due = $this->amountDue();
+        $due = $this->owesRestAsBill() ? $this->owedTotal() : $this->amountDue();
 
-        return $due < (int) $this->grand_total ? $due : null;
+        if ($due >= (int) $this->grand_total) {
+            return null;
+        }
+
+        // A partly paid sale with a return owes only what its paid parts leave (#647 BR-2).
+        return $this->isPartlyPaidSplit() ? $this->unpaidAmount() : $due;
+    }
+
+    /**
+     * A payable bill with money received asks only the rest (#648). Every other sale keeps amountDue(). Reads without
+     * setting relations, like amountDue().
+     */
+    private function owesRestAsBill(): bool
+    {
+        $related = fn (string $name) => $this->relationLoaded($name) ? $this->getRelation($name) : $this->{$name}()->getResults();
+
+        return in_array($this->payment_status, self::OPEN_BILL_PAYABLE, true)
+            && $related('tenders')->contains('payment_status', TransactionTender::STATUS_PAID)
+            && ($this->is_pay_later || $related('dineOrder'))
+            && ! $related('receivable');
     }
 
     /**
@@ -459,8 +498,9 @@ class Transaction extends Model
     public function screenAmounts(): array
     {
         $returned = (int) $this->getRelationValue('salesReturns')->where('status', 'completed')->sum('total_return_amount');
+        $owed = $this->owesRestAsBill() ? $this->owedTotal() : max(0, (int) $this->grand_total - $returned);
 
-        return ['owed_total' => max(0, (int) $this->grand_total - $returned), 'amount_due' => $this->reducedAmountDue()];
+        return ['owed_total' => $owed, 'amount_due' => $this->reducedAmountDue()];
     }
 
     /** The relations screenAmounts() reads beyond receivable and dineOrder, for a list of sales, and the abandoned-claim flag. */

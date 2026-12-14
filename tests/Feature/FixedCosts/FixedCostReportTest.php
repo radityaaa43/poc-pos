@@ -50,8 +50,9 @@ class FixedCostReportTest extends TestCase
 
         $summary = $this->summary();
 
-        $this->assertSame(['fixed_cost', 'payment_fee'], array_column($summary['cost_lines'], 'key'));
-        $this->assertSame(['key' => 'fixed_cost', 'amount' => 1_000_000, 'failed' => false], $summary['cost_lines'][0]);
+        $this->assertSame(['operating_expense', 'fixed_cost', 'payment_fee'], array_column($summary['cost_lines'], 'key'));
+        $this->assertSame(['key' => 'operating_expense', 'amount' => 0, 'failed' => false], $summary['cost_lines'][0]);
+        $this->assertSame(['key' => 'fixed_cost', 'amount' => 1_000_000, 'failed' => false], $summary['cost_lines'][1]);
         $this->assertSame(1_000_000, $summary['fixed_cost_total']);
         $this->assertSame(500_000, $summary['net_profit']);
     }
@@ -102,8 +103,9 @@ class FixedCostReportTest extends TestCase
 
         $summary = $this->summary([$filter => $filter === 'warehouse_id' ? $this->warehouse->id : '1']);
 
-        $this->assertSame(['fixed_cost', 'payment_fee'], array_column($summary['cost_lines'], 'key'));
-        $this->assertSame(['key' => 'fixed_cost', 'amount' => null, 'failed' => false], $summary['cost_lines'][0]);
+        $this->assertSame(['operating_expense', 'fixed_cost', 'payment_fee'], array_column($summary['cost_lines'], 'key'));
+        $this->assertSame(['key' => 'operating_expense', 'amount' => null, 'failed' => false], $summary['cost_lines'][0]);
+        $this->assertSame(['key' => 'fixed_cost', 'amount' => null, 'failed' => false], $summary['cost_lines'][1]);
         $this->assertNull($summary['fixed_cost_total']);
         $this->assertNull($summary['net_profit']);
     }
@@ -139,7 +141,8 @@ class FixedCostReportTest extends TestCase
 
         $this->getJson('/api/v1/reports/profits?start_date=2027-01-01&end_date=2027-01-10')
             ->assertOk()
-            ->assertJsonPath('data.summary.cost_lines.0.amount', 1_000_000)
+            ->assertJsonPath('data.summary.fixed_cost_total', 1_000_000)
+            ->assertJsonPath('data.summary.cost_lines.1.amount', 1_000_000)
             ->assertJsonPath('data.summary.net_profit', -1_000_000);
     }
 

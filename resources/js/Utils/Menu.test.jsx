@@ -68,6 +68,19 @@ describe("sidebar Menu", () => {
     });
 
     it.each([
+        [["attendance-roster-manage"], 1],
+        [["attendance-clock"], 1],
+        [["attendance-manage"], 0],
+    ])("shows the work schedule for %j: %i entry", (perms, count) => {
+        // REQ-015 AC-09, AC-13 (#716): the manager and the staff member who clocks in both open it.
+        const granted = leaves(
+            renderMenu({ auth: { super: false, permissions: Object.fromEntries(perms.map((p) => [p, true])) } }),
+        ).filter((i) => i.href === "/attendance.roster.index" && i.permissions === true);
+
+        expect(granted).toHaveLength(count);
+    });
+
+    it.each([
         [["dine-orders-prepare"], 1],
         [["dine-orders-handover"], 1],
         [["dine-orders-access"], 0],
@@ -158,6 +171,15 @@ describe("sidebar Menu", () => {
         ).filter((i) => i.permissions === true);
 
         expect(granted.map((i) => i.href)).toContain("/reports.tax.index");
+    });
+
+    // #709 BR-1, TC-5.
+    it("shows the sold-out menu report only to users with reports-access", () => {
+        const entry = (permissions) =>
+            leaves(renderMenu({ auth: { super: false, permissions } })).find((i) => i.href === "/reports.menu-sold-out.index");
+
+        expect(entry({ "reports-access": true }).permissions).toBe(true);
+        expect(entry({ "profits-access": true }).permissions).toBe(false);
     });
 
     it.each([

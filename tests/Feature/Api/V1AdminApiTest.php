@@ -601,7 +601,7 @@ class V1AdminApiTest extends TestCase
         $this->getJson('/api/v1/reports/profits')
             ->assertOk()
             ->assertJsonStructure(['data' => ['transactions', 'summary', 'filters', 'cashiers', 'customers', 'warehouses']])
-            ->assertJsonStructure(['data' => ['summary' => ['profit_total', 'waste_cost_total', 'profit_after_waste', 'cost_lines', 'net_profit']]]);
+            ->assertJsonStructure(['data' => ['summary' => ['profit_total', 'waste_cost_total', 'profit_after_waste', 'cost_lines', 'operating_expense_total', 'net_profit']]]); // @REQ-013-AC-29
     }
 
     public function test_insights_report(): void

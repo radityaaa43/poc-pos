@@ -13,6 +13,7 @@ use App\Models\SalesReturn;
 use App\Models\SalesReturnItem;
 use App\Models\Transaction;
 use App\Models\TransactionDetail;
+use App\Models\TransactionTender;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -728,6 +729,28 @@ class BillSplitService
 
         if ($bills->contains(fn (Transaction $bill) => $this->isInOpenSplit($bill, $locking))) {
             throw ValidationException::withMessages(['bill' => 'Tagihan ini sudah di-split. Batalkan split yang terbuka dulu.']);
+        }
+
+        self::refuseReceivedMoney($bills, $locking);
+    }
+
+    /**
+     * A bill holding money received is paid from itself (#648): the ledger would move it off the 'split' method the
+     * shift recap counts that money by.
+     *
+     * @param  Collection<int, Transaction>  $bills
+     */
+    public static function refuseReceivedMoney(Collection $bills, bool $locking): void
+    {
+        // A locking read when writing: a confirm may have recorded the money after this transaction's first read.
+        $holder = TransactionTender::whereIn('transaction_id', $bills->pluck('id')->all())
+            ->where('payment_status', TransactionTender::STATUS_PAID)
+            ->when($locking, fn ($tenders) => $tenders->sharedLock())
+            ->value('transaction_id');
+
+        if ($holder !== null) {
+            // Named: pay together picks several bills (#648 BR-4).
+            throw ValidationException::withMessages(['bill' => __('messages.bill_split.has_received', ['invoice' => $bills->firstWhere('id', $holder)->invoice])]);
         }
     }
 
