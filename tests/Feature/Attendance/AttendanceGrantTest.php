@@ -65,7 +65,7 @@ class AttendanceGrantTest extends TestCase
         Role::create(['name' => 'kasir-toko']);
         Role::create(['name' => 'gudang']);
 
-        (require database_path('migrations/2027_01_04_400001_grant_attendance_clock_permission.php'))->up();
+        (require database_path('migrations/2027_01_05_100001_grant_attendance_clock_permission.php'))->up();
 
         $this->assertSame([true, true], [$this->may('kasir-toko'), $this->may('gudang')]);
         // The seeder run that follows a deploy keeps it: the permission already has holders.
@@ -76,7 +76,7 @@ class AttendanceGrantTest extends TestCase
 
     public function test_migration_without_roles_is_a_no_op(): void
     {
-        (require database_path('migrations/2027_01_04_400001_grant_attendance_clock_permission.php'))->up();
+        (require database_path('migrations/2027_01_05_100001_grant_attendance_clock_permission.php'))->up();
 
         $this->assertSame(0, Permission::where('name', 'like', 'attendance-%')->count());
     }
