@@ -11,6 +11,10 @@ case "$1" in
   app|all)
     # Only the web container migrates; queue and scheduler start after it is healthy.
     php artisan migrate --force
+    # New permissions reach the built-in roles with the deploy that ships them (#753); both seeders are
+    # idempotent and leave a shop's own roles and an owner's revokes alone. Never DemoSeeder here.
+    php artisan db:seed --class=PermissionSeeder --force
+    php artisan db:seed --class=RoleSeeder --force
     [ -e public/storage ] || php artisan storage:link
     if [ "$1" = all ]; then
       # One container for hosts that cannot redeploy the queue and scheduler with each build (Northflank
