@@ -8,8 +8,8 @@ const superAdmin = roles.find((role) => role.key === 'super-admin');
 test.describe('POS checkout: walk-in sale and selling by the box', () => {
     test.describe.configure({ timeout: 240_000 });
 
-    // Question #133: Index.jsx and TransactionController allow a sale without a customer, but the button needs one.
-    test.fixme('a walk-in sale without a customer can be completed and shows as Umum in the history', async ({ asRole, arrange, uniq }) => {
+    // #133 (maintainer, 2026-11-25): a cash, QRIS or transfer sale may have no customer.
+    test('a walk-in sale without a customer can be completed and shows as Umum in the history', async ({ asRole, arrange, uniq }) => {
         const product = arrange('product', { title: uniq('walk-in'), stock: 10 });
         arrange('pos.open-shift', { cash: 100000 });
         const page = await asRole(cashier);
