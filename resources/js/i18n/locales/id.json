@@ -322,6 +322,7 @@
             "splitBillReport": "Laporan Split Bill",
             "taxReport": "Laporan Pajak",
             "fixedCosts": "Biaya tetap",
+            "workSchedule": "Jadwal kerja",
             "dailyExpenses": "Biaya Harian",
             "paymentFees": "Biaya pembayaran",
             "myAttendance": "Absensi saya",
@@ -2099,6 +2100,26 @@
         "cancel": "Batalkan",
         "reason": "Alasan pembatalan",
         "reasonShown": "Alasan: {{reason}}"
+    },
+    "attendanceRoster": {
+        "title": "Jadwal kerja",
+        "previousWeek": "Minggu sebelumnya",
+        "nextWeek": "Minggu berikutnya",
+        "staff": "Staf",
+        "empty": "Belum ada staf untuk outlet ini.",
+        "nextDay": "(+1)",
+        "editTitle": "{{name}}, {{date}}",
+        "startsAt": "Jam mulai",
+        "endsAt": "Jam selesai",
+        "days": {
+            "mon": "Senin",
+            "tue": "Selasa",
+            "wed": "Rabu",
+            "thu": "Kamis",
+            "fri": "Jumat",
+            "sat": "Sabtu",
+            "sun": "Minggu"
+        }
     },
     "expenses": {
         "title": "Biaya Harian",

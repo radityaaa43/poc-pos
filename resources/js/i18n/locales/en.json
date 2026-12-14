@@ -322,6 +322,7 @@
             "splitBillReport": "Split Bill Report",
             "taxReport": "Tax Report",
             "fixedCosts": "Fixed costs",
+            "workSchedule": "Work schedule",
             "dailyExpenses": "Daily Expenses",
             "paymentFees": "Payment fees",
             "myAttendance": "My attendance",
@@ -2099,6 +2100,26 @@
         "cancel": "Cancel cost",
         "reason": "Cancellation reason",
         "reasonShown": "Reason: {{reason}}"
+    },
+    "attendanceRoster": {
+        "title": "Work schedule",
+        "previousWeek": "Previous week",
+        "nextWeek": "Next week",
+        "staff": "Staff",
+        "empty": "No staff for this outlet yet.",
+        "nextDay": "(+1)",
+        "editTitle": "{{name}}, {{date}}",
+        "startsAt": "Start time",
+        "endsAt": "End time",
+        "days": {
+            "mon": "Monday",
+            "tue": "Tuesday",
+            "wed": "Wednesday",
+            "thu": "Thursday",
+            "fri": "Friday",
+            "sat": "Saturday",
+            "sun": "Sunday"
+        }
     },
     "expenses": {
         "title": "Daily Expenses",

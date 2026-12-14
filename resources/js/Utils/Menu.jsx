@@ -52,6 +52,7 @@ IconRulerMeasure,
     IconChefHat,
     IconAdjustments,
     IconCalendarEvent,
+    IconCalendarWeek,
     IconClockCheck,
 } from "@tabler/icons-react";
 import hasAnyPermission from "./Permission";
@@ -453,6 +454,13 @@ export default function Menu() {
                     active: url.startsWith("/dashboard/fixed-costs"),
                     icon: <IconCalendarDollar size={20} strokeWidth={1.5} />,
                     permissions: hasAnyPermission(["fixed-costs-manage"]),
+                },
+                {
+                    title: t("sidebar.items.workSchedule"),
+                    href: route("attendance.roster.index"),
+                    active: url.startsWith("/dashboard/attendance/roster"),
+                    icon: <IconCalendarWeek size={20} strokeWidth={1.5} />,
+                    permissions: hasAnyPermission(["attendance-roster-manage", "attendance-clock"]),
                 },
             ],
         },

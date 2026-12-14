@@ -617,6 +617,14 @@ return [
         'cancel_old' => 'Biaya tetap yang bulan awalnya sudah lewat tidak bisa dibatalkan. Gunakan Akhiri.',
     ],
 
+    'attendance_roster' => [
+        'saved' => 'Jadwal kerja berhasil disimpan.',
+        'cleared' => 'Jadwal kerja berhasil dihapus.',
+        'same_time' => 'Jam selesai harus berbeda dari jam mulai.',
+        'past' => 'Jadwal hari yang sudah lewat tidak bisa diubah.',
+        'foreign_user' => 'Pilih staf dari outlet ini.',
+    ],
+
     /*
     |--------------------------------------------------------------------------
     | Validation Messages
