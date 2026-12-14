@@ -192,7 +192,7 @@
         "/dashboard/attendance/mine": "allowed",
         "/dashboard/audit-logs": "forbidden",
         "/dashboard/fixed-costs": "forbidden",
-        "/dashboard/attendance/roster": "forbidden",
+        "/dashboard/attendance/roster": "allowed",
         "/dashboard/permissions": "forbidden",
         "/dashboard/roles": "forbidden",
         "/dashboard/users": "forbidden",
@@ -214,7 +214,7 @@
         "/dashboard/reports/kitchen-unprinted": "forbidden",
           "/dashboard/reports/modifiers": "forbidden"
       },
-      "sidebar": ["Dashboard", "Pelanggan", "Supplier", "Transaksi", "Riwayat Transaksi", "Piutang", "Aging & Pengingat", "Pengecualian kredit", "Hutang Supplier", "Member", "Pesanan Dine-In", "Layar Dapur", "Shift Kasir", "Absensi saya", "Profil Toko", "Loyalty", "Target Penjualan"]
+      "sidebar": ["Dashboard", "Pelanggan", "Supplier", "Transaksi", "Riwayat Transaksi", "Piutang", "Aging & Pengingat", "Pengecualian kredit", "Hutang Supplier", "Member", "Pesanan Dine-In", "Layar Dapur", "Shift Kasir", "Absensi saya", "Jadwal kerja", "Profil Toko", "Loyalty", "Target Penjualan"]
     },
     "stock-opname": {
       "pages": {
@@ -263,7 +263,7 @@
         "/dashboard/attendance/mine": "allowed",
         "/dashboard/audit-logs": "forbidden",
         "/dashboard/fixed-costs": "forbidden",
-        "/dashboard/attendance/roster": "forbidden",
+        "/dashboard/attendance/roster": "allowed",
         "/dashboard/permissions": "forbidden",
         "/dashboard/roles": "forbidden",
         "/dashboard/users": "forbidden",
@@ -285,7 +285,7 @@
         "/dashboard/reports/kitchen-unprinted": "forbidden",
           "/dashboard/reports/modifiers": "forbidden"
       },
-      "sidebar": ["Stock Opname", "Absensi saya"]
+      "sidebar": ["Stock Opname", "Absensi saya", "Jadwal kerja"]
     },
     "dine-orders": {
       "pages": {
@@ -334,7 +334,7 @@
         "/dashboard/attendance/mine": "allowed",
         "/dashboard/audit-logs": "forbidden",
         "/dashboard/fixed-costs": "forbidden",
-        "/dashboard/attendance/roster": "forbidden",
+        "/dashboard/attendance/roster": "allowed",
         "/dashboard/permissions": "forbidden",
         "/dashboard/roles": "forbidden",
         "/dashboard/users": "forbidden",
@@ -356,7 +356,7 @@
         "/dashboard/reports/kitchen-unprinted": "forbidden",
           "/dashboard/reports/modifiers": "forbidden"
       },
-      "sidebar": ["Pesanan Dine-In", "Layar Dapur", "Absensi saya"]
+      "sidebar": ["Pesanan Dine-In", "Layar Dapur", "Absensi saya", "Jadwal kerja"]
     }
   }
 }
