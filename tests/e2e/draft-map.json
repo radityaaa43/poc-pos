@@ -68,9 +68,13 @@
     "resources/js/Pages/Dashboard/Reports/SplitBill": ["95-split-bill-report"],
     "resources/js/Pages/Dashboard/Reports/ModifierSales": ["48-modifiers"],
     "resources/js/Pages/Dashboard/Reports/QrPayment": ["80-dine-online-payment"],
+    "resources/js/Pages/Dashboard/Reports/MenuSoldOut": ["101-menu-sold-out-report"],
 
     "resources/js/Pages/Dashboard/PaymentFees/": ["87-payment-fees"],
     "resources/js/Pages/Dashboard/Expenses/": ["100-daily-expenses"],
+    "resources/js/Pages/Dashboard/FixedCosts/": ["99-fixed-costs"],
+    "resources/js/Pages/Dashboard/Attendance/Mine": ["102-attendance-clock"],
+    "resources/js/Pages/Dashboard/Attendance/Roster": ["103-work-schedule"],
     "resources/js/Pages/Dashboard/AuditLogs/": ["17-audit-logs"],
     "resources/js/Pages/Dashboard/Users/": ["14-access-control"],
     "resources/js/Pages/Dashboard/Roles/": ["14-access-control"],
