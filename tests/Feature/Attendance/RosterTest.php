@@ -247,9 +247,9 @@ class RosterTest extends TestCase
         $log = AuditLog::where('event', 'attendance_roster.updated')->sole();
         $this->assertSame($this->manager->id, $log->user_id);
         $this->assertSame('attendance', $log->module);
-        // MySQL's JSON column reorders keys, so compare without order.
+        // MySQL's JSON columns reorder keys, so compare meta and after without order.
         $this->assertEquals(['outlet_id' => $this->outlet->id, 'user_id' => $ann->id], $log->meta);
-        $this->assertSame(['work_date' => '2027-03-16', 'start' => '08:00', 'end' => '16:00'], $log->after);
+        $this->assertEquals(['work_date' => '2027-03-16', 'start' => '08:00', 'end' => '16:00'], $log->after);
         $this->assertNull($log->target_label);
         $this->assertNull($log->auditable_type);
         $this->assertStringNotContainsString('Zelda', json_encode($log->getAttributes()));
