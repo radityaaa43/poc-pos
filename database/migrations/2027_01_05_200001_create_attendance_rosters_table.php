@@ -3,12 +3,9 @@
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
-use Spatie\Permission\Models\Permission;
-use Spatie\Permission\PermissionRegistrar;
 
 /**
  * REQ-015 T2: the weekly work schedule, one row per staff member, outlet and WIB date.
- * Also creates the three attendance permissions when the clock-in ticket has not shipped them yet, and grants none.
  */
 return new class extends Migration
 {
@@ -31,17 +28,10 @@ return new class extends Migration
             $table->unique(['user_id', 'outlet_id', 'work_date'], 'attendance_rosters_staff_day_unique');
             $table->index(['outlet_id', 'work_date'], 'attendance_rosters_outlet_day_index');
         });
-
-        app(PermissionRegistrar::class)->forgetCachedPermissions();
-        foreach (['attendance-clock', 'attendance-roster-manage', 'attendance-manage'] as $name) {
-            Permission::firstOrCreate(['name' => $name, 'guard_name' => 'web']);
-        }
-        app(PermissionRegistrar::class)->forgetCachedPermissions();
     }
 
     public function down(): void
     {
-        // The permissions stay: they are harmless and the clock-in ticket may own them.
         Schema::dropIfExists('attendance_rosters');
     }
 };

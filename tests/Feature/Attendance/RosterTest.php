@@ -247,7 +247,8 @@ class RosterTest extends TestCase
         $log = AuditLog::where('event', 'attendance_roster.updated')->sole();
         $this->assertSame($this->manager->id, $log->user_id);
         $this->assertSame('attendance', $log->module);
-        $this->assertSame(['outlet_id' => $this->outlet->id, 'user_id' => $ann->id], $log->meta);
+        // MySQL's JSON column reorders keys, so compare without order.
+        $this->assertEquals(['outlet_id' => $this->outlet->id, 'user_id' => $ann->id], $log->meta);
         $this->assertSame(['work_date' => '2027-03-16', 'start' => '08:00', 'end' => '16:00'], $log->after);
         $this->assertNull($log->target_label);
         $this->assertNull($log->auditable_type);
@@ -276,8 +277,8 @@ class RosterTest extends TestCase
         $this->assertSame(3, Permission::whereIn('name', self::ATTENDANCE)->count());
         $this->assertTrue(Role::findByName('super-admin')->hasPermissionTo('attendance-roster-manage'));
         $this->assertTrue(Role::findByName('manager')->hasPermissionTo('attendance-roster-manage'));
-        // T2 grants nothing to a shop's own roles: the built-in cashier role holds none of the three.
-        foreach (self::ATTENDANCE as $name) {
+        // The cashier only clocks in (REQ-015 BR-1): it neither plans the week nor manages attendance.
+        foreach (['attendance-roster-manage', 'attendance-manage'] as $name) {
             $this->assertFalse(Role::findByName('cashier')->hasPermissionTo($name));
         }
     }
