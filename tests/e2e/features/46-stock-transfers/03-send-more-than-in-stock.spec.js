@@ -2,8 +2,8 @@ import { test, expect } from '../../support/fixtures.js';
 import { role, acceptDialogs, stockCells, draftTransfer } from '../../support/inventory.js';
 
 test.describe('46-stock-transfers', () => {
-    // Bug #123: the refusal is never shown to the user (Show.jsx ignores errors.transfer).
-    test.fixme('sending more than the source holds is refused and tells the user why', async ({ asRole, arrange, uniq }) => {
+    // Bug #123 (fixed): the refusal was never shown to the user.
+    test('sending more than the source holds is refused and tells the user why', async ({ asRole, arrange, uniq }) => {
         const page = await asRole(role('manager'));
         const books = await asRole(role('manager'));
         acceptDialogs(page);

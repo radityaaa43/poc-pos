@@ -37,8 +37,8 @@ test.describe('POS history: list, filters and who sees what', () => {
         await expect(page.getByText('Lunas', { exact: true })).toBeVisible();
     });
 
-    // Bug #134: Tanggal is the raw UTC timestamp.
-    test.fixme('the history shows the sale date readably', async ({ asRole, arrange, uniq }) => {
+    // Bug #134 (fixed): Tanggal was the raw UTC timestamp.
+    test('the history shows the sale date readably', async ({ asRole, arrange, uniq }) => {
         const { invoice } = arrangeSale(arrange, uniq);
         const page = await asRole(cashier);
 

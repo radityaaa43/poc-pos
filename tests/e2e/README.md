@@ -59,9 +59,12 @@ PR is marked ready) and on PRs that change only Markdown or `docs/`.
 
 `critical.json` lists the flows where a bug loses money or stock, opens access or stops a sale: login and
 roles, the POS sale and its payments, receivables, shifts, returns, stock moves, purchasing and payables,
-payment webhooks and dine-in payment. The other folders stay here and run locally with `npm run test:e2e`,
-but CI does not run them and nobody keeps them up to date; a PR may delete one it makes obsolete. Moving a
-folder into or out of `critical.json` is a Standards change (AGENTS.md).
+payment webhooks and dine-in payment. The other folders run in the **nightly** `Tests` run on
+`main`, every day at 00:00 WIB (17:00 UTC; #757): there `E2E` takes every folder, with a 120-minute timeout,
+and Backend runs ParaTest. Start the same run by hand from the Actions tab (*Tests* → *Run workflow*). GitHub
+mails a red scheduled run; it gets its own issue and is fixed, or the obsolete spec deleted. A nightly run
+never deploys the demo (`deploy-demo.yml` deploys only after a push). Moving a folder into or out of
+`critical.json` is a Standards change (AGENTS.md).
 
 ## Adding e2e for a new feature
 

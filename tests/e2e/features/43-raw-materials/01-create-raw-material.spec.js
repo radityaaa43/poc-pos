@@ -33,7 +33,7 @@ test.describe('43-raw-materials', () => {
         await expect(row).toContainText('PCS');
         await expect(row).toContainText('Pusat');
         await expect(row).toContainText('KG (isi 1.000)');
-        const stock = await warehouseCell(page, row, /WH-E2E/);
+        const stock = await warehouseCell(page, row, /^WH-E2E(?!-)/);
         await expect(stock).toContainText('2.000');
         await expect(stock).toContainText('Rp 80');
     });

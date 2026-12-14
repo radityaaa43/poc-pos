@@ -30,7 +30,7 @@ test.describe('42-recipes', () => {
         // 2 portions use 36 g of beans, 400 ml of water and 2 cups.
         const admin = await asRole(role('super-admin'));
         await admin.goto(`/dashboard/raw-materials?search=${prefix}`);
-        const stockOf = async (name) => warehouseCell(admin, admin.getByRole('row', { name: new RegExp(`${prefix} ${name}`) }), /WH-E2E/);
+        const stockOf = async (name) => warehouseCell(admin, admin.getByRole('row', { name: new RegExp(`${prefix} ${name}`) }), /^WH-E2E(?!-)/);
         await expect(await stockOf('Biji')).toContainText('964');
         await expect(await stockOf('Air')).toContainText('9.600');
         await expect(await stockOf('Cup')).toContainText('98');

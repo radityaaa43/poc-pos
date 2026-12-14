@@ -24,8 +24,8 @@ async function readyToSplit(page, product, customer) {
 test.describe('POS checkout: split tender', () => {
     test.describe.configure({ timeout: 300_000 });
 
-    // Bug #153: the transfer part will wait for confirmation (maintainer's decision)
-    test.fixme('cash plus transfer pays one sale in two parts', async ({ asRole, arrange, uniq }) => {
+    // #153 (maintainer, 2026-11-25): the transfer part waits for confirmation like a single transfer.
+    test('cash plus transfer pays one sale in two parts', async ({ asRole, arrange, uniq }) => {
         const product = arrange('product', { title: uniq('split'), stock: 10 });
         const customer = arrange('pos.customer', { name: uniq('Agus') });
         const bank = arrange('pos.bank-account', { bank: uniq('BNI') });
@@ -58,13 +58,12 @@ test.describe('POS checkout: split tender', () => {
         await expect(page.getByText('Pilih rekening bank tujuan untuk tender transfer')).toBeVisible();
 
         await tenderRow(page, 1).locator('select').nth(1).selectOption({ label: `${bank.bank} - ${bank.account_number}` });
-        await finish(page);
+        const invoice = await finish(page);
 
-        // Receipt: split in two tenders. A split transfer counts as received at once (unlike a single transfer,
-        // which waits for a manager's confirmation, see 01-bank-transfer), so the sale is paid.
+        // Receipt: split in two tenders; the transfer part waits for confirmation, so the sale is not paid yet.
         await expect(page.getByText('Split Pembayaran', { exact: true })).toBeVisible();
         await expect(page.getByText('2 tender')).toBeVisible();
-        await expect(page.getByText('Lunas', { exact: true })).toBeVisible();
+        expect(arrange('shiftclose.sale-state', { invoice }).payment_status).not.toBe('paid');
     });
 
     test('paying more than the total in the two parts is refused', async ({ asRole, arrange, uniq }) => {

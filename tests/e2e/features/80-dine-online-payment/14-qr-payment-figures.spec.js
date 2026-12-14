@@ -35,10 +35,11 @@ test.describe('80-dine-online-payment: QR payment report figures', () => {
 
         const page = await asRole(role('manager'));
         await page.context().addInitScript(() => localStorage.setItem('i18nextLng', 'en'));
-        await page.goto(URL);
+        // A month no step sells in, so the card shows its empty note whatever earlier folders paid by QR.
+        await page.goto(`${URL}?month=2001-01`);
         // The breadcrumb and the card repeat the words; the page heading is the h1 inside main.
         await expect(page.getByRole('main').getByRole('heading', { level: 1, name: 'QR Online Payment' })).toBeVisible();
-        // The default outlet has no paid bill this month, so the card shows its empty note; its heading is always there.
+        // The card heading is always there.
         await expect(page.getByRole('heading', { name: 'Table QR online payment' })).toBeVisible();
         await expect(page.getByText('No paid QR bills this month')).toBeVisible();
     });

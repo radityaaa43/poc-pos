@@ -18,10 +18,13 @@ test.describe('Reports: credit exceptions', () => {
         arrange('pos.open-shift', { cash: 200000 });
         arrange('pos.cart', { product_id, qty: 30 });
 
+        // Other folders may have approved exceptions this month, so the count is checked as a difference.
+        const manager = await asRole(roleOf(roles, 'manager'));
+        const before = await approvedCount(manager);
+
         const cashier = await asRole(roleOf(roles, 'cashier'));
         await askException(cashier, approved.name);
 
-        const manager = await asRole(roleOf(roles, 'manager'));
         await decide(manager, approved.name, 'Setujui', 'Pelanggan lama, bayar minggu depan');
 
         // A second request that is denied: denied requests are in neither the list nor the count (BR-2).
@@ -29,10 +32,7 @@ test.describe('Reports: credit exceptions', () => {
         await askException(cashier, denied.name);
         await decide(manager, denied.name, 'Tolak', 'Tidak disetujui');
 
-        await manager.goto('/dashboard/credit-exceptions');
-        // The layout's banner carries the same title, so scope to the page's own heading.
-        await expect(manager.getByRole('main').getByRole('heading', { name: 'Pengecualian kredit' })).toBeVisible();
-        await expect(manager.getByText('1 pengecualian disetujui')).toBeVisible();
+        expect(await approvedCount(manager)).toBe(before + 1);
 
         const row = manager.getByRole('row', { name: new RegExp(approved.name) });
         await expect(row).toContainText(/Rp\s*300\.000/);
@@ -45,6 +45,15 @@ test.describe('Reports: credit exceptions', () => {
         await expect(manager.getByRole('row', { name: new RegExp(denied.name) })).toHaveCount(0);
     });
 });
+
+async function approvedCount(page) {
+    await page.goto('/dashboard/credit-exceptions');
+    // The layout's banner carries the same title, so scope to the page's own heading.
+    await expect(page.getByRole('main').getByRole('heading', { name: 'Pengecualian kredit' })).toBeVisible();
+    const text = await page.getByText(/\d+ pengecualian disetujui/).textContent();
+
+    return Number(text.match(/\d+/)[0]);
+}
 
 async function askException(page, customerName) {
     await openPos(page);

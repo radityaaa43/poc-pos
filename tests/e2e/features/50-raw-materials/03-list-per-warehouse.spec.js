@@ -27,21 +27,21 @@ test.describe('50-raw-materials', () => {
         const admin = await asRole(byKey('super-admin'));
         await admin.goto(url);
         await expect(admin.getByRole('columnheader', { name: /PUSAT/ })).toBeVisible();
-        await expect(admin.getByRole('columnheader', { name: /WH-E2E/ })).toBeVisible();
+        await expect(admin.getByRole('columnheader', { name: /^WH-E2E(?!-)/ })).toBeVisible();
         const adminRow = admin.getByRole('row', { name: new RegExp(title) });
         await expect(adminRow).toContainText('GRAM');
         await expect(adminRow).toContainText('Pusat');
         await expect(adminRow).toContainText('2.500');
         await expect(await warehouseCell(admin, adminRow, /PUSAT/)).toContainText(/9\.950\s*·\s*Rp\s*265,5/);
-        await expect(await warehouseCell(admin, adminRow, /WH-E2E/)).toContainText(/3\.000\s*·\s*Rp\s*250\b/);
+        await expect(await warehouseCell(admin, adminRow, /^WH-E2E(?!-)/)).toContainText(/3\.000\s*·\s*Rp\s*250\b/);
 
         // The outlet manager only sees the outlet's warehouse.
         const manager = await asRole(byKey('manager'));
         await manager.goto(url);
-        await expect(manager.getByRole('columnheader', { name: /WH-E2E/ })).toBeVisible();
+        await expect(manager.getByRole('columnheader', { name: /^WH-E2E(?!-)/ })).toBeVisible();
         await expect(manager.getByRole('columnheader', { name: /PUSAT/ })).toHaveCount(0);
         const managerRow = manager.getByRole('row', { name: new RegExp(title) });
-        await expect(await warehouseCell(manager, managerRow, /WH-E2E/)).toContainText(/3\.000\s*·\s*Rp\s*250\b/);
+        await expect(await warehouseCell(manager, managerRow, /^WH-E2E(?!-)/)).toContainText(/3\.000\s*·\s*Rp\s*250\b/);
         await expect(managerRow).not.toContainText('9.950');
     });
 });

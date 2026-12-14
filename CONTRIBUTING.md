@@ -193,7 +193,7 @@ on every turn.
 | Tests → Changes (`tests.yml`) | no | Whether the PR changes anything besides Markdown and `docs/`; if not, Backend and E2E are skipped (a skipped job counts as passed). Pushes to `main` always run them |
 | Tests → Frontend (`tests.yml`) | yes | Vitest coverage, the e2e scaffold test and the production build (`npm run build`), with a coverage summary and the `frontend-coverage` artifact |
 | Tests → Backend (`tests.yml`) | yes | `composer validate`, Pint on changed PHP files (`--diff=origin/main`), PHPUnit on MySQL 8.4 with pcov line coverage, summary and `backend-coverage` artifact |
-| Tests → E2E (`tests.yml`) | yes | One job: Playwright on the folders in `tests/e2e/critical.json`, in sequence, against the real app on MySQL; `playwright-report` artifact (`tests/e2e/README.md`) |
+| Tests → E2E (`tests.yml`) | yes | One job: Playwright on the folders in `tests/e2e/critical.json`, in sequence, against the real app on MySQL; `playwright-report` artifact (`tests/e2e/README.md`). The nightly run (00:00 WIB) and a hand-started one take every folder |
 | Tests → Backend (draft) (`tests.yml`) | no (drafts only) | The pull request steps of Backend: `composer validate`, Larastan, Pint on changed PHP files, PHPUnit on MySQL 8.4 |
 | PR checklist | yes | `Closes #`, Docs, AI used, Backlog lines; no AI attribution; a `feat` PR changes a file under `tests/e2e/features/` or says `E2E: none — <reason>`; each Backlog criterion has a tagged e2e test in a critical folder or a per-criterion exception (see below) |
 | Issue checklist | comments | Required sections and lines on new issues |
