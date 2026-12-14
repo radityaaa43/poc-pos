@@ -3,10 +3,10 @@ import { defineConfig, devices } from '@playwright/test';
 export default defineConfig({
     testDir: '.',
     globalSetup: './support/global-setup.js',
-    // One worker: steps share one database. CI scales out with --shard instead.
+    // One worker: steps share one database. CI runs only the folders in critical.json (README → In CI).
     workers: 1,
     retries: process.env.CI ? 1 : 0,
-    reporter: process.env.CI ? [['blob'], ['github'], ['list']] : 'list',
+    reporter: process.env.CI ? [['html', { open: 'never', outputFolder: '../../playwright-report' }], ['github'], ['list']] : 'list',
     outputDir: '../../test-results',
     expect: { timeout: 15_000 },
     use: {

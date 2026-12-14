@@ -13,9 +13,9 @@ Mermaid diagram, plus 1–2 sentences. Use GLOSSARY.md terms. -->
 ## Evidence
 
 <!-- One row per Done-when line, per AC on the Backlog line, and per plan item. Evidence = the e2e
-spec + its @REQ-<n>-AC-<n> / @BR-<n> / @TC-<n> tag, as the plan's test plan names it, for a criterion a user can see; a PHPUnit or Vitest test name
-for one no screen shows; a `path:line` for a code fact. No manual test, no screenshots (maintainer,
-2026-11-29): CI runs every test on this PR. Format: docs/agents/handoff.md → 2a. -->
+spec + its @REQ-<n>-AC-<n> / @BR-<n> / @TC-<n> tag for a criterion on a critical flow (tests/e2e/critical.json);
+a PHPUnit or Vitest test name for any other; a `path:line` for a code fact. No manual test, no screenshots
+(maintainer, 2026-11-29). Format: docs/agents/handoff.md → 2a. -->
 
 | # | Item (Done-when / AC / plan) | Done | Evidence |
 |---|---|---|---|
@@ -29,5 +29,5 @@ for one no screen shows; a `path:line` for a code fact. No manual test, no scree
 - **Backlog:** <!-- IDs and acceptance criteria this PR covers, or "none — <reason>" -->
 - **Docs:** <!-- files updated (README, GLOSSARY, docs/adr, AGENTS.md, changelog.d/<issue>-<slug>.md, ...), or "n/a — reason" -->
 - **Tests added/updated:** <!-- test files, or "none — reason" (e.g. no behavior change) -->
-- **E2E:** <!-- `feat` PRs: tests/e2e/features/<NN-feature>/ added or updated (`npm run e2e:new`), or "none — <reason>". Each Backlog criterion needs a test tagged @REQ-<n>-AC-<n>, or "AC-<n> none — <reason>" here (several: separate with ";"). Other PRs: optional -->
+- **E2E:** <!-- `feat` PRs: only for a critical flow (tests/e2e/critical.json): tests/e2e/features/<NN-feature>/ added or updated (`npm run e2e:new`); otherwise "none — not a critical flow; <PHPUnit/Vitest test>". Each Backlog criterion on a critical flow needs a test tagged @REQ-<n>-AC-<n> in a critical folder; any other: "AC-<n> none — <PHPUnit/Vitest test>" here (several: separate with ";"). Other PRs: optional -->
 - **Hotspot files touched:** <!-- which of the hotspot files in AGENTS.md, or "none" -->

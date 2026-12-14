@@ -152,6 +152,20 @@ class PrBody(unittest.TestCase):
         self.assertTrue(check_pr_body.problems(GOOD_PR, "2030-01-02T00:00:00Z", on, title="feat: x"))
         self.assertEqual(check_pr_body.problems(GOOD_PR, cfg=cfg(), title="feat: x"), [])
 
+    def test_ac_tags_count_only_in_critical_folders(self):
+        import json
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "tests/e2e").mkdir(parents=True)
+            (root / "tests/e2e/critical.json").write_text(json.dumps(["21-pos-checkout-cash"]))
+            for folder in ("21-pos-checkout-cash", "70-sales-report"):
+                (root / "tests/e2e/features" / folder).mkdir(parents=True)
+                (root / "tests/e2e/features" / folder / "01-x.spec.js").write_text(folder)
+            specs = check_pr_body.critical_specs(root, ["tests/e2e/features/"])
+        self.assertEqual(list(specs.values()), ["21-pos-checkout-cash"])
+
     def test_ac_tags(self):
         c = cfg(backlog__enabled=True, backlog__require_ac=True, backlog__id_regex=r"\bREQ-\d+\b",
                 e2e_rule__enabled=True, e2e_rule__ac_tags=True)

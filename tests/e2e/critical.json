@@ -1,0 +1,21 @@
+[
+    "00-smoke",
+    "01-role-matrix",
+    "14-access-control",
+    "20-pos-cart",
+    "21-pos-checkout-cash",
+    "22-pos-checkout-payments",
+    "23-pos-receivable",
+    "25-cashier-shifts",
+    "27-sales-returns",
+    "29-receivables",
+    "44-stock-mutations",
+    "45-stock-opname",
+    "46-stock-transfers",
+    "52-purchase-orders",
+    "53-goods-receiving",
+    "55-payables",
+    "79-payment-webhooks",
+    "80-dine-online-payment",
+    "83-dine-table-orders"
+]

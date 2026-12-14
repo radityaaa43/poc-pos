@@ -3,10 +3,9 @@ name: Tests
 on:
   pull_request:
     branches: [main]
-    # A draft runs a light set: "Backend (draft)", and "E2E (draft)" when the branch changes a spec or a path that
-    # tests/e2e/draft-map.json lists. The required jobs skip drafts and run once, when the PR is marked ready
-    # (2026-11-29: half of all runs were cancelled by the push that answered a pre-review). The draft jobs have
-    # their own names, so none of them can stand in for a required check.
+    # A draft runs only "Backend (draft)". The required jobs skip drafts and run once, when the PR is marked ready
+    # (2026-11-29: half of all runs were cancelled by the push that answered a pre-review). The draft job has
+    # its own name, so it can't stand in for a required check.
     types: [opened, synchronize, reopened, ready_for_review]
   push:
     branches: [main]
@@ -265,18 +264,15 @@ jobs:
       - name: Run backend tests in parallel
         run: php artisan test --parallel --processes=4
 
-  # "e2e-draft" below repeats this job's app bring-up for draft PRs: change both together.
+  # One job, the folders in tests/e2e/critical.json in sequence (owner, 2026-12-14, #755): the whole suite
+  # was ~45 min of Playwright over six shards, most of it on screens where a bug costs little.
   e2e:
-    name: E2E (shard ${{ matrix.shard }}/${{ strategy.job-total }})
+    name: E2E
     needs: changes
-    if: needs.changes.outputs.code == 'true'
+    # Also runs (and fails below) when `changes` itself failed, so tests can't be skipped by accident.
+    if: ${{ !cancelled() && (github.event_name == 'push' || !github.event.pull_request.draft) && (needs.changes.result != 'success' || needs.changes.outputs.code == 'true') }}
     runs-on: ubuntu-latest
-    timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        # 2026-12-14: 3 shards took 17-19 min each, all of it Playwright (workers: 1); setup is ~1.5 min.
-        shard: [1, 2, 3, 4, 5, 6]
+    timeout-minutes: 40
     services:
       mysql:
         image: mysql:8.4
@@ -311,10 +307,20 @@ jobs:
       AUTH_FORGOT_PASSWORD_THROTTLE: 1000,1
       PHP_CLI_SERVER_WORKERS: 4
     steps:
+      - name: Fail if Changes failed
+        if: needs.changes.result != 'success'
+        run: exit 1
+
       - name: Checkout code
         uses: actions/checkout@v4
         with:
           persist-credentials: false
+
+      - name: Check the critical folders exist
+        run: |
+          for f in $(jq -r '.[]' tests/e2e/critical.json); do
+            [ -d "tests/e2e/features/$f" ] || { echo "::error::tests/e2e/critical.json names $f, which has no folder"; exit 1; }
+          done
 
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
@@ -365,211 +371,25 @@ jobs:
           cat storage/logs/serve.log
           exit 1
 
-      - name: Run e2e shard
-        # The database was reset above, and each shard job has its own.
-        run: npx playwright test -c tests/e2e/playwright.config.js --shard="$SHARD/$SHARD_TOTAL"
+      - name: Run the critical e2e folders
+        # One file filter per folder; the trailing slash keeps 20-pos-cart from matching 20-po-purchased-by.
+        run: npx playwright test -c tests/e2e/playwright.config.js $(jq -r '.[] | "features/\(.)/"' tests/e2e/critical.json)
         env:
-          E2E_SKIP_RESET: 1
+          E2E_SKIP_RESET: 1 # the database was reset above
           E2E_BASE_URL: http://127.0.0.1:8010
-          SHARD: ${{ matrix.shard }}
-          SHARD_TOTAL: ${{ strategy.job-total }}
-
-      - name: Upload blob report
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: blob-report-${{ matrix.shard }}
-          path: blob-report
-          retention-days: 1
-
-      - name: Upload app logs
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: e2e-logs-${{ matrix.shard }}
-          path: storage/logs
-          retention-days: 7
-
-  e2e-report:
-    name: E2E
-    needs: [changes, e2e]
-    # Also runs (and fails below) when `changes` itself failed, so tests can't be skipped by accident.
-    if: ${{ !cancelled() && (github.event_name == 'push' || !github.event.pull_request.draft) && (needs.changes.result != 'success' || needs.changes.outputs.code == 'true') }}
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-
-      - name: Setup Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-          cache: npm
-
-      - name: Install dependencies
-        run: PUPPETEER_SKIP_DOWNLOAD=true npm ci --no-audit --no-fund
-
-      - name: Download blob reports
-        uses: actions/download-artifact@v4
-        with:
-          pattern: blob-report-*
-          path: all-blob-reports
-          merge-multiple: true
-
-      - name: Merge into one HTML report
-        if: needs.e2e.result != 'skipped'
-        run: npx playwright merge-reports --reporter html ./all-blob-reports
 
       - name: Upload HTML report
-        if: needs.e2e.result != 'skipped'
+        if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
         with:
           name: playwright-report
           path: playwright-report
           retention-days: 14
 
-      - name: Fail if any shard failed
-        if: needs.e2e.result != 'success'
-        run: exit 1
-
-  # Separate from "e2e-draft" so a draft with nothing to run starts no MySQL, composer or Chromium.
-  draft-specs:
-    name: Pick draft e2e specs
-    if: github.event.pull_request.draft
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    outputs:
-      specs: ${{ steps.pick.outputs.specs }}
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 2 # HEAD^1 of the merge commit is the base tip
-          persist-credentials: false
-
-      - name: Setup Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-
-      - name: Test the picker
-        run: node --test tests/e2e/support/draft-specs.test.mjs
-
-      - name: Pick specs
-        id: pick
-        run: node tests/e2e/support/draft-specs.mjs >> "$GITHUB_OUTPUT"
-
-  # The app bring-up of "e2e", one job, only the picked specs: change both together.
-  e2e-draft:
-    name: E2E (draft)
-    needs: draft-specs
-    if: needs.draft-specs.outputs.specs != ''
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    services:
-      mysql:
-        image: mysql:8.4
-        env:
-          MYSQL_DATABASE: point_of_sales_e2e
-          MYSQL_ROOT_PASSWORD: secret # throwaway service container, not a secret
-        ports:
-          - 3306:3306
-        options: >-
-          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -psecret"
-          --health-interval=5s
-          --health-timeout=5s
-          --health-retries=30
-    env:
-      APP_ENV: e2e
-      APP_URL: http://127.0.0.1:8010
-      APP_TIMEZONE: UTC
-      DB_CONNECTION: mysql
-      DB_HOST: 127.0.0.1
-      DB_PORT: 3306
-      DB_DATABASE: point_of_sales_e2e
-      DB_USERNAME: root
-      DB_PASSWORD: secret
-      SESSION_DRIVER: database
-      CACHE_STORE: database
-      QUEUE_CONNECTION: sync
-      MAIL_MAILER: log
-      BCRYPT_ROUNDS: 4
-      INERTIA_SSR_ENABLED: 'false'
-      SECURITY_BOT_GUARD_MIN_SUBMIT_SECONDS: 0
-      AUTH_FORGOT_PASSWORD_THROTTLE: 1000,1
-      PHP_CLI_SERVER_WORKERS: 4
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-
-      - name: Setup PHP
-        uses: shivammathur/setup-php@v2
-        with:
-          php-version: '8.4'
-          extensions: mbstring, pdo, pdo_mysql, sqlite3, zip, gd, exif
-          coverage: none
-
-      - name: Setup Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-          cache: npm
-
-      - name: Install PHP dependencies
-        run: composer install --no-interaction --prefer-dist --no-progress
-
-      - name: Install JS dependencies
-        run: PUPPETEER_SKIP_DOWNLOAD=true npm ci --no-audit --no-fund
-
-      - name: Build frontend
-        run: npm run build
-
-      - name: Cache Playwright browsers
-        uses: actions/cache@v4
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
-
-      - name: Install Chromium
-        run: npx playwright install --with-deps chromium
-
-      - name: Prepare app
-        run: |
-          cp .env.example .env
-          php artisan key:generate --force
-          php artisan e2e:reset
-
-      - name: Start app
-        # --no-reload keeps the env above; without it artisan serve falls back to .env.
-        run: |
-          php artisan serve --host=127.0.0.1 --port=8010 --no-reload > storage/logs/serve.log 2>&1 &
-          for _ in $(seq 1 60); do
-            curl -fsS -o /dev/null http://127.0.0.1:8010/login && exit 0
-            sleep 1
-          done
-          echo 'App did not start within 60 s' >&2
-          cat storage/logs/serve.log
-          exit 1
-
-      - name: Run the picked e2e specs
-        # $SPECS is unquoted on purpose: one file filter per word, each from the picker's allow-list.
-        # A picked folder can hold only fixme specs, hence --pass-with-no-tests.
-        run: npx playwright test -c tests/e2e/playwright.config.js --pass-with-no-tests $SPECS
-        env:
-          SPECS: ${{ needs.draft-specs.outputs.specs }}
-          E2E_SKIP_RESET: 1
-          E2E_BASE_URL: http://127.0.0.1:8010
-
-      - name: Upload traces and app logs
+      - name: Upload app logs
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: e2e-draft-failure
-          path: |
-            test-results
-            storage/logs
+          name: e2e-logs
+          path: storage/logs
           retention-days: 7

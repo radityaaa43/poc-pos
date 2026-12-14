@@ -31,8 +31,10 @@ on its **Done when**; start the next step only once it holds.
    npm run build
    ```
 
-   PHPUnit and e2e run only in GitHub CI. No manual test and no screenshots: write the e2e scenarios the plan's test plan lists, and let
-   GitHub CI run them. **Done when** the checks pass and every criterion has its tagged test.
+   PHPUnit and e2e run only in GitHub CI. No manual test and no screenshots: write e2e scenarios only for critical flows
+   (`tests/e2e/critical.json`, AGENTS.md → E2E only for what matters) and PHPUnit or Vitest tests for the rest,
+   and let GitHub CI run them. **Done when** the checks pass and every criterion has its tagged test or
+   the test its `E2E: AC-<n> none` exception names.
 5. **Docs.** Update every doc the change makes stale, in this branch (`AGENTS.md` → Documentation).
    **Done when** the PR's Docs line can name the files, or `n/a — <reason>`.
 6. **Review** with `/code-review` against the issue, `CODING_STANDARDS.md` and `REVIEW.md`. Fix every

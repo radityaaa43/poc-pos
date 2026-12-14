@@ -122,7 +122,7 @@ it on the issue.
 | **Planning** | Tech Lead | The plan is a comment on the issue, Effort is set, the plan names the developer, and `ready-for-agent` (or `ready-for-human`) is set | Tech Lead → Todo |
 | **Todo** | Developer | The developer starts on a branch | Developer → In progress |
 | **In progress** | Developer | A draft PR with `Closes #<n>` is open, with its Evidence and the developer's business checklist | Developer → Review |
-| **Review** | Tech Lead | The Tech Lead reviews in full in one Requirement & AC checklist, each criterion read against its tagged e2e test; the `Tech Lead review` status is posted on the head commit and CI is green. On a failed check the card goes back to In progress | GitHub auto-merge, armed by the developer |
+| **Review** | Tech Lead | The Tech Lead reviews in full in one Requirement & AC checklist, each criterion read against its tagged e2e test or the test its exception names; the `Tech Lead review` status is posted on the head commit and CI is green. On a failed check the card goes back to In progress | GitHub auto-merge, armed by the developer |
 | **Done** | Tech Lead | — | The *Item closed* workflow; the Tech Lead checks it, once the review passed and the PR is merged ([`handoff.md`](handoff.md) → 3) |
 
 New issues land in Backlog. Dependencies stay as native blocked-by links (with their `Blocked by
