@@ -278,7 +278,7 @@ jobs:
     # Also runs (and fails below) when `changes` itself failed, so tests can't be skipped by accident.
     if: ${{ !cancelled() && (github.event_name == 'push' || !github.event.pull_request.draft) && (needs.changes.result != 'success' || needs.changes.outputs.code == 'true') }}
     runs-on: ubuntu-latest
-    timeout-minutes: ${{ github.event_name == 'push' && 40 || 120 }} # TEMP (#757)
+    timeout-minutes: ${{ (github.event_name == 'push' || github.event_name == 'pull_request') && 40 || 120 }}
     services:
       mysql:
         image: mysql:8.4
@@ -381,7 +381,7 @@ jobs:
         # PRs and pushes: one file filter per critical folder; the trailing slash keeps 20-pos-cart from
         # matching 20-po-purchased-by. Nightly and by hand: no filter, every folder.
         run: |
-          if [ "$EVENT" = push ]; then # TEMP (#757): whole suite on this PR, reverted before merge
+          if [ "$EVENT" = push ] || [ "$EVENT" = pull_request ]; then
             set -- $(jq -r '.[] | "features/\(.)/"' tests/e2e/critical.json)
           fi
           npx playwright test -c tests/e2e/playwright.config.js "$@"
