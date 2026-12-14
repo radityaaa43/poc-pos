@@ -80,9 +80,9 @@ issue, stdlib and native features before new libraries.
 - Branch `<type>/<issue>-<slug>`, `<type>` ∈ `feat fix refactor docs test chore`. One branch per issue.
 - **Bugs**: reproduce first with a failing test (`/diagnosing-bugs`), then fix. The fix must not
   edit or weaken that test; if the test itself is wrong, say why in the PR.
-- **UI work** (maintainer, 2026-11-29): no manual test and no screenshots. Each criterion a user can
-  see has a Playwright test that asserts it on screen, its wording word for word, on its main path and
-  its failure path. CI runs the whole suite on the PR.
+- **UI work** (maintainer, 2026-11-29): no manual test and no screenshots. A criterion on a critical
+  flow has a Playwright test that asserts it on screen, its wording word for word (see **E2E only for
+  what matters** below); any other is proven by a PHPUnit or Vitest test.
 - **Commits**: [Conventional Commits](https://www.conventionalcommits.org/) (`feat(scope): ...`),
   body explains *why*, ends with `Refs #<issue>`. No AI attribution: no `Co-Authored-By` trailer for
   an agent, no "Generated with ..." footer. Instead, issues and PRs say on their **AI used** line
@@ -101,18 +101,16 @@ issue, stdlib and native features before new libraries.
 - **Draft first**: open every PR as a draft. A draft runs only a light set (backend tests and picked e2e specs,
   `tests/e2e/README.md` → In CI), so the Tech Lead's review and its fixes cost no full CI run. Mark the PR ready
   (`gh pr ready`) once the review is VERIFIED; Tests then runs in full once for that head.
-- **E2E scope** (maintainer, 2026-11-30): the developer writes only the Playwright scenarios of the feature
-  it builds (the rows of its plan's test plan) and never runs e2e locally, not one spec and not the suite;
-  GitHub CI runs the whole suite. Other features' specs change only where the change breaks them, and the PR
-  says so.
-- **E2E**: a `feat` PR adds or updates its feature's e2e folder (`npm run e2e:new -- <NN-feature>`;
-  one folder per feature, one file per step; see `tests/e2e/README.md`) or says
-  `E2E: none — <reason>` (only for docs, governance and pure refactors; every feature or flow change,
-  backend-only included, has e2e). Every PR whose `Backlog:` line names criteria has, per criterion, an e2e
-  test tagged `@REQ-<n>-AC-<n>` (a ticket's own rules: `@BR-<n>`) or `E2E: AC-<n> none — <reason>`. CI's
-  *PR checklist* enforces both. `none` is only for a criterion no screen shows (a migration, a job, a
-  calculation behind the screen), and its reason names the PHPUnit or Vitest test that proves it; a
-  role or data the e2e seed lacks is added to the seed, never a reason.
+- **E2E only for what matters** (owner, 2026-12-14): CI's one `E2E` job runs, in sequence, only the
+  folders in `tests/e2e/critical.json`: flows where a bug loses money or stock, opens access or stops a
+  sale. A feature or enhancement adds Playwright only when it changes such a flow: a few scenarios (the
+  main path and the costliest failure) in its folder (`npm run e2e:new -- <NN-feature>`; see
+  `tests/e2e/README.md`), and a new folder goes into `critical.json`. Everything else is proven by
+  PHPUnit or Vitest and the PR says `E2E: none — not a critical flow; <test that proves it>`. A
+  criterion on the `Backlog:` line gets a test tagged `@REQ-<n>-AC-<n>` in a critical folder only when
+  it is on a critical flow, otherwise `E2E: AC-<n> none — <PHPUnit or Vitest test>`. CI's *PR
+  checklist* enforces the line and the tags. Nobody runs e2e locally; folders outside `critical.json`
+  are not run or kept up to date, and a PR may delete one it makes obsolete.
 - **Standards files** (`AGENTS.md`, `CLAUDE.md`, `CODING_STANDARDS.md`, `REVIEW.md`,
   `CONTRIBUTING.md`, `.agents/skills/`, `.claude/`, `.github/`) need a Standards owner's
   (`@radityaaa43`) approval on the latest commit; CI's *Standards approval* enforces it.

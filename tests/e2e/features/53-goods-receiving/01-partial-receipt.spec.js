@@ -71,7 +71,7 @@ test.describe('53-goods-receiving', () => {
         await page.goto(`/dashboard/raw-materials?search=${encodeURIComponent(title)}`);
         const row = page.getByRole('row', { name: new RegExp(title) });
         await expect(await warehouseCell(page, row, /PUSAT/)).toContainText(/9\.950\s*·\s*Rp\s*265,08/);
-        await expect(await warehouseCell(page, row, /WH-E2E/)).toContainText(/3\.000\s*·\s*Rp\s*250(?!,)/);
+        await expect(await warehouseCell(page, row, /^WH-E2E(?!-)/)).toContainText(/3\.000\s*·\s*Rp\s*250(?!,)/);
 
         // AC-07: the new price is the purchase unit's price and the reference price per gram.
         await row.getByRole('link').first().click();

@@ -22,7 +22,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          # tests/e2e/features: the acceptance-criterion tags the e2e rule looks for.
+          # tests/e2e/features: the acceptance-criterion tags the e2e rule looks for. Cone mode also checks out
+          # the files directly in tests/e2e, which holds critical.json.
           sparse-checkout: |
             .github
             tests/e2e/features

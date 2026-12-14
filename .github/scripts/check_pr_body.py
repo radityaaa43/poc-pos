@@ -5,11 +5,12 @@ PR_NUMBER to list the changed files of a feature PR). HTML comments are ignored,
 placeholder hints never count as filled in. Which lines are required comes from
 .github/governance.json (`pr`, `ai_used`, `backlog`, `e2e_rule`). Each dated rule skips PRs opened
 before it started, so adopting the standard doesn't fail old PRs. With `e2e_rule.ac_tags`, every
-acceptance criterion on the `Backlog:` line needs a `@<ID>-AC-<n>` tagged test in the e2e folders
-(read from the checkout) or a per-AC `E2E: AC-<n> none — <reason>`.
+acceptance criterion on the `Backlog:` line needs a `@<ID>-AC-<n>` tagged test in a folder that
+tests/e2e/critical.json lists (read from the checkout) or a per-AC `E2E: AC-<n> none — <reason>`.
 """
 from __future__ import annotations
 
+import json
 import os
 import re
 import sys
@@ -81,6 +82,13 @@ def e2e_tags(specs: dict[str, str]) -> set[tuple[str, int]]:
     return found
 
 
+def critical_specs(root: Path, paths: list[str]) -> dict[str, str]:
+    """The specs in the folders tests/e2e/critical.json lists: the only ones the E2E check runs (#755)."""
+    folders = json.loads((root / "tests/e2e/critical.json").read_text(encoding="utf-8"))
+    return {str(p): p.read_text(encoding="utf-8") for d in paths for f in folders
+            for p in (root / d / f).rglob("*.spec.js")}
+
+
 def ac_problem(body: str, specs: dict[str, str], cfg: dict) -> str | None:
     """Every criterion on the Backlog line has a tagged e2e test or a per-AC exception."""
     value = gc.line_value(body, "Backlog")
@@ -92,8 +100,8 @@ def ac_problem(body: str, specs: dict[str, str], cfg: dict) -> str | None:
                if (rid, n) not in tags and (rid, n) not in excused and (None, n) not in excused]
     if not missing:
         return None
-    return (f"No e2e test proves {', '.join(missing)}: tag a test under "
-            f"{', '.join(cfg['e2e_rule']['paths'])} with the criterion it proves "
+    return (f"No e2e test proves {', '.join(missing)}: tag a test in a folder tests/e2e/critical.json "
+            "lists with the criterion it proves "
             "(`test('...', { tag: '@REQ-002-AC-05' }, ...)`), or excuse it on the `E2E:` line with "
             "`E2E: AC-05 none — <reason>`. See tests/e2e/README.md.")
 
@@ -140,9 +148,9 @@ if __name__ == "__main__":
 
         files = [f["filename"] for f in
                  gh_api.paginate(f"repos/{os.environ['REPO']}/pulls/{os.environ['PR_NUMBER']}/files")]
-    # The job checks out the PR's e2e folders, so tags from earlier PRs count too.
-    specs = {str(p): p.read_text(encoding="utf-8") for d in gc.load()["e2e_rule"]["paths"]
-             for p in Path(d).rglob("*.spec.js")}
+    # The job checks out the PR's e2e folders, so tags from earlier PRs count too; a tag outside a
+    # critical folder doesn't, because CI never runs it.
+    specs = critical_specs(Path("."), gc.load()["e2e_rule"]["paths"])
     issues = problems(os.environ.get("PR_BODY", ""), os.environ.get("PR_CREATED_AT", ""),
                       title=title, files=files, specs=specs)
     for issue in issues:

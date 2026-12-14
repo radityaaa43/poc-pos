@@ -327,13 +327,14 @@ A task is delivered when the PR carries an **Evidence** table and the developer'
 
 **Mandatory evidence** (maintainer, 2026-11-25; screenshots and manual tests dropped 2026-11-29):
 
-- **Every AC, BR and behavioural TC a user can see** has the Playwright test its plan row (§13)
-  names, tagged `@REQ-<n>-AC-<n>`, `@BR-<n>` or `@TC-<n>`, that asserts it on screen: the REQ wording word for word, the main path and the failure path. CI
-  runs the whole suite on the PR; nobody tests by hand or takes screenshots.
-- **Every feature or flow change** has e2e tests, including a backend-only flow, which is asserted through the e2e state query.
-- `E2E: none — <reason>` is allowed only for docs, governance and pure refactors, and per criterion
-  only when no screen shows it; the reason names the PHPUnit or Vitest test that proves it. A role or
-  data the e2e seed lacks is added to the seed (`E2eSeeder`, `tests/e2e/support/roles.js`).
+- **E2E only for critical flows** (owner, 2026-12-14): an AC, BR or behavioural TC on a flow in
+  `tests/e2e/critical.json` (money, stock, access, the sale) has the Playwright test its plan row (§13)
+  names, tagged `@REQ-<n>-AC-<n>`, `@BR-<n>` or `@TC-<n>`, in a critical folder, asserting it on screen:
+  the REQ wording word for word, the main path and the costliest failure. Nobody tests by hand or takes
+  screenshots.
+- **Every other item** is proven by a PHPUnit or Vitest test, and the `E2E:` line names it:
+  `E2E: none — not a critical flow; <test>`, or per criterion `E2E: AC-<n> none — <test>`. A role or
+  data the e2e seed lacks for a critical test is added to the seed (`E2eSeeder`, `tests/e2e/support/roles.js`).
 
 One row per Done-when line, per AC on the `Backlog:` line, and per plan item. When the issue has the
 acceptance lists (section 1a), the rows are exactly its `[AC-xx]`, `[BR-n]` and `[TC-n]` lines, in
@@ -358,8 +359,8 @@ or exception needs its reason.
 
 ### 2b. Ready (business check, then Review)
 
-The developer writes the e2e scenarios from the plan's test plan (§13), tagged `@REQ-<n>-AC-<n>`,
-`@BR-<n>` or `@TC-<n>`, and never runs e2e locally: GitHub CI runs the whole suite. Before sending, the developer:
+The developer writes the e2e scenarios the plan's test plan (§13) lists for critical flows only, tagged
+`@REQ-<n>-AC-<n>`, `@BR-<n>` or `@TC-<n>`, and never runs e2e locally: GitHub CI runs the critical folders. Before sending, the developer:
 
 1. **Does the business check** (maintainer, 2026-11-30): one **Requirement & AC checklist** comment on the
    PR, with a row per AC, BR and behavioural TC, the tagged test that proves it, and the on-screen

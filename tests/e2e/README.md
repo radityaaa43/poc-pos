@@ -52,23 +52,23 @@ bot-guard honeypot and token stay on. On Windows, PHP's built-in server handles 
 
 ## In CI
 
-`.github/workflows/tests.yml`: `E2E (shard i/N)` jobs run the same suite against a MySQL service
-container (`--shard=i/N`, blob reporter); the `E2E` job merges the blob reports into one HTML report
-artifact and fails if any shard failed. The suite runs in three shards (`shard: [1, 2, 3]`), always the whole
-suite split between them, never a subset; to change the number of shards, edit the `shard` matrix only (the job
-names and `--shard` both follow it). The ruleset requires the aggregate `E2E` check, not the shard jobs. Each
-shard job resets its own database.
+`.github/workflows/tests.yml`: one `E2E` job runs, in sequence, only the folders listed in `critical.json`
+against a MySQL service container, and uploads the `playwright-report` artifact (owner, 2026-12-14, #755).
+It fails when `critical.json` names a folder that does not exist, and is skipped on drafts (it runs once the
+PR is marked ready) and on PRs that change only Markdown or `docs/`.
 
-A **draft** pull request is the one exception: the jobs above are skipped, and `E2E (draft)` runs only the specs
-the branch adds or changes plus the feature folders that `draft-map.json` lists for the paths it changes
-(`support/draft-specs.mjs`; mapped folders stop at 40 spec files, and the job summary names what was picked and
-left out). With nothing picked the job is skipped. A changed support helper or scenario picks nothing by itself.
-The draft jobs are not required checks: marking the PR ready still runs the whole suite. Test the picker with
-`node --test tests/e2e/support/draft-specs.test.mjs`.
+`critical.json` lists the flows where a bug loses money or stock, opens access or stops a sale: login and
+roles, the POS sale and its payments, receivables, shifts, returns, stock moves, purchasing and payables,
+payment webhooks and dine-in payment. The other folders stay here and run locally with `npm run test:e2e`,
+but CI does not run them and nobody keeps them up to date; a PR may delete one it makes obsolete. Moving a
+folder into or out of `critical.json` is a Standards change (AGENTS.md).
 
 ## Adding e2e for a new feature
 
-One folder per feature, one file per step, and the feature's PR carries its own folder.
+Only for a critical flow (above). A feature or enhancement that changes one adds a few scenarios (the main
+path and the costliest failure), one folder per feature, one file per step, and a new folder goes into
+`critical.json`. Anything else is proven by PHPUnit or Vitest, and the PR says
+`E2E: none — not a critical flow; <test that proves it>`.
 
 ```bash
 npm run e2e:new -- 08-purchase-orders create-order   # step slug is optional (default: happy-path)
@@ -78,7 +78,7 @@ This creates `features/08-purchase-orders/01-create-order.spec.js` from `support
 (a `test.fixme` placeholder: replace it) and the folder's own `COVERAGE.md` (fill it in; one note per folder, so PRs on different features never conflict). Then:
 
 - A step arranges its own data and never depends on another step: call `arrange('open-shift', { cash: 100000 })`
-  and use `uniq('product')` for names, so reruns and shards do not collide.
+  and use `uniq('product')` for names, so reruns do not collide.
 - Specs must not depend on folder order. Shared data created by other specs (outlets, warehouses) may exist,
   so assert on the cell you mean (`warehouseCell` in `support/inventory.js`), not on a whole row's text.
 - A scenario that creates an outlet or warehouse must give it a code that sorts after `E2E` / `WH-E2E`:
@@ -92,13 +92,12 @@ This creates `features/08-purchase-orders/01-create-order.spec.js` from `support
 - The UI runs in Indonesian (`locale: 'id-ID'`, `i18nextLng=id`). Laravel validation messages such as
   `auth.failed` are English.
 - `npm run test:e2e:scaffold` checks the scaffolding command itself.
-- So draft PRs run your folder when its screen changes, add the path prefix and the folder to `draft-map.json`:
-  `"resources/js/Pages/Dashboard/PurchaseOrders/": ["08-purchase-orders"]`.
 
 ## Tag tests with the acceptance criteria they prove
 
-A PR whose `Backlog:` line names criteria (`Backlog: REQ-002 AC-04, AC-05`) needs, for each one, a
-test under `features/` tagged `@<ID>-AC-<n>` (Playwright's built-in tags), or a per-criterion
+A PR whose `Backlog:` line names criteria (`Backlog: REQ-002 AC-04, AC-05`) needs, for each one on a
+critical flow, a test tagged `@<ID>-AC-<n>` (Playwright's built-in tags) in a folder `critical.json` lists;
+a tag elsewhere does not count, because CI never runs it. Every other criterion gets a per-criterion
 exception on the `E2E:` line. The test may come from an earlier PR; `test.fixme`/`test.skip` tests do
 not count. CI's *PR checklist* checks it; run one criterion with `npm run test:e2e -- --grep @REQ-002-AC-05`.
 
@@ -106,8 +105,9 @@ not count. CI's *PR checklist* checks it; run one criterion with `npm run test:e
 test('receive 2 kg of a 5 kg order', { tag: ['@REQ-002-AC-05'] }, async ({ asRole }) => { ... });
 ```
 
-A criterion no browser can prove (a data migration, an API-only rule, a scheduled job) is excused
-with a reason, several separated by `;`: `E2E: AC-07 none — data migration, tests/Feature/...`.
+A criterion off the critical flows, or one no browser can prove (a data migration, an API-only rule, a
+scheduled job), is excused with the test that proves it, several separated by `;`:
+`E2E: AC-07 none — data migration, tests/Feature/...`.
 
 ## Troubleshooting
 

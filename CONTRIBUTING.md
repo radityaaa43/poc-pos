@@ -193,12 +193,9 @@ on every turn.
 | Tests → Changes (`tests.yml`) | no | Whether the PR changes anything besides Markdown and `docs/`; if not, Backend and E2E are skipped (a skipped job counts as passed). Pushes to `main` always run them |
 | Tests → Frontend (`tests.yml`) | yes | Vitest coverage, the e2e scaffold test and the production build (`npm run build`), with a coverage summary and the `frontend-coverage` artifact |
 | Tests → Backend (`tests.yml`) | yes | `composer validate`, Pint on changed PHP files (`--diff=origin/main`), PHPUnit on MySQL 8.4 with pcov line coverage, summary and `backend-coverage` artifact |
-| Tests → E2E (shard i/N) (`tests.yml`) | no (informational; `E2E` is the gate) | Playwright features against the real app on MySQL, one job per shard (`tests/e2e/README.md`) |
-| Tests → E2E (`tests.yml`) | yes | Merges the shard reports into the `playwright-report` artifact and fails if any shard failed |
+| Tests → E2E (`tests.yml`) | yes | One job: Playwright on the folders in `tests/e2e/critical.json`, in sequence, against the real app on MySQL; `playwright-report` artifact (`tests/e2e/README.md`) |
 | Tests → Backend (draft) (`tests.yml`) | no (drafts only) | The pull request steps of Backend: `composer validate`, Larastan, Pint on changed PHP files, PHPUnit on MySQL 8.4 |
-| Tests → Pick draft e2e specs (`tests.yml`) | no (drafts only) | Tests the picker, then lists the changed specs and the folders `tests/e2e/draft-map.json` maps to changed paths |
-| Tests → E2E (draft) (`tests.yml`) | no (drafts only) | Playwright on the picked specs in one job; skipped when nothing was picked |
-| PR checklist | yes | `Closes #`, Docs, AI used, Backlog lines; no AI attribution; a `feat` PR changes a file under `tests/e2e/features/` or says `E2E: none — <reason>`; each Backlog criterion has a tagged e2e test or a per-criterion exception (see below) |
+| PR checklist | yes | `Closes #`, Docs, AI used, Backlog lines; no AI attribution; a `feat` PR changes a file under `tests/e2e/features/` or says `E2E: none — <reason>`; each Backlog criterion has a tagged e2e test in a critical folder or a per-criterion exception (see below) |
 | Issue checklist | comments | Required sections and lines on new issues |
 | PR size / File length | above the fail limit | Counted changed lines; code files growing past the limit |
 | Standards approval | yes | A Standards owner approved the latest commit when Standards files changed |
@@ -207,19 +204,22 @@ on every turn.
 | Script and hook tests | yes | The governance scripts and the guard hook still work |
 | Glossary terms | yes | No `GLOSSARY.md` term appears twice, which its union merge can cause (also runs on `main`) |
 
-**Feature PRs bring their e2e.** A PR whose title starts with `feat` (`feat(pos): ...`) must change at
-least one file under `tests/e2e/features/` (scaffold a folder with `npm run e2e:new -- <NN-feature>`:
+**E2E only for critical flows** (owner, 2026-12-14). A PR whose title starts with `feat` (`feat(pos): ...`)
+must change at least one file under `tests/e2e/features/` (scaffold a folder with `npm run e2e:new -- <NN-feature>`:
 one folder per feature, one file per step, see `tests/e2e/README.md`), or carry an `E2E: none — <reason>`
-line in the checklist. The *PR checklist* check enforces it from the PR's changed files; other PR types
+line in the checklist. It adds e2e only when it changes a flow in `tests/e2e/critical.json` (money, stock,
+access, the sale); otherwise its line reads `E2E: none — not a critical flow; <PHPUnit or Vitest test>`. The *PR checklist* check enforces it from the PR's changed files; other PR types
 may leave the `E2E:` line out, and PRs opened before the rule's start date (`e2e_rule.rule_start`) are
 not failed.
 
-**Each acceptance criterion has its e2e test.** Any PR (whatever its type) whose `Backlog:` line names
-criteria needs, per criterion, a test under `tests/e2e/features/` tagged `@<ID>-AC-<n>`
-(`{ tag: '@REQ-002-AC-05' }`; it may come from an earlier PR, `fixme`/`skip` tests do not count) or an
-exception with a reason on the `E2E:` line (`E2E: AC-07 none — data migration`). The *PR checklist*
+**Each acceptance criterion has its test.** Any PR (whatever its type) whose `Backlog:` line names
+criteria needs, per criterion on a critical flow, a test tagged `@<ID>-AC-<n>` in a folder
+`tests/e2e/critical.json` lists (`{ tag: '@REQ-002-AC-05' }`; it may come from an earlier PR, `fixme`/`skip`
+tests and tags in other folders do not count), and for any other criterion an exception naming the test
+that proves it on the `E2E:` line (`E2E: AC-07 none — data migration, tests/Feature/...`). The *PR checklist*
 reads the tags from the PR's checkout (`e2e_rule.ac_tags`); the `E2E` check runs them; the reviewer
-judges whether the test really proves the criterion. CI does not deploy; Coolify deploys every push to `main` (ADR 0003, `docs/deployment.md`).
+judges whether the test really proves the criterion. A green `Tests` run on `main` deploys the demo
+(`deploy-demo.yml`, `docs/deployment.md`).
 
 All limits and lists live in `.github/governance.json` (a Standards file).
 
