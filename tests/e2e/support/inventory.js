@@ -47,7 +47,7 @@ export async function posPayExact(page) {
 }
 
 // The cell of a Raw Materials row under the warehouse column whose header matches `header` (a regex on
-// the code, e.g. /WH-E2E/). Other specs leave warehouses behind, so columns come and go: never read the row's text.
+// the code, e.g. /^WH-E2E(?!-)/, which skips WH-E2E-B). Other specs leave warehouses behind, so columns come and go: never read the row's text.
 export async function warehouseCell(page, row, header) {
     await expect(page.getByRole('columnheader', { name: header })).toBeVisible();
     const index = (await page.getByRole('columnheader').allTextContents()).findIndex((text) => header.test(text));
@@ -60,7 +60,7 @@ export async function stockCells(page, title) {
     await page.goto(`/dashboard/raw-materials?search=${title}`);
     const row = page.getByRole('row').filter({ hasText: title });
 
-    return [await warehouseCell(page, row, /WH-E2E/), await warehouseCell(page, row, /XFER-B/)];
+    return [await warehouseCell(page, row, /^WH-E2E(?!-)/), await warehouseCell(page, row, /XFER-B/)];
 }
 
 // Fills the transfer form WH-E2E to XFER-B for one product and saves the draft; returns the transfer's document number.
