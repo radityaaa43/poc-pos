@@ -68,7 +68,7 @@ class RosterTest extends TestCase
         ]);
     }
 
-    private function put(User $by, User|int $staff, string $date, string $start = '08:00', string $end = '16:00')
+    private function saveRoster(User $by, User|int $staff, string $date, string $start = '08:00', string $end = '16:00')
     {
         return $this->actingAs($by)->put(route('attendance.roster.save'), [
             'user_id' => $staff instanceof User ? $staff->id : $staff, 'work_date' => $date, 'start' => $start, 'end' => $end,
@@ -86,7 +86,7 @@ class RosterTest extends TestCase
     {
         $ann = $this->staff('Ann');
 
-        $this->put($this->manager, $ann, '2027-03-15')->assertSessionHasNoErrors()->assertSessionHas('success', 'Work schedule saved.');
+        $this->saveRoster($this->manager, $ann, '2027-03-15')->assertSessionHasNoErrors()->assertSessionHas('success', 'Work schedule saved.');
 
         $this->actingAs($this->manager)->get(route('attendance.roster.index'))->assertOk()
             ->assertInertia(fn (Assert $page) => $page
@@ -102,7 +102,7 @@ class RosterTest extends TestCase
     {
         $ann = $this->staff('Ann');
 
-        $this->put($this->manager, $ann, '2027-03-16', '22:00', '06:00')->assertSessionHasNoErrors();
+        $this->saveRoster($this->manager, $ann, '2027-03-16', '22:00', '06:00')->assertSessionHasNoErrors();
 
         $this->actingAs($this->manager)->get(route('attendance.roster.index'))
             ->assertInertia(fn (Assert $page) => $page
@@ -113,7 +113,7 @@ class RosterTest extends TestCase
     {
         $ann = $this->staff('Ann');
 
-        $this->put($this->manager, $ann, '2027-03-16', '09:00', '09:00')
+        $this->saveRoster($this->manager, $ann, '2027-03-16', '09:00', '09:00')
             ->assertSessionHasErrors(['end' => 'The end time must differ from the start time.']);
 
         $this->assertSame(0, AttendanceRoster::count());
@@ -122,7 +122,7 @@ class RosterTest extends TestCase
     public function test_clear_removes(): void
     {
         $ann = $this->staff('Ann');
-        $this->put($this->manager, $ann, '2027-03-16')->assertSessionHasNoErrors();
+        $this->saveRoster($this->manager, $ann, '2027-03-16')->assertSessionHasNoErrors();
 
         $this->clear($this->manager, $ann, '2027-03-16')->assertSessionHasNoErrors()->assertSessionHas('success', 'Work schedule cleared.');
 
@@ -141,16 +141,16 @@ class RosterTest extends TestCase
         // 00:30 on the 16th in WIB, still the 15th in UTC: the 15th is already past.
         $this->travelTo(Carbon::parse('2027-03-15 17:30:00', 'UTC'));
 
-        $this->put($this->manager, $ann, '2027-03-15', '09:00', '17:00')
+        $this->saveRoster($this->manager, $ann, '2027-03-15', '09:00', '17:00')
             ->assertSessionHasErrors(['work_date' => "A schedule for a past day can't be changed."]);
         $this->clear($this->manager, $ann, '2027-03-15')
             ->assertSessionHasErrors(['work_date' => "A schedule for a past day can't be changed."]);
-        $this->put($this->manager, $ann, '2027-03-14')->assertSessionHasErrors('work_date');
+        $this->saveRoster($this->manager, $ann, '2027-03-14')->assertSessionHasErrors('work_date');
 
         $this->assertSame(['08:00:00', '16:00:00'], [$old->fresh()->starts_at, $old->fresh()->ends_at]);
         $this->assertSame(0, AuditLog::where('event', 'attendance_roster.updated')->count());
 
-        $this->put($this->manager, $ann, '2027-03-16')->assertSessionHasNoErrors();
+        $this->saveRoster($this->manager, $ann, '2027-03-16')->assertSessionHasNoErrors();
         $this->assertSame(2, AttendanceRoster::count());
     }
 
@@ -159,8 +159,8 @@ class RosterTest extends TestCase
         $ann = $this->staff('Ann');
         $other = $this->staff('Other manager', 'attendance-roster-manage');
 
-        $this->put($this->manager, $ann, '2027-03-16', '08:00', '16:00')->assertSessionHasNoErrors();
-        $this->put($other, $ann, '2027-03-16', '09:00', '17:00')->assertSessionHasNoErrors();
+        $this->saveRoster($this->manager, $ann, '2027-03-16', '08:00', '16:00')->assertSessionHasNoErrors();
+        $this->saveRoster($other, $ann, '2027-03-16', '09:00', '17:00')->assertSessionHasNoErrors();
 
         $row = AttendanceRoster::sole();
         $this->assertSame(['09:00:00', '17:00:00', $other->id], [$row->starts_at, $row->ends_at, (int) $row->updated_by]);
@@ -180,7 +180,7 @@ class RosterTest extends TestCase
                 ->where('rows.0.name', 'Ann')
                 ->where('rows.0.cells.2027-03-16.start', '08:00'));
 
-        $this->put($ann, $ann, '2027-03-17')->assertForbidden();
+        $this->saveRoster($ann, $ann, '2027-03-17')->assertForbidden();
         $this->clear($ann, $ann, '2027-03-16')->assertForbidden();
         $this->assertSame(2, AttendanceRoster::count());
     }
@@ -190,7 +190,7 @@ class RosterTest extends TestCase
         $nobody = $this->staff('Nobody', null);
 
         $this->actingAs($nobody)->get(route('attendance.roster.index'))->assertForbidden();
-        $this->put($nobody, $nobody, '2027-03-16')->assertForbidden();
+        $this->saveRoster($nobody, $nobody, '2027-03-16')->assertForbidden();
     }
 
     public function test_grid_rows(): void
@@ -225,16 +225,16 @@ class RosterTest extends TestCase
     {
         $fay = $this->staff('Fay', 'attendance-clock', $this->makeOutlet('OUT-B'));
 
-        $this->put($this->manager, $fay, '2027-03-16')
+        $this->saveRoster($this->manager, $fay, '2027-03-16')
             ->assertSessionHasErrors(['user_id' => 'Choose a staff member of this outlet.']);
-        $this->put($this->manager, 987654, '2027-03-16')->assertSessionHasErrors('user_id');
+        $this->saveRoster($this->manager, 987654, '2027-03-16')->assertSessionHasErrors('user_id');
 
         $this->assertSame(0, AttendanceRoster::count());
 
         // Someone already scheduled here may still be changed, even after their access was removed.
         $dee = User::factory()->create(['name' => 'Dee']);
         $this->shift($dee->id, '2027-03-16');
-        $this->put($this->manager, $dee, '2027-03-16', '10:00', '18:00')->assertSessionHasNoErrors();
+        $this->saveRoster($this->manager, $dee, '2027-03-16', '10:00', '18:00')->assertSessionHasNoErrors();
         $this->assertSame('10:00:00', AttendanceRoster::sole()->starts_at);
     }
 
@@ -242,7 +242,7 @@ class RosterTest extends TestCase
     {
         $ann = $this->staff('Zelda Staffname');
 
-        $this->put($this->manager, $ann, '2027-03-16')->assertSessionHasNoErrors();
+        $this->saveRoster($this->manager, $ann, '2027-03-16')->assertSessionHasNoErrors();
 
         $log = AuditLog::where('event', 'attendance_roster.updated')->sole();
         $this->assertSame($this->manager->id, $log->user_id);

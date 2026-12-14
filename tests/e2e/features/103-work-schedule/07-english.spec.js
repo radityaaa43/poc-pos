@@ -11,7 +11,7 @@ test.describe('103-work-schedule', () => {
         await page.evaluate(() => localStorage.setItem('i18nextLng', 'en'));
         await openWeek(page, shop.today);
 
-        await expect(page.getByRole('heading', { name: 'Work schedule', exact: true })).toBeVisible();
+        await expect(page.getByRole('main').getByRole('heading', { name: 'Work schedule', exact: true })).toBeVisible();
         for (const day of ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']) {
             await expect(page.getByRole('columnheader', { name: new RegExp(`^${day}`) })).toBeVisible();
         }

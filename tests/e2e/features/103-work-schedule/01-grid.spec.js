@@ -8,7 +8,7 @@ test.describe('103-work-schedule', () => {
         await signIn(page, shop.manager);
         await openWeek(page, shop.week);
 
-        await expect(page.getByRole('heading', { name: 'Jadwal kerja', exact: true })).toBeVisible();
+        await expect(page.getByRole('main').getByRole('heading', { name: 'Jadwal kerja', exact: true })).toBeVisible();
         for (const day of ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu']) {
             await expect(page.getByRole('columnheader', { name: new RegExp(`^${day}`) })).toBeVisible();
         }

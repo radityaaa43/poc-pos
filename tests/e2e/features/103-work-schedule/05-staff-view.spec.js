@@ -10,7 +10,7 @@ test.describe('103-work-schedule', () => {
         await signIn(page, shop.ayu);
         await openWeek(page, shop.today);
 
-        await expect(page.getByRole('heading', { name: 'Jadwal kerja', exact: true })).toBeVisible();
+        await expect(page.getByRole('main').getByRole('heading', { name: 'Jadwal kerja', exact: true })).toBeVisible();
         await expect(rosterRow(page, shop.ayu_name)).toBeVisible();
         await expect(rosterRow(page, shop.ayu_name)).toContainText('08:00–16:00');
         await expect(page.getByRole('row')).toHaveCount(2);
