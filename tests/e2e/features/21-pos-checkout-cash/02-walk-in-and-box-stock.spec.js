@@ -16,6 +16,8 @@ test.describe('POS checkout: walk-in sale and selling by the box', () => {
 
         await openPos(page);
         await addToCart(page, product.title);
+        // The add is answered before the cart re-renders: 'Uang pas' pressed too early pays Rp 0.
+        await expect(total(page)).toHaveText(rupiah(10000));
         await page.getByRole('button', { name: 'Uang pas' }).click();
         await expect(page.getByRole('button', { name: 'Selesaikan Transaksi' })).toBeEnabled();
         const invoice = await finish(page);
