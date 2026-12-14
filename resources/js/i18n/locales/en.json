@@ -324,6 +324,7 @@
             "fixedCosts": "Fixed costs",
             "dailyExpenses": "Daily Expenses",
             "paymentFees": "Payment fees",
+            "myAttendance": "My attendance",
             "menuSoldOutReport": "Sold-out menus"
         },
         "menu": {
@@ -2197,6 +2198,34 @@
             "figure": "Screens connected (last 7 days): {{percent}}% of opening hours",
             "figureNone": "Screens connected (last 7 days): -",
             "note": "Opening hours = time with an open cashier shift at this outlet."
+        }
+    },
+    "attendance": {
+        "clockIn": "Clock in",
+        "clockOut": "Clock out",
+        "inSince": "In since {{time}}",
+        "offline": "Clocking in or out needs an internet connection.",
+        "duration": "{{h}} h {{m}} min",
+        "mine": {
+            "title": "My attendance",
+            "month": "Month",
+            "date": "Date",
+            "outlet": "Outlet",
+            "in": "In",
+            "out": "Out",
+            "duration": "Duration",
+            "status": "Status",
+            "empty": "No attendance entries this month."
+        },
+        "status": {
+            "open": "In",
+            "done": "Done",
+            "missed": "Missed clock-out",
+            "voided": "Voided"
+        },
+        "tags": {
+            "corrected": "Corrected",
+            "added": "Added by a manager"
         }
     }
 }

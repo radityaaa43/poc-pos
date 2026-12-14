@@ -324,6 +324,7 @@
             "fixedCosts": "Biaya tetap",
             "dailyExpenses": "Biaya Harian",
             "paymentFees": "Biaya pembayaran",
+            "myAttendance": "Absensi saya",
             "menuSoldOutReport": "Menu habis"
         },
         "menu": {
@@ -2197,6 +2198,34 @@
             "figure": "Layar terhubung (7 hari terakhir): {{percent}}% dari jam buka",
             "figureNone": "Layar terhubung (7 hari terakhir): -",
             "note": "Jam buka = waktu ada shift kasir terbuka di outlet ini."
+        }
+    },
+    "attendance": {
+        "clockIn": "Absen masuk",
+        "clockOut": "Absen pulang",
+        "inSince": "Masuk sejak {{time}}",
+        "offline": "Absen butuh koneksi internet.",
+        "duration": "{{h}} jam {{m}} menit",
+        "mine": {
+            "title": "Absensi saya",
+            "month": "Bulan",
+            "date": "Tanggal",
+            "outlet": "Outlet",
+            "in": "Masuk",
+            "out": "Pulang",
+            "duration": "Durasi",
+            "status": "Status",
+            "empty": "Belum ada absen di bulan ini."
+        },
+        "status": {
+            "open": "Masuk",
+            "done": "Selesai",
+            "missed": "Lupa absen pulang",
+            "voided": "Dibatalkan"
+        },
+        "tags": {
+            "corrected": "Dikoreksi",
+            "added": "Ditambahkan manajer"
         }
     }
 }

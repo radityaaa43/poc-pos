@@ -209,6 +209,11 @@ class PermissionSeeder extends Seeder
         // outlet monthly fixed costs (REQ-013)
         $create('fixed-costs-manage');
 
+        // staff attendance (REQ-015)
+        $create('attendance-clock');
+        $create('attendance-roster-manage');
+        $create('attendance-manage');
+
         app(PermissionRegistrar::class)->forgetCachedPermissions();
     }
 }

@@ -663,4 +663,13 @@ return [
         'qr_refused' => 'Maaf, :menu baru saja habis. Hapus dari pesanan untuk melanjutkan.',
         'accept_refused' => 'Pesanan ini berisi :menu yang habis hari ini. Tolak pesanan atau minta tamu mengganti menu.',
     ],
+    'attendance' => [
+        'clocked_in' => 'Absen masuk tercatat pukul :time.',
+        'clocked_out' => 'Absen pulang tercatat pukul :time. Total :duration.',
+        'duration' => ':h jam :m menit',
+        'already_in' => 'Anda sudah absen masuk di :outlet sejak :time.',
+        'not_in' => 'Anda belum absen masuk.',
+        'no_outlet' => 'Pilih outlet aktif sebelum absen.',
+        'outlet_delete_refused' => 'Outlet ini punya data absensi dan tidak bisa dihapus.',
+    ],
 ];

@@ -11,6 +11,8 @@ use App\Models\ProductBatch;
 use App\Models\Receivable;
 use App\Models\Setting;
 use App\Models\Transaction;
+use App\Models\User;
+use App\Services\AttendanceService;
 use App\Services\BillSettingsService;
 use App\Services\CashierShiftService;
 use App\Services\OutletAccessService;
@@ -264,6 +266,7 @@ class HandleInertiaRequests extends Middleware
                 'queueWarning' => $request->session()->get('queueWarning'),
                 'togetherReceipt' => $request->session()->get('togetherReceipt'),
                 'readyScreenLink' => $request->session()->get('readyScreenLink'),
+                'attendance' => $request->session()->get('attendance'),
             ],
             'auth' => [
                 'user' => $request->user(),
@@ -273,6 +276,8 @@ class HandleInertiaRequests extends Middleware
                 'currentOutlet' => $activeOutlet?->only(['id', 'code', 'name']),
                 'outlets' => $availableOutlets->map(fn (Outlet $outlet) => $outlet->only(['id', 'code', 'name']))->values(),
                 'outletLocked' => (bool) $activeShift,
+                // REQ-015: null hides the clock button; `open` is the user's open entry for the top bar.
+                'attendance' => $request->user()?->can('attendance-clock') ? $this->attendanceBar($request->user()) : null,
             ],
             'locale' => [
                 'current' => app()->getLocale(),
@@ -298,5 +303,16 @@ class HandleInertiaRequests extends Middleware
                 'stepUpFreshUntil' => $stepUpFreshUntil,
             ],
         ];
+    }
+
+    /** @return array{open: array{outlet: string, since: string}|null} */
+    private function attendanceBar(User $user): array
+    {
+        $open = app(AttendanceService::class)->openEntry($user);
+
+        return ['open' => $open ? [
+            'outlet' => $open->outlet->name,
+            'since' => AttendanceService::wibTime($open->clock_in_at),
+        ] : null];
     }
 }

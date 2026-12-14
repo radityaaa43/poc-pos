@@ -178,6 +178,11 @@ class OutletController extends Controller
             return back()->with('error', 'Outlet yang sudah digunakan tidak dapat dihapus. Nonaktifkan outlet sebagai gantinya.');
         }
 
+        // Attendance is only checked after today's refusal, so an outlet with sales keeps the message it always had (REQ-015 BR-5).
+        if ($this->hasAttendance($outlet)) {
+            return back()->with('error', __('messages.attendance.outlet_delete_refused'));
+        }
+
         $outlet->delete();
 
         return back()->with('success', 'Outlet berhasil dihapus.');
@@ -186,6 +191,18 @@ class OutletController extends Controller
     protected function ensureAccess(User $user, Outlet $outlet): void
     {
         abort_unless($user->isSuperAdmin() || $user->outlets()->whereKey($outlet->id)->exists(), 404);
+    }
+
+    protected function hasAttendance(Outlet $outlet): bool
+    {
+        // attendance_rosters belongs to the weekly schedule ticket, which may not be merged yet.
+        foreach (['attendance_entries', 'attendance_rosters'] as $table) {
+            if (Schema::hasTable($table) && DB::table($table)->where('outlet_id', $outlet->id)->exists()) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     protected function hasOperationalHistory(Outlet $outlet): bool

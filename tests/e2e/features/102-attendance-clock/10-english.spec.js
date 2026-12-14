@@ -1,0 +1,32 @@
+import { test, expect } from '../../support/fixtures.js';
+import { signIn } from '../../support/platform.js';
+import { clockBar, wibNow } from '../../support/attendance.js';
+
+test.describe('102-attendance-clock', () => {
+    test('the buttons, the bar and every message read in English for an English user', { tag: ['@BR-7'] }, async ({ page, arrange }) => {
+        const shop = arrange('attendance.setup', { locale: 'en' });
+        await signIn(page, shop.email);
+        // After signing in: the login helper reads the Indonesian form.
+        await page.evaluate(() => localStorage.setItem('i18nextLng', 'en'));
+        await page.reload();
+
+        const bar = clockBar(page);
+        const time = wibNow();
+        await bar.getByRole('button', { name: 'Clock in', exact: true }).click();
+        await expect(page.getByText(new RegExp(`^Clocked in at ${time}\\.$`))).toBeVisible();
+        await expect(bar.getByText(new RegExp(`^In since ${time}$`))).toBeVisible();
+
+        // A second tab opens while the entry is open, so it shows Clock out too.
+        const other = await page.context().newPage();
+        await other.goto('/dashboard/access');
+        const staleClockOut = clockBar(other).getByRole('button', { name: 'Clock out', exact: true });
+        await expect(staleClockOut).toBeVisible();
+
+        await bar.getByRole('button', { name: 'Clock out', exact: true }).click();
+        await expect(page.getByText(new RegExp(`^Clocked out at ${time}\\. Total 0 h [0-2] min\\.$`))).toBeVisible();
+
+        await staleClockOut.click();
+        await expect(other.getByText('You are not clocked in.')).toBeVisible();
+        await other.close();
+    });
+});
