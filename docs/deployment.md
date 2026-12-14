@@ -1,18 +1,24 @@
 # Deployment
 
-Every merge to `main` deploys automatically (ADR 0003). The demo runs on
+Every merge to `main` deploys automatically once the `Tests` workflow is green on it (ADR 0003). The demo runs on
 [Northflank](https://northflank.com)'s free Sandbox (next section). Sections 1–4 describe the
 self-hosted alternative: [Coolify](https://coolify.io) on an Oracle Cloud Always Free VM.
 
 ## Northflank (current demo host)
 
-Project `pos-demo`, region Europe West. Every push to the tracked branch rebuilds and redeploys `web`.
+Project `pos-demo`, region Europe West. Northflank's own build on push is off for `web` (`disabledCI`).
+`.github/workflows/deploy-demo.yml` starts the build instead: when `Tests` finishes green for a push to
+`main`, and that commit is still `main`'s head, it calls the Northflank API for that sha with the repo
+secret `NORTHFLANK_TOKEN` (needs *Project > Services > General > Update*). A red or cancelled run
+deploys nothing; re-running it green deploys. To deploy by hand:
+`northflank start service build --projectId pos-demo --serviceId web --input '{"sha":"<full sha>"}'` (a
+combined service builds only from a commit sha).
 Northflank does not redeploy other services with a combined service's new build, so the queue and
 scheduler run inside `web` (`start.sh all`) and always run the deployed code.
 
 | Resource | Kind | What it runs |
 |---|---|---|
-| `web` | combined service, `docker/prod/Dockerfile`, port 80 public, custom command `all` | caches, `migrate --force`, queue worker, `schedule:work`, FrankenPHP |
+| `web` | combined service, `docker/prod/Dockerfile`, port 80 public, custom command `all`, build on push off | caches, `migrate --force`, PermissionSeeder and RoleSeeder, queue worker, `schedule:work`, FrankenPHP |
 | `mysql` | MySQL 8.4 addon, external access off | database |
 | `storage` | volume, mounted on `web` at `/app/storage/app` | uploads |
 | `app-env` | secret group (all services) | `APP_KEY`, `DB_*`, `APP_URL` and the rest of the environment |
@@ -73,13 +79,13 @@ The first deploy migrates an empty database; open the site and finish the setup 
 ## 3. Every deploy
 
 Coolify rebuilds the image and recreates the containers. `app` caches routes, views and events and
-runs `migrate --force` before it serves (not `config:cache`: `config/scramble.php` cannot be cached); `queue` and `scheduler` start only once `app` is healthy (`/up`),
+runs `migrate --force`, then `PermissionSeeder` and `RoleSeeder`, before it serves (not `config:cache`: `config/scramble.php` cannot be cached); `queue` and `scheduler` start only once `app` is healthy (`/up`),
 so they always run the new code. A failing migration stops `app` from becoming healthy and the deploy
 shows as failed in Coolify: fix forward with a new PR.
 
-Seeders do not run on deploy. After a change that adds permissions, run them by hand (Coolify →
-`app` → Terminal): `php artisan db:seed --class=PermissionSeeder --force` and `--class=RoleSeeder`.
-Never run `DemoSeeder` / `seed:demo` here.
+Every deploy runs `PermissionSeeder` and `RoleSeeder` (`docker/prod/start.sh`, #753), so new permissions
+reach the built-in roles with the deploy that ships them. They re-sync the built-in roles and leave a
+shop's own roles alone. Never run `DemoSeeder` / `seed:demo` here.
 
 ## 4. Data
 

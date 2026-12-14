@@ -1,0 +1,48 @@
+name: Deploy demo
+
+# The Northflank demo deploys a commit of main only after Tests is green on it (#753). Northflank's own
+# build on push is off for service web, so this workflow is the only way a commit reaches the demo.
+on:
+  workflow_run:
+    workflows: [Tests]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+
+# One deploy at a time; a queued one waits instead of cancelling a build already started.
+concurrency:
+  group: deploy-demo
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy demo
+    # workflow_run is privileged: only a green run of a push to main in this repository deploys,
+    # never a pull request (a fork can name its branch main). Nothing is checked out or executed.
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Start the Northflank build of this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+          NORTHFLANK_TOKEN: ${{ secrets.NORTHFLANK_TOKEN }}
+        run: |
+          case "$SHA" in *[!0-9a-f]*|'') echo "unexpected sha: $SHA"; exit 1 ;; esac
+          # A late run of an older commit must not replace a newer one: main's head deploys with its own run.
+          head=$(gh api "repos/$REPO/commits/main" --jq .sha)
+          if [ "$head" != "$SHA" ]; then
+            echo "main is at $head now; not deploying $SHA"
+            exit 0
+          fi
+          curl --fail-with-body -sS -X POST "https://api.northflank.com/v1/projects/pos-demo/services/web/build" \
+            -H "Authorization: Bearer $NORTHFLANK_TOKEN" -H "Content-Type: application/json" \
+            -d "{\"sha\":\"$SHA\"}" | jq '{id: .data.id, sha: .data.sha, status: .data.status}'
+          echo "Build of $SHA started: https://app.northflank.com/s/project/pos-demo/services/web/builds" >> "$GITHUB_STEP_SUMMARY"

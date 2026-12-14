@@ -20,10 +20,13 @@ Update 2026-12-13: Oracle had no free A1 capacity, so the demo runs on Northflan
 instead. Northflank builds the same `docker/prod/Dockerfile` on every push and runs the same three
 roles. The Coolify setup stays documented for a self-hosted VM.
 
+Update 2026-12-14 (#753): on Northflank a commit deploys only after the `Tests` workflow is green on it.
+Northflank's build on push is off; `.github/workflows/deploy-demo.yml` starts the build through the
+Northflank API. Each deploy also runs `PermissionSeeder` and `RoleSeeder` after migrating.
+
 ## Consequences
 
-- What merges to `main` is live minutes later; `main` must stay releasable. Merges already require
-  green CI.
+- What merges to `main` is live minutes after its `Tests` run is green; `main` must stay releasable.
 - Migrations run on every deploy (`migrate --force`); a broken migration fails the deploy and is fixed
   forward.
 - Secrets live only in the host's environment (Coolify, or a Northflank secret group), never in the
