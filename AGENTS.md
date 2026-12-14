@@ -109,8 +109,8 @@ issue, stdlib and native features before new libraries.
   PHPUnit or Vitest and the PR says `E2E: none — not a critical flow; <test that proves it>`. A
   criterion on the `Backlog:` line gets a test tagged `@REQ-<n>-AC-<n>` in a critical folder only when
   it is on a critical flow, otherwise `E2E: AC-<n> none — <PHPUnit or Vitest test>`. CI's *PR
-  checklist* enforces the line and the tags. Nobody runs e2e locally; folders outside `critical.json`
-  are not run or kept up to date, and a PR may delete one it makes obsolete.
+  checklist* enforces the line and the tags. Nobody runs e2e locally. Every folder runs in the nightly `Tests` run
+  (00:00 WIB); a red nightly run gets its own issue and is fixed, or the obsolete spec deleted.
 - **Standards files** (`AGENTS.md`, `CLAUDE.md`, `CODING_STANDARDS.md`, `REVIEW.md`,
   `CONTRIBUTING.md`, `.agents/skills/`, `.claude/`, `.github/`) need a Standards owner's
   (`@radityaaa43`) approval on the latest commit; CI's *Standards approval* enforces it.
