@@ -101,7 +101,8 @@ class ProfitReportController extends Controller
             outletIds: $activeOutlet ? [$activeOutlet->id] : [],
             start: $filters['start_date'] ?: null,
             end: $filters['end_date'] ?: null,
-            wholeOutlet: ! $wasteHidden && ! filled($filters['warehouse_id']),
+            // Without an outlet there is nothing to cost: the lines hide rather than read as 0.
+            wholeOutlet: $activeOutlet !== null && ! $wasteHidden && ! filled($filters['warehouse_id']),
             transactionIds: $transactionIds,
         ));
         $summary['cost_lines'] = $costs['lines'];

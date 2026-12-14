@@ -23,6 +23,9 @@ class RoleSeeder extends Seeder
         // Read before the syncs below hand modifiers-manage to any role.
         $firstModifierGrant = Permission::where('name', 'modifiers-manage')->whereHas('roles')->doesntExist();
         $firstSoldOutGrant = Permission::where('name', 'menu-sold-out-manage')->whereHas('roles')->doesntExist();
+        // REQ-015 BR-1: attendance-clock goes to every role once; later runs give it back only to its holders.
+        $firstAttendanceGrant = Permission::where('name', 'attendance-clock')->whereHas('roles')->doesntExist();
+        $attendanceHolders = Role::whereHas('permissions', fn ($query) => $query->where('name', 'attendance-clock'))->pluck('id');
         $cashierMaySellOut = Role::where('name', 'cashier')
             ->whereHas('permissions', fn ($query) => $query->where('name', 'menu-sold-out-manage'))->exists();
 
@@ -40,7 +43,8 @@ class RoleSeeder extends Seeder
         $this->createRoleWithPermissions('transactions-access', '%transactions%');
         $this->createRoleWithPermissions('transactions-confirm-payment', 'transactions-confirm-payment');
         $this->createRoleWithPermissions('receivables-access', '%receivables%');
-        $this->createRoleWithPermissions('payables-access', '%payables%');
+        // Not '%payables%': paying a supplier is only for finance and super-admin (#744).
+        $this->createRoleWithPermissions('payables-access', 'payables-access');
         $this->createRoleWithPermissions('suppliers-access', '%suppliers%');
         $this->createRoleWithPermissions('reports-access', '%reports%');
         $this->createRoleWithPermissions('profits-access', '%profits%');
@@ -94,7 +98,6 @@ class RoleSeeder extends Seeder
             'receivables-access',
             'receivables-pay',
             'payables-access',
-            'payables-pay',
             'suppliers-access',
             'dine-orders-access',
             'dine-orders-process',
@@ -105,6 +108,13 @@ class RoleSeeder extends Seeder
         $cashierRole->syncPermissions($cashierPermissions);
 
         $this->createManagerRole();
+
+        // #744: head-office finance, with super-admin the only built-in roles that pay supplier payables.
+        Role::firstOrCreate(['name' => 'finance'])->syncPermissions(Permission::whereIn('name', [
+            'dashboard-access', 'reports-access', 'profits-access', 'transactions-access', 'customers-access',
+            'receivables-access', 'receivables-pay', 'suppliers-access', 'payables-access', 'payables-pay',
+            'payment-settings-access', 'audit-logs-access',
+        ])->get());
 
         // REQ-008 BR-3: by default, roles that edit products also manage modifiers. A shop's own roles get it
         // on the first run only, so a re-run never gives back what the owner took away (products-access is re-synced).
@@ -122,6 +132,12 @@ class RoleSeeder extends Seeder
                 ->each->givePermissionTo(Permission::where('name', 'menu-sold-out-manage')->get());
         }
 
+        // Every built-in role is re-synced above, which strips attendance-clock: restore exactly its snapshot (all roles
+        // on the first run). A query, not the name: seeding roles without that permission (some tests do) must not throw.
+        Role::when(! $firstAttendanceGrant, fn ($query) => $query->whereIn('id', $attendanceHolders))
+            ->get()
+            ->each->givePermissionTo(Permission::where('name', 'attendance-clock')->get());
+
         // #650 BR-2: the built-in roles-access role is re-synced above, so give it the settings save right back.
         // A shop's own roles got it once, from the migration. manager and super-admin already sync it.
         // A query, not the name: seeding roles without that permission (some tests do) must not throw.
@@ -132,14 +148,14 @@ class RoleSeeder extends Seeder
 
     /**
      * Manager: full operational scope across assigned outlets, but no
-     * user/role/permission/outlet administration, gateway secrets or fixed costs.
+     * user/role/permission/outlet administration, gateway secrets, fixed costs or paying supplier payables.
      */
     private function createManagerRole(): void
     {
         $managerRole = Role::firstOrCreate(['name' => 'manager']);
 
         $excluded = Permission::where(function ($query) {
-            foreach (['users-%', 'roles-%', 'permissions-%', 'outlets-%', 'whatsapp-settings-%', 'payment-settings-update', 'payment-fees-%', 'fixed-costs-%'] as $pattern) {
+            foreach (['users-%', 'roles-%', 'permissions-%', 'outlets-%', 'whatsapp-settings-%', 'payment-settings-update', 'payment-fees-%', 'fixed-costs-%', 'payables-pay'] as $pattern) {
                 $query->orWhere('name', 'like', $pattern);
             }
         })->pluck('id');

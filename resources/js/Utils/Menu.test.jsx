@@ -173,6 +173,15 @@ describe("sidebar Menu", () => {
         expect(granted.map((i) => i.href)).toContain("/reports.tax.index");
     });
 
+    // #709 BR-1, TC-5.
+    it("shows the sold-out menu report only to users with reports-access", () => {
+        const entry = (permissions) =>
+            leaves(renderMenu({ auth: { super: false, permissions } })).find((i) => i.href === "/reports.menu-sold-out.index");
+
+        expect(entry({ "reports-access": true }).permissions).toBe(true);
+        expect(entry({ "profits-access": true }).permissions).toBe(false);
+    });
+
     it.each([
         [["stock-waste-create"], 1],
         [["stock-waste-approve"], 1],

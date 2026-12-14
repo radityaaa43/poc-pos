@@ -12,6 +12,7 @@ import LanguageSwitcher from "@/Components/Dashboard/LanguageSwitcher";
 import OutletSwitcher from "@/Components/Dashboard/OutletSwitcher";
 import Menu from "@/Utils/Menu";
 import Notification from "@/Components/Dashboard/Notification";
+import ClockButton from "@/Components/Attendance/ClockButton";
 import { useTour } from "@/Hooks/useTour";
 import i18n from "@/i18n";
 
@@ -89,6 +90,7 @@ export default function Navbar({ toggleSidebar, themeSwitcher, darkMode }) {
 
             {/* Right Section */}
             <div className="flex items-center gap-2">
+                <ClockButton />
                 <OutletSwitcher outlet={auth?.currentOutlet} outlets={auth?.outlets} locked={auth?.outletLocked} />
                 {/* Tour Guide */}
                 <button

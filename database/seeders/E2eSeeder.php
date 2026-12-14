@@ -40,6 +40,7 @@ class E2eSeeder extends Seeder
         'superadmin@e2e.test' => ['E2E Super Admin', 'super-admin'],
         'manager@e2e.test' => ['E2E Manager', 'manager'],
         'cashier@e2e.test' => ['E2E Cashier', 'cashier'],
+        'finance@e2e.test' => ['E2E Finance', 'finance'],
         'opname@e2e.test' => ['E2E Opname', 'stock-opnames-access'],
         'dineorders@e2e.test' => ['E2E Dine Orders', 'dine-orders-access'],
         'waste@e2e.test' => ['E2E Waste Recorder', 'stock-waste-create'],

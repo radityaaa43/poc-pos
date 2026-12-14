@@ -26,6 +26,7 @@ Menyediakan visibilitas operasional melalui laporan dan dokumen siap cetak / sha
 - `dashboard/reports/profits`
 - `dashboard/reports/waste`
 - `dashboard/reports/tax`
+- `dashboard/reports/menu-sold-out`
 - `dashboard/reports/insights`
 - `dashboard/expenses`
 - `dashboard/fixed-costs` (Biaya tetap)
@@ -150,7 +151,12 @@ new rate never rewrites an earlier day.
 - Counted: every paid sale by its own method and every paid part of a split by the part's method, on the day the money
   arrived (`paid_at`, else the sale's `created_at`). A transfer counts the amount received. A completed return keeps
   its fee. Pending, expired, unpaid and cancelled payments carry none.
-- Not counted yet: payments on dine-in bills and receivables (#676).
+- Also counted: a table-bill payment taken at the counter (one payment over several bills is one payment, by its
+  method, on the day it was paid, in the outlet of the shift that took it) and a receivable payment (by the method and
+  the date typed on it, so a backdated one lands on its own day and a future one waits for it; whole rupiah, rounded
+  per payment). The sales these pay carry a method that is not money (`bill_split`, `pay_later`), so nothing counts twice.
+- A payment of nothing pays no fixed fee. The cost lines follow the report's one active outlet and are hidden when
+  there is none; they are never a total across outlets.
 - A method without a rate shows **Belum diatur** and adds nothing; only a saved 0 % rate shows Rp 0. An outlet with no
   rate at all shows **Belum diatur** instead of a figure. A gateway's own method names (for example `gopay`) are summed
   under **Metode lain** without a fee.
@@ -209,6 +215,8 @@ spending other than raw materials and lists one outlet's month, with category an
 - `app/Http/Controllers/Reports/ProfitReportController.php`
 - `app/Http/Controllers/Reports/WasteReportController.php`
 - `app/Services/StockWasteReportService.php`
+- `app/Http/Controllers/Reports/MenuSoldOutReportController.php`
+- `app/Services/MenuSoldOutMetricService.php`
 - `app/Http/Controllers/Apps/OperatingExpenseController.php`
 - `app/Services/OperatingExpenseService.php`
 - `app/Http/Controllers/DocumentController.php`
@@ -228,3 +236,16 @@ table bills fully paid, how many were paid with a split (Bagi rata, per item) an
 - Each split bill is classified once: **per item** when any paid part was an item part (#428), otherwise **Bagi
   rata** — so the two figures always add up to the split bills (#639).
 - Month boundaries use `APP_TIMEZONE` (WIB only when it is `Asia/Jakarta`); outlets have no timezone of their own.
+
+## Menu habis (REQ-014 metrics)
+
+**Reports → Menu habis** / "Sold-out menus" (`/dashboard/reports/menu-sold-out`, `reports-access`): the active outlet and
+one WIB month, no outlet picker. Read-only: `audit_logs` and `dine_orders`; no migration, write or lock (#709).
+
+- **Usage:** the outlet's `menu.sold_out_marked` audit rows in the month, and the five menus marked most often (ties by
+  name). The name is the newest row's, so a deleted menu keeps it. The outlet is `meta.outlet_id`, filtered in PHP.
+- **Rejections:** the 30 days before the outlet's first mark ever against that day and the 29 after it, up to today.
+  Counted: QR orders of the outlet's tables with status `rejected` whose reason, the text after the last
+  `[Penolakan: ` in `notes`, contains "habis" (any case), by the order's `updated_at`. A guest's own note is never read.
+  The automatic sold-out refusals at submit and accept (REQ-014 AC-12, AC-13) leave no rejected order, so they are not
+  counted.

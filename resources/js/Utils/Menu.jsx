@@ -53,6 +53,7 @@ IconRulerMeasure,
     IconAdjustments,
     IconCalendarEvent,
     IconCalendarWeek,
+    IconClockCheck,
 } from "@tabler/icons-react";
 import hasAnyPermission from "./Permission";
 import React from "react";
@@ -407,6 +408,13 @@ export default function Menu() {
                     icon: <IconReceiptTax size={20} strokeWidth={1.5} />,
                     permissions: hasAnyPermission(["reports-access"]),
                 },
+                {
+                    title: t("sidebar.items.menuSoldOutReport"),
+                    href: route("reports.menu-sold-out.index"),
+                    active: url.startsWith("/dashboard/reports/menu-sold-out"),
+                    icon: <IconToolsKitchen2 size={20} strokeWidth={1.5} />,
+                    permissions: hasAnyPermission(["reports-access"]),
+                },
             ],
         },
         {
@@ -425,6 +433,13 @@ export default function Menu() {
                     active: url.startsWith("/dashboard/expenses"),
                     icon: <IconReceipt2 size={20} strokeWidth={1.5} />,
                     permissions: hasAnyPermission(["expenses-record", "expenses-void"]),
+                },
+                {
+                    title: t("sidebar.items.myAttendance"),
+                    href: route("attendance.mine"),
+                    active: url.startsWith("/dashboard/attendance/mine"),
+                    icon: <IconClockCheck size={20} strokeWidth={1.5} />,
+                    permissions: hasAnyPermission(["attendance-clock"]),
                 },
                 {
                     title: t("sidebar.items.auditLogs"),

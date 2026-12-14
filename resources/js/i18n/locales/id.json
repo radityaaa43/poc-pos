@@ -324,7 +324,9 @@
             "fixedCosts": "Biaya tetap",
             "workSchedule": "Jadwal kerja",
             "dailyExpenses": "Biaya Harian",
-            "paymentFees": "Biaya pembayaran"
+            "paymentFees": "Biaya pembayaran",
+            "myAttendance": "Absensi saya",
+            "menuSoldOutReport": "Menu habis"
         },
         "menu": {
             "overview": "Overview",
@@ -1144,6 +1146,23 @@
             "splitItem": "Per item",
             "splitPercent": "Persentase split",
             "empty": "Belum ada tagihan meja lunas bulan ini"
+        },
+        "menuSoldOut": {
+            "title": "Menu habis",
+            "month": "Bulan",
+            "apply": "Terapkan",
+            "noOutlet": "Belum ada outlet yang bisa Anda akses.",
+            "marks": "Tanda habis bulan ini: {{count}}",
+            "topCaption": "Menu paling sering habis",
+            "menu": "Menu",
+            "markCount": "Jumlah tanda",
+            "noMarks": "Belum ada menu yang ditandai habis bulan ini.",
+            "startedOn": "Mulai menandai {{date}}",
+            "rejectedRow": "Pesanan QR ditolak karena habis",
+            "before": "Sebelum",
+            "after": "Sesudah",
+            "shortAfter": "Periode sesudah baru {{count}} hari.",
+            "never": "Outlet ini belum pernah menandai menu habis."
         }
     },
     "auditLogs": {
@@ -2200,6 +2219,34 @@
             "figure": "Layar terhubung (7 hari terakhir): {{percent}}% dari jam buka",
             "figureNone": "Layar terhubung (7 hari terakhir): -",
             "note": "Jam buka = waktu ada shift kasir terbuka di outlet ini."
+        }
+    },
+    "attendance": {
+        "clockIn": "Absen masuk",
+        "clockOut": "Absen pulang",
+        "inSince": "Masuk sejak {{time}}",
+        "offline": "Absen butuh koneksi internet.",
+        "duration": "{{h}} jam {{m}} menit",
+        "mine": {
+            "title": "Absensi saya",
+            "month": "Bulan",
+            "date": "Tanggal",
+            "outlet": "Outlet",
+            "in": "Masuk",
+            "out": "Pulang",
+            "duration": "Durasi",
+            "status": "Status",
+            "empty": "Belum ada absen di bulan ini."
+        },
+        "status": {
+            "open": "Masuk",
+            "done": "Selesai",
+            "missed": "Lupa absen pulang",
+            "voided": "Dibatalkan"
+        },
+        "tags": {
+            "corrected": "Dikoreksi",
+            "added": "Ditambahkan manajer"
         }
     }
 }

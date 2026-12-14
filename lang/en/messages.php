@@ -671,4 +671,13 @@ return [
         'qr_refused' => 'Sorry, :menu has just sold out. Remove it from your order to continue.',
         'accept_refused' => 'This order has :menu, which is sold out today. Reject the order or ask the guest to change it.',
     ],
+    'attendance' => [
+        'clocked_in' => 'Clocked in at :time.',
+        'clocked_out' => 'Clocked out at :time. Total :duration.',
+        'duration' => ':h h :m min',
+        'already_in' => 'You are already clocked in at :outlet since :time.',
+        'not_in' => 'You are not clocked in.',
+        'no_outlet' => 'Choose an active outlet before clocking in.',
+        'outlet_delete_refused' => "This outlet has attendance records and can't be deleted.",
+    ],
 ];

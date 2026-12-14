@@ -11,5 +11,8 @@
 | `07-breakdown-and-not-configured`: payments and fee per method; an outlet without rates says "Belum diatur" (@REQ-013-AC-24); the same in English (@REQ-013-AC-32) | super-admin |
 | `08-net-profit`: net profit is the profit after waste less the cost lines, also below zero (@REQ-013-AC-27); a filter hides the fee, its breakdown and the net profit and says why (@BR-2) | super-admin |
 | `09-no-backfill`: money received before a rate's first day is not charged; without rates the net profit is the profit after waste (@REQ-013-AC-34) | super-admin |
+| `10-dine-split-and-receivable`: the two parts of a table bill (cash, confirmed transfer) and a receivable payment each count once; a payment typed for yesterday lands on yesterday (@REQ-013-AC-20) | super-admin |
+| `11-pending-ledger-part`: a transfer part of a table bill carries no fee until the cashier confirms it (@REQ-013-AC-22) | super-admin |
+| `12-sale-filters`: an invoice filter hides the fee line, its breakdown and Laba bersih and says why (@REQ-013-AC-28) | super-admin |
 
-Not in the browser: the refusals and their two languages (AC-19, `PaymentFeeRateTest::test_refusals`), the audit row (AC-26, `PaymentFeeRateTest::test_save_is_audited`) and the outlet that keeps its rates (AC-33, `OutletDeleteTest::test_rates_block_delete`).
+Not in the browser: one active outlet and no total across outlets (AC-30, `ProfitReportPaymentFeeTest::test_a_user_of_two_outlets_gets_the_active_outlets_fee_never_a_total`, `::test_without_an_active_outlet_the_cost_lines_are_hidden`); the refusals and their two languages (AC-19, `PaymentFeeRateTest::test_refusals`), the audit row (AC-26, `PaymentFeeRateTest::test_save_is_audited`) and the outlet that keeps its rates (AC-33, `OutletDeleteTest::test_rates_block_delete`).

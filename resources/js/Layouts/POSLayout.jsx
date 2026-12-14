@@ -18,6 +18,7 @@ import {
     IconQuestionMark,
 } from "@tabler/icons-react";
 import Notification from "@/Components/Dashboard/Notification";
+import ClockButton from "@/Components/Attendance/ClockButton";
 import { useTour } from "@/Hooks/useTour";
 import i18n from "@/i18n";
 import { OfflineKitchenMarker } from "@/Components/POS/OfflineKitchenNotice";
@@ -173,6 +174,9 @@ export default function POSLayout({ children }) {
 
                     {/* Divider */}
                     <div className="hidden lg:block w-px h-8 bg-slate-200 dark:bg-slate-700" />
+
+                    {/* Clock in/out: one instance for every width, the button is already compact */}
+                    <ClockButton />
 
                     {/* Notifications (desktop) */}
                     <div className="hidden md:flex">
