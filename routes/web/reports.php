@@ -5,6 +5,7 @@ use App\Http\Controllers\Reports\AdvancedSalesInsightsController;
 use App\Http\Controllers\Reports\DoublePpnReportController;
 use App\Http\Controllers\Reports\KitchenSpeedReportController;
 use App\Http\Controllers\Reports\KitchenUnprintedReportController;
+use App\Http\Controllers\Reports\MenuSoldOutReportController;
 use App\Http\Controllers\Reports\ModifierSalesReportController;
 use App\Http\Controllers\Reports\ProfitReportController;
 use App\Http\Controllers\Reports\QrPaymentReportController;
@@ -28,6 +29,7 @@ Route::get('/reports/qr-payment', [QrPaymentReportController::class, 'index'])->
 Route::get('/reports/double-ppn', [DoublePpnReportController::class, 'index'])->middleware('permission:reports-access')->name('reports.double-ppn.index');
 Route::get('/reports/tax', [TaxReportController::class, 'index'])->middleware('permission:reports-access')->name('reports.tax.index');
 Route::get('/reports/split-bill', [SplitBillReportController::class, 'index'])->middleware('permission:reports-access')->name('reports.split-bill.index');
+Route::get('/reports/menu-sold-out', [MenuSoldOutReportController::class, 'index'])->middleware('permission:reports-access')->name('reports.menu-sold-out.index');
 
 // aging & reminders
 Route::get('/aging', [AgingController::class, 'index'])->middleware('permission:receivables-access')->name('aging.index');

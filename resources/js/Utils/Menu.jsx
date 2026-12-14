@@ -407,6 +407,13 @@ export default function Menu() {
                     icon: <IconReceiptTax size={20} strokeWidth={1.5} />,
                     permissions: hasAnyPermission(["reports-access"]),
                 },
+                {
+                    title: t("sidebar.items.menuSoldOutReport"),
+                    href: route("reports.menu-sold-out.index"),
+                    active: url.startsWith("/dashboard/reports/menu-sold-out"),
+                    icon: <IconToolsKitchen2 size={20} strokeWidth={1.5} />,
+                    permissions: hasAnyPermission(["reports-access"]),
+                },
             ],
         },
         {
