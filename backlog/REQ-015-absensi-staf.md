@@ -172,6 +172,14 @@ Jadwal kerja tidak punya status: ada atau tidak ada untuk satu staf, outlet, dan
 - **AC-24:** Given bulan berjalan, then Tidak hadir hanya menghitung jadwal sampai kemarin, dan jadwal hari ini yang belum diabsen tidak dihitung.
 - **AC-25:** Given staf yang sudah dihapus, then barisnya tetap tampil dengan nama yang tersimpan saat absen dan tanda `(dihapus)` / `(deleted)`.
 - **AC-26:** Given tidak ada absen maupun jadwal di bulan itu, then tampil `Belum ada absen atau jadwal di bulan ini.` / `No attendance or schedule this month.` tanpa tabel.
+- **Rincian rekap** (keputusan pemilik 2026-12-16, #718):
+  1. Kolom staf berlabel `Staf` / `Staff`; baris total berlabel `Total`.
+  2. Menit terlambat dihitung dalam menit utuh, dibulatkan ke bawah (masuk 08:05:30 untuk jadwal 08:00: terlambat 5 menit).
+  3. Staf yang absennya di bulan itu hanya yang Dibatalkan tidak mendapat baris.
+  4. Nilai nol tetap ditulis lengkap: `0 kali, 0 menit` dan `0 jam 0 menit`.
+  5. Baris total menjumlahkan setiap kolom (Hari hadir di baris total = jumlah hari-orang).
+  6. Staf yang dihapus memakai nama pada absen terakhirnya, atau pada jadwalnya jika tidak punya absen.
+  7. Tanpa outlet aktif, halaman menampilkan kalimat AC-26.
 
 ## Business rules
 
