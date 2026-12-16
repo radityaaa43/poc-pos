@@ -107,7 +107,7 @@ class GoodsReceivingService
                     $product->increment('stock', $stockQty);
                     $stockAfter = (int) $product->stock;
                     // Increment warehouse pivot stock and merge the price into that warehouse's average cost;
-                    // the mutation records that warehouse's stock, not the global one
+                    // the mutation records that warehouse's stock (the global before/after stay as the fallback for a PO with no warehouse)
                     if ($order->warehouse_id) {
                         $stockAfter = $this->inventoryCostService->receive($product, $order->warehouse_id, $stockQty, $poItem->unit_price / $poItem->conversion_factor);
                         $stockBefore = $stockAfter - $stockQty;

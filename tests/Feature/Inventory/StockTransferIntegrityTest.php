@@ -243,7 +243,10 @@ class StockTransferIntegrityTest extends TestCase
 
     public function test_cancel_in_transit_records_an_incoming_mutation_at_the_source(): void
     {
-        $product = $this->createProduct(50);
+        // The source holds 50 and the destination 30: the global stock is 80, so a mutation
+        // built from products.stock would read 70 -> 80 instead of the source's 40 -> 50.
+        $product = $this->createProduct(50, 30);
+        $product->update(['stock' => 80]);
         $transfer = $this->createDraft($product, 10);
         $service = app(StockTransferService::class);
         $service->send($transfer, $this->admin->id);
@@ -260,6 +263,7 @@ class StockTransferIntegrityTest extends TestCase
         $this->assertEquals(40, $mutations->first()->stock_before);
         $this->assertEquals(50, $mutations->first()->stock_after);
         $this->assertEquals(50, $this->pivotStock($product->id, $this->source->id));
+        $this->assertEquals(80, $product->fresh()->stock);
     }
 
     public function test_cancel_draft_does_not_touch_stock(): void

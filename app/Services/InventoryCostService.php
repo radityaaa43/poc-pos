@@ -75,8 +75,8 @@ class InventoryCostService
     /**
      * Adds $qty stock units bought at $cost each to the warehouse and merges the cost into its average.
      * Call inside a DB::transaction; the pivot row is created when missing and locked here.
+     * Returns the warehouse's stock after the receipt, read under that lock, for the stock mutation.
      */
-    /** Returns the warehouse's stock after the receipt, read under the row lock, for the stock mutation. */
     public function receive(Product $product, int $warehouseId, int $qty, float $cost): int
     {
         $key = ['product_id' => $product->id, 'warehouse_id' => $warehouseId];
