@@ -79,4 +79,9 @@ return [
     'attendance_roster' => [
         'updated' => 'Work schedule changed.',
     ],
+    'attendance' => [
+        'corrected' => 'Attendance entry corrected.',
+        'added' => 'Attendance entry added by a manager.',
+        'voided' => 'Attendance entry voided.',
+    ],
 ];

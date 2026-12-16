@@ -326,6 +326,7 @@
             "dailyExpenses": "Daily Expenses",
             "paymentFees": "Payment fees",
             "myAttendance": "My attendance",
+            "attendanceEntries": "Attendance",
             "menuSoldOutReport": "Sold-out menus"
         },
         "menu": {
@@ -2247,6 +2248,28 @@
         "tags": {
             "corrected": "Corrected",
             "added": "Added by a manager"
+        },
+        "entries": {
+            "title": "Attendance",
+            "add": "Add entry",
+            "addTitle": "Add an attendance entry",
+            "editTitle": "Correct entry of {{name}}",
+            "voidTitle": "Void entry of {{name}}, {{date}}",
+            "void": "Void",
+            "from": "From",
+            "to": "To",
+            "staff": "Staff",
+            "chooseStaff": "Choose a staff member",
+            "allStaff": "All staff",
+            "status": "Status",
+            "allStatuses": "All statuses",
+            "date": "Date",
+            "in": "Clock-in",
+            "out": "Clock-out",
+            "duration": "Duration",
+            "reason": "Reason",
+            "actions": "Actions",
+            "empty": "No attendance entries in this period."
         }
     }
 }

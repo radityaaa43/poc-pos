@@ -326,6 +326,7 @@
             "dailyExpenses": "Biaya Harian",
             "paymentFees": "Biaya pembayaran",
             "myAttendance": "Absensi saya",
+            "attendanceEntries": "Absensi",
             "menuSoldOutReport": "Menu habis"
         },
         "menu": {
@@ -2247,6 +2248,28 @@
         "tags": {
             "corrected": "Dikoreksi",
             "added": "Ditambahkan manajer"
+        },
+        "entries": {
+            "title": "Absensi",
+            "add": "Tambah absen",
+            "addTitle": "Tambah absen",
+            "editTitle": "Koreksi absen {{name}}",
+            "voidTitle": "Batalkan absen {{name}}, {{date}}",
+            "void": "Batalkan",
+            "from": "Dari",
+            "to": "Sampai",
+            "staff": "Staf",
+            "chooseStaff": "Pilih staf",
+            "allStaff": "Semua staf",
+            "status": "Status",
+            "allStatuses": "Semua status",
+            "date": "Tanggal",
+            "in": "Masuk",
+            "out": "Pulang",
+            "duration": "Durasi",
+            "reason": "Alasan",
+            "actions": "Aksi",
+            "empty": "Belum ada absen di periode ini."
         }
     }
 }

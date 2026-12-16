@@ -79,4 +79,9 @@ return [
     'attendance_roster' => [
         'updated' => 'Jadwal kerja diubah.',
     ],
+    'attendance' => [
+        'corrected' => 'Absen dikoreksi.',
+        'added' => 'Absen ditambahkan manajer.',
+        'voided' => 'Absen dibatalkan.',
+    ],
 ];

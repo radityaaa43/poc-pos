@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Apps\AttendanceController;
+use App\Http\Controllers\Apps\AttendanceEntryController;
 use App\Http\Controllers\Apps\AttendanceRosterController;
 use Illuminate\Support\Facades\Route;
 
@@ -13,3 +14,8 @@ Route::get('attendance/mine', [AttendanceController::class, 'mine'])->middleware
 Route::get('attendance/roster', [AttendanceRosterController::class, 'index'])->middleware('permission:attendance-roster-manage|attendance-clock')->name('attendance.roster.index');
 Route::put('attendance/roster', [AttendanceRosterController::class, 'save'])->middleware('permission:attendance-roster-manage')->name('attendance.roster.save');
 Route::delete('attendance/roster', [AttendanceRosterController::class, 'clear'])->middleware('permission:attendance-roster-manage')->name('attendance.roster.clear');
+
+Route::get('attendance/entries', [AttendanceEntryController::class, 'index'])->middleware('permission:attendance-manage')->name('attendance.entries.index');
+Route::post('attendance/entries', [AttendanceEntryController::class, 'store'])->middleware('permission:attendance-manage')->name('attendance.entries.store');
+Route::put('attendance/entries/{entry}', [AttendanceEntryController::class, 'update'])->middleware('permission:attendance-manage')->name('attendance.entries.update');
+Route::post('attendance/entries/{entry}/void', [AttendanceEntryController::class, 'void'])->middleware('permission:attendance-manage')->name('attendance.entries.void');
