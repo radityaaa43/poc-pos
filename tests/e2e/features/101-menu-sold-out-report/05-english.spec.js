@@ -5,6 +5,9 @@ test.describe('101-menu-sold-out-report', () => {
     test('the report reads in English', { tag: ['@BR-5'] }, async ({ page, arrange }) => {
         const data = arrange('soldoutmetric.setup', { locale: 'en' });
         await signIn(page, data.usage.email);
+        // The login page is Indonesian; the app reloads itself once the user's saved English arrives (#761).
+        // Wait for that reload: the next navigation would race it (ERR_ABORTED).
+        await expect(page.locator('html')).toHaveAttribute('lang', 'en');
         await page.goto('/dashboard/reports/menu-sold-out');
 
         await expect(page.getByRole('main').getByRole('heading', { name: 'Sold-out menus' })).toBeVisible();

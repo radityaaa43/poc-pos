@@ -7,6 +7,9 @@ test.describe('103-work-schedule', () => {
         const shop = arrange('roster.setup', { locale: 'en' });
         arrange('roster.entry', { outlet_id: shop.outlet_id, user_id: shop.ayu_id, date: shop.yesterday });
         await signIn(page, shop.manager);
+        // The login page is Indonesian; the app reloads itself once the user's saved English arrives (#761).
+        // Wait for that reload: the next navigation would race it (ERR_ABORTED).
+        await expect(page.locator('html')).toHaveAttribute('lang', 'en');
         await openWeek(page, shop.today);
 
         await expect(page.getByRole('main').getByRole('heading', { name: 'Work schedule', exact: true })).toBeVisible();
