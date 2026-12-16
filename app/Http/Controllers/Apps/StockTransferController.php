@@ -72,11 +72,9 @@ class StockTransferController extends Controller
 
     public function show(Request $request, StockTransfer $stockTransfer): Response
     {
-        abort_unless(
-            $this->outletAccessService->canUseWarehouse($request->user(), $stockTransfer->sourceWarehouse)
-            && $this->outletAccessService->canUseWarehouse($request->user(), $stockTransfer->destinationWarehouse),
-            404
-        );
+        $isSource = $this->usesSource($request, $stockTransfer);
+        $isDestination = $this->usesDestination($request, $stockTransfer);
+        abort_unless($isSource || $isDestination, 404);
         $stockTransfer->load([
             'sourceWarehouse:id,code,name',
             'destinationWarehouse:id,code,name',
@@ -86,11 +84,15 @@ class StockTransferController extends Controller
 
         return Inertia::render('Dashboard/StockTransfers/Show', [
             'transfer' => $stockTransfer,
+            // What this user's side may do, so the page shows no button the server will refuse.
+            'sides' => ['send' => $isSource, 'receive' => $isDestination, 'cancel' => $isSource],
         ]);
     }
 
     public function send(Request $request, StockTransfer $stockTransfer): RedirectResponse
     {
+        abort_unless($this->usesSource($request, $stockTransfer), 404);
+
         $this->stockTransferService->send($stockTransfer, $request->user()->id);
 
         return back()->with('success', 'Transfer stok berhasil dikirim.');
@@ -98,6 +100,8 @@ class StockTransferController extends Controller
 
     public function receive(Request $request, StockTransfer $stockTransfer): RedirectResponse
     {
+        abort_unless($this->usesDestination($request, $stockTransfer), 404);
+
         $this->stockTransferService->receive($stockTransfer, $request->user()->id);
 
         return back()->with('success', 'Transfer stok berhasil diterima.');
@@ -105,8 +109,21 @@ class StockTransferController extends Controller
 
     public function cancel(Request $request, StockTransfer $stockTransfer): RedirectResponse
     {
+        abort_unless($this->usesSource($request, $stockTransfer), 404);
+
         $this->stockTransferService->cancel($stockTransfer, $request->user()->id);
 
         return back()->with('success', 'Transfer stok dibatalkan.');
+    }
+
+    // A transfer is the user's to view with either warehouse; the sender sends and cancels, the receiver receives.
+    protected function usesSource(Request $request, StockTransfer $stockTransfer): bool
+    {
+        return $this->outletAccessService->canUseWarehouse($request->user(), $stockTransfer->sourceWarehouse);
+    }
+
+    protected function usesDestination(Request $request, StockTransfer $stockTransfer): bool
+    {
+        return $this->outletAccessService->canUseWarehouse($request->user(), $stockTransfer->destinationWarehouse);
     }
 }

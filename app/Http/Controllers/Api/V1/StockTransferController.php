@@ -79,11 +79,7 @@ class StockTransferController extends AppsStockTransferController
      */
     public function showTransfer(Request $request, StockTransfer $stockTransfer): JsonResponse
     {
-        abort_unless(
-            $this->outletAccessService->canUseWarehouse($request->user(), $stockTransfer->sourceWarehouse)
-            && $this->outletAccessService->canUseWarehouse($request->user(), $stockTransfer->destinationWarehouse),
-            404
-        );
+        abort_unless($this->usesSource($request, $stockTransfer) || $this->usesDestination($request, $stockTransfer), 404);
 
         return $this->ok($this->transferDetail($stockTransfer));
     }
@@ -94,7 +90,7 @@ class StockTransferController extends AppsStockTransferController
      */
     public function sendTransfer(Request $request, StockTransfer $stockTransfer): JsonResponse
     {
-        abort_unless($this->outletAccessService->canUseWarehouse($request->user(), $stockTransfer->sourceWarehouse), 404);
+        abort_unless($this->usesSource($request, $stockTransfer), 404);
 
         $this->stockTransferService->send($stockTransfer, $request->user()->id);
 
@@ -107,7 +103,7 @@ class StockTransferController extends AppsStockTransferController
      */
     public function receiveTransfer(Request $request, StockTransfer $stockTransfer): JsonResponse
     {
-        abort_unless($this->outletAccessService->canUseWarehouse($request->user(), $stockTransfer->destinationWarehouse), 404);
+        abort_unless($this->usesDestination($request, $stockTransfer), 404);
 
         $this->stockTransferService->receive($stockTransfer, $request->user()->id);
 
@@ -120,11 +116,7 @@ class StockTransferController extends AppsStockTransferController
      */
     public function cancelTransfer(Request $request, StockTransfer $stockTransfer): JsonResponse
     {
-        abort_unless(
-            $this->outletAccessService->canUseWarehouse($request->user(), $stockTransfer->sourceWarehouse)
-            && $this->outletAccessService->canUseWarehouse($request->user(), $stockTransfer->destinationWarehouse),
-            404
-        );
+        abort_unless($this->usesSource($request, $stockTransfer), 404);
 
         $this->stockTransferService->cancel($stockTransfer, $request->user()->id);
 

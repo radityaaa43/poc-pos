@@ -26,6 +26,8 @@ const transfer = {
     destination_warehouse: { name: "Gudang B" },
 };
 
+const bothSides = { send: true, receive: true, cancel: true };
+
 beforeEach(() => {
     vi.clearAllMocks();
     vi.spyOn(window, "confirm").mockReturnValue(true);
@@ -33,7 +35,7 @@ beforeEach(() => {
 
 describe("StockTransfers/Show", () => {
     it("tells the user why a refused send was refused", async () => {
-        render(<Show transfer={transfer} />);
+        render(<Show transfer={transfer} sides={bothSides} />);
 
         await userEvent.click(screen.getByRole("button", { name: /Kirim Barang/ }));
 
@@ -44,8 +46,21 @@ describe("StockTransfers/Show", () => {
     });
 
     it("shows the success flash after an action", () => {
-        render(<Show transfer={transfer} />);
+        render(<Show transfer={transfer} sides={bothSides} />);
 
         expect(toast.success).toHaveBeenCalledWith("Transfer stok berhasil dikirim.");
+    });
+
+    it("shows only the buttons the user's side may press", () => {
+        const { rerender } = render(<Show transfer={{ ...transfer, status: "in_transit" }} sides={{ send: false, receive: true, cancel: false }} />);
+
+        expect(screen.getByRole("button", { name: /Terima Barang/ })).toBeTruthy();
+        expect(screen.queryByRole("button", { name: /Batalkan/ })).toBeNull();
+
+        rerender(<Show transfer={transfer} sides={{ send: true, receive: false, cancel: true }} />);
+
+        expect(screen.getByRole("button", { name: /Kirim Barang/ })).toBeTruthy();
+        expect(screen.getByRole("button", { name: /Batalkan/ })).toBeTruthy();
+        expect(screen.queryByRole("button", { name: /Terima Barang/ })).toBeNull();
     });
 });

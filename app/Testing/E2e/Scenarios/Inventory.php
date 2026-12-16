@@ -2,18 +2,22 @@
 
 namespace App\Testing\E2e\Scenarios;
 
+use App\Http\Controllers\TourController;
 use App\Models\Cart;
 use App\Models\CashierShift;
 use App\Models\Category;
 use App\Models\Customer;
 use App\Models\DiningTable;
+use App\Models\Outlet;
 use App\Models\Product;
 use App\Models\ProductBatch;
 use App\Models\Unit;
 use App\Models\User;
 use App\Models\Warehouse;
+use App\Services\StockTransferService;
 use Database\Seeders\E2eSeeder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 
 /**
@@ -152,9 +156,44 @@ class Inventory
                 return ['product' => $product->title, 'product_id' => $product->id, 'from' => $warehouse->code, 'to' => $second->code];
             },
 
+            // 4 units in transit from WH-E2E to XFER-R, a warehouse of an outlet of its own. Two users who can sign in
+            // with every transfer permission: `receiver` uses only XFER-R, `outsider` uses neither warehouse.
+            'inventory.transfer-receiver' => function (array $options): array {
+                $outlet = Outlet::updateOrCreate(['code' => 'ZXFER-R'], ['name' => 'Outlet Penerima E2E', 'is_active' => true]);
+                $other = Outlet::updateOrCreate(['code' => 'ZXFER-O'], ['name' => 'Outlet Lain E2E', 'is_active' => true]);
+                $destination = Warehouse::updateOrCreate(
+                    ['code' => 'XFER-R'],
+                    ['outlet_id' => $outlet->id, 'name' => 'Gudang Penerima', 'type' => 'branch', 'is_active' => true, 'sort_order' => 3],
+                );
+                $product = self::product(self::warehouse(), $options['prefix'].' Transfer', 10, ['is_raw_material' => true]);
+
+                $admin = User::where('email', 'superadmin@e2e.test')->firstOrFail();
+                $service = app(StockTransferService::class);
+                $transfer = $service->createDraft(
+                    ['source_warehouse_id' => self::warehouse()->id, 'destination_warehouse_id' => $destination->id],
+                    [['product_id' => $product->id, 'qty' => 4]],
+                    $admin->id,
+                );
+                $service->send($transfer, $admin->id);
+
+                foreach (['receiver' => $outlet, 'outsider' => $other] as $name => $home) {
+                    $user = User::updateOrCreate(['email' => "xfer-{$name}@e2e.test"], [
+                        'name' => "Penerima {$name}",
+                        'password' => Hash::make(E2eSeeder::PASSWORD),
+                        'completed_tours' => TourController::TOURS, // else a tour overlay blocks clicks
+                    ]);
+                    $user->markEmailAsVerified();
+                    $user->syncPermissions(['stock-transfers-access', 'stock-transfers-send', 'stock-transfers-receive', 'stock-transfers-cancel']);
+                    $user->outlets()->sync([$home->id => ['is_default' => true]]);
+                }
+
+                return ['transfer_id' => $transfer->id, 'document' => $transfer->document_number];
+            },
+
             // Takes the second warehouse out of use again, so later folders see only WH-E2E (pages list every active warehouse).
             'inventory.transfer-done' => function (): array {
-                Warehouse::where('code', 'XFER-B')->update(['is_active' => false]);
+                Warehouse::whereIn('code', ['XFER-B', 'XFER-R'])->update(['is_active' => false]);
+                Outlet::whereIn('code', ['ZXFER-R', 'ZXFER-O'])->update(['is_active' => false]);
 
                 return [];
             },
