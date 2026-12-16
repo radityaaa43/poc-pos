@@ -39,7 +39,7 @@ test.describe('kitchen speed report: data completeness', () => {
         await expect(page.getByText('Di bawah target 95%')).toHaveCount(0);
     });
 
-    test('cancelled and not collected items are left out, and a share below 95 is marked in both languages', { tag: ['@REQ-003-AC-26'] }, async ({ asRole, arrange }) => {
+    test('cancelled and not collected items are left out, and a share below 95 is marked in both languages', { tag: ['@REQ-003-AC-26'] }, async ({ setLocale, asRole, arrange }) => {
         const day = freshDay();
         // 18 of 20 live items: counting the cancelled and not-collected ones would change both numbers.
         arrange('kitchen.speed-completeness', { date: day, complete: 18, open: 2, cancelled: 1, not_collected: 1 });
@@ -51,7 +51,7 @@ test.describe('kitchen speed report: data completeness', () => {
         await expect(card(page)).toContainText('18 dari 20 item dapur punya waktu lengkap sampai siap');
         await expect(page.getByText('Di bawah target 95%')).toBeVisible();
 
-        await page.evaluate(() => localStorage.setItem('i18nextLng', 'en'));
+        setLocale(manager, 'en');
         await page.reload();
 
         await expect(page.getByRole('region', { name: 'Data completeness' })).toContainText('18 of 20 kitchen items have times up to ready');

@@ -7,8 +7,6 @@ test.describe('103-work-schedule', () => {
         const shop = arrange('roster.setup', { locale: 'en' });
         arrange('roster.entry', { outlet_id: shop.outlet_id, user_id: shop.ayu_id, date: shop.yesterday });
         await signIn(page, shop.manager);
-        // After signing in: the login helper reads the Indonesian form.
-        await page.evaluate(() => localStorage.setItem('i18nextLng', 'en'));
         await openWeek(page, shop.today);
 
         await expect(page.getByRole('main').getByRole('heading', { name: 'Work schedule', exact: true })).toBeVisible();

@@ -33,10 +33,9 @@ test.describe('48-modifiers: groups', () => {
         await expect(page.getByRole('listitem').filter({ hasText: name })).toContainText('Wajib · Pilih 1–1 · Opsi: 1 · Menu: 0');
     });
 
-    test('the page reads in English too', { tag: ['@REQ-008-AC-20'] }, async ({ asRole }) => {
+    test('the page reads in English too', { tag: ['@REQ-008-AC-20'] }, async ({ setLocale, asRole }) => {
         const page = await asRole(role('manager'));
-        // Only the browser's language: changing the shared user's saved language would affect other steps.
-        await page.addInitScript(() => localStorage.setItem('i18nextLng', 'en'));
+        setLocale(role('manager'), 'en');
 
         await page.goto('/dashboard/settings/modifiers');
         await page.getByRole('button', { name: 'Add group' }).click();

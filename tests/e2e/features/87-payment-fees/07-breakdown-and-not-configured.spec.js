@@ -33,12 +33,11 @@ test.describe('87-payment-fees: breakdown per method', () => {
         await expect(methodCells(page, 'Transfer Bank')).toHaveCount(0);
     });
 
-    test('the fee line, its breakdown and the net profit read in English', { tag: ['@REQ-013-AC-32'] }, async ({ asRole, arrange }) => {
+    test('the fee line, its breakdown and the net profit read in English', { tag: ['@REQ-013-AC-32'] }, async ({ setLocale, asRole, arrange }) => {
         openShop(arrange);
         sell(arrange, 20000, 'cash');
         const page = await asRole(superAdmin);
-        // Only the browser's language, so the shared account keeps its own.
-        await page.addInitScript(() => localStorage.setItem('i18nextLng', 'en'));
+        setLocale(superAdmin, 'en');
         await page.goto('/dashboard/reports/profits');
 
         await expectCard(page, 'Payment transaction fees', 'Not set');

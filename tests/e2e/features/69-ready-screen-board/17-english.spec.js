@@ -7,7 +7,6 @@ test.describe('69-ready-screen-board', () => {
     test.afterEach(({ arrange }) => closeBoard(arrange));
 
     test('an English screen is English on an Indonesian browser', { tag: ['@REQ-012-AC-25', '@BR-1'] }, async ({ page, arrange }) => {
-        await page.addInitScript(() => localStorage.setItem('i18nextLng', 'id'));
         const [token] = openBoard(arrange, 1, 'en');
         await page.clock.install();
         await page.goto(`/layar/${token}`);

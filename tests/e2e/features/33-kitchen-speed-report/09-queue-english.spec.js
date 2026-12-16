@@ -5,11 +5,11 @@ const superAdmin = roles.find((role) => role.key === 'super-admin');
 const report = (seed) => `/dashboard/reports/kitchen-speed?outlet_id=${seed.outlet_id}`;
 
 test.describe('kitchen speed report: queue section in English', () => {
-    test('every queue text is shown in English', { tag: ['@BR-5'] }, async ({ asRole, arrange }) => {
+    test('every queue text is shown in English', { tag: ['@BR-5'] }, async ({ setLocale, asRole, arrange }) => {
         const seed = arrange('queue.metric-seed', { kind: 'coverage' });
         const page = await asRole(superAdmin);
         await page.goto(report(seed));
-        await page.evaluate(() => localStorage.setItem('i18nextLng', 'en'));
+        setLocale(superAdmin, 'en');
         await page.reload();
 
         const section = page.getByRole('region', { name: 'Queue numbers' });

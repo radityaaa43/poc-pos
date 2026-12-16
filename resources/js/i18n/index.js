@@ -11,7 +11,7 @@ const resources = {
 
 // The server resolves the locale (SetLocale) and renders it as <html lang>: one language per screen,
 // whatever the browser says. Anything but 'en' is 'id', the default.
-export const serverLocale = () => (document.documentElement.lang.startsWith('en') ? 'en' : 'id');
+const serverLocale = () => (document.documentElement.lang.startsWith('en') ? 'en' : 'id');
 
 i18n
     .use(initReactI18next)

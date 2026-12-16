@@ -19,7 +19,7 @@ test.describe('double PPN report: read-only and access (BR-3, BR-4)', () => {
         expect(after.grand_total).toBe(before.grand_total);
     });
 
-    test('reports-access sees it, another role is refused, and both languages render', { tag: ['@BR-4'] }, async ({ asRole, arrange }) => {
+    test('reports-access sees it, another role is refused, and both languages render', { tag: ['@BR-4'] }, async ({ setLocale, asRole, arrange }) => {
         const data = arrange('doublePpn.readonly');
         const page = await asRole(manager);
 
@@ -28,8 +28,7 @@ test.describe('double PPN report: read-only and access (BR-3, BR-4)', () => {
         // The other outlet's sale never reaches this user's page.
         await expect(page.getByText(data.other_invoice)).toHaveCount(0);
 
-        // English text, not only Indonesian.
-        await page.evaluate(() => localStorage.setItem('i18nextLng', 'en'));
+        setLocale(manager, 'en');
         await page.reload();
         await expect(page.getByRole('heading', { name: 'Double PPN Report' }).first()).toBeVisible();
         // BR-5: the detection limit is stated in English too.
