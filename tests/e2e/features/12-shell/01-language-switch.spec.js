@@ -35,6 +35,7 @@ test.describe('language switch', () => {
         await page.context().clearCookies();
         await signIn(page, email);
         await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+        await page.goto('/dashboard');
         await expect(page.getByTitle('Change Language')).toContainText('EN');
         await expect(page.getByRole('button', { name: 'Guided Tour' })).toBeVisible();
     });
