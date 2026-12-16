@@ -327,6 +327,7 @@
             "paymentFees": "Biaya pembayaran",
             "myAttendance": "Absensi saya",
             "attendanceEntries": "Absensi",
+            "attendanceSummary": "Rekap absensi",
             "menuSoldOutReport": "Menu habis"
         },
         "menu": {
@@ -2270,6 +2271,18 @@
             "reason": "Alasan",
             "actions": "Aksi",
             "empty": "Belum ada absen di periode ini."
+        },
+        "summary": {
+            "title": "Rekap absensi",
+            "month": "Bulan",
+            "days": "Hari hadir",
+            "hours": "Total jam",
+            "late": "Terlambat",
+            "lateValue": "{{n}} kali, {{m}} menit",
+            "absent": "Tidak hadir",
+            "missed": "Lupa absen pulang",
+            "deleted": "(dihapus)",
+            "empty": "Belum ada absen atau jadwal di bulan ini."
         }
     }
 }

@@ -4,7 +4,7 @@ Back to the docs index: `docs/README.md`
 
 ## Purpose
 
-Staff tap **Absen masuk** and **Absen pulang** in the top bar, at the dashboard and at the POS. **Absensi saya** lists their own entries for a month. Requirement: `backlog/REQ-015-absensi-staf.md` (this page covers T1 to T3: clock in and out, the weekly schedule, and the manager's corrections; the monthly summary comes with T4).
+Staff tap **Absen masuk** and **Absen pulang** in the top bar, at the dashboard and at the POS. **Absensi saya** lists their own entries for a month. Requirement: `backlog/REQ-015-absensi-staf.md` (this page covers T1 to T4: clock in and out, the weekly schedule, the manager's corrections, and the monthly summary).
 
 ## Data
 
@@ -68,3 +68,22 @@ A manager lists, corrects, adds and voids the entries of the active outlet (REQ-
 - **Access**: no `attendance-manage` is a 403 on every route; an entry of an outlet the user can't reach is a 403 too. Without an active outlet the list is empty and an add answers 404.
 - **Locking**: a change locks the staff member's `users` row first, then the entry, the same order as clock-in and clock-out, so it can't race them. Nothing is backfilled: entries from before this page can be corrected like any other.
 - **Audit**: `attendance.corrected`, `attendance.added`, `attendance.voided` (module `attendance`) with the actor, time, outlet id, entry id and the WIB times before and after. The staff name and the reason text are never written, and the log has no target model.
+
+## Monthly summary (Rekap absensi)
+
+One row per staff member for one month of the active outlet (REQ-015, ticket T4). Read-only, no export, no money.
+
+### What it shows
+
+- Page: `/dashboard/attendance/summary` (route `attendance.summary.index`), menu entry "Rekap absensi" / "Attendance summary" in the operations group. Same access rule as the entries list: `attendance-manage` on the route and in the menu, the active outlet only, no active outlet means no rows. `?month=Y-m` (WIB) picks the month, by default this month. The page has no links.
+- Columns: staff, **Hari hadir** / Days present, **Total jam** / Total hours (`{h} jam {m} menit`), **Terlambat** / Late (`{n} kali, {m} menit`), **Tidak hadir** / Absent, **Lupa absen pulang** / Missed clock-outs, and a **Total** row that adds each column. Rows are sorted by name.
+- A row exists for every staff member with a not-voided entry or a schedule in the month at this outlet, even if their access to the outlet was removed since. A voided entry gives no row on its own. A staff member of two outlets shows in each outlet's summary with that outlet's records only.
+- Nothing in the month: "Belum ada absen atau jadwal di bulan ini." / "No attendance or schedule this month." and no table.
+
+### Rules (`AttendanceSummaryService`)
+
+- **Days present**: distinct WIB clock-in dates with at least one finished entry. **Total hours**: the sum of finished entries' minutes (`AttendanceEntry::minutes()`), so open and missed entries add none. An entry belongs to the WIB date and month it clocked in on, so a night shift stays on its first day.
+- **Late**: a schedule whose first not-voided clock-in on that date at this outlet is more than 300 seconds after the schedule's start (`GRACE_SECONDS`); the minutes run from the start, whole minutes. An entry without a schedule is never late.
+- **Absent**: a schedule dated before today (WIB) with no not-voided entry of any status on that date at this outlet. This month that means up to yesterday; a later month has none.
+- **Missed clock-outs**: not-voided entries whose status is `missed`. Voided entries count nowhere.
+- **Deleted staff**: the row keeps the name stored on their latest entry (or schedule) with "(dihapus)" / "(deleted)".
