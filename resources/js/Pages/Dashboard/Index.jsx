@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { useEffect, useMemo, useRef } from "react";
 import Chart from "chart.js/auto";
 import SetupChecklist from "@/Components/Dashboard/SetupChecklist";
+import hasAnyPermission from "@/Utils/Permission";
 import {
     IconBox,
     IconCategory,
@@ -213,6 +214,7 @@ export default function Dashboard({
     setupChecklist = {},
 }) {
     const { t } = useTranslation();
+    const canSell = hasAnyPermission(["transactions-access"]);
     const chartRef = useRef(null);
     const chartInstance = useRef(null);
 
@@ -326,13 +328,15 @@ export default function Dashboard({
                             Ringkasan aktivitas bisnis Anda
                         </p>
                     </div>
-                    <Link
-                        href={route("transactions.index")}
-                        className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-primary-500 hover:bg-primary-600 text-white text-sm font-medium transition-colors shadow-lg shadow-primary-500/30"
-                    >
-                        <IconShoppingCart size={18} />
-                        <span>Transaksi Baru</span>
-                    </Link>
+                    {canSell && (
+                        <Link
+                            href={route("transactions.index")}
+                            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-primary-500 hover:bg-primary-600 text-white text-sm font-medium transition-colors shadow-lg shadow-primary-500/30"
+                        >
+                            <IconShoppingCart size={18} />
+                            <span>Transaksi Baru</span>
+                        </Link>
+                    )}
                 </div>
 
                 {/* Setup Checklist */}

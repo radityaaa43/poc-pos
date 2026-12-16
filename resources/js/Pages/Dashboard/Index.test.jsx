@@ -1,0 +1,35 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { render, screen } from "@testing-library/react";
+import Dashboard from "./Index";
+
+const auth = vi.hoisted(() => ({ permissions: {} }));
+
+vi.mock("@/Layouts/DashboardLayout", () => ({ default: ({ children }) => children }));
+vi.mock("@/Components/Dashboard/SetupChecklist", () => ({ default: () => null }));
+vi.mock("chart.js/auto", () => ({ default: vi.fn() }));
+vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key) => key }) }));
+vi.mock("@inertiajs/react", () => ({
+    Head: () => null,
+    Link: ({ href, children }) => <a href={href}>{children}</a>,
+    usePage: () => ({ props: { auth } }),
+}));
+
+describe("Dashboard Transaksi Baru button", () => {
+    beforeEach(() => {
+        window.route = (name) => `/${name}`;
+    });
+
+    it("is not shown without transactions-access", () => {
+        auth.permissions = { "products-access": true };
+        render(<Dashboard />);
+
+        expect(screen.queryByText("Transaksi Baru")).toBeNull();
+    });
+
+    it("links to the POS with transactions-access", () => {
+        auth.permissions = { "transactions-access": true };
+        render(<Dashboard />);
+
+        expect(screen.getByText("Transaksi Baru").closest("a").getAttribute("href")).toBe("/transactions.index");
+    });
+});

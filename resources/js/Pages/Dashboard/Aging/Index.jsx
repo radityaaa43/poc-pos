@@ -1,6 +1,7 @@
 import React from "react";
 import DashboardLayout from "@/Layouts/DashboardLayout";
 import OverdueTrend from "@/Components/Dashboard/OverdueTrend";
+import hasAnyPermission from "@/Utils/Permission";
 import { Head, Link, usePage } from "@inertiajs/react";
 import {
     IconAlertTriangle,
@@ -55,6 +56,10 @@ const agingBucketColor = (bucket) => {
 
 export default function AgingIndex() {
     const { payableAgingSummary, receivableAgingSummary, payableNotifications, receivableNotifications, overdueTrend = [], overdueTrendOutlets = [], overdueTrendOutletId = null } = usePage().props;
+
+    // Without payables-access the payable page answers 403, so the row stays as plain text.
+    const canOpenPayable = hasAnyPermission(["payables-access"]);
+    const PayableRow = canOpenPayable ? Link : "div";
 
     const payableTotalOutstanding = payableAgingSummary?.reduce((s, b) => s + (b.remaining || 0), 0) || 0;
     const receivableTotalOutstanding = receivableAgingSummary?.reduce((s, b) => s + (b.remaining || 0), 0) || 0;
@@ -171,10 +176,10 @@ export default function AgingIndex() {
                                     </h3>
                                     <div className="space-y-2">
                                         {payableNotifications.map((item) => (
-                                            <Link
+                                            <PayableRow
                                                 key={item.id}
-                                                href={route("payables.show", item.id)}
-                                                className="flex items-center justify-between p-3 rounded-xl border border-slate-100 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors"
+                                                {...(canOpenPayable ? { href: route("payables.show", item.id) } : {})}
+                                                className={`flex items-center justify-between p-3 rounded-xl border border-slate-100 dark:border-slate-800 ${canOpenPayable ? "hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors" : ""}`}
                                             >
                                                 <div>
                                                     <p className="text-sm font-medium text-slate-800 dark:text-white">{item.title}</p>
@@ -183,7 +188,7 @@ export default function AgingIndex() {
                                                 <div className="text-right">
                                                     <p className="text-sm font-semibold text-warning-600">{item.subtitle}</p>
                                                 </div>
-                                            </Link>
+                                            </PayableRow>
                                         ))}
                                     </div>
                                 </div>

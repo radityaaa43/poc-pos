@@ -91,12 +91,18 @@ export default function Index({ receivings, filters }) {
                                         </p>
                                     </Table.Td>
                                     <Table.Td>
-                                        <Link
-                                            href={route("purchase-orders.show", gr.purchase_order_id)}
-                                            className="text-sm font-medium text-primary-600 hover:text-primary-700 dark:text-primary-400"
-                                        >
-                                            {gr.purchase_order?.document_number || "-"}
-                                        </Link>
+                                        {can("purchase-orders-access") ? (
+                                            <Link
+                                                href={route("purchase-orders.show", gr.purchase_order_id)}
+                                                className="text-sm font-medium text-primary-600 hover:text-primary-700 dark:text-primary-400"
+                                            >
+                                                {gr.purchase_order?.document_number || "-"}
+                                            </Link>
+                                        ) : (
+                                            <span className="text-sm font-medium text-slate-800 dark:text-slate-200">
+                                                {gr.purchase_order?.document_number || "-"}
+                                            </span>
+                                        )}
                                     </Table.Td>
                                     <Table.Td>{gr.supplier?.name || "-"}</Table.Td>
                                     <Table.Td>{formatDateTime(gr.received_at)}</Table.Td>
