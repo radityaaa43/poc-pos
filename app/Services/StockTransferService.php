@@ -174,9 +174,9 @@ class StockTransferService
             // Increment destination warehouse stock + legacy stock
             foreach ($transfer->items as $item) {
                 $product = $item->product;
-                $stockBefore = (int) $product->stock;
 
-                $this->inventoryCostService->receive($product, $transfer->destination_warehouse_id, $item->qty, $this->carriedCost($item, $transfer));
+                // The mutation records the destination warehouse's stock, not the global one.
+                $stockAfter = $this->inventoryCostService->receive($product, $transfer->destination_warehouse_id, $item->qty, $this->carriedCost($item, $transfer));
 
                 $product->increment('stock', $item->qty);
 
@@ -187,8 +187,8 @@ class StockTransferService
                     referenceId: $transfer->id,
                     mutationType: 'in',
                     qty: $item->qty,
-                    stockBefore: $stockBefore,
-                    stockAfter: (int) $product->stock,
+                    stockBefore: $stockAfter - $item->qty,
+                    stockAfter: $stockAfter,
                     notes: 'Transfer dari '.$transfer->sourceWarehouse->code,
                     userId: $userId,
                 );
@@ -234,9 +234,22 @@ class StockTransferService
                 foreach ($transfer->items as $item) {
                     $product = $item->product;
 
-                    $this->inventoryCostService->receive($product, $transfer->source_warehouse_id, $item->qty, $this->carriedCost($item, $transfer));
+                    $stockAfter = $this->inventoryCostService->receive($product, $transfer->source_warehouse_id, $item->qty, $this->carriedCost($item, $transfer));
 
                     $product->increment('stock', $item->qty);
+
+                    $this->stockMutationService->recordMutation(
+                        product: $product,
+                        warehouseId: $transfer->source_warehouse_id,
+                        referenceType: 'stock_transfer',
+                        referenceId: $transfer->id,
+                        mutationType: 'in',
+                        qty: $item->qty,
+                        stockBefore: $stockAfter - $item->qty,
+                        stockAfter: $stockAfter,
+                        notes: 'Pembatalan transfer ke '.$transfer->destinationWarehouse->code,
+                        userId: $userId,
+                    );
                 }
             }
 

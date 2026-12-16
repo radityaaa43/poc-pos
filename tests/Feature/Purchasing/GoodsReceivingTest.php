@@ -144,6 +144,34 @@ class GoodsReceivingTest extends TestCase
         $this->assertEquals($this->warehouse->id, $mutation->warehouse_id);
     }
 
+    public function test_receiving_records_the_warehouse_stock_before_and_after_not_the_global_stock(): void
+    {
+        // A holds 100, B holds 50: the global stock is 150.
+        $product = $this->createProduct(100);
+        $other = Warehouse::create([
+            'code' => 'OUTLET',
+            'name' => 'Gudang Outlet',
+            'type' => 'branch',
+            'is_active' => true,
+            'sort_order' => 1,
+        ]);
+        $product->warehouses()->attach($other->id, ['stock' => 50]);
+        $product->update(['stock' => 150]);
+        $order = $this->createOrderedPo($product, 10, $other->id);
+
+        $this->post(route('goods-receivings.store'), $this->receivingPayload($order, 10))
+            ->assertSessionHas('success');
+
+        $mutation = StockMutation::where('reference_type', 'goods_receiving')
+            ->where('product_id', $product->id)
+            ->firstOrFail();
+        $this->assertEquals($other->id, $mutation->warehouse_id);
+        $this->assertEquals(10, $mutation->qty);
+        $this->assertEquals(50, $mutation->stock_before);
+        $this->assertEquals(60, $mutation->stock_after);
+        $this->assertEquals(160, $product->fresh()->stock);
+    }
+
     public function test_receiving_rejects_draft_po(): void
     {
         $product = $this->createProduct(100);

@@ -184,8 +184,27 @@ class StockTransferIntegrityTest extends TestCase
             ->first();
         $this->assertNotNull($mutation);
         $this->assertEquals($this->destination->id, $mutation->warehouse_id);
-        $this->assertEquals(40, $mutation->stock_before);
-        $this->assertEquals(50, $mutation->stock_after);
+        // The destination warehouse's stock (0 -> 10), not the global stock (40 -> 50).
+        $this->assertEquals(0, $mutation->stock_before);
+        $this->assertEquals(10, $mutation->stock_after);
+    }
+
+    public function test_receive_records_the_destination_stock_before_and_after_on_top_of_existing_stock(): void
+    {
+        $product = $this->createProduct(50, 5);
+        $transfer = $this->createDraft($product, 10);
+        $service = app(StockTransferService::class);
+        $service->send($transfer, $this->admin->id);
+
+        $service->receive($transfer->fresh(), $this->admin->id);
+
+        $mutation = StockMutation::where('reference_type', 'stock_transfer')
+            ->where('reference_id', $transfer->id)
+            ->where('mutation_type', 'in')
+            ->firstOrFail();
+        $this->assertEquals($this->destination->id, $mutation->warehouse_id);
+        $this->assertEquals(5, $mutation->stock_before);
+        $this->assertEquals(15, $mutation->stock_after);
     }
 
     public function test_double_receive_is_rejected(): void
@@ -222,6 +241,31 @@ class StockTransferIntegrityTest extends TestCase
         $this->assertEquals(0, $this->pivotStock($product->id, $this->destination->id));
     }
 
+    public function test_cancel_in_transit_records_an_incoming_mutation_at_the_source(): void
+    {
+        // The source holds 50 and the destination 30: the global stock is 80, so a mutation
+        // built from products.stock would read 70 -> 80 instead of the source's 40 -> 50.
+        $product = $this->createProduct(50, 30);
+        $product->update(['stock' => 80]);
+        $transfer = $this->createDraft($product, 10);
+        $service = app(StockTransferService::class);
+        $service->send($transfer, $this->admin->id);
+
+        $service->cancel($transfer->fresh(), $this->admin->id);
+
+        $mutations = StockMutation::where('reference_type', 'stock_transfer')
+            ->where('reference_id', $transfer->id)
+            ->where('mutation_type', 'in')
+            ->get();
+        $this->assertCount(1, $mutations);
+        $this->assertEquals($this->source->id, $mutations->first()->warehouse_id);
+        $this->assertEquals(10, $mutations->first()->qty);
+        $this->assertEquals(40, $mutations->first()->stock_before);
+        $this->assertEquals(50, $mutations->first()->stock_after);
+        $this->assertEquals(50, $this->pivotStock($product->id, $this->source->id));
+        $this->assertEquals(80, $product->fresh()->stock);
+    }
+
     public function test_cancel_draft_does_not_touch_stock(): void
     {
         $product = $this->createProduct(50);
@@ -233,6 +277,7 @@ class StockTransferIntegrityTest extends TestCase
         $this->assertEquals('cancelled', $transfer->fresh()->status);
         $this->assertEquals(50, $product->fresh()->stock);
         $this->assertEquals(50, $this->pivotStock($product->id, $this->source->id));
+        $this->assertSame(0, StockMutation::where('reference_type', 'stock_transfer')->count());
     }
 
     public function test_cancel_completed_transfer_is_rejected(): void

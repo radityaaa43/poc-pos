@@ -5,7 +5,9 @@ test.describe('46-stock-transfers', () => {
     // The extra warehouse must not outlive the step: other folders list every active warehouse.
     test.afterEach(({ arrange }) => arrange('inventory.transfer-done'));
 
-    test('a manager moves 4 units: draft, in transit, completed', async ({ asRole, arrange, uniq }) => {
+    test('a manager moves 4 units: draft, in transit, completed', {
+        tag: ['@REQ-002-AC-05'],
+    }, async ({ asRole, arrange, uniq }) => {
         const page = await asRole(role('manager'));
         const books = await asRole(role('manager'));
         acceptDialogs(page);
@@ -35,12 +37,15 @@ test.describe('46-stock-transfers', () => {
         await expect(first).toContainText('6');
         await expect(second).toContainText('4');
 
-        // Each leg is in the mutation history: out of the source, into the destination.
+        // Each leg is in the mutation history with its own warehouse's stock before and after:
+        // the source 10 -> 6, the destination 0 -> 4 (not the global 6 -> 10).
         await books.goto('/dashboard/stock-mutations');
         await books.locator('select').filter({ has: books.locator('option', { hasText: 'Semua Produk' }) }).selectOption({ label: product });
         await expect(books).toHaveURL(/product_id=/);
         await expect(books.getByRole('row').filter({ hasText: /Transfer ke XFER-B/ })).toContainText('out');
+        await expect(books.getByRole('row').filter({ hasText: /Transfer ke XFER-B/ })).toContainText('10 → 6');
         await expect(books.getByRole('row').filter({ hasText: /Transfer dari WH-E2E/ })).toContainText('in');
+        await expect(books.getByRole('row').filter({ hasText: /Transfer dari WH-E2E/ })).toContainText('0 → 4');
 
         // The list shows the finished transfer.
         await page.goto('/dashboard/stock-transfers');

@@ -21,7 +21,9 @@ test.describe('46-stock-transfers', () => {
         await expect(second).toContainText('0');
     });
 
-    test('cancelling a transfer in transit gives the stock back to the source', async ({ asRole, arrange, uniq }) => {
+    test('cancelling a transfer in transit gives the stock back to the source', {
+        tag: ['@REQ-002-AC-12'],
+    }, async ({ asRole, arrange, uniq }) => {
         const page = await asRole(role('manager'));
         const books = await asRole(role('manager'));
         acceptDialogs(page);
@@ -37,6 +39,13 @@ test.describe('46-stock-transfers', () => {
         await expect(page.getByText('Batal', { exact: true })).toBeVisible();
         [first] = await stockCells(books, product);
         await expect(first).toContainText('10');
+
+        // The history shows the stock leaving the source (10 -> 3) and coming back (3 -> 10).
+        await books.goto('/dashboard/stock-mutations');
+        await books.locator('select').filter({ has: books.locator('option', { hasText: 'Semua Produk' }) }).selectOption({ label: product });
+        await expect(books).toHaveURL(/product_id=/);
+        await expect(books.getByRole('row').filter({ hasText: /Transfer ke XFER-B/ })).toContainText('10 → 3');
+        await expect(books.getByRole('row').filter({ hasText: /Pembatalan transfer ke XFER-B/ })).toContainText('3 → 10');
     });
 
     test('the form offers no destination equal to the source and refuses an empty item list', async ({ asRole, arrange, uniq }) => {
