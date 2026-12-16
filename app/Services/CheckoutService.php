@@ -192,12 +192,18 @@ class CheckoutService
 
             $this->processCartItems($transaction, $carts, $selections, $pricingPreview, $ctx->outlet, $subtotalAfterPromo, $appliedManualDiscount, $activeShift->warehouse_id, $ctx->userId);
 
+            $needsDiscountApproval = $appliedManualDiscount > 0 && $transaction->needsDiscountApproval();
+
             // The sale is created already paid, before its lines exist, so the Transaction `updated` hook never sees it.
             // Money first: a kitchen-intake failure is reported, never allowed to undo a payment.
             // A pay-later sale is unpaid but goes to the kitchen at once (its settle later never intakes: see Transaction's hook).
-            DB::afterCommit(fn () => rescue(fn () => $ctx->isPayLater
-                ? $this->kitchenIntake->intakeUnpaid($transaction)
-                : $this->kitchenIntake->intake($transaction)));
+            // A Pay-now sale waiting for its discount approval is not paid yet (REQ-003 AC-02): it is stored paid until the caller
+            // marks it pending_approval, so skip it here; the approval, or the rest collected after a denial, pays it and the hook takes it in.
+            if ($ctx->isPayLater || ! $needsDiscountApproval) {
+                DB::afterCommit(fn () => rescue(fn () => $ctx->isPayLater
+                    ? $this->kitchenIntake->intakeUnpaid($transaction)
+                    : $this->kitchenIntake->intake($transaction)));
+            }
 
             Cart::where('cashier_id', $ctx->userId)
                 ->active()
@@ -227,8 +233,6 @@ class CheckoutService
 
             // Last: its counter lock is the final lock of the sale, and a refusal above has taken no number.
             $queueWarning = $parentId ? null : $this->queueNumber->assign($transaction, $ctx);
-
-            $needsDiscountApproval = $appliedManualDiscount > 0 && $transaction->needsDiscountApproval();
 
             return new CheckoutResult(
                 transaction: $transaction->fresh(['customer']),

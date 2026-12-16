@@ -10,8 +10,10 @@ use App\Models\DiningTable;
 use App\Models\KitchenItem;
 use App\Models\KitchenStation;
 use App\Models\ModifierGroup;
+use App\Models\Outlet;
 use App\Models\PaymentSetting;
 use App\Models\Product;
+use App\Models\Setting;
 use App\Models\Transaction;
 use App\Models\TransactionDetail;
 use App\Models\User;
@@ -19,6 +21,7 @@ use App\Models\Warehouse;
 use App\Services\CashierShiftService;
 use App\Services\KitchenIntakeService;
 use App\Services\Payments\PaymentGatewayManager;
+use App\Services\TransactionSettlementService;
 use App\Services\TransactionTenderService;
 use Database\Seeders\PermissionSeeder;
 use Database\Seeders\RoleSeeder;
@@ -173,6 +176,75 @@ class KitchenIntakeTest extends TestCase
         $this->assertSame('paid', $transaction->fresh()->payment_status);
 
         $this->assertSame(1, KitchenItem::count());
+    }
+
+    // #729 (REQ-003 AC-02): a Pay-now sale whose discount waits for an approver is not paid yet, so it stays out of the kitchen.
+    public function test_a_sale_waiting_for_discount_approval_stays_out_of_the_kitchen_until_it_is_approved(): void
+    {
+        $sale = $this->saleWaitingForDiscountApproval();
+        $this->assertSame('pending_approval', $sale->payment_status);
+        $this->assertSame(0, KitchenItem::count());
+
+        $this->actingAs($this->admin)
+            ->post(route('discount-approvals.approve', $sale))
+            ->assertSessionHas('success');
+
+        $this->assertSame('paid', $sale->fresh()->payment_status);
+        $item = KitchenItem::sole();
+        $this->assertSame($sale->id, $item->transaction_id);
+        $this->assertSame(KitchenItem::STATUS_ACCEPTED, $item->status);
+    }
+
+    // #729 TC-1: a denial keeps the cash taken and the rest is collected with Bayar selisih; only then is the sale paid.
+    public function test_a_denied_sale_reaches_the_kitchen_only_once_the_rest_is_collected(): void
+    {
+        $sale = $this->saleWaitingForDiscountApproval();
+
+        $this->actingAs($this->admin)
+            ->post(route('discount-approvals.deny', $sale))
+            ->assertSessionHas('success');
+
+        $sale->refresh();
+        $this->assertSame('unpaid', $sale->payment_status);
+        $this->assertSame(3000, (int) $sale->unpaidAmount()); // 10.000 bill, 7.000 taken at the till
+        $this->assertSame(0, KitchenItem::count());
+
+        $this->actingAs($this->cashier);
+        app(TransactionSettlementService::class)->collectRest($sale, $this->cashier, ['payment_method' => 'cash', 'cash_amount' => 3000]);
+
+        $this->assertSame('paid', $sale->fresh()->payment_status);
+        $this->assertSame(KitchenItem::STATUS_ACCEPTED, KitchenItem::sole()->status);
+    }
+
+    // #729: a split paid in cash only is paid at checkout too; its approval must end `paid` so the kitchen takes it in once.
+    public function test_a_fully_paid_split_waiting_for_discount_approval_reaches_the_kitchen_once_when_approved(): void
+    {
+        $sale = $this->saleWaitingForDiscountApproval(['tenders' => [
+            ['method' => 'cash', 'amount' => 4000, 'cash_received' => 4000],
+            ['method' => 'cash', 'amount' => 3000, 'cash_received' => 3000],
+        ]]);
+        $this->assertSame(['split', 'pending_approval'], [$sale->payment_method, $sale->payment_status]);
+        $this->assertSame(0, KitchenItem::count());
+
+        $this->actingAs($this->admin)
+            ->post(route('discount-approvals.approve', $sale))
+            ->assertSessionHas('success');
+
+        $this->assertSame('paid', $sale->fresh()->payment_status);
+        $this->assertSame(KitchenItem::STATUS_ACCEPTED, KitchenItem::sole()->status);
+    }
+
+    // #729 (REQ-003 AC-03): a Pay-later sale goes to the kitchen at checkout, whatever the discount approval says.
+    public function test_a_pay_later_sale_waiting_for_discount_approval_is_in_the_kitchen_at_once(): void
+    {
+        $outlet = Outlet::create(['code' => 'OUT-1', 'name' => 'Outlet 1', 'is_active' => true]);
+        $this->warehouse->update(['outlet_id' => $outlet->id]);
+        Setting::setForOutlet('pay_later_enabled', '1', $outlet);
+
+        $sale = $this->saleWaitingForDiscountApproval(['pay_later' => 1, 'note' => 'Meja 4']);
+
+        $this->assertSame('pending_approval', $sale->payment_status);
+        $this->assertSame(KitchenItem::STATUS_ACCEPTED, KitchenItem::sole()->status);
     }
 
     public function test_failed_intake_midway_creates_nothing_and_can_retry(): void
@@ -596,6 +668,22 @@ class KitchenIntakeTest extends TestCase
         $transaction->update(['payment_status' => 'paid']);
 
         return $transaction;
+    }
+
+    /**
+     * A sale of one flagged item (10.000) with a 3.000 manual discount over the approval threshold, nothing decided.
+     * By default cash: 7.000 taken.
+     */
+    private function saleWaitingForDiscountApproval(array $payment = ['payment_method' => 'cash', 'cash' => 50000]): Transaction
+    {
+        Setting::set('discount_approval_threshold', '1');
+        $this->addToCart($this->product('Nasi goreng', flagged: true));
+
+        $this->actingAs($this->cashier)
+            ->post(route('transactions.store'), $payment + ['discount' => 3000])
+            ->assertSessionHasNoErrors();
+
+        return Transaction::sole();
     }
 
     private function addToCart(Product $product, int $qty = 1): void
