@@ -6,7 +6,9 @@ test.describe('102-attendance-clock', () => {
     test('the buttons, the bar and every message read in English for an English user', { tag: ['@BR-7'] }, async ({ page, arrange }) => {
         const shop = arrange('attendance.setup', { locale: 'en' });
         await signIn(page, shop.email);
-        await page.reload();
+        // The login page is Indonesian; the app reloads itself once the user's saved English arrives (#761).
+        // Wait for that reload: a page.reload() here would race it (ERR_ABORTED).
+        await expect(page.locator('html')).toHaveAttribute('lang', 'en');
 
         const bar = clockBar(page);
         const time = wibNow();

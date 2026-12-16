@@ -1,6 +1,5 @@
 import { test, expect as baseExpect } from '../../support/fixtures.js';
 import { signIn } from '../../support/platform.js';
-import { PASSWORD } from '../../support/roles.js';
 
 // Pages here are slow to answer on a shared machine: wait longer than the 15 s default.
 const expect = baseExpect.configure({ timeout: 45_000 });
@@ -31,16 +30,12 @@ test.describe('language switch', () => {
         await expect(page.getByTitle('Change Language')).toContainText('EN');
         await expect(page.getByRole('button', { name: 'Guided Tour' })).toBeVisible();
 
-        // Signing in again keeps English. The page text follows the browser's localStorage (the server stores the
-        // choice on the user for server-side messages), so the login form is English too: signIn() expects Indonesian.
+        // Signing in again keeps English. A guest has no saved language, so the login form is Indonesian; after
+        // the sign-in the app reloads itself into the user's saved English (#761). Wait for that reload.
         await page.context().clearCookies();
-        await page.goto('/login');
-        await page.getByPlaceholder('name@email.com').fill(email);
-        await page.locator('input[name=password]').fill(PASSWORD);
-        const signedIn = page.waitForResponse((response) => response.url().endsWith('/login') && response.request().method() === 'POST');
-        await page.getByRole('button', { name: 'Sign In' }).click();
-        await signedIn;
-        await page.goto('/dashboard');
+        await signIn(page, email);
+        await expect(page.locator('html')).toHaveAttribute('lang', 'en');
         await expect(page.getByTitle('Change Language')).toContainText('EN');
+        await expect(page.getByRole('button', { name: 'Guided Tour' })).toBeVisible();
     });
 });
