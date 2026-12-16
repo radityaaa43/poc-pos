@@ -8,6 +8,7 @@ use App\Models\KitchenItem;
 use App\Models\ModifierGroup;
 use App\Models\ModifierOption;
 use App\Models\Product;
+use App\Models\Setting;
 use App\Models\TransactionDetail;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Feature\DineIn\Concerns\MakesPosTableOrders;
@@ -68,8 +69,10 @@ class PosTableOrderOptionsTest extends TestCase
 
     public function test_the_line_keeps_its_options_note_and_takes_their_recipe_from_stock(): void
     {
+        // Pay later: the order reaches the kitchen at once.
+        Setting::setForOutlet('pay_later_enabled', '1', $this->outlet);
         $this->optionCart(['Large', 'Oat'], 2, 'less ice');
-        $this->send()->assertSessionHasNoErrors();
+        $this->send(['payment_option' => DineOrder::PAY_LATER])->assertSessionHasNoErrors();
 
         $order = DineOrder::sole();
         $item = $order->items->sole();
