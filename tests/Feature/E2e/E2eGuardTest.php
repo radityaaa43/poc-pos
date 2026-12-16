@@ -11,6 +11,7 @@ use App\Testing\E2e\E2eServiceProvider;
 use App\Testing\E2e\Scenarios;
 use Database\Seeders\DatabaseSeeder;
 use Database\Seeders\E2eSeeder;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use RuntimeException;
@@ -86,5 +87,20 @@ class E2eGuardTest extends TestCase
         $created = $registry['product'](['stock' => '7', 'title' => 'Arranged']);
         $this->assertSame(7, Product::find($created['product_id'])->stock);
         $this->assertSame(7, (int) Product::find($created['product_id'])->warehouses()->sum('product_warehouse.stock'));
+    }
+
+    public function test_locale_scenario_saves_the_language_resets_to_the_column_default_and_refuses_an_unknown_user(): void
+    {
+        $this->seed([DatabaseSeeder::class, E2eSeeder::class]);
+        $locale = Scenarios::registry()['platform.locale'];
+
+        $locale(['email' => 'cashier@e2e.test', 'locale' => 'en']);
+        $this->assertSame('en', User::where('email', 'cashier@e2e.test')->value('locale'));
+
+        $locale(['email' => 'cashier@e2e.test']);
+        $this->assertSame('id', User::where('email', 'cashier@e2e.test')->value('locale'));
+
+        $this->expectException(ModelNotFoundException::class);
+        $locale(['email' => 'nobody@e2e.test']);
     }
 }

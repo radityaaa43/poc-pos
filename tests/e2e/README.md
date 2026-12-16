@@ -66,6 +66,10 @@ mails a red scheduled run; it gets its own issue and is fixed, or the obsolete s
 never deploys the demo (`deploy-demo.yml` deploys only after a push). Moving a folder into or out of
 `critical.json` is a Standards change (AGENTS.md).
 
+A `push` or `pull_request` run stops after 10 failed tests (counted after retries, `maxFailures` in
+`playwright.config.js`, read from the step's `EVENT`), so a broken PR goes red in minutes; nightly and
+hand-started runs have no limit (#765).
+
 ## Adding e2e for a new feature
 
 Only for a critical flow (above). A feature or enhancement that changes one adds a few scenarios (the main
