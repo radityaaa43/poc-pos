@@ -2,6 +2,7 @@ import React from "react";
 import DashboardLayout from "@/Layouts/DashboardLayout";
 import Pagination from "@/Components/Dashboard/Pagination";
 import Table from "@/Components/Dashboard/Table";
+import hasAnyPermission from "@/Utils/Permission";
 import { Head, Link, router } from "@inertiajs/react";
 import {
     IconCirclePlus,
@@ -75,13 +76,15 @@ export default function Index({ members, filters, tierOptions, summary }) {
                             Kelola pendaftaran, status, dan performa member tanpa memisahkan data dari customer inti.
                         </p>
                     </div>
-                    <Link
-                        href={route("members.create")}
-                        className="inline-flex items-center gap-2 rounded-xl bg-primary-500 px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-primary-500/30 transition hover:bg-primary-600"
-                    >
-                        <IconCirclePlus size={18} />
-                        Daftarkan Member
-                    </Link>
+                    {hasAnyPermission(["customers-create"]) && (
+                        <Link
+                            href={route("members.create")}
+                            className="inline-flex items-center gap-2 rounded-xl bg-primary-500 px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-primary-500/30 transition hover:bg-primary-600"
+                        >
+                            <IconCirclePlus size={18} />
+                            Daftarkan Member
+                        </Link>
+                    )}
                 </div>
 
                 <div className="mb-4 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
