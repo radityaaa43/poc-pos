@@ -106,7 +106,7 @@ class AttendanceRosterService
     }
 
     /** Users of the outlet who clock in: outlet access and `attendance-clock`, by role or directly. */
-    private function staffOf(Outlet $outlet): Collection
+    public function staffOf(Outlet $outlet): Collection
     {
         return User::permission(self::CLOCK_PERMISSION)
             ->whereIn('users.id', $outlet->users()->select('users.id'))

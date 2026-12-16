@@ -4,7 +4,7 @@ Back to the docs index: `docs/README.md`
 
 ## Purpose
 
-Staff tap **Absen masuk** and **Absen pulang** in the top bar, at the dashboard and at the POS. **Absensi saya** lists their own entries for a month. Requirement: `backlog/REQ-015-absensi-staf.md` (this page covers T1: clock in and out; the weekly schedule and the manager screens come with T2 to T4).
+Staff tap **Absen masuk** and **Absen pulang** in the top bar, at the dashboard and at the POS. **Absensi saya** lists their own entries for a month. Requirement: `backlog/REQ-015-absensi-staf.md` (this page covers T1 to T3: clock in and out, the weekly schedule, and the manager's corrections; the monthly summary comes with T4).
 
 ## Data
 
@@ -54,3 +54,17 @@ A weekly grid of who works when at the active outlet (REQ-015, ticket T2). Staff
 - A manager cannot schedule a user who has no access to the outlet and no row there.
 - `attendance_rosters.user_id` and `updated_by` carry no foreign key (users are hard-deleted); `user_name` is the name at the last save.
 - Each save or clear logs `attendance_roster.updated` (module `attendance`) with the actor, outlet, date and staff **id**. The staff name is never written, and the log has no target model. Clearing an empty cell logs nothing.
+## Corrections (Absensi)
+A manager lists, corrects, adds and voids the entries of the active outlet (REQ-015, ticket T3). Needs `attendance-manage`; `manager` and `super-admin` get it from `RoleSeeder`'s syncs, nobody else by default.
+### What it shows
+- Page: `/dashboard/attendance/entries` (route `attendance.entries.index`), menu entry "Absensi" / "Attendance" in the operations group, shown only with `attendance-manage`. `?from=&to=` (`Y-m-d`, WIB) is the range, by default Monday to Sunday of this week; `?user_id=` and `?status=` (`open`, `done`, `missed`, `voided`) filter. An entry belongs to the WIB day it clocked in on, and day bounds are built in `Asia/Jakarta`, never in the app time zone.
+- One row per entry: staff name (the name stored at clock-in), date, in, out, duration, status with the **Dikoreksi** / **Ditambahkan manajer** marks, and the reason. The staff filter and the add form list the users of the outlet who hold `attendance-clock`.
+### Rules
+- **Correct** (`PUT attendance/entries/{entry}`): new clock-in and clock-out and a reason (3 to 200 characters). The entry is marked corrected (`corrected_at`, `corrected_by`, `reason`) and its status follows the new times. A clock-out can be changed, not removed.
+- **Add** (`POST attendance/entries`): a staff member of the active outlet, a clock-in, an optional clock-out and a reason. `source` is `manager`.
+- **Void** (`POST attendance/entries/{entry}/void`): a reason. The entry stays in the list as **Dibatalkan**, counts nowhere and can't be changed or voided again.
+- **Refusals** for a correction or addition (one message each): clock-out not after clock-in, longer than 24 hours, a time in the future, or overlapping another entry of the same person that is not voided. An entry with no clock-out counts as running until now.
+- **Own entries**: a manager who is not a super-admin can't correct, add or void their own; the answer is a validation message, not a 403.
+- **Access**: no `attendance-manage` is a 403 on every route; an entry of an outlet the user can't reach is a 403 too. Without an active outlet the list is empty and an add answers 404.
+- **Locking**: a change locks the staff member's `users` row first, then the entry, the same order as clock-in and clock-out, so it can't race them. Nothing is backfilled: entries from before this page can be corrected like any other.
+- **Audit**: `attendance.corrected`, `attendance.added`, `attendance.voided` (module `attendance`) with the actor, time, outlet id, entry id and the WIB times before and after. The staff name and the reason text are never written, and the log has no target model.

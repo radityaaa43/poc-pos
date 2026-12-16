@@ -50,6 +50,7 @@
         "/dashboard/audit-logs": "allowed",
         "/dashboard/fixed-costs": "allowed",
         "/dashboard/attendance/roster": "allowed",
+        "/dashboard/attendance/entries": "allowed",
         "/dashboard/permissions": "allowed",
         "/dashboard/roles": "allowed",
         "/dashboard/users": "allowed",
@@ -71,7 +72,7 @@
         "/dashboard/reports/kitchen-unprinted": "allowed",
           "/dashboard/reports/modifiers": "allowed"
       },
-      "sidebar": ["Dashboard", "Kategori", "Produk", "Bahan Baku", "Pelanggan", "Supplier", "Transaksi", "Riwayat Transaksi", "Retur Penjualan", "Piutang", "Aging & Pengingat", "Pengecualian kredit", "Approval Diskon", "Stock Opname", "Mutasi Stok", "Transfer Stok", "Waste", "Purchase Order", "Penerimaan Barang", "Retur Supplier", "Hutang Supplier", "Member", "Promo Harga", "Voucher Customer", "Segment Customer", "Campaign CRM", "Reminder CRM", "Area Dine-In", "Meja Dine-In", "Pesanan Dine-In", "Layar Dapur", "Reservasi", "Laporan Penjualan", "Laporan Keuntungan", "Advanced Insights", "Laporan Kecepatan Dapur", "Tiket Dapur Tidak Tercetak", "Laporan Waste", "Laporan Split Bill", "Pembayaran Online QR", "Penjualan per Opsi", "Laporan PPN Ganda", "Laporan Pajak", "Menu habis", "Shift Kasir", "Biaya Harian", "Absensi saya", "Audit Log", "Biaya tetap", "Jadwal kerja", "Hak Akses", "Akses Group", "Pengguna", "Payment Gateway", "Profil Toko", "Rekening Bank", "Loyalty", "Target Penjualan", "Price List", "Gudang / Cabang", "Outlet", "Satuan", "Stasiun dapur", "Modifier", "WhatsApp", "Biaya pembayaran"],
+      "sidebar": ["Dashboard", "Kategori", "Produk", "Bahan Baku", "Pelanggan", "Supplier", "Transaksi", "Riwayat Transaksi", "Retur Penjualan", "Piutang", "Aging & Pengingat", "Pengecualian kredit", "Approval Diskon", "Stock Opname", "Mutasi Stok", "Transfer Stok", "Waste", "Purchase Order", "Penerimaan Barang", "Retur Supplier", "Hutang Supplier", "Member", "Promo Harga", "Voucher Customer", "Segment Customer", "Campaign CRM", "Reminder CRM", "Area Dine-In", "Meja Dine-In", "Pesanan Dine-In", "Layar Dapur", "Reservasi", "Laporan Penjualan", "Laporan Keuntungan", "Advanced Insights", "Laporan Kecepatan Dapur", "Tiket Dapur Tidak Tercetak", "Laporan Waste", "Laporan Split Bill", "Pembayaran Online QR", "Penjualan per Opsi", "Laporan PPN Ganda", "Laporan Pajak", "Menu habis", "Shift Kasir", "Biaya Harian", "Absensi saya", "Audit Log", "Biaya tetap", "Jadwal kerja", "Absensi", "Hak Akses", "Akses Group", "Pengguna", "Payment Gateway", "Profil Toko", "Rekening Bank", "Loyalty", "Target Penjualan", "Price List", "Gudang / Cabang", "Outlet", "Satuan", "Stasiun dapur", "Modifier", "WhatsApp", "Biaya pembayaran"],
       "submenu": { "Pengguna": ["Data Pengguna", "Tambah Data Pengguna"] }
     },
     "manager": {
@@ -122,6 +123,7 @@
         "/dashboard/audit-logs": "allowed",
         "/dashboard/fixed-costs": "forbidden",
         "/dashboard/attendance/roster": "allowed",
+        "/dashboard/attendance/entries": "allowed",
         "/dashboard/permissions": "forbidden",
         "/dashboard/roles": "forbidden",
         "/dashboard/users": "forbidden",
@@ -143,7 +145,7 @@
         "/dashboard/reports/kitchen-unprinted": "allowed",
           "/dashboard/reports/modifiers": "allowed"
       },
-      "sidebar": ["Dashboard", "Kategori", "Produk", "Bahan Baku", "Pelanggan", "Supplier", "Transaksi", "Riwayat Transaksi", "Retur Penjualan", "Piutang", "Aging & Pengingat", "Pengecualian kredit", "Approval Diskon", "Stock Opname", "Mutasi Stok", "Transfer Stok", "Waste", "Purchase Order", "Penerimaan Barang", "Retur Supplier", "Hutang Supplier", "Member", "Promo Harga", "Voucher Customer", "Segment Customer", "Campaign CRM", "Reminder CRM", "Area Dine-In", "Meja Dine-In", "Pesanan Dine-In", "Layar Dapur", "Reservasi", "Laporan Penjualan", "Laporan Keuntungan", "Advanced Insights", "Laporan Kecepatan Dapur", "Tiket Dapur Tidak Tercetak", "Laporan Waste", "Laporan Split Bill", "Pembayaran Online QR", "Penjualan per Opsi", "Laporan PPN Ganda", "Laporan Pajak", "Menu habis", "Shift Kasir", "Biaya Harian", "Absensi saya", "Audit Log", "Jadwal kerja", "Payment Gateway", "Profil Toko", "Rekening Bank", "Loyalty", "Target Penjualan", "Price List", "Gudang / Cabang", "Satuan", "Stasiun dapur", "Modifier"]
+      "sidebar": ["Dashboard", "Kategori", "Produk", "Bahan Baku", "Pelanggan", "Supplier", "Transaksi", "Riwayat Transaksi", "Retur Penjualan", "Piutang", "Aging & Pengingat", "Pengecualian kredit", "Approval Diskon", "Stock Opname", "Mutasi Stok", "Transfer Stok", "Waste", "Purchase Order", "Penerimaan Barang", "Retur Supplier", "Hutang Supplier", "Member", "Promo Harga", "Voucher Customer", "Segment Customer", "Campaign CRM", "Reminder CRM", "Area Dine-In", "Meja Dine-In", "Pesanan Dine-In", "Layar Dapur", "Reservasi", "Laporan Penjualan", "Laporan Keuntungan", "Advanced Insights", "Laporan Kecepatan Dapur", "Tiket Dapur Tidak Tercetak", "Laporan Waste", "Laporan Split Bill", "Pembayaran Online QR", "Penjualan per Opsi", "Laporan PPN Ganda", "Laporan Pajak", "Menu habis", "Shift Kasir", "Biaya Harian", "Absensi saya", "Audit Log", "Jadwal kerja", "Absensi", "Payment Gateway", "Profil Toko", "Rekening Bank", "Loyalty", "Target Penjualan", "Price List", "Gudang / Cabang", "Satuan", "Stasiun dapur", "Modifier"]
     },
     "cashier": {
       "pages": {
@@ -193,6 +195,7 @@
         "/dashboard/audit-logs": "forbidden",
         "/dashboard/fixed-costs": "forbidden",
         "/dashboard/attendance/roster": "allowed",
+        "/dashboard/attendance/entries": "forbidden",
         "/dashboard/permissions": "forbidden",
         "/dashboard/roles": "forbidden",
         "/dashboard/users": "forbidden",
@@ -264,6 +267,7 @@
         "/dashboard/audit-logs": "forbidden",
         "/dashboard/fixed-costs": "forbidden",
         "/dashboard/attendance/roster": "allowed",
+        "/dashboard/attendance/entries": "forbidden",
         "/dashboard/permissions": "forbidden",
         "/dashboard/roles": "forbidden",
         "/dashboard/users": "forbidden",
@@ -335,6 +339,7 @@
         "/dashboard/audit-logs": "forbidden",
         "/dashboard/fixed-costs": "forbidden",
         "/dashboard/attendance/roster": "allowed",
+        "/dashboard/attendance/entries": "forbidden",
         "/dashboard/permissions": "forbidden",
         "/dashboard/roles": "forbidden",
         "/dashboard/users": "forbidden",

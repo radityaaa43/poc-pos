@@ -81,6 +81,19 @@ describe("sidebar Menu", () => {
     });
 
     it.each([
+        [["attendance-manage"], 1],
+        [["attendance-roster-manage"], 0],
+        [["attendance-clock"], 0],
+    ])("shows the attendance entries for %j: %i entry", (perms, count) => {
+        // REQ-015 AC-21 (#717): only the permission that corrects entries sees the menu.
+        const granted = leaves(
+            renderMenu({ auth: { super: false, permissions: Object.fromEntries(perms.map((p) => [p, true])) } }),
+        ).filter((i) => i.href === "/attendance.entries.index" && i.permissions === true);
+
+        expect(granted).toHaveLength(count);
+    });
+
+    it.each([
         [["dine-orders-prepare"], 1],
         [["dine-orders-handover"], 1],
         [["dine-orders-access"], 0],

@@ -58,6 +58,9 @@ Setiap modul memakai permission sendiri, contohnya:
 - **`attendance-roster-manage`** — mengisi dan mengubah Jadwal kerja mingguan (`docs/features/attendance.md`); default:
   `manager` dan `super-admin` lewat sinkronisasi `RoleSeeder`. Pemilik `attendance-clock` melihat barisnya sendiri saja.
   `attendance-clock`, `attendance-roster-manage` dan `attendance-manage` dibuat oleh `PermissionSeeder` dan migrasi tabel jadwal.
+- **`attendance-manage`** — halaman Absensi: melihat, mengoreksi, menambah dan membatalkan absen staf outlet
+  (`docs/features/attendance.md`); default: `manager` dan `super-admin` lewat sinkronisasi `RoleSeeder`. Hanya super-admin yang
+  boleh mengoreksi absennya sendiri.
 - Role per modul lain (mis. `products-access`, `transactions-access`) dibuat otomatis dari pola
   permission.
 
