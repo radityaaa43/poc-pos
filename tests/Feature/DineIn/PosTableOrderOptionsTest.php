@@ -26,6 +26,8 @@ class PosTableOrderOptionsTest extends TestCase
         $this->setUpPosTable();
 
         $this->oatMilk = $this->product('Susu oat', 0, ['is_raw_material' => true, 'buy_price' => 30]);
+        // 200 ml per portion: the helper's 100 would be "habis" for the first one.
+        $this->oatMilk->warehouses()->updateExistingPivot($this->warehouse->id, ['stock' => 1000]);
         $this->group('Size', true, 1, 1, [['Regular', 0, null], ['Large', 4000, null]]);
         $this->group('Milk', false, 0, 1, [['Whole', 0, null], ['Oat', 8000, 200]]);
     }
@@ -83,7 +85,7 @@ class PosTableOrderOptionsTest extends TestCase
             $line->modifiers->map(fn ($m) => [$m->group_name, $m->option_name, (int) $m->price_delta])->all(),
         );
         // Two portions x 200: the option's recipe leaves the same warehouse in the same transaction.
-        $this->assertSame(100 - 2 * 200, $this->oatStock());
+        $this->assertSame(1000 - 2 * 200, $this->oatStock());
         $this->assertSame('less ice', KitchenItem::sole()->note);
     }
 
@@ -96,6 +98,6 @@ class PosTableOrderOptionsTest extends TestCase
         $line = TransactionDetail::whereHas('modifiers', fn ($q) => $q->where('option_name', 'Oat'))->sole();
         $this->assertSame(8000, (int) $line->modifier_total);
         $this->assertSame('no sugar', $line->note);
-        $this->assertSame(100 - 200, $this->oatStock());
+        $this->assertSame(1000 - 200, $this->oatStock());
     }
 }
