@@ -94,6 +94,19 @@ describe("sidebar Menu", () => {
     });
 
     it.each([
+        [["attendance-manage"], 1],
+        [["attendance-roster-manage"], 0],
+        [["attendance-clock"], 0],
+    ])("shows the attendance summary for %j: %i entry", (perms, count) => {
+        // REQ-015 BR-4 (#718): the summary menu follows the same permission as its route.
+        const granted = leaves(
+            renderMenu({ auth: { super: false, permissions: Object.fromEntries(perms.map((p) => [p, true])) } }),
+        ).filter((i) => i.href === "/attendance.summary.index" && i.permissions === true);
+
+        expect(granted).toHaveLength(count);
+    });
+
+    it.each([
         [["dine-orders-prepare"], 1],
         [["dine-orders-handover"], 1],
         [["dine-orders-access"], 0],

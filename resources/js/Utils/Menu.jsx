@@ -470,6 +470,13 @@ export default function Menu() {
                     icon: <IconClockEdit size={20} strokeWidth={1.5} />,
                     permissions: hasAnyPermission(["attendance-manage"]),
                 },
+                {
+                    title: t("sidebar.items.attendanceSummary"),
+                    href: route("attendance.summary.index"),
+                    active: url.startsWith("/dashboard/attendance/summary"),
+                    icon: <IconChartBar size={20} strokeWidth={1.5} />,
+                    permissions: hasAnyPermission(["attendance-manage"]),
+                },
             ],
         },
         {

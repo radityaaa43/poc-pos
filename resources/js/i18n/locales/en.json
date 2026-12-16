@@ -327,6 +327,7 @@
             "paymentFees": "Payment fees",
             "myAttendance": "My attendance",
             "attendanceEntries": "Attendance",
+            "attendanceSummary": "Attendance summary",
             "menuSoldOutReport": "Sold-out menus"
         },
         "menu": {
@@ -2270,6 +2271,18 @@
             "reason": "Reason",
             "actions": "Actions",
             "empty": "No attendance entries in this period."
+        },
+        "summary": {
+            "title": "Attendance summary",
+            "month": "Month",
+            "days": "Days present",
+            "hours": "Total hours",
+            "late": "Late",
+            "lateValue": "{{n}} times, {{m}} min",
+            "absent": "Absent",
+            "missed": "Missed clock-outs",
+            "deleted": "(deleted)",
+            "empty": "No attendance or schedule this month."
         }
     }
 }

@@ -3,6 +3,7 @@
 use App\Http\Controllers\Apps\AttendanceController;
 use App\Http\Controllers\Apps\AttendanceEntryController;
 use App\Http\Controllers\Apps\AttendanceRosterController;
+use App\Http\Controllers\Apps\AttendanceSummaryController;
 use Illuminate\Support\Facades\Route;
 
 // Required by routes/web.php inside its /dashboard group, so the prefix and `auth` apply (REQ-015).
@@ -19,3 +20,5 @@ Route::get('attendance/entries', [AttendanceEntryController::class, 'index'])->m
 Route::post('attendance/entries', [AttendanceEntryController::class, 'store'])->middleware('permission:attendance-manage')->name('attendance.entries.store');
 Route::put('attendance/entries/{entry}', [AttendanceEntryController::class, 'update'])->middleware('permission:attendance-manage')->name('attendance.entries.update');
 Route::post('attendance/entries/{entry}/void', [AttendanceEntryController::class, 'void'])->middleware('permission:attendance-manage')->name('attendance.entries.void');
+
+Route::get('attendance/summary', [AttendanceSummaryController::class, 'index'])->middleware('permission:attendance-manage')->name('attendance.summary.index');
