@@ -85,7 +85,7 @@ test.describe('93-split-bill', () => {
     });
 
     // REQ-009 AC-22: the per-item panel reads in English too.
-    test('the per-item panel reads in English', { tag: ['@REQ-009-AC-22'] }, async ({ asRole, arrange, uniq }) => {
+    test('the per-item panel reads in English', { tag: ['@REQ-009-AC-22'] }, async ({ setLocale, asRole, arrange, uniq }) => {
         test.setTimeout(180_000);
         const { table_id, table_name, token } = arrange('dine.table', { area: uniq('Area'), name: uniq('M') });
         const product = arrange('product', { title: uniq('Bakso'), stock: 10 });
@@ -93,8 +93,7 @@ test.describe('93-split-bill', () => {
         arrange('dine.order', { token, product_id: product.product_id, qty: 1, accept: 1 });
 
         const page = await asRole(cashier);
-        // Only the browser's language: changing the shared user's saved language would affect other steps.
-        await page.addInitScript(() => localStorage.setItem('i18nextLng', 'en'));
+        setLocale(cashier, 'en');
         await page.goto(`/dashboard/dine/tables/${table_id}/bill`);
 
         await page.getByTestId('open-item-split').click();

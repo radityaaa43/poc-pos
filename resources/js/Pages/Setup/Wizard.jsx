@@ -39,7 +39,6 @@ export default function Wizard({ businessTypes, primaryWarehouse }) {
     const changeLanguage = (locale) => {
         i18n.changeLanguage(locale);
         document.cookie = `locale=${locale}; path=/; max-age=${60 * 60 * 24 * 365}`;
-        window.localStorage.setItem("i18nextLng", locale);
     };
 
     const {

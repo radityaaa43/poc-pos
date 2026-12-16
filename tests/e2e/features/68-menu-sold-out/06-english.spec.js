@@ -8,8 +8,6 @@ test.describe('68-menu-sold-out', () => {
         test.setTimeout(240_000);
         const shop = arrange('soldout.setup', { locale: 'en' });
         await signIn(page, shop.a.email);
-        // After signing in: the login helper reads the Indonesian form.
-        await page.evaluate(() => localStorage.setItem('i18nextLng', 'en'));
         await openPos(page);
         await addToCart(page, shop.nasi);
         // The add's redirect must land first: the next visit would cancel it and the cart would stay empty on screen.

@@ -6,8 +6,6 @@ test.describe('102-attendance-clock', () => {
     test('the buttons, the bar and every message read in English for an English user', { tag: ['@BR-7'] }, async ({ page, arrange }) => {
         const shop = arrange('attendance.setup', { locale: 'en' });
         await signIn(page, shop.email);
-        // After signing in: the login helper reads the Indonesian form.
-        await page.evaluate(() => localStorage.setItem('i18nextLng', 'en'));
         await page.reload();
 
         const bar = clockBar(page);

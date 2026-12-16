@@ -6,7 +6,7 @@ const cashier = roles.find((role) => role.key === 'cashier');
 
 test.describe('95-split-bill-report', () => {
     // BR-1/BR-3: the split share of the paid table bills, in id and en; the cashier is refused.
-    test('shows paid and split table bills with the split share, in both languages', { tag: ['@BR-1', '@BR-3'] }, async ({ asRole, arrange }) => {
+    test('shows paid and split table bills with the split share, in both languages', { tag: ['@BR-1', '@BR-3'] }, async ({ setLocale, asRole, arrange }) => {
         const data = arrange('split-bill-metrics');
         const page = await asRole(manager);
         await page.goto('/dashboard/reports/split-bill');
@@ -31,8 +31,7 @@ test.describe('95-split-bill-report', () => {
         const response = await refused.request.get('/dashboard/reports/split-bill', { maxRedirects: 0 });
         expect(response.status()).toBe(403);
 
-        // Only the browser's language.
-        await page.addInitScript(() => localStorage.setItem('i18nextLng', 'en'));
+        setLocale(manager, 'en');
         await page.goto(`/dashboard/reports/split-bill?month=${data.month}`);
         await expect(page.getByRole('main').getByRole('heading', { name: 'Split Bill Report' })).toBeVisible();
         await expect(page.getByText(`${data.month} summary`)).toBeVisible();

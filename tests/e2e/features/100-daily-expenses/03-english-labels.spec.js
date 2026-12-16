@@ -7,11 +7,11 @@ const CATEGORIES = [
 ];
 
 test.describe('100-daily-expenses', () => {
-    test('the daily expenses page is also in English', { tag: ['@REQ-013-AC-32'] }, async ({ page, arrange, uniq }) => {
+    test('the daily expenses page is also in English', { tag: ['@REQ-013-AC-32'] }, async ({ setLocale, page, arrange, uniq }) => {
         const { email } = arrange('expenses.setup');
         // Sign in first: the login helper reads the Indonesian login page.
         await signIn(page, email);
-        await page.addInitScript(() => localStorage.setItem('i18nextLng', 'en'));
+        setLocale({ email }, 'en');
         await page.goto('/dashboard/expenses');
 
         // The page's own heading: the top bar repeats the title as a second h1.

@@ -4,13 +4,12 @@ import { cashInput, finish, openPos, rupiah, total } from '../../support/pos.js'
 
 const cashier = roles.find((role) => role.key === 'cashier');
 
-async function sell({ asRole, arrange, uniq }, options = {}, language = 'id') {
+async function sell({ asRole, arrange, uniq, setLocale }, options = {}, language = 'id') {
     const title = uniq('Kopi');
     const menu = arrange('modifier-menu', { title, ...options });
     arrange('pos.open-shift', { cash: 100000 });
     const page = await asRole(cashier);
-    // Only the browser's language: changing the shared user's saved language would affect other steps.
-    await page.addInitScript((lng) => localStorage.setItem('i18nextLng', lng), language);
+    if (language !== 'id') setLocale(cashier, language);
     await openPos(page);
     // Not support/pos.js cardButton: a promo badge sits inside the card button's name.
     const card = page.getByRole('button', { name: new RegExp(`^${title}`) });
@@ -107,8 +106,8 @@ test.describe('48-modifiers: selling on the POS', () => {
         expect(arrange('modifier-stock', { product }).stock).toBe(20);
     });
 
-    test('the panel reads in English too', { tag: ['@REQ-008-AC-20'] }, async ({ asRole, arrange, uniq }) => {
-        const { card, panel } = await sell({ asRole, arrange, uniq }, {}, 'en');
+    test('the panel reads in English too', { tag: ['@REQ-008-AC-20'] }, async ({ asRole, arrange, uniq, setLocale }) => {
+        const { card, panel } = await sell({ asRole, arrange, uniq, setLocale }, {}, 'en');
 
         await card.click();
         await expect(panel.getByText('Portion price')).toBeVisible();

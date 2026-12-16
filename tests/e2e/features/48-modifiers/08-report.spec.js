@@ -7,7 +7,7 @@ const manager = roles.find((role) => role.key === 'manager');
 test.describe('48-modifiers: sales per option', () => {
     test.describe.configure({ timeout: 180_000 });
 
-    test('quantity and revenue are net of returns, under the sold name, in both languages', { tag: ['@REQ-008-AC-19', '@REQ-008-AC-20'] }, async ({ asRole, arrange, uniq }) => {
+    test('quantity and revenue are net of returns, under the sold name, in both languages', { tag: ['@REQ-008-AC-19', '@REQ-008-AC-20'] }, async ({ setLocale, asRole, arrange, uniq }) => {
         const title = uniq('Kopi');
         const option = uniq('Ukuran');
         const { product_id: product } = arrange('modifier-menu', { title });
@@ -29,8 +29,7 @@ test.describe('48-modifiers: sales per option', () => {
         await page.getByRole('button', { name: 'Terapkan' }).click();
         await expect(page.getByText('Belum ada opsi terjual pada periode ini.')).toBeVisible();
 
-        // Only the browser's language: changing the shared user's saved language would affect other steps.
-        await page.addInitScript(() => localStorage.setItem('i18nextLng', 'en'));
+        setLocale(manager, 'en');
         await page.goto('/dashboard/reports/modifiers');
         await expect(page.getByRole('main').getByRole('heading', { name: 'Sales per Option' })).toBeVisible();
         await expect(page.getByRole('columnheader', { name: 'Option revenue (before discounts)' })).toBeVisible();

@@ -42,7 +42,7 @@ test.describe('32-kitchen-display: ready for pickup on a station screen', () => 
         await expect(card(pickup(page), sale.invoice)).toHaveCount(0);
     });
 
-    test('10 longest waiting, expand, and the choice stays while the list updates', { tag: ['@361-BR-3', '@361-BR-4', '@361-BR-5'] }, async ({ asRole, arrange, uniq }) => {
+    test('10 longest waiting, expand, and the choice stays while the list updates', { tag: ['@361-BR-3', '@361-BR-4', '@361-BR-5'] }, async ({ setLocale, asRole, arrange, uniq }) => {
         const station = uniq('Bar');
         const sell = () => arrange('kitchen-sale', { prefix: uniq('Ambil'), flagged: 1, station }).invoice;
         const ready = (invoice) => arrange('kitchen.set-item', { invoice, status: 'ready' });
@@ -73,7 +73,7 @@ test.describe('32-kitchen-display: ready for pickup on a station screen', () => 
         await expect(cards).toHaveCount(10);
         expect(await page.evaluate(() => window.keptOpen)).toBe(true);
 
-        await page.evaluate(() => localStorage.setItem('i18nextLng', 'en'));
+        setLocale(role('cashier'), 'en');
         await page.reload();
         await expect(page.getByRole('heading', { name: 'Ready for pickup (11)', exact: true })).toBeVisible();
         await button(page, 'Show all (11)').click();

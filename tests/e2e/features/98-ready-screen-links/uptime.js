@@ -30,8 +30,8 @@ export function cleanUptime(arrange, own) {
 export async function openScreens(page, arrange, own, language = 'id') {
     const admin = arrange('platform.user', { role: 'super-admin' });
     await signIn(page, admin.email);
-    // Only after signing in: the login helper reads the Indonesian labels.
-    if (language !== 'id') await page.addInitScript((value) => localStorage.setItem('i18nextLng', value), language);
+    // The page speaks the user's saved language; the new user is the test's own, so nothing to reset.
+    if (language !== 'id') arrange('platform.locale', { email: admin.email, locale: language });
     const { outlet_id: id } = arrange('screen.setting', { ...own, enabled: 1 });
     await page.goto(`/dashboard/settings/outlets/${id}/ready-screens`);
 

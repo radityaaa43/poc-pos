@@ -10,7 +10,7 @@ test.describe("88-force-close-summary", () => {
     test(
         "a manager reads the month's closed, force-closed and over-hold counts and opens the held shift",
         { tag: ["@REQ-003-AC-13"] },
-        async ({ page, arrange, uniq }) => {
+        async ({ setLocale, page, arrange, uniq }) => {
             const { month, outlet_id: outletId, held_id: heldId } = arrange("shiftclose.summary-shifts", {
                 marker: uniq("summary"),
             });
@@ -28,7 +28,7 @@ test.describe("88-force-close-summary", () => {
             await page.waitForURL(`**/dashboard/cashier-shifts/${heldId}`);
             await expect(page.getByText("Force Closed", { exact: true })).toBeVisible();
 
-            await page.evaluate(() => localStorage.setItem("i18nextLng", "en"));
+            setLocale({ email: 'manager@e2e.test' }, 'en');
             await page.goto(`/dashboard/cashier-shifts?summary_outlet_id=${outletId}&summary_month=${month}`);
             const english = page.getByRole("region", { name: "Force-close summary" });
             await expect(english.getByText("Shifts closed", { exact: true }).locator("xpath=following-sibling::dd")).toHaveText("3");

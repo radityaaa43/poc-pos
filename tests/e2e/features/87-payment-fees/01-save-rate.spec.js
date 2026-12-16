@@ -39,11 +39,10 @@ test.describe('87-payment-fees: save a rate', () => {
         await expect(page.getByRole('region', { name: 'Tunai' }).getByTestId('current-rate')).toHaveText('Belum diatur');
     });
 
-    test('the page, its menu entry and its example read in English', { tag: ['@REQ-013-AC-32'] }, async ({ asRole, arrange }) => {
+    test('the page, its menu entry and its example read in English', { tag: ['@REQ-013-AC-32'] }, async ({ setLocale, asRole, arrange }) => {
         const outlet = arrange('paymentfees.outlet');
         const page = await asRole(superAdmin);
-        // Only the browser's language, so the shared account keeps its own.
-        await page.addInitScript(() => localStorage.setItem('i18nextLng', 'en'));
+        setLocale(superAdmin, 'en');
         await page.goto(`/dashboard/payment-fees?outlet_id=${outlet.id}`);
 
         await expect(page.getByRole('main').getByRole('heading', { name: 'Payment fees' })).toBeVisible();

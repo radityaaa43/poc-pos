@@ -105,13 +105,12 @@ test.describe('POS checkout: order name', () => {
         arrange('paylater.setting', { enabled: 0 });
     });
 
-    test('in English the field, the limit warning and the receipt line are in English', { tag: ['@REQ-009-AC-22'] }, async ({ asRole, arrange, uniq }) => {
+    test('in English the field, the limit warning and the receipt line are in English', { tag: ['@REQ-009-AC-22'] }, async ({ asRole, arrange, setLocale, uniq }) => {
         const title = uniq('Teh');
         arrange('product', { title, stock: 5 });
         arrange('pos.open-shift', { cash: 100000 });
         const page = await asRole(cashier);
-        // The browser's own choice, so the shared cashier account keeps its language.
-        await page.addInitScript(() => localStorage.setItem('i18nextLng', 'en'));
+        setLocale(cashier, 'en');
         await openPos(page);
         await addToCart(page, title);
 

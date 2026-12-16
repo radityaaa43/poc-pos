@@ -92,7 +92,9 @@ This creates `features/08-purchase-orders/01-create-order.spec.js` from `support
   with a shared role: it kills the saved session. Log in with `login(page, email)` in that step instead.
 - Selectors: `getByRole`, `getByLabel`, `getByPlaceholder`, `getByText`. Login and wizard fields have no
   label association: use the placeholder or `input[name=...]`. Add `data-testid` only when nothing accessible exists.
-- The UI runs in Indonesian (`locale: 'id-ID'`, `i18nextLng=id`). Laravel validation messages such as
+- The UI runs in Indonesian (`locale: 'id-ID'`): it speaks the signed-in user's saved language, else the browser's.
+  A step that reads English switches a shared role account with the `setLocale(role, 'en')` fixture (reset after the
+  step); the browser's language and `localStorage` have no say. Laravel validation messages such as
   `auth.failed` are English.
 - `npm run test:e2e:scaffold` checks the scaffolding command itself.
 

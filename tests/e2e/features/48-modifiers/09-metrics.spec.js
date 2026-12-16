@@ -43,7 +43,7 @@ test.describe('48-modifiers: success metrics', () => {
         await expect(page.getByText('Dibandingkan sejak modifier dipasang pada menu ini')).toBeVisible();
     });
 
-    test('the metrics need reports-access and read in English', { tag: ['@BR-5'] }, async ({ asRole, arrange }) => {
+    test('the metrics need reports-access and read in English', { tag: ['@BR-5'] }, async ({ setLocale, asRole, arrange }) => {
         const data = arrange('modifier-metrics');
         const page = await asRole(manager);
         const period = `/dashboard/reports/modifiers?start_date=${data.month_a}-01&end_date=${data.month_a}-28`;
@@ -57,8 +57,7 @@ test.describe('48-modifiers: success metrics', () => {
         const response = await refused.request.get('/dashboard/reports/modifiers', { maxRedirects: 0 });
         expect(response.status()).toBe(403);
 
-        // Only the browser's language, as the option report step does.
-        await page.addInitScript(() => localStorage.setItem('i18nextLng', 'en'));
+        setLocale(manager, 'en');
         await page.goto(period);
         await expect(page.getByRole('heading', { name: 'Modifier usage' })).toBeVisible();
         await expect(page.getByText(/\d+,\d% \(\d+ of \d+ lines\)/)).toBeVisible();
