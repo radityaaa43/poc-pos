@@ -11,6 +11,7 @@ use App\Models\Product;
 use App\Models\Setting;
 use App\Models\TransactionDetail;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Inertia\Testing\AssertableInertia as Assert;
 use Tests\Feature\DineIn\Concerns\MakesPosTableOrders;
 use Tests\TestCase;
 
@@ -90,6 +91,32 @@ class PosTableOrderOptionsTest extends TestCase
         // Two portions x 200: the option's recipe leaves the same warehouse in the same transaction.
         $this->assertSame(1000 - 2 * 200, $this->oatStock());
         $this->assertSame('less ice', KitchenItem::sole()->note);
+    }
+
+    // AC-19: once the bill is paid, the per-option report counts what the table order sold.
+    public function test_the_per_option_report_counts_a_paid_table_order(): void
+    {
+        $this->cashier->givePermissionTo('reports-access');
+        $this->optionCart(['Large', 'Oat'], 2, 'less ice');
+        $this->send()->assertSessionHasNoErrors();
+        $order = DineOrder::sole();
+
+        $line = TransactionDetail::where('transaction_id', $order->transaction->id)->sole();
+        // The stored option prices and the price the line was charged agree: menu 10.000 + options.
+        $this->assertSame(10000 + (int) $line->modifier_total, (int) $line->unit_price);
+        $this->assertSame((int) $line->modifier_total, (int) $line->modifiers->sum('price_delta'));
+
+        $total = (int) $order->transaction->grand_total;
+        $this->post(route('dine-orders.pay', $order), ['tenders' => [['method' => 'cash', 'amount' => $total, 'cash_received' => $total]]])
+            ->assertSessionHasNoErrors();
+
+        $rows = [];
+        $this->get(route('reports.modifiers.index'))->assertOk()->assertInertia(function (Assert $page) use (&$rows) {
+            $rows = collect($page->component('Dashboard/Reports/ModifierSales')->toArray()['props']['rows']['data'])
+                ->map(fn (array $row) => [$row['group_name'], $row['option_name'], $row['qty'], $row['revenue']])->all();
+        });
+        // Two portions: Large 2 x 4.000, Oat 2 x 8.000.
+        $this->assertSame([['Milk', 'Oat', 2, 16000], ['Size', 'Large', 2, 8000]], $rows);
     }
 
     public function test_an_add_on_order_keeps_its_options_too(): void
