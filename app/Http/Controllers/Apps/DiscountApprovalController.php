@@ -118,6 +118,9 @@ class DiscountApprovalController extends Controller
                 ? match ($transaction->payment_method) {
                     'cash' => 'paid',
                     'pay_later' => 'unpaid',
+                    // A split paid in cash only was paid at checkout (#729): the approval keeps it paid, so the kitchen takes it in.
+                    // Locking read, for the same snapshot reason as keepReceivedMoney().
+                    'split' => $this->allTendersPaid($transaction) ? 'paid' : 'pending',
                     default => 'pending',
                 }
             : $transaction->payment_status;
@@ -194,6 +197,13 @@ class DiscountApprovalController extends Controller
                 meta: ['customer_id' => $transaction->customer_id, 'difference' => $loyaltyDelta],
             );
         }
+    }
+
+    private function allTendersPaid(Transaction $sale): bool
+    {
+        $tenders = $sale->tenders()->lockForUpdate()->get();
+
+        return $tenders->isNotEmpty() && $tenders->every(fn (TransactionTender $tender) => $tender->payment_status === TransactionTender::STATUS_PAID);
     }
 
     /**
