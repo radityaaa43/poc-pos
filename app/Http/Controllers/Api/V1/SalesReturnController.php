@@ -42,11 +42,7 @@ class SalesReturnController extends AppsSalesReturnController
 
         $salesReturns = SalesReturn::query()
             ->with(['transaction:id,invoice,payment_method,payment_status', 'customer:id,name', 'cashier:id,name'])
-            ->when(! $request->user()->isSuperAdmin(), function ($query) use ($request) {
-                $query->whereHas('transaction', function ($builder) use ($request) {
-                    $builder->where('cashier_id', $request->user()->id);
-                });
-            })
+            ->whereHas('transaction', fn ($builder) => $this->whereWarehouseUsable($builder, $request))
             ->when($filters['code'], fn ($query, $code) => $query->where('code', 'like', '%'.$code.'%'))
             ->when($filters['invoice'], function ($query, $invoice) {
                 $query->whereHas('transaction', fn ($builder) => $builder->where('invoice', 'like', '%'.$invoice.'%'));

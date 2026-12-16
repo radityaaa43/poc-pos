@@ -1473,7 +1473,7 @@ parameters:
 		-
 			message: '#^Relation ''transaction'' is not found in App\\Models\\SalesReturn model\.$#'
 			identifier: larastan.relationExistence
-			count: 7
+			count: 6
 			path: app/Http/Controllers/Apps/SalesReturnController.php
 
 		-
