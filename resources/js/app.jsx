@@ -1,9 +1,9 @@
 import './bootstrap';
 import '../css/app.css';
-import './i18n';
+import { followServerLocale } from './i18n';
 
 import { createRoot } from 'react-dom/client';
-import { createInertiaApp } from '@inertiajs/react';
+import { createInertiaApp, router } from '@inertiajs/react';
 import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
 import { ThemeSwitcherProvider } from './Context/ThemeSwitcherContext';
 import { OnlineStatusProvider } from './Context/OnlineStatusContext';
@@ -15,6 +15,8 @@ if ('serviceWorker' in navigator) {
         navigator.serviceWorker.register('/sw.js');
     });
 }
+
+router.on('navigate', (event) => followServerLocale(event.detail.page));
 
 createInertiaApp({
     title: (title) => `${title} - ${appName}`,

@@ -102,9 +102,9 @@ test.describe('29-receivables', () => {
         expect(response.status()).toBe(403);
     });
 
-    test('the trend speaks English too (BR-3)', { tag: ['@REQ-007-BR-3'] }, async ({ asRole }) => {
+    test('the trend speaks English too (BR-3)', { tag: ['@REQ-007-BR-3'] }, async ({ asRole, setLocale }) => {
         const page = await asRole(manager);
-        await page.context().addInitScript(() => localStorage.setItem('i18nextLng', 'en'));
+        setLocale(manager, 'en');
         await page.goto('/dashboard/aging');
         await expect(page.getByRole('heading', { name: 'Overdue receivables trend' })).toBeVisible();
         await expect(page.getByText('Past months can change when older sales are corrected.')).toBeVisible();

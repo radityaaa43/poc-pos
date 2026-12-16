@@ -28,13 +28,13 @@ test.describe('80-dine-online-payment: QR payment report figures', () => {
     });
 
     // The same permission as the sales report, and labels in both languages (BR-3).
-    test('a role without reports access gets a 403 and the report is also in English', { tag: ['@BR-3'] }, async ({ asRole }) => {
+    test('a role without reports access gets a 403 and the report is also in English', { tag: ['@BR-3'] }, async ({ asRole, setLocale }) => {
         const opname = await asRole(roles.find((entry) => entry.key === 'stock-opname'));
         const denied = await opname.goto(URL);
         expect(denied.status()).toBe(403);
 
         const page = await asRole(role('manager'));
-        await page.context().addInitScript(() => localStorage.setItem('i18nextLng', 'en'));
+        setLocale(role('manager'), 'en');
         // A month no step sells in, so the card shows its empty note whatever earlier folders paid by QR.
         await page.goto(`${URL}?month=2001-01`);
         // The breadcrumb and the card repeat the words; the page heading is the h1 inside main.

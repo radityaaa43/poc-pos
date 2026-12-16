@@ -70,6 +70,14 @@ class Platform
                 return ['completed_tours' => $user->completed_tours, 'locale' => $user->locale, 'name' => $user->name];
             },
 
+            // The UI follows the signed-in user's saved language (#761): --arg=locale (id or en; none clears it) for --arg=email.
+            'platform.locale' => function (array $options): array {
+                $user = User::where('email', $options['email'] ?? '')->firstOrFail();
+                $user->update(['locale' => $options['locale'] ?? null]);
+
+                return ['locale' => $user->locale];
+            },
+
             // The newest password reset link in the mail log (MAIL_MAILER=log) for --arg=email.
             'platform.reset-link' => function (array $options): array {
                 // Only the app log: CI also writes storage/logs/serve.log, which can be the newest file.

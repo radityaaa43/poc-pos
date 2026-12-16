@@ -2,7 +2,6 @@ import React from "react";
 import { usePage, useForm } from "@inertiajs/react";
 import { IconLanguage } from "@tabler/icons-react";
 import { Menu, Transition } from "@headlessui/react";
-import i18n from "@/i18n";
 
 export default function LanguageSwitcher() {
     const { locale } = usePage().props;
@@ -15,8 +14,7 @@ export default function LanguageSwitcher() {
         post(route("language.switch"), {
             preserveScroll: true,
             onSuccess: () => {
-                // The UI text comes from i18next (localStorage), not from the server locale.
-                i18n.changeLanguage(code);
+                // The page renders its language from the server locale: reload to pick it up.
                 window.location.reload();
             },
         });

@@ -1464,7 +1464,7 @@
         },
         "payLater": {
             "label": "Bayar Belakangan",
-            "hint": "Prepared now, paid later. Marked Belum lunas.",
+            "hint": "Prepared now, paid later. Marked Unpaid.",
             "offline": "Bayar Belakangan is not available offline",
             "dueDate": "Due date",
             "noteLabel": "Note (required for a guest)",
