@@ -40,6 +40,9 @@ Also check:
   Owner agreed to review it whole and added `large-pr`.
 - **New dependencies** (CI's *Dependency check* lists them): each is real, maintained, the intended
   package (not a look-alike name) and needed by the issue.
+- **Access:** a list and its detail pages use the same access rule (a row a role can see, it can
+  open), and an in-page link or button shows only when the role passes the target route's
+  permission. Missing either is 🔴 (#759, #760).
 
 ## Severity
 
