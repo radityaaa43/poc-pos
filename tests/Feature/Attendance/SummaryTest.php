@@ -124,6 +124,10 @@ class SummaryTest extends TestCase
     {
         $this->summary(as: $this->ann)->assertForbidden();
         $this->summary(as: $this->person('Lead', 'attendance-roster-manage'))->assertForbidden();
+    }
+
+    public function test_a_guest_is_sent_to_the_login(): void
+    {
         $this->get(route('attendance.summary.index'))->assertRedirect();
     }
 
