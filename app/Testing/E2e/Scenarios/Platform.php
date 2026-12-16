@@ -70,10 +70,11 @@ class Platform
                 return ['completed_tours' => $user->completed_tours, 'locale' => $user->locale, 'name' => $user->name];
             },
 
-            // The UI follows the signed-in user's saved language (#761): --arg=locale (id or en; none clears it) for --arg=email.
+            // The UI follows the signed-in user's saved language (#761): --arg=locale (id or en; none means id) for --arg=email.
             'platform.locale' => function (array $options): array {
                 $user = User::where('email', $options['email'] ?? '')->firstOrFail();
-                $user->update(['locale' => $options['locale'] ?? null]);
+                // users.locale is NOT NULL DEFAULT 'id', so "no saved language" is stored as id.
+                $user->update(['locale' => $options['locale'] ?? 'id']);
 
                 return ['locale' => $user->locale];
             },

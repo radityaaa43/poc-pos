@@ -20,7 +20,7 @@ export const test = base.extend({
     arrange: async ({}, use) => use(arrange),
 
     // The UI speaks the signed-in user's saved language (#761), not the browser's. Switch a shared role
-    // account to `locale` for one step; the account goes back to no saved language after the step.
+    // account to `locale` for one step; the account goes back to id (the column default) after the step.
     setLocale: async ({}, use) => {
         const switched = new Set();
         await use((role, locale) => {
