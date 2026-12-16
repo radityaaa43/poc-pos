@@ -112,6 +112,9 @@ class PosTableOrderService
                 'conversion_factor' => $cart->conversion_factor ?? 1,
                 'qty' => $line['qty'],
                 'price' => $line['effective_unit_price'],
+                // As the QR order stores them: accept() reads the options, their recipes and the note back from here.
+                'note' => $cart->note,
+                'modifier_option_ids' => $cart->modifier_option_ids,
             ];
         });
     }
