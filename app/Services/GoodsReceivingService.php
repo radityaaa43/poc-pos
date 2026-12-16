@@ -105,9 +105,12 @@ class GoodsReceivingService
                     $stockBefore = (int) $product->stock;
                     // Increment legacy stock
                     $product->increment('stock', $stockQty);
-                    // Increment warehouse pivot stock and merge the price into that warehouse's average cost
+                    $stockAfter = (int) $product->stock;
+                    // Increment warehouse pivot stock and merge the price into that warehouse's average cost;
+                    // the mutation records that warehouse's stock, not the global one
                     if ($order->warehouse_id) {
-                        $this->inventoryCostService->receive($product, $order->warehouse_id, $stockQty, $poItem->unit_price / $poItem->conversion_factor);
+                        $stockAfter = $this->inventoryCostService->receive($product, $order->warehouse_id, $stockQty, $poItem->unit_price / $poItem->conversion_factor);
+                        $stockBefore = $stockAfter - $stockQty;
                     }
 
                     // The latest price becomes the purchase unit's price and the reference price per stock unit
@@ -133,7 +136,7 @@ class GoodsReceivingService
                         goodsReceiving: $receiving,
                         qty: $stockQty,
                         stockBefore: $stockBefore,
-                        stockAfter: (int) $product->stock,
+                        stockAfter: $stockAfter,
                         notes: $poItem->unit
                             ? "Penerimaan {$qtyReceived} {$poItem->unit->symbol} dari PO ".$order->document_number
                             : 'Penerimaan dari PO '.$order->document_number,
