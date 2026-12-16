@@ -6,17 +6,21 @@ import {
     IconArrowRight,
 } from "@tabler/icons-react";
 import { useTranslation } from "react-i18next";
+import { useAuthorization } from "@/Utils/authorization";
 
-const ITEMS = [
-    { key: "store_profile", href: route("settings.store") },
-    { key: "category", href: route("categories.index") },
-    { key: "product", href: route("products.index") },
-    { key: "customer", href: route("customers.index") },
-    { key: "transaction", href: route("transactions.index") },
+// Each step links to a page; the permission is that page's route permission (#766).
+const ALL_ITEMS = [
+    { key: "store_profile", href: route("settings.store"), permission: "dashboard-access" },
+    { key: "category", href: route("categories.index"), permission: "categories-access" },
+    { key: "product", href: route("products.index"), permission: "products-access" },
+    { key: "customer", href: route("customers.index"), permission: "customers-access" },
+    { key: "transaction", href: route("transactions.index"), permission: "transactions-access" },
 ];
 
 export default function SetupChecklist({ checklist = {} }) {
     const { t } = useTranslation();
+    const { can } = useAuthorization();
+    const ITEMS = ALL_ITEMS.filter((item) => can(item.permission));
 
     const done = ITEMS.filter((item) => checklist[item.key]).length;
     const total = ITEMS.length;

@@ -13,8 +13,9 @@ const skippedLinks = /\/(export|documents)\/|\/import\/template\/|\/kitchen\/pri
 // Known 403s found by the third step: { '<path>': '<issue>' }, one line each with the reason. None today.
 const knownForbidden = {};
 
-// Fewest links the third step must find per role: proves it checked something (#766). Measured on the first nightly run.
-const linkFloor = { 'super-admin': 1, manager: 1, cashier: 1, 'stock-opname': 1, 'dine-orders': 1 };
+// Fewest links the third step must find per role: about half of what the first by-hand run found (#766: 90, 57, 8, 1, 0).
+// dine-orders opens 4 pages with no link in their content, so only the pages it opened are asserted for it.
+const linkFloor = { 'super-admin': 45, manager: 28, cashier: 4, 'stock-opname': 1, 'dine-orders': 0 };
 
 // One step per role: every listed page opens or is refused as the JSON says, and the sidebar shows exactly that menu;
 // then every in-page link on a page the role may open opens for that role (#759, #760).
@@ -73,8 +74,9 @@ export function roleMatrix(key) {
                 const page = await asRole(role);
                 const links = new Set();
 
-                for (const url of Object.keys(expected.pages).filter((u) => expected.pages[u] === 'allowed')) {
-                    await page.goto(url);
+                const opened = Object.keys(expected.pages).filter((u) => expected.pages[u] === 'allowed');
+                for (const url of opened) {
+                    expect((await page.goto(url)).status(), url).toBe(200);
                     // Pages render client-side: wait for the layout, then for the page's own requests to settle.
                     await page.locator('main').first().waitFor({ timeout: 15_000 }).catch(() => {});
                     await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {});
@@ -101,7 +103,7 @@ export function roleMatrix(key) {
 
                 const refused = all.filter((p) => status[p] === matrix.refused.status && !(p.split('?')[0] in knownForbidden));
                 const broken = all.filter((p) => status[p] >= 500);
-                const report = `${key}: ${all.length} in-page links checked, ${refused.length} refused, ${broken.length} failed`;
+                const report = `${key}: ${opened.length} pages opened, ${all.length} in-page links checked, ${refused.length} refused, ${broken.length} failed`;
                 console.log(report);
                 test.info().annotations.push({ type: 'links checked', description: report });
 
