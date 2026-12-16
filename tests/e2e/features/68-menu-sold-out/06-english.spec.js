@@ -8,6 +8,9 @@ test.describe('68-menu-sold-out', () => {
         test.setTimeout(240_000);
         const shop = arrange('soldout.setup', { locale: 'en' });
         await signIn(page, shop.a.email);
+        // The login page is Indonesian; the app reloads itself once the user's saved English arrives (#761).
+        // Wait for that reload: the next navigation would race it (ERR_ABORTED).
+        await expect(page.locator('html')).toHaveAttribute('lang', 'en');
         await openPos(page);
         await addToCart(page, shop.nasi);
         // The add's redirect must land first: the next visit would cancel it and the cart would stay empty on screen.
