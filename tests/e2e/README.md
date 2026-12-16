@@ -62,7 +62,7 @@ roles, the POS sale and its payments, receivables, shifts, returns, stock moves,
 payment webhooks and dine-in payment. The other folders run in the **nightly** `Tests` run on
 `main`, every day at 00:00 WIB (17:00 UTC; #757): there `E2E` takes every folder, with a 120-minute timeout,
 and Backend runs ParaTest. Start the same run by hand from the Actions tab (*Tests* → *Run workflow*). GitHub
-mails a red scheduled run; it gets its own issue and is fixed, or the obsolete spec deleted. A nightly run
+mails a red scheduled run; it gets its own issue and is fixed, or the obsolete spec deleted. The `01-role-matrix` folder has one nightly-only step per role (it skips on `push` and `pull_request`): every in-page link of a page the role may open must open for that role (#766). A nightly run
 never deploys the demo (`deploy-demo.yml` deploys only after a push). Moving a folder into or out of
 `critical.json` is a Standards change (AGENTS.md).
 
