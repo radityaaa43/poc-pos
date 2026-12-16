@@ -61,11 +61,7 @@ class SalesReturnController extends Controller
 
         $salesReturns = SalesReturn::query()
             ->with(['transaction:id,invoice,payment_method,payment_status', 'customer:id,name', 'cashier:id,name'])
-            ->when(! $request->user()->isSuperAdmin(), function (Builder $query) use ($request) {
-                $query->whereHas('transaction', function (Builder $builder) use ($request) {
-                    $builder->where('cashier_id', $request->user()->id);
-                });
-            })
+            ->whereHas('transaction', fn (Builder $builder) => $this->whereWarehouseUsable($builder, $request))
             ->when($filters['code'], fn (Builder $query, $code) => $query->where('code', 'like', '%'.$code.'%'))
             ->when($filters['invoice'], function (Builder $query, $invoice) {
                 $query->whereHas('transaction', fn (Builder $builder) => $builder->where('invoice', 'like', '%'.$invoice.'%'));
@@ -412,6 +408,25 @@ class SalesReturnController extends Controller
         ];
     }
 
+    // The list's version of the canUseWarehouse() check that resolveAccessible*() make: a list and its detail share one rule.
+    protected function whereWarehouseUsable(Builder $transactions, Request $request): void
+    {
+        $user = $request->user();
+
+        if ($user->isSuperAdmin()) {
+            return;
+        }
+
+        $warehouseIds = Warehouse::active()->get()
+            ->filter(fn (Warehouse $warehouse) => $this->outletAccessService->canUseWarehouse($user, $warehouse))
+            ->modelKeys();
+        $withoutWarehouse = $this->outletAccessService->canUseWarehouse($user, null);
+
+        $transactions->where(fn (Builder $builder) => $builder
+            ->whereIn('warehouse_id', $warehouseIds)
+            ->when($withoutWarehouse, fn (Builder $query) => $query->orWhereNull('warehouse_id')));
+    }
+
     protected function resolveAccessibleTransaction(Request $request, int $transactionId): Transaction
     {
         $transaction = Transaction::query()
@@ -423,7 +438,6 @@ class SalesReturnController extends Controller
                 'details.modifiers',
                 'details.salesReturnItems.salesReturn:id,status',
             ])
-            ->when(! $request->user()->isSuperAdmin(), fn (Builder $query) => $query->where('cashier_id', $request->user()->id))
             ->findOrFail($transactionId);
 
         $warehouse = $transaction->warehouse_id
@@ -449,9 +463,6 @@ class SalesReturnController extends Controller
                 'items.product:id,title,barcode,sku,buy_price',
                 'items.transactionDetail:id,transaction_id,product_id,qty,price',
             ])
-            ->when(! $request->user()->isSuperAdmin(), function (Builder $query) use ($request) {
-                $query->whereHas('transaction', fn (Builder $builder) => $builder->where('cashier_id', $request->user()->id));
-            })
             ->findOrFail($salesReturnId);
 
         $warehouse = $salesReturn->transaction?->warehouse_id
