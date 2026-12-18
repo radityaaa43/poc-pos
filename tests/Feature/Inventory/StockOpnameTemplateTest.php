@@ -357,6 +357,15 @@ class StockOpnameTemplateTest extends TestCase
         $this->upload($this->opname, [], [])->assertSessionHasErrors(['file' => 'The columns do not match the template. Download the template from this session.']);
     }
 
+    public function test_the_english_summary_reads_the_same_for_one_item_or_many(): void
+    {
+        $this->user->update(['locale' => 'en']);
+        $garam = $this->stocked('Garam', 10);
+
+        $this->upload($this->opname, [$this->row($garam, 8)])
+            ->assertSessionHas('success', 'Filled: 1 · New: 1 · Differences without a reason: 1');
+    }
+
     public function test_a_failure_midway_leaves_the_draft_as_it_was(): void
     {
         $garam = $this->stocked('Garam', 10);
