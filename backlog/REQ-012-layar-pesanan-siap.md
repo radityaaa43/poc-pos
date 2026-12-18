@@ -1,9 +1,9 @@
 # REQ-012: Layar Pesanan Siap dan nomor antrean untuk pesanan di kasir
 
-- **Status:** ready
+- **Status:** done
 - **Owner:** @radityaaa43
 - **Module:** module:sales
-- **Updated:** 2026-12-01
+- **Updated:** 2026-12-18
 
 ## User stories
 
@@ -549,3 +549,5 @@ Urutan: T1 sebelum T2 dan T3; T3 bisa digabung ke T2 bila hasilnya kecil.
 ## Delivered by
 
 <!-- Issues and PRs, filled in as work ships. -->
+
+- **Done 2026-12-18:** every issue naming this item is closed as completed, none is open. Issues: #652, #654, #655, #656, #657, #667, #668, #670, #678. Merged PRs whose body names it: #653, #669, #680, #683, #684, #703, #720, #722, #723, #724.

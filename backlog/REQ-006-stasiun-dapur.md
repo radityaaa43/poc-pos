@@ -1,9 +1,9 @@
 # REQ-006: Stasiun dapur terpisah (bar, dapur panas, dan lainnya)
 
-- **Status:** ready
+- **Status:** done
 - **Owner:** @radityaaa43
 - **Module:** module:sales
-- **Updated:** 2026-11-26
+- **Updated:** 2026-12-18
 
 ## User stories
 
@@ -253,3 +253,5 @@ punya status, karena hanya bisa ada atau dihapus.
 ## Delivered by
 
 <!-- Issues and PRs, filled in as work ships. -->
+
+- **Done 2026-12-18:** every issue naming this item is closed as completed, none is open. Issues: #335, #342, #343, #344, #345, #346. Merged PRs whose body names it: #336, #362, #368, #371, #372, #408, #413, #547, #720.

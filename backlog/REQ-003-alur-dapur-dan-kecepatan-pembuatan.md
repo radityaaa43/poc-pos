@@ -1,9 +1,9 @@
 # REQ-003: Alur dapur untuk semua pesanan, layar dapur, dan kecepatan pembuatan menu
 
-- **Status:** ready
+- **Status:** done
 - **Owner:** @radityaaa43
 - **Module:** module:sales
-- **Updated:** 2026-11-25
+- **Updated:** 2026-12-18
 
 ## User story
 
@@ -297,3 +297,5 @@ Keputusan pemilik (2026-11-25, sesi analisis REQ-003):
 ## Delivered by
 
 <!-- Issues and PRs, filled in as work ships. -->
+
+- **Done 2026-12-18:** every issue naming this item is closed as completed, none is open. Issues: #232, #233, #235, #236, #237, #238, #239, #240, #241, #242, #243, #249, #251, #258, #262, #278, #279, #289, #398, #436, #540, #564, #729, #730. Merged PRs whose body names it: #234, #250, #257, #266, #281, #282, #294, #295, #298, #310, #326, #339, #364, #365, #372, #381, #399, #406, #407, #413, #447, #461, #465, #474, #480, #522, #549, #568, #572, #581, #720, #773, #776.

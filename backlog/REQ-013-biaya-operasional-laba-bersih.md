@@ -1,9 +1,9 @@
 # REQ-013: Biaya operasional dan laba bersih
 
-- **Status:** ready
+- **Status:** done
 - **Owner:** @radityaaa43
 - **Module:** module:reports
-- **Updated:** 2026-12-01
+- **Updated:** 2026-12-18
 
 ## User stories
 
@@ -295,3 +295,5 @@ Ketergantungan: tidak ada rantai. T1, T2, T3 saling independen dan bisa dibangun
 ## Delivered by
 
 <!-- Issues and PRs, filled in as work ships. -->
+
+- **Done 2026-12-18:** every issue naming this item is closed as completed, none is open. Issues: #671, #673, #674, #675, #676, #685, #686, #687, #689, #690, #692. Merged PRs whose body names it: #672, #693, #697, #698, #699, #701, #704, #706, #707, #750.
