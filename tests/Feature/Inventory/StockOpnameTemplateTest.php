@@ -550,7 +550,7 @@ class StockOpnameTemplateTest extends TestCase
 
         $this->actingAs($this->user)->from(route('stock-opnames.show', $this->opname))->post(route('stock-opnames.finalize', $this->opname))->assertSessionHasNoErrors();
 
-        $this->assertSame(2, $selects, 'route binding, then the locking read');
+        $this->assertSame(3, $selects, 'route binding, the locking read, the refresh after the commit');
         $this->assertSame(4, (int) DB::table('product_warehouse')->where('product_id', $garam->id)->value('stock'));
         $this->assertDatabaseHas('stock_mutations', ['product_id' => $garam->id, 'reference_type' => 'stock_opname', 'stock_before' => 10, 'stock_after' => 4]);
     }
