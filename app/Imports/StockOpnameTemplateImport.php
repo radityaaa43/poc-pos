@@ -17,8 +17,10 @@ class StockOpnameTemplateImport implements ToArray
 {
     public const MAX_ROWS = 5000;
 
-    private const MAX_PRODUCT_ID = 4294967295;
+    // products.id is an unsigned bigint, but Excel keeps numbers as doubles: 2^53 is the largest ID it can hold exactly.
+    private const MAX_PRODUCT_ID = 9007199254740991;
 
+    // stock_opname_items.physical_stock is a signed 32-bit integer column.
     private const MAX_STOCK = 2147483647;
 
     public function array(array $array): void {}
