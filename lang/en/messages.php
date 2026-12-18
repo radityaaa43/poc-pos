@@ -167,6 +167,7 @@ return [
         'transfer_cancelled' => 'Stock transfer cancelled successfully.',
         'mutation_logged' => 'Stock mutation logged successfully.',
         'insufficient_stock' => 'Insufficient stock for this operation.',
+        'opname_final_edit' => 'A finalized stock opname session cannot be changed.',
         'opname_template' => [
             'headings' => ['ID', 'SKU', 'Name', 'Category', 'Unit', 'Physical stock', 'Note'],
             'finalized' => 'The stock opname session is already final.',

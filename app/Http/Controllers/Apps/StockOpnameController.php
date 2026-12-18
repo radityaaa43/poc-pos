@@ -225,21 +225,24 @@ class StockOpnameController extends Controller
     public function finalize(Request $request, StockOpname $stockOpname): RedirectResponse
     {
         $this->ensureWarehouseAccess($request->user(), $stockOpname->warehouse_id);
-        $this->ensureDraft($stockOpname);
 
-        $stockOpname->load('items.product');
         $beforeStatus = $stockOpname->status;
 
-        foreach ($stockOpname->items as $item) {
-            if ($item->difference !== null && $item->difference !== 0 && blank($item->adjustment_reason)) {
-                throw ValidationException::withMessages([
-                    'finalize' => 'Masih ada item selisih yang belum memiliki alasan adjustment.',
-                ]);
-            }
-        }
-
         DB::transaction(function () use ($request, $stockOpname) {
-            foreach ($stockOpname->items as $item) {
+            // Lock the session first, so an upload or edit that commits meanwhile is either applied here or refused, never lost.
+            $locked = StockOpname::whereKey($stockOpname->id)->lockForUpdate()->firstOrFail();
+            $this->ensureDraft($locked);
+            $locked->load('items.product');
+
+            foreach ($locked->items as $item) {
+                if ($item->difference !== null && $item->difference !== 0 && blank($item->adjustment_reason)) {
+                    throw ValidationException::withMessages([
+                        'finalize' => 'Masih ada item selisih yang belum memiliki alasan adjustment.',
+                    ]);
+                }
+            }
+
+            foreach ($locked->items as $item) {
                 if ($item->physical_stock === null) {
                     continue;
                 }
@@ -252,17 +255,17 @@ class StockOpnameController extends Controller
 
                 $stockAfter = (int) $item->physical_stock;
 
-                if ($stockOpname->warehouse_id) {
+                if ($locked->warehouse_id) {
                     // ponytail: opname is per-warehouse — only touch that warehouse's pivot, then recompute the legacy aggregate
                     $before = ProductWarehouse::where([
                         'product_id' => $product->id,
-                        'warehouse_id' => $stockOpname->warehouse_id,
+                        'warehouse_id' => $locked->warehouse_id,
                     ])->lockForUpdate()->first();
 
                     $stockBefore = (int) ($before?->stock ?? 0);
 
                     ProductWarehouse::updateOrCreate(
-                        ['product_id' => $product->id, 'warehouse_id' => $stockOpname->warehouse_id],
+                        ['product_id' => $product->id, 'warehouse_id' => $locked->warehouse_id],
                         ['stock' => $stockAfter]
                     );
 
@@ -274,7 +277,7 @@ class StockOpnameController extends Controller
 
                 $this->stockMutationService->recordStockOpnameAdjustment(
                     product: $product,
-                    stockOpname: $stockOpname,
+                    stockOpname: $locked,
                     stockBefore: $stockBefore,
                     stockAfter: $stockAfter,
                     reason: $item->adjustment_reason,
@@ -282,7 +285,7 @@ class StockOpnameController extends Controller
                 );
             }
 
-            $stockOpname->update([
+            $locked->update([
                 'status' => 'finalized',
                 'finalized_by' => $request->user()?->id,
                 'finalized_at' => now(),
@@ -325,7 +328,7 @@ class StockOpnameController extends Controller
     public function downloadTemplate(Request $request, StockOpname $stockOpname)
     {
         $this->ensureWarehouseAccess($request->user(), $stockOpname->warehouse_id);
-        $this->ensureTemplateDraft($stockOpname);
+        $this->ensureDraft($stockOpname, 'messages.stock.opname_template.finalized');
 
         $categoryId = $request->validate(['category_id' => ['nullable', 'integer', 'exists:categories,id']])['category_id'] ?? null;
         $warehouseName = Warehouse::query()->whereKey($stockOpname->warehouse_id)->value('name');
@@ -341,7 +344,7 @@ class StockOpnameController extends Controller
     public function uploadTemplate(Request $request, StockOpname $stockOpname): RedirectResponse
     {
         $this->ensureWarehouseAccess($request->user(), $stockOpname->warehouse_id);
-        $this->ensureTemplateDraft($stockOpname);
+        $this->ensureDraft($stockOpname, 'messages.stock.opname_template.finalized');
 
         $tooBig = __('messages.stock.opname_template.file.too_big');
         $notXlsx = __('messages.stock.opname_template.file.not_xlsx');
@@ -369,7 +372,7 @@ class StockOpnameController extends Controller
     {
         // The row lock makes an upload that races a finalize lose cleanly; the draft check is repeated under it.
         $locked = StockOpname::whereKey($stockOpname->id)->lockForUpdate()->firstOrFail();
-        $this->ensureTemplateDraft($locked);
+        $this->ensureDraft($locked, 'messages.stock.opname_template.finalized');
 
         ['rows' => $rows, 'errors' => $errors] = $parsed;
         $ids = collect($rows)->pluck('id')->filter()->unique()->all();
@@ -453,20 +456,12 @@ class StockOpnameController extends Controller
         throw ValidationException::withMessages($messages);
     }
 
-    protected function ensureTemplateDraft(StockOpname $stockOpname): void
+    /** @param  string  $messageKey  the refusal shown for a finalized session; the template endpoints use their own wording (AC-14) */
+    protected function ensureDraft(StockOpname $stockOpname, string $messageKey = 'messages.stock.opname_final_edit'): void
     {
         if (! $stockOpname->isDraft()) {
             throw ValidationException::withMessages([
-                'stock_opname' => __('messages.stock.opname_template.finalized'),
-            ]);
-        }
-    }
-
-    protected function ensureDraft(StockOpname $stockOpname): void
-    {
-        if (! $stockOpname->isDraft()) {
-            throw ValidationException::withMessages([
-                'stock_opname' => 'Sesi stock opname yang sudah final tidak dapat diubah.',
+                'stock_opname' => __($messageKey),
             ]);
         }
     }

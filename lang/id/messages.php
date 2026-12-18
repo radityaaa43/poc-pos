@@ -167,6 +167,7 @@ return [
         'transfer_cancelled' => 'Transfer stok berhasil dibatalkan.',
         'mutation_logged' => 'Mutasi stok berhasil dicatat.',
         'insufficient_stock' => 'Stok tidak mencukupi untuk operasi ini.',
+        'opname_final_edit' => 'Sesi stock opname yang sudah final tidak dapat diubah.',
         'opname_template' => [
             'headings' => ['ID', 'SKU', 'Nama', 'Kategori', 'Satuan', 'Stok fisik', 'Catatan'],
             'finalized' => 'Sesi stock opname sudah final.',

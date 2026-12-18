@@ -512,6 +512,43 @@ class StockOpnameTemplateTest extends TestCase
         $this->assertDatabaseMissing('stock_mutations', ['product_id' => $untouched->id, 'reference_type' => 'stock_opname']);
     }
 
+    public function test_finalize_applies_what_an_upload_committed_just_before_its_lock(): void
+    {
+        $garam = $this->stocked('Garam', 10);
+        $this->item($garam, 10, 9, 'Susut');
+        // Finalize has loaded the session when an upload lands: it changes the count before finalize takes its lock.
+        $selects = 0;
+        DB::beforeExecuting(function (string $sql) use (&$selects, $garam) {
+            if (preg_match('/^select \* from [`"]stock_opnames[`"] where .*id/', $sql) && ++$selects === 2) {
+                DB::table('stock_opname_items')->where('product_id', $garam->id)->update(['physical_stock' => 4, 'difference' => -6, 'adjustment_reason' => 'Tumpah']);
+            }
+        });
+
+        $this->actingAs($this->user)->from(route('stock-opnames.show', $this->opname))->post(route('stock-opnames.finalize', $this->opname))->assertSessionHasNoErrors();
+
+        $this->assertSame(2, $selects, 'route binding, then the locking read');
+        $this->assertSame(4, (int) DB::table('product_warehouse')->where('product_id', $garam->id)->value('stock'));
+        $this->assertDatabaseHas('stock_mutations', ['product_id' => $garam->id, 'reference_type' => 'stock_opname', 'stock_before' => 10, 'stock_after' => 4]);
+    }
+
+    public function test_finalize_refuses_a_session_another_user_finalized_just_before_its_lock(): void
+    {
+        $garam = $this->stocked('Garam', 10);
+        $this->item($garam, 10, 8, 'Rusak');
+        $selects = 0;
+        DB::beforeExecuting(function (string $sql) use (&$selects) {
+            if (preg_match('/^select \* from [`"]stock_opnames[`"] where .*id/', $sql) && ++$selects === 2) {
+                DB::table('stock_opnames')->update(['status' => 'finalized']);
+            }
+        });
+
+        $this->actingAs($this->user)->from(route('stock-opnames.show', $this->opname))->post(route('stock-opnames.finalize', $this->opname))
+            ->assertSessionHasErrors(['stock_opname' => 'Sesi stock opname yang sudah final tidak dapat diubah.']);
+
+        $this->assertSame(10, (int) DB::table('product_warehouse')->where('product_id', $garam->id)->value('stock'));
+        $this->assertDatabaseMissing('stock_mutations', ['product_id' => $garam->id, 'reference_type' => 'stock_opname']);
+    }
+
     public function test_every_template_text_exists_in_both_languages(): void
     {
         $keys = fn (string $locale) => array_keys(Arr::dot(trans('messages.stock.opname_template', [], $locale)));
