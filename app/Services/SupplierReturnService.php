@@ -129,9 +129,17 @@ class SupplierReturnService
         });
     }
 
-    public function complete(SupplierReturn $return, int $userId): void
+    /** Returns false, writing nothing, when the return is no longer a draft on the locked row (#792). */
+    public function complete(SupplierReturn $return, int $userId): bool
     {
-        DB::transaction(function () use ($return, $userId) {
+        $done = DB::transaction(function () use ($return, $userId) {
+            // Shadow the caller's copy with the locked row, so the status is checked and every write goes through it.
+            $return = SupplierReturn::whereKey($return->id)->lockForUpdate()->firstOrFail();
+
+            if ($return->status !== 'draft') {
+                return false;
+            }
+
             if ($return->warehouse_id) {
                 $this->ensureWarehouseAccess($userId, $return->warehouse_id);
             }
@@ -210,7 +218,13 @@ class SupplierReturnService
                 after: ['status' => 'completed'],
                 meta: ['supplier_return_id' => $return->id],
             );
+
+            return true;
         });
+
+        $return->refresh();
+
+        return $done;
     }
 
     private function ensureWarehouseAccess(int $userId, int $warehouseId): void
@@ -221,9 +235,16 @@ class SupplierReturnService
         abort_unless($this->outletAccessService->canUseWarehouse($user, $warehouse), 403);
     }
 
-    public function cancel(SupplierReturn $return): void
+    /** Returns false, writing nothing, when the return is no longer a draft on the locked row (#792). */
+    public function cancel(SupplierReturn $return): bool
     {
-        DB::transaction(function () use ($return) {
+        $done = DB::transaction(function () use ($return) {
+            $return = SupplierReturn::whereKey($return->id)->lockForUpdate()->firstOrFail();
+
+            if ($return->status !== 'draft') {
+                return false;
+            }
+
             $return->update(['status' => 'cancelled']);
 
             $this->auditLogService->log(
@@ -234,6 +255,12 @@ class SupplierReturnService
                 after: ['status' => 'cancelled'],
                 meta: ['supplier_return_id' => $return->id],
             );
+
+            return true;
         });
+
+        $return->refresh();
+
+        return $done;
     }
 }

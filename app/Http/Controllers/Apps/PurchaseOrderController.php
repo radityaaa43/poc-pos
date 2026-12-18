@@ -114,7 +114,9 @@ class PurchaseOrderController extends Controller
             return back()->with('error', 'Hanya PO dengan status draft yang bisa dipesan.');
         }
 
-        $this->purchaseOrderService->placeOrder($purchaseOrder);
+        if (! $this->purchaseOrderService->placeOrder($purchaseOrder)) {
+            return back()->with('error', 'Hanya PO dengan status draft yang bisa dipesan.');
+        }
 
         return redirect()
             ->route('purchase-orders.show', $purchaseOrder)
@@ -128,7 +130,9 @@ class PurchaseOrderController extends Controller
             return back()->with('error', 'PO tidak dapat dibatalkan.');
         }
 
-        $this->purchaseOrderService->cancelOrder($purchaseOrder);
+        if (! $this->purchaseOrderService->cancelOrder($purchaseOrder)) {
+            return back()->with('error', 'PO tidak dapat dibatalkan.');
+        }
 
         return redirect()
             ->route('purchase-orders.index')

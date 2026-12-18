@@ -141,7 +141,9 @@ class SupplierReturnController extends Controller
             return back()->with('error', 'Hanya retur dengan status draft yang bisa diselesaikan.');
         }
 
-        $this->supplierReturnService->complete($supplierReturn, $request->user()->id);
+        if (! $this->supplierReturnService->complete($supplierReturn, $request->user()->id)) {
+            return back()->with('error', 'Hanya retur dengan status draft yang bisa diselesaikan.');
+        }
 
         return redirect()
             ->route('supplier-returns.show', $supplierReturn)
@@ -156,7 +158,9 @@ class SupplierReturnController extends Controller
             return back()->with('error', 'Retur tidak dapat dibatalkan.');
         }
 
-        $this->supplierReturnService->cancel($supplierReturn);
+        if (! $this->supplierReturnService->cancel($supplierReturn)) {
+            return back()->with('error', 'Retur tidak dapat dibatalkan.');
+        }
 
         return redirect()
             ->route('supplier-returns.index')

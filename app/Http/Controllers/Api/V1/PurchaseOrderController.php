@@ -103,7 +103,9 @@ class PurchaseOrderController extends AppsPurchaseOrderController
             return $this->error('Hanya PO dengan status draft yang bisa dipesan.', 422);
         }
 
-        $this->purchaseOrderService->placeOrder($purchaseOrder);
+        if (! $this->purchaseOrderService->placeOrder($purchaseOrder)) {
+            return $this->error('Hanya PO dengan status draft yang bisa dipesan.', 422);
+        }
 
         return $this->ok($this->orderDetail($purchaseOrder->fresh()), 'Purchase order berhasil dipesan.');
     }
@@ -119,7 +121,9 @@ class PurchaseOrderController extends AppsPurchaseOrderController
             return $this->error('PO tidak dapat dibatalkan.', 422);
         }
 
-        $this->purchaseOrderService->cancelOrder($purchaseOrder);
+        if (! $this->purchaseOrderService->cancelOrder($purchaseOrder)) {
+            return $this->error('PO tidak dapat dibatalkan.', 422);
+        }
 
         return $this->ok(null, 'Purchase order dibatalkan.');
     }

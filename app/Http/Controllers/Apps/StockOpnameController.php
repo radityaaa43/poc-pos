@@ -165,7 +165,7 @@ class StockOpnameController extends Controller
         $this->ensureWarehouseAccess($request->user(), $stockOpname->warehouse_id);
         $this->ensureDraft($stockOpname);
 
-        $stockOpname->update($request->validated());
+        DB::transaction(fn () => $this->lockDraft($stockOpname)->update($request->validated()));
 
         return back()->with('success', 'Catatan stock opname berhasil diperbarui.');
     }
@@ -177,22 +177,26 @@ class StockOpnameController extends Controller
 
         $product = Product::findOrFail($request->validated('product_id'));
 
-        if ($stockOpname->items()->where('product_id', $product->id)->exists()) {
-            throw ValidationException::withMessages([
-                'product_id' => 'Produk sudah ada di sesi stock opname ini.',
+        DB::transaction(function () use ($stockOpname, $product) {
+            $locked = $this->lockDraft($stockOpname);
+
+            if ($locked->items()->where('product_id', $product->id)->exists()) {
+                throw ValidationException::withMessages([
+                    'product_id' => 'Produk sudah ada di sesi stock opname ini.',
+                ]);
+            }
+
+            $systemStock = 0;
+            if ($locked->warehouse_id) {
+                $wh = $product->warehouses()->where('warehouse_id', $locked->warehouse_id)->first();
+                $systemStock = $wh?->pivot->stock ?? 0;
+            }
+
+            $locked->items()->create([
+                'product_id' => $product->id,
+                'system_stock' => $systemStock,
             ]);
-        }
-
-        $systemStock = 0;
-        if ($stockOpname->warehouse_id) {
-            $wh = $product->warehouses()->where('warehouse_id', $stockOpname->warehouse_id)->first();
-            $systemStock = $wh?->pivot->stock ?? 0;
-        }
-
-        $stockOpname->items()->create([
-            'product_id' => $product->id,
-            'system_stock' => $systemStock,
-        ]);
+        });
 
         return back()->with('success', 'Produk berhasil ditambahkan ke stock opname.');
     }
@@ -217,7 +221,10 @@ class StockOpnameController extends Controller
             ]);
         }
 
-        $item->update($count);
+        DB::transaction(function () use ($stockOpname, $item, $count) {
+            $this->lockDraft($stockOpname);
+            $item->update($count);
+        });
 
         return back()->with('success', 'Item stock opname berhasil diperbarui.');
     }
@@ -230,8 +237,7 @@ class StockOpnameController extends Controller
 
         DB::transaction(function () use ($request, $stockOpname) {
             // Lock the session first, so an upload or edit that commits meanwhile is either applied here or refused, never lost.
-            $locked = StockOpname::whereKey($stockOpname->id)->lockForUpdate()->firstOrFail();
-            $this->ensureDraft($locked);
+            $locked = $this->lockDraft($stockOpname);
             $locked->load('items.product');
 
             foreach ($locked->items as $item) {
@@ -451,6 +457,15 @@ class StockOpnameController extends Controller
         }
 
         throw ValidationException::withMessages($messages);
+    }
+
+    /** Re-read the session under a row lock and require draft, so an edit cannot land on one finalized meanwhile (#792). */
+    protected function lockDraft(StockOpname $stockOpname): StockOpname
+    {
+        $locked = StockOpname::whereKey($stockOpname->id)->lockForUpdate()->firstOrFail();
+        $this->ensureDraft($locked);
+
+        return $locked;
     }
 
     /** @param  string  $messageKey  the refusal shown for a finalized session; the template endpoints use their own wording (AC-14) */
