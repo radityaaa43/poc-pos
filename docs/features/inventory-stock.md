@@ -45,9 +45,9 @@ Menjaga akurasi stok melalui master produk, stock opname, dan histori mutasi sto
 
 ### Hitung lewat Excel (REQ-016)
 
-- Pada sesi draft, pemilik izin `stock-opnames-create` mengunduh template `.xlsx` (semua produk gudang sesi, atau satu kategori): `ID`, `SKU`, `Nama`, `Kategori`, `Satuan`, `Stok fisik`, `Catatan`. Stok sistem tidak ada di template (hitung buta); kolom identitas terkunci, dua kolom terakhir bisa diisi.
+- Pada sesi draft, pemilik izin `stock-opnames-create` mengunduh template `.xlsx` (semua produk gudang sesi, atau satu kategori): `ID`, `SKU`, `Nama`, `Kategori`, `Satuan`, `Stok fisik`, `Catatan`. Stok sistem tidak ada di template (hitung buta); kolom identitas terkunci, dua kolom terakhir bisa diisi. Judul Stok fisik membawa catatan sel: kosong = tidak dihitung, stok habis tulis 0.
 - Unggahan membaca baris menurut `ID` produk. Sel `Stok fisik` kosong = belum dihitung dan diabaikan; `0` = stok habis. `Catatan` kosong menjaga alasan yang sudah ada.
-- Satu baris salah menolak seluruh file dengan nomor baris dan penyebab (maks. 100 baris ditampilkan); draft tidak berubah. File bukan `.xlsx`, di atas 2 MB, di atas 5.000 baris data, atau susunan kolom lain juga ditolak.
+- Satu baris salah menolak seluruh file dengan nomor baris dan penyebab; draft tidak berubah. File bukan `.xlsx`, di atas 2 MB, di atas 5.000 baris data, atau susunan kolom lain juga ditolak.
 - Unggahan hanya mengisi draft (selisih dan alasan memakai aturan yang sama dengan isian manual); finalize tidak berubah dan tetap menolak selisih tanpa alasan. File tidak disimpan; satu entri audit `stock.opname.template_uploaded` dicatat.
 - Rute: `GET|POST dashboard/stock-opnames/{stockOpname}/template`; kelas `StockOpnameTemplateExport`, `StockOpnameTemplateImport`.
 
