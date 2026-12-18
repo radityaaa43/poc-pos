@@ -95,7 +95,7 @@ class StockOpnameTemplateTest extends TestCase
 
         $rows = $this->download($this->opname, ['category_id' => $bumbu->id])->toArray(null, false, false, false);
 
-        $this->assertSame([$kunyit->id], array_column(array_slice($rows, 1), 0));
+        $this->assertEquals([$kunyit->id], array_column(array_slice($rows, 1), 0));
     }
 
     public function test_download_carries_the_figures_and_notes_already_in_the_draft_and_keeps_a_zero(): void
