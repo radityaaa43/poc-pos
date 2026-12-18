@@ -171,7 +171,8 @@ return [
         'opname_template' => [
             'headings' => ['ID', 'SKU', 'Name', 'Category', 'Unit', 'Physical stock', 'Note'],
             'finalized' => 'The stock opname session is already final.',
-            'summary' => ':filled items filled, :added new items added, :missing items with a difference have no reason yet',
+            'hint' => 'Empty = not counted. Write 0 for an item that has run out.',
+            'summary' => 'Filled: :filled · New: :added · Differences without a reason: :missing',
             'file' => [
                 'required' => 'Choose the filled .xlsx file.',
                 'not_xlsx' => 'The file must be an .xlsx file.',

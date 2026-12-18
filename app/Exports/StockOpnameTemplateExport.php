@@ -88,6 +88,11 @@ class StockOpnameTemplateExport extends DefaultValueBinder implements FromArray,
                 $sheet = $event->sheet->getDelegate();
                 $sheet->getProtection()->setSheet(true);
 
+                // REQ-016 R2: the "empty = not counted" hint travels with the file. A cell comment keeps the cells positional.
+                $comment = $sheet->getComment('F1');
+                $comment->getText()->createTextRun(__('messages.stock.opname_template.hint'));
+                $comment->setWidth('220pt')->setHeight('60pt');
+
                 $lastRow = $sheet->getHighestRow();
                 if ($lastRow >= 2) {
                     $sheet->getStyle("F2:G{$lastRow}")->getProtection()->setLocked(Protection::PROTECTION_UNPROTECTED);

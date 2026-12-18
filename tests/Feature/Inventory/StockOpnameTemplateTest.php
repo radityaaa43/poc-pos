@@ -137,9 +137,13 @@ class StockOpnameTemplateTest extends TestCase
             $this->assertSame('unprotected', $sheet->getStyle($editable)->getProtection()->getLocked(), $editable);
         }
 
+        // The "empty = not counted" hint travels with the file as a comment on the Stok fisik heading.
+        $this->assertSame('Kosong = tidak dihitung. Stok habis: tulis 0.', $sheet->getComment('F1')->getText()->getPlainText());
+
         $this->user->update(['locale' => 'en']);
         $english = $this->download($this->opname);
         $this->assertSame(['ID', 'SKU', 'Name', 'Category', 'Unit', 'Physical stock', 'Note'], $english->toArray(null, false, false, false)[0]);
+        $this->assertSame('Empty = not counted. Write 0 for an item that has run out.', $english->getComment('F1')->getText()->getPlainText());
     }
 
     public function test_a_text_that_starts_like_a_formula_is_written_as_text(): void

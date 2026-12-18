@@ -171,6 +171,7 @@ return [
         'opname_template' => [
             'headings' => ['ID', 'SKU', 'Nama', 'Kategori', 'Satuan', 'Stok fisik', 'Catatan'],
             'finalized' => 'Sesi stock opname sudah final.',
+            'hint' => 'Kosong = tidak dihitung. Stok habis: tulis 0.',
             'summary' => ':filled item diisi, :added item baru ditambahkan, :missing item selisih belum punya alasan',
             'file' => [
                 'required' => 'Pilih file .xlsx hasil hitung.',
