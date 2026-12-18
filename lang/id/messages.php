@@ -183,7 +183,6 @@ return [
             ],
             'row' => [
                 'line' => 'Baris :row: :causes',
-                'more' => '...dan :count baris lain yang salah.',
                 'unknown_id' => 'ID produk tidak dikenal',
                 'not_in_warehouse' => 'Produk tidak ada di gudang sesi ini',
                 'duplicate' => 'ID sudah muncul di baris :first',

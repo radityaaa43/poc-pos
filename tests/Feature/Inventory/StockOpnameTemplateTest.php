@@ -332,6 +332,22 @@ class StockOpnameTemplateTest extends TestCase
         $this->assertSame(0, AuditLog::where('event', 'stock.opname.template_uploaded')->count());
     }
 
+    public function test_every_bad_row_is_listed_however_many_there_are(): void
+    {
+        $rows = [];
+        $expected = [];
+        for ($i = 0; $i < 150; $i++) {
+            $rows[] = [900000 + $i, 'X', 'Hantu', 'K', 'kg', 3, null];
+            $expected['rows.'.($i + 2)] = 'Baris '.($i + 2).': ID produk tidak dikenal';
+        }
+
+        $response = $this->upload($this->opname, $rows);
+
+        $response->assertSessionHasErrors($expected);
+        $this->assertCount(150, session('errors')->getBag('default')->keys());
+        $this->assertSame(0, $this->opname->items()->count());
+    }
+
     public function test_the_row_errors_follow_the_ui_language(): void
     {
         $this->user->update(['locale' => 'en']);

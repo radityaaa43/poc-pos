@@ -441,16 +441,13 @@ class StockOpnameController extends Controller
         ];
     }
 
-    /** One message per bad row, keyed `rows.<Excel row>`; a long list is cut so the redirect stays small. */
+    /** One message per bad row (AC-10: every row number and cause), keyed `rows.<Excel row>`. */
     protected function refuseRows(array $errors): never
     {
         ksort($errors);
         $messages = [];
-        foreach (array_slice($errors, 0, 100, true) as $row => $causes) {
+        foreach ($errors as $row => $causes) {
             $messages["rows.{$row}"] = __('messages.stock.opname_template.row.line', ['row' => $row, 'causes' => implode('; ', $causes)]);
-        }
-        if (count($errors) > 100) {
-            $messages['rows.more'] = __('messages.stock.opname_template.row.more', ['count' => count($errors) - 100]);
         }
 
         throw ValidationException::withMessages($messages);

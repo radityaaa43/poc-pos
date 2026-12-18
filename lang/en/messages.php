@@ -183,7 +183,6 @@ return [
             ],
             'row' => [
                 'line' => 'Row :row: :causes',
-                'more' => '...and :count more rows with errors.',
                 'unknown_id' => 'Unknown product ID',
                 'not_in_warehouse' => 'Product is not in this session\'s warehouse',
                 'duplicate' => 'ID already appears in row :first',
