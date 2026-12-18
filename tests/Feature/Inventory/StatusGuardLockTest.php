@@ -62,7 +62,7 @@ class StatusGuardLockTest extends TestCase
     public function test_r1_api_finalize_refuses_an_opname_finalized_just_before_its_lock(): void
     {
         $opname = $this->opname();
-        $this->count($opname, $this->product, 8);
+        $this->countItem($opname, $this->product, 8);
         $this->changeBeforeLock('stock_opnames', ['status' => 'finalized']);
         Sanctum::actingAs($this->user, ['*']);
 
@@ -103,7 +103,7 @@ class StatusGuardLockTest extends TestCase
     public function test_r2_web_item_update_refuses_an_opname_finalized_just_before_its_lock(): void
     {
         $opname = $this->opname();
-        $item = $this->count($opname, $this->product, null);
+        $item = $this->countItem($opname, $this->product, null);
         $this->changeBeforeLock('stock_opnames', ['status' => 'finalized']);
 
         $this->actingAs($this->user)->patch(route('stock-opnames.items.update', [$opname, $item]), ['physical_stock' => 7, 'adjustment_reason' => 'Rusak'])
@@ -142,7 +142,7 @@ class StatusGuardLockTest extends TestCase
     public function test_r2_api_item_update_refuses_an_opname_finalized_just_before_its_lock(): void
     {
         $opname = $this->opname();
-        $item = $this->count($opname, $this->product, null);
+        $item = $this->countItem($opname, $this->product, null);
         $this->changeBeforeLock('stock_opnames', ['status' => 'finalized']);
         Sanctum::actingAs($this->user, ['*']);
 
@@ -297,7 +297,7 @@ class StatusGuardLockTest extends TestCase
         ]);
     }
 
-    private function count(StockOpname $opname, Product $product, ?int $physical): StockOpnameItem
+    private function countItem(StockOpname $opname, Product $product, ?int $physical): StockOpnameItem
     {
         return $opname->items()->create([
             'product_id' => $product->id, 'system_stock' => 10, 'physical_stock' => $physical,
