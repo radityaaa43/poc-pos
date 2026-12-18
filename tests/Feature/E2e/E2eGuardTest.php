@@ -5,6 +5,7 @@ namespace Tests\Feature\E2e;
 use App\Http\Controllers\TourController;
 use App\Models\CashierShift;
 use App\Models\Product;
+use App\Models\StockOpname;
 use App\Models\User;
 use App\Testing\E2e\E2eGuard;
 use App\Testing\E2e\E2eServiceProvider;
@@ -87,6 +88,13 @@ class E2eGuardTest extends TestCase
         $created = $registry['product'](['stock' => '7', 'title' => 'Arranged']);
         $this->assertSame(7, Product::find($created['product_id'])->stock);
         $this->assertSame(7, (int) Product::find($created['product_id'])->warehouses()->sum('product_warehouse.stock'));
+
+        $template = $registry['opname-template.draft'](['email' => 'template@e2e.test']);
+        $this->assertSame('draft', StockOpname::find($template['opname_id'])->status);
+        $this->assertFileExists($template['good_file']);
+        $this->assertFileExists($template['bad_file']);
+        unlink($template['good_file']);
+        unlink($template['bad_file']);
     }
 
     public function test_locale_scenario_saves_the_language_resets_to_the_column_default_and_refuses_an_unknown_user(): void

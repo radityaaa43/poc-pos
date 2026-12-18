@@ -683,7 +683,17 @@
             "systemStock": "System Stock",
             "actualStock": "Actual Stock",
             "difference": "Difference",
-            "adjustmentReason": "Adjustment Reason"
+            "adjustmentReason": "Adjustment Reason",
+            "template": {
+                "heading": "Count with Excel",
+                "download": "Download template",
+                "upload": "Upload count",
+                "uploading": "Uploading...",
+                "category": "Category",
+                "allCategories": "All categories",
+                "hint": "An empty Physical stock cell means not counted. Write 0 for an item that has run out.",
+                "rejected": "Upload rejected. The draft is unchanged."
+            }
         },
         "mutation": {
             "title": "Stock Mutation",

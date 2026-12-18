@@ -683,7 +683,17 @@
             "systemStock": "Stok Sistem",
             "actualStock": "Stok Aktual",
             "difference": "Selisih",
-            "adjustmentReason": "Alasan Penyesuaian"
+            "adjustmentReason": "Alasan Penyesuaian",
+            "template": {
+                "heading": "Hitung lewat Excel",
+                "download": "Unduh template",
+                "upload": "Unggah hasil hitung",
+                "uploading": "Mengunggah...",
+                "category": "Kategori",
+                "allCategories": "Semua kategori",
+                "hint": "Sel Stok fisik yang kosong berarti belum dihitung. Untuk stok yang habis, tulis 0.",
+                "rejected": "Unggahan ditolak. Draft tidak berubah."
+            }
         },
         "mutation": {
             "title": "Mutasi Stok",

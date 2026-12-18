@@ -53,6 +53,8 @@ Route::get('stock-opnames/{stockOpname}', [StockOpnameController::class, 'show']
 Route::patch('stock-opnames/{stockOpname}', [StockOpnameController::class, 'update'])->middleware('permission:stock-opnames-create')->name('stock-opnames.update');
 Route::post('stock-opnames/{stockOpname}/items', [StockOpnameController::class, 'storeItem'])->middleware('permission:stock-opnames-create')->name('stock-opnames.items.store');
 Route::patch('stock-opnames/{stockOpname}/items/{item}', [StockOpnameController::class, 'updateItem'])->middleware('permission:stock-opnames-create')->name('stock-opnames.items.update');
+Route::get('stock-opnames/{stockOpname}/template', [StockOpnameController::class, 'downloadTemplate'])->middleware('permission:stock-opnames-create')->name('stock-opnames.template.download');
+Route::post('stock-opnames/{stockOpname}/template', [StockOpnameController::class, 'uploadTemplate'])->middleware('permission:stock-opnames-create')->name('stock-opnames.template.upload');
 Route::post('stock-opnames/{stockOpname}/finalize', [StockOpnameController::class, 'finalize'])->middleware('permission:stock-opnames-finalize')->name('stock-opnames.finalize');
 Route::get('stock-mutations', [StockMutationController::class, 'index'])->middleware('permission:stock-mutations-access')->name('stock-mutations.index');
 Route::get('stock-waste', [StockWasteController::class, 'index'])->middleware('permission:stock-waste-create|stock-waste-approve')->name('stock-waste.index');

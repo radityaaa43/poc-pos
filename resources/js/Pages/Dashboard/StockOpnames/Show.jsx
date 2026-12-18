@@ -4,6 +4,7 @@ import { Head, Link, router, useForm } from "@inertiajs/react";
 import Button from "@/Components/Dashboard/Button";
 import Modal from "@/Components/Dashboard/Modal";
 import Table from "@/Components/Dashboard/Table";
+import OpnameTemplatePanel from "@/Components/Dashboard/OpnameTemplatePanel";
 import {
     IconArrowLeft,
     IconCheck,
@@ -48,6 +49,7 @@ export default function Show({
     stockOpname,
     availableProducts,
     productFilters,
+    categories = [],
 }) {
     const { can } = useAuthorization();
     const canEditStockOpname = can("stock-opnames-create");
@@ -335,6 +337,13 @@ export default function Show({
                             )}
                         </div>
 
+                        {canManageDraft && (
+                            <OpnameTemplatePanel
+                                stockOpnameId={stockOpname.id}
+                                categories={categories}
+                            />
+                        )}
+
                         <Table>
                             <Table.Thead>
                                 <tr>
@@ -352,11 +361,17 @@ export default function Show({
                                         const difference = Number(item.difference || 0);
                                         const isDifferent =
                                             item.physical_stock !== null && difference !== 0;
+                                        const needsReason =
+                                            isDifferent && !item.adjustment_reason;
 
                                         return (
                                             <tr
                                                 key={item.id}
-                                                className="transition-colors hover:bg-slate-50 dark:hover:bg-slate-800/50"
+                                                className={`transition-colors hover:bg-slate-50 dark:hover:bg-slate-800/50 ${
+                                                    needsReason
+                                                        ? "bg-warning-50 dark:bg-warning-950/20"
+                                                        : ""
+                                                }`}
                                             >
                                                 <Table.Td>
                                                     <div>
@@ -408,6 +423,7 @@ export default function Show({
                                                 <Table.Td>
                                                     <input
                                                         type="text"
+                                                        aria-invalid={needsReason}
                                                         value={item.adjustment_reason || ""}
                                                         disabled={!canManageDraft}
                                                         onChange={(event) =>

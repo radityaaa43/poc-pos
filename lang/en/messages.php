@@ -167,6 +167,29 @@ return [
         'transfer_cancelled' => 'Stock transfer cancelled successfully.',
         'mutation_logged' => 'Stock mutation logged successfully.',
         'insufficient_stock' => 'Insufficient stock for this operation.',
+        'opname_template' => [
+            'headings' => ['ID', 'SKU', 'Name', 'Category', 'Unit', 'Physical stock', 'Note'],
+            'finalized' => 'The stock opname session is already final.',
+            'summary' => ':filled items filled, :added new items added, :missing items with a difference have no reason yet',
+            'file' => [
+                'required' => 'Choose the filled .xlsx file.',
+                'not_xlsx' => 'The file must be an .xlsx file.',
+                'too_big' => 'The file must be 2 MB or smaller.',
+                'unreadable' => 'The file cannot be read as an .xlsx file.',
+                'layout' => 'The columns do not match the template. Download the template from this session.',
+                'too_many_rows' => 'The file has more than :max data rows.',
+                'no_counted_row' => 'No row has a Physical stock filled in.',
+            ],
+            'row' => [
+                'line' => 'Row :row: :causes',
+                'more' => '...and :count more rows with errors.',
+                'unknown_id' => 'Unknown product ID',
+                'not_in_warehouse' => 'Product is not in this session\'s warehouse',
+                'duplicate' => 'ID already appears in row :first',
+                'physical' => 'Physical stock must be a whole number, 0 or more',
+                'note_too_long' => 'Note is longer than 255 characters',
+            ],
+        ],
     ],
 
     /*
