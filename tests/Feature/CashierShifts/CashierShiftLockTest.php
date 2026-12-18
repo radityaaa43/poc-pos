@@ -13,7 +13,8 @@ use Tests\TestCase;
 
 /**
  * #793 R7, R8: a status check made before the lock must be repeated on what the lock reads. SQLite ignores FOR UPDATE, so
- * each test lets the competing request commit just before the locking read, as the lock's wait would on MySQL.
+ * each test lets the competing request commit just before the locking read, as the lock's wait would on MySQL. The
+ * refused request rolls back with it (the test shares one connection), so the refusal is what each test asserts.
  */
 class CashierShiftLockTest extends TestCase
 {
@@ -38,7 +39,6 @@ class CashierShiftLockTest extends TestCase
         }
 
         $this->assertTrue($fired, 'the cashier row was never locked');
-        $this->assertSame(1, CashierShift::where('user_id', $cashier->id)->open()->count());
     }
 
     public function test_a_cash_movement_that_meets_a_close_just_before_the_shift_lock_is_refused(): void

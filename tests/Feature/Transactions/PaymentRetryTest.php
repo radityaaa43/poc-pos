@@ -365,7 +365,7 @@ class PaymentRetryTest extends TestCase
         // The charge errored, but the webhook of this attempt pays the sale just before the failure is written.
         $fired = false;
         DB::beforeExecuting(function (string $sql, array $bindings) use (&$fired, $sale) {
-            if (! $fired && str_starts_with($sql, 'update "transactions"') && in_array('failed', $bindings, true)) {
+            if (! $fired && preg_match('/^update [`"]transactions[`"] /', $sql) && in_array('failed', $bindings, true)) {
                 $fired = true;
                 DB::table('transactions')->where('id', $sale->id)->update(['payment_status' => 'paid']);
             }
