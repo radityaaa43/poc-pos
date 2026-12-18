@@ -27,6 +27,23 @@ class StockOpnameItem extends Model
         'difference' => 'integer',
     ];
 
+    /**
+     * The count columns for a counted quantity: the difference against the stock recorded when the item was
+     * added, and the reason, dropped when nothing differs. The screen edit and the Excel upload share it.
+     *
+     * @return array{physical_stock: ?int, difference: ?int, adjustment_reason: ?string}
+     */
+    public static function countAttributes(int $systemStock, ?int $physicalStock, ?string $reason): array
+    {
+        $difference = $physicalStock !== null ? $physicalStock - $systemStock : null;
+
+        return [
+            'physical_stock' => $physicalStock,
+            'difference' => $difference,
+            'adjustment_reason' => $difference === 0 ? null : $reason,
+        ];
+    }
+
     public function stockOpname()
     {
         return $this->belongsTo(StockOpname::class);

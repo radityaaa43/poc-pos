@@ -167,6 +167,30 @@ return [
         'transfer_cancelled' => 'Transfer stok berhasil dibatalkan.',
         'mutation_logged' => 'Mutasi stok berhasil dicatat.',
         'insufficient_stock' => 'Stok tidak mencukupi untuk operasi ini.',
+        'opname_final_edit' => 'Sesi stock opname yang sudah final tidak dapat diubah.',
+        'opname_template' => [
+            'headings' => ['ID', 'SKU', 'Nama', 'Kategori', 'Satuan', 'Stok fisik', 'Catatan'],
+            'finalized' => 'Sesi stock opname sudah final.',
+            'hint' => 'Kosong = tidak dihitung. Stok habis: tulis 0.',
+            'summary' => ':filled item diisi, :added item baru ditambahkan, :missing item selisih belum punya alasan',
+            'file' => [
+                'required' => 'Pilih file .xlsx hasil hitung.',
+                'not_xlsx' => 'File harus berformat .xlsx.',
+                'too_big' => 'Ukuran file maksimal 2 MB.',
+                'unreadable' => 'File tidak dapat dibaca sebagai .xlsx.',
+                'layout' => 'Susunan kolom tidak sesuai template. Unduh template dari sesi ini.',
+                'too_many_rows' => 'File berisi lebih dari :max baris data.',
+                'no_counted_row' => 'Tidak ada baris dengan Stok fisik terisi.',
+            ],
+            'row' => [
+                'line' => 'Baris :row: :causes',
+                'unknown_id' => 'ID produk tidak dikenal',
+                'not_in_warehouse' => 'Produk tidak ada di gudang sesi ini',
+                'duplicate' => 'ID sudah muncul di baris :first',
+                'physical' => 'Stok fisik harus bilangan bulat 0 atau lebih',
+                'note_too_long' => 'Catatan lebih dari 255 karakter',
+            ],
+        ],
     ],
 
     /*

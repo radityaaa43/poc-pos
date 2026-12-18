@@ -2,11 +2,14 @@
 
 namespace App\Http\Controllers\Apps;
 
+use App\Exports\StockOpnameTemplateExport;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreStockOpnameItemRequest;
 use App\Http\Requests\StoreStockOpnameRequest;
 use App\Http\Requests\UpdateStockOpnameItemRequest;
 use App\Http\Requests\UpdateStockOpnameRequest;
+use App\Imports\StockOpnameTemplateImport;
+use App\Models\Category;
 use App\Models\Product;
 use App\Models\ProductWarehouse;
 use App\Models\StockOpname;
@@ -23,6 +26,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use Maatwebsite\Excel\Facades\Excel;
 
 class StockOpnameController extends Controller
 {
@@ -144,6 +148,15 @@ class StockOpnameController extends Controller
             'stockOpname' => $stockOpname,
             'availableProducts' => $availableProducts,
             'productFilters' => $productFilters,
+            'categories' => $stockOpname->isDraft()
+                ? Category::query()
+                    ->whereIn('id', DB::table('products')
+                        ->join('product_warehouse', 'product_warehouse.product_id', '=', 'products.id')
+                        ->where('product_warehouse.warehouse_id', $stockOpname->warehouse_id)
+                        ->select('products.category_id'))
+                    ->orderBy('name')
+                    ->get(['id', 'name'])
+                : [],
         ]);
     }
 
@@ -195,27 +208,16 @@ class StockOpnameController extends Controller
 
         $validated = $request->validated();
         $physicalStock = $validated['physical_stock'] ?? null;
-        $difference = $physicalStock !== null
-            ? $physicalStock - $item->system_stock
-            : null;
-
         $adjustmentReason = $validated['adjustment_reason'] ?? null;
+        $count = StockOpnameItem::countAttributes($item->system_stock, $physicalStock, $adjustmentReason);
 
-        if ($difference !== null && $difference !== 0 && blank($adjustmentReason)) {
+        if ($count['difference'] !== null && $count['difference'] !== 0 && blank($adjustmentReason)) {
             throw ValidationException::withMessages([
                 'adjustment_reason' => 'Alasan adjustment wajib diisi jika ada selisih stok.',
             ]);
         }
 
-        if ($difference === 0) {
-            $adjustmentReason = null;
-        }
-
-        $item->update([
-            'physical_stock' => $physicalStock,
-            'difference' => $difference,
-            'adjustment_reason' => $adjustmentReason,
-        ]);
+        $item->update($count);
 
         return back()->with('success', 'Item stock opname berhasil diperbarui.');
     }
@@ -223,21 +225,24 @@ class StockOpnameController extends Controller
     public function finalize(Request $request, StockOpname $stockOpname): RedirectResponse
     {
         $this->ensureWarehouseAccess($request->user(), $stockOpname->warehouse_id);
-        $this->ensureDraft($stockOpname);
 
-        $stockOpname->load('items.product');
         $beforeStatus = $stockOpname->status;
 
-        foreach ($stockOpname->items as $item) {
-            if ($item->difference !== null && $item->difference !== 0 && blank($item->adjustment_reason)) {
-                throw ValidationException::withMessages([
-                    'finalize' => 'Masih ada item selisih yang belum memiliki alasan adjustment.',
-                ]);
-            }
-        }
-
         DB::transaction(function () use ($request, $stockOpname) {
-            foreach ($stockOpname->items as $item) {
+            // Lock the session first, so an upload or edit that commits meanwhile is either applied here or refused, never lost.
+            $locked = StockOpname::whereKey($stockOpname->id)->lockForUpdate()->firstOrFail();
+            $this->ensureDraft($locked);
+            $locked->load('items.product');
+
+            foreach ($locked->items as $item) {
+                if ($item->difference !== null && $item->difference !== 0 && blank($item->adjustment_reason)) {
+                    throw ValidationException::withMessages([
+                        'finalize' => 'Masih ada item selisih yang belum memiliki alasan adjustment.',
+                    ]);
+                }
+            }
+
+            foreach ($locked->items as $item) {
                 if ($item->physical_stock === null) {
                     continue;
                 }
@@ -250,17 +255,17 @@ class StockOpnameController extends Controller
 
                 $stockAfter = (int) $item->physical_stock;
 
-                if ($stockOpname->warehouse_id) {
+                if ($locked->warehouse_id) {
                     // ponytail: opname is per-warehouse — only touch that warehouse's pivot, then recompute the legacy aggregate
                     $before = ProductWarehouse::where([
                         'product_id' => $product->id,
-                        'warehouse_id' => $stockOpname->warehouse_id,
+                        'warehouse_id' => $locked->warehouse_id,
                     ])->lockForUpdate()->first();
 
                     $stockBefore = (int) ($before?->stock ?? 0);
 
                     ProductWarehouse::updateOrCreate(
-                        ['product_id' => $product->id, 'warehouse_id' => $stockOpname->warehouse_id],
+                        ['product_id' => $product->id, 'warehouse_id' => $locked->warehouse_id],
                         ['stock' => $stockAfter]
                     );
 
@@ -272,7 +277,7 @@ class StockOpnameController extends Controller
 
                 $this->stockMutationService->recordStockOpnameAdjustment(
                     product: $product,
-                    stockOpname: $stockOpname,
+                    stockOpname: $locked,
                     stockBefore: $stockBefore,
                     stockAfter: $stockAfter,
                     reason: $item->adjustment_reason,
@@ -280,7 +285,7 @@ class StockOpnameController extends Controller
                 );
             }
 
-            $stockOpname->update([
+            $locked->update([
                 'status' => 'finalized',
                 'finalized_by' => $request->user()?->id,
                 'finalized_at' => now(),
@@ -319,11 +324,141 @@ class StockOpnameController extends Controller
         return back()->with('success', 'Stock opname berhasil difinalisasi.');
     }
 
-    protected function ensureDraft(StockOpname $stockOpname): void
+    /** The counting sheet of a draft (REQ-016): the warehouse's products without their system stock. */
+    public function downloadTemplate(Request $request, StockOpname $stockOpname)
+    {
+        $this->ensureWarehouseAccess($request->user(), $stockOpname->warehouse_id);
+        $this->ensureDraft($stockOpname, 'messages.stock.opname_template.finalized');
+
+        $categoryId = $request->validate(['category_id' => ['nullable', 'integer', 'exists:categories,id']])['category_id'] ?? null;
+        $warehouseName = Warehouse::query()->whereKey($stockOpname->warehouse_id)->value('name');
+        $fileName = 'stock-opname-'.$stockOpname->code.($warehouseName ? '-'.Str::slug($warehouseName) : '').'.xlsx';
+
+        return Excel::download(new StockOpnameTemplateExport($stockOpname, $categoryId), $fileName);
+    }
+
+    /**
+     * Fills the draft from a counted template, all or nothing: the whole file is checked first, then applied in
+     * one transaction. Stock itself is untouched here; it changes at finalize.
+     */
+    public function uploadTemplate(Request $request, StockOpname $stockOpname): RedirectResponse
+    {
+        $this->ensureWarehouseAccess($request->user(), $stockOpname->warehouse_id);
+        $this->ensureDraft($stockOpname, 'messages.stock.opname_template.finalized');
+
+        $tooBig = __('messages.stock.opname_template.file.too_big');
+        $notXlsx = __('messages.stock.opname_template.file.not_xlsx');
+        $request->validate(['file' => ['required', 'file', 'extensions:xlsx', 'max:2048']], [
+            'file.required' => __('messages.stock.opname_template.file.required'),
+            'file.file' => $notXlsx,
+            'file.extensions' => $notXlsx,
+            'file.max' => $tooBig,
+            'file.uploaded' => $tooBig,
+        ]);
+
+        $file = $request->file('file');
+        $parsed = (new StockOpnameTemplateImport)->read($file);
+        $summary = DB::transaction(fn () => $this->applyTemplate($stockOpname, $parsed, mb_substr($file->getClientOriginalName(), 0, 255)));
+
+        return to_route('stock-opnames.show', $stockOpname)
+            ->with('success', __('messages.stock.opname_template.summary', $summary));
+    }
+
+    /**
+     * @param  array{rows: array<int, array{id: ?int, physical: ?int, note: ?string}>, errors: array<int, list<string>>}  $parsed
+     * @return array{filled: int, added: int, missing: int}
+     */
+    protected function applyTemplate(StockOpname $stockOpname, array $parsed, string $fileName): array
+    {
+        // The row lock makes an upload that races a finalize lose cleanly; the draft check is repeated under it.
+        $locked = StockOpname::whereKey($stockOpname->id)->lockForUpdate()->firstOrFail();
+        $this->ensureDraft($locked, 'messages.stock.opname_template.finalized');
+
+        ['rows' => $rows, 'errors' => $errors] = $parsed;
+        $ids = collect($rows)->pluck('id')->filter()->unique()->all();
+        $known = Product::whereIn('id', $ids)->pluck('id')->flip();
+        $stocks = ProductWarehouse::where('warehouse_id', $locked->warehouse_id)->whereIn('product_id', $ids)->pluck('stock', 'product_id');
+        foreach ($rows as $row => $line) {
+            if ($line['id'] !== null && ! $known->has($line['id'])) {
+                $errors[$row][] = __('messages.stock.opname_template.row.unknown_id');
+            } elseif ($line['id'] !== null && ! $stocks->has($line['id'])) {
+                $errors[$row][] = __('messages.stock.opname_template.row.not_in_warehouse');
+            }
+        }
+        if ($errors !== []) {
+            $this->refuseRows($errors);
+        }
+
+        $items = $locked->items()->get()->keyBy('product_id');
+        $now = now();
+        $new = [];
+        foreach ($rows as $line) {
+            $item = $items->get($line['id']);
+            if ($item) {
+                // An empty Catatan keeps the reason the item already has.
+                $item->fill(StockOpnameItem::countAttributes($item->system_stock, $line['physical'], $line['note'] ?? $item->adjustment_reason));
+                $item->save();
+
+                continue;
+            }
+
+            $systemStock = (int) $stocks[$line['id']];
+            $new[] = [
+                'stock_opname_id' => $locked->id,
+                'product_id' => $line['id'],
+                'system_stock' => $systemStock,
+                ...StockOpnameItem::countAttributes($systemStock, $line['physical'], $line['note']),
+                'created_at' => $now,
+                'updated_at' => $now,
+            ];
+        }
+        foreach (array_chunk($new, 500) as $chunk) {
+            StockOpnameItem::insert($chunk);
+        }
+
+        $this->auditLogService->log(
+            event: 'stock.opname.template_uploaded',
+            module: 'stock',
+            auditable: $locked,
+            description: 'Hasil hitung stock opname diunggah dari template Excel.',
+            meta: [
+                'code' => $locked->code,
+                'warehouse_id' => $locked->warehouse_id,
+                'warehouse' => Warehouse::query()->whereKey($locked->warehouse_id)->value('name'),
+                'file_name' => $fileName,
+                'rows_filled' => count($rows),
+                'items_added' => count($new),
+            ],
+        );
+
+        return [
+            'filled' => count($rows),
+            'added' => count($new),
+            'missing' => $locked->items()
+                ->where('difference', '!=', 0)
+                ->where(fn ($query) => $query->whereNull('adjustment_reason')->orWhere('adjustment_reason', ''))
+                ->count(),
+        ];
+    }
+
+    /** One message per bad row (AC-10: every row number and cause), keyed `rows.<Excel row>`. */
+    protected function refuseRows(array $errors): never
+    {
+        ksort($errors);
+        $messages = [];
+        foreach ($errors as $row => $causes) {
+            $messages["rows.{$row}"] = __('messages.stock.opname_template.row.line', ['row' => $row, 'causes' => implode('; ', $causes)]);
+        }
+
+        throw ValidationException::withMessages($messages);
+    }
+
+    /** @param  string  $messageKey  the refusal shown for a finalized session; the template endpoints use their own wording (AC-14) */
+    protected function ensureDraft(StockOpname $stockOpname, string $messageKey = 'messages.stock.opname_final_edit'): void
     {
         if (! $stockOpname->isDraft()) {
             throw ValidationException::withMessages([
-                'stock_opname' => 'Sesi stock opname yang sudah final tidak dapat diubah.',
+                'stock_opname' => __($messageKey),
             ]);
         }
     }

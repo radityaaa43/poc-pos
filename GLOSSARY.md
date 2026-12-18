@@ -39,6 +39,8 @@ two words compete for one concept, pick one here and use it everywhere. `/grill-
 | Batch | A received lot of a product in a warehouse, with optional expiry; consumed first-expiry-first | Stock mutation | `ProductBatch` / `product_batches` |
 | Stock mutation | One logged stock change (sale, receiving, transfer, opname, return) with before/after quantities | Batch | `StockMutation` / `stock_mutations` |
 | Stock opname | A physical stock count that sets warehouse stock to the counted quantity | Stock mutation: opname creates adjustment mutations | `StockOpname` / `stock_opnames` |
+| Opname template | The `.xlsx` counting sheet downloaded from a draft stock opname: one row per product of the session warehouse, with the columns ID, SKU, Name, Category, Unit, Physical stock and Note. Uploading it fills the draft only; finalize is unchanged | Stock opname: the session the sheet belongs to | `StockOpnameTemplateExport`, `StockOpnameTemplateImport` |
+| Blind count | Counting with no system stock shown: the opname template has no system-stock column, so the counter writes what is on the shelf | Stock opname: the difference is only shown after the upload | `stock-opnames.template.download` |
 | Stock transfer | Moving stock between warehouses: draft → in transit → completed or cancelled | Goods receiving | `StockTransfer` / `stock_transfers` |
 | Purchase order (PO) | An order to a supplier | Goods receiving: what actually arrived | `PurchaseOrder` / `purchase_orders` |
 | Goods receiving | Recording what arrived from a supplier; adds stock and creates a payable | Purchase order | `GoodsReceiving` / `goods_receivings` |
