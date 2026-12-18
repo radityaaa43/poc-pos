@@ -1,9 +1,9 @@
 # REQ-014: Menu habis hari ini
 
-- **Status:** ready
+- **Status:** done
 - **Owner:** @radityaaa43
 - **Module:** module:sales
-- **Updated:** 2026-12-01
+- **Updated:** 2026-12-18
 
 ## User stories
 
@@ -237,3 +237,5 @@ Tiket dipotong menurut feasibility read tech-lead (#692):
 
 - **T1 — Tandai di POS dan tolak saat checkout:** AC-01, AC-02, AC-04, AC-05, AC-06, AC-07, AC-08, AC-09 (sisi server: sync offline diterima), AC-10, AC-14. Penolakan di checkout bersama (POS web, API mobile) dan di pesanan meja bayar nanti; sync offline dikecualikan.
 - **T2 — Menu QR, filter POS, dan tampilan offline:** AC-03, AC-09 (tampilan POS offline setelah muat ulang), AC-11, AC-12, AC-13. Diblokir oleh T1.
+
+- **Done 2026-12-18:** every issue naming this item is closed as completed, none is open. Issues: #692, #694, #695, #696. Merged PRs whose body names it: #693, #705, #713, #749.

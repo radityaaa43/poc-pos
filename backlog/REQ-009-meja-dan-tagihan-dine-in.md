@@ -1,9 +1,9 @@
 # REQ-009: Meja dan tagihan dine-in
 
-- **Status:** ready
+- **Status:** done
 - **Owner:** @radityaaa43
 - **Module:** module:dine-in
-- **Updated:** 2026-11-28
+- **Updated:** 2026-12-18
 
 ## User stories
 
@@ -294,3 +294,5 @@ stateDiagram-v2
 ## Delivered by
 
 <!-- Issues and PRs, filled in as work ships. -->
+
+- **Done 2026-12-18:** every issue naming this item is closed as completed, none is open. Issues: #422, #425, #426, #427, #428, #429, #430, #431, #443, #445, #554, #626, #637. Merged PRs whose body names it: #432, #442, #447, #472, #480, #518, #561, #581, #616, #629, #631, #632, #633, #634, #635, #636, #644, #764.

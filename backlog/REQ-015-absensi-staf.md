@@ -1,9 +1,9 @@
 # REQ-015: Absensi staf (absen masuk, jadwal kerja, koreksi, rekap jam)
 
-- **Status:** ready
+- **Status:** done
 - **Owner:** @radityaaa43
 - **Module:** module:platform
-- **Updated:** 2026-12-01
+- **Updated:** 2026-12-18
 
 ## User stories
 
@@ -270,3 +270,5 @@ Potongan (feasibility tech-lead #711):
 - **T2 — Jadwal kerja:** AC-09 sampai AC-14, tabel jadwal. Paralel dengan T1.
 - **T3 — Koreksi absen:** AC-15 sampai AC-21. Diblokir oleh T1.
 - **T4 — Rekap bulanan:** AC-22 sampai AC-26. Diblokir oleh T1 dan T2.
+
+- **Done 2026-12-18:** every issue naming this item is closed as completed, none is open. Issues: #711, #714, #715, #716, #717, #718. Merged PRs whose body names it: #712, #751, #752, #777, #779.

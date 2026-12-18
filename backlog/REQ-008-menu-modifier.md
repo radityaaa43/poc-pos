@@ -1,9 +1,9 @@
 # REQ-008: Menu modifier (pilihan dan catatan per item)
 
-- **Status:** ready
+- **Status:** done
 - **Owner:** @radityaaa43
 - **Module:** module:sales
-- **Updated:** 2026-11-28
+- **Updated:** 2026-12-18
 
 ## User stories
 
@@ -245,3 +245,5 @@ n/a — modifier tidak menambah status baru. Grup dan opsi hanya aktif/nonaktif 
 ## Delivered by
 
 <!-- Issues and PRs, filled in as work ships. -->
+
+- **Done 2026-12-18:** every issue naming this item is closed as completed, none is open. Issues: #412, #415, #416, #417, #418, #419, #420, #440, #728. Merged PRs whose body names it: #413, #435, #447, #466, #475, #485, #515, #527, #610, #619, #778.

@@ -1,9 +1,9 @@
 # REQ-005: Bayar online dari menu QR meja
 
-- **Status:** ready
+- **Status:** done
 - **Owner:** @radityaaa43
 - **Module:** module:dine-in
-- **Updated:** 2026-11-26
+- **Updated:** 2026-12-18
 
 ## User stories
 
@@ -298,3 +298,5 @@ stateDiagram-v2
 - AC-05 (Bayar Belakangan dari halaman tamu): #328.
 - Bukti e2e per AC (`tests/e2e/features/80-dine-online-payment/`): AC-02 `01` · AC-09 `02` · AC-06 `03` ·
   AC-08 `04` · AC-10 `05` · AC-01 `06` · AC-03 `07` · AC-04 `08` · AC-07 `09` · AC-05 `10`.
+
+- **Done 2026-12-18:** every issue naming this item is closed as completed, none is open. Issues: #322, #324, #325, #327, #328. Merged PRs whose body names it: #323, #367, #384, #388, #397, #409, #411, #447, #480, #521, #581, #586, #713.

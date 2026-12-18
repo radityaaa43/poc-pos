@@ -1,9 +1,9 @@
 # REQ-011: Pencatatan waste bahan baku dan menu
 
-- **Status:** ready
+- **Status:** done
 - **Owner:** @radityaaa43
 - **Module:** module:inventory
-- **Updated:** 2026-11-28
+- **Updated:** 2026-12-18
 
 ## User stories
 
@@ -195,3 +195,5 @@ stateDiagram-v2
 ## Delivered by
 
 <!-- Issues and PRs, filled in as work ships. -->
+
+- **Done 2026-12-18:** every issue naming this item is closed as completed, none is open. Issues: #455, #457, #458, #459, #460, #553. Merged PRs whose body names it: #456, #471, #526, #556, #559, #574, #581.

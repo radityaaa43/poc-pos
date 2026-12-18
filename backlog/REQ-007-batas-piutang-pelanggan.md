@@ -1,9 +1,9 @@
 # REQ-007: Batas piutang pelanggan
 
-- **Status:** ready
+- **Status:** done
 - **Owner:** @radityaaa43
 - **Module:** module:pricing-crm
-- **Updated:** 2026-11-26
+- **Updated:** 2026-12-18
 
 ## User stories
 
@@ -268,3 +268,5 @@ dibaca dari jatuh tempo, sehingga tidak perlu diagram state baru.
 ## Delivered by
 
 <!-- Issues and PRs, filled in as work ships. -->
+
+- **Done 2026-12-18:** every issue naming this item is closed as completed, none is open. Issues: #337, #347, #348, #349, #350, #483, #495. Merged PRs whose body names it: #338, #376, #388, #421, #447, #481, #491, #496, #521, #581, #585, #600.

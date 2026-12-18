@@ -1,9 +1,9 @@
 # REQ-004: Printer tiket dapur
 
-- **Status:** ready
+- **Status:** done
 - **Owner:** @radityaaa43
 - **Module:** module:sales
-- **Updated:** 2026-11-26 (diperjelas setelah planning K1–K3)
+- **Updated:** 2026-12-18
 
 ## User stories
 
@@ -305,3 +305,5 @@ stateDiagram-v2
 ## Delivered by
 
 <!-- Issues and PRs, filled in as work ships. -->
+
+- **Done 2026-12-18:** every issue naming this item is closed as completed, none is open. Issues: #304, #311, #312, #313, #314, #332, #390, #555. Merged PRs whose body names it: #305, #307, #331, #351, #352, #363, #371, #383, #393, #408, #468, #522, #560, #581, #583.

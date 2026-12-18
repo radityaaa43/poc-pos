@@ -1,9 +1,9 @@
 # REQ-010: Aturan total tagihan (service charge, PB1, pembulatan tunai)
 
-- **Status:** ready
+- **Status:** done
 - **Owner:** @radityaaa43
 - **Module:** module:sales
-- **Updated:** 2026-11-28
+- **Updated:** 2026-12-18
 
 ## User stories
 
@@ -196,3 +196,5 @@ n/a — tidak ada status baru; aturan ini hanya mengubah cara total dihitung.
 
 - T6 laporan pajak per outlet dan bulan: #454 · e2e `tests/e2e/features/89-tax-report/01-month-and-outlet.spec.js` (AC-11).
 - #452 — pembulatan tunai di kasir (AC-08, AC-09 bagian pembulatan, AC-12): server menghitung per pembayaran tunai, struk dan rekap shift menampilkan selisihnya terpisah dari nilai penjualan, dan rekap shift tertutup menyimpan snapshot pembulatan.
+
+- **Done 2026-12-18:** every issue naming this item is closed as completed, none is open. Issues: #424, #448, #449, #450, #451, #452, #453, #454, #649. Merged PRs whose body names it: #447, #467, #480, #489, #490, #521, #537, #548, #578, #581, #592, #606, #618, #630, #632, #636, #661, #702.
