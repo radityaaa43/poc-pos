@@ -524,7 +524,7 @@ class StockOpnameTemplateTest extends TestCase
 
     private function userWith(array $permissions, Outlet $outlet): User
     {
-        $user = User::factory()->create();
+        $user = User::factory()->create(['locale' => 'id']);
         $user->markEmailAsVerified();
         $user->outlets()->attach($outlet->id, ['is_default' => true]);
         $user->givePermissionTo($permissions);

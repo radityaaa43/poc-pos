@@ -37,7 +37,7 @@ test.describe('45-stock-opname: counting sheet download', () => {
         }
         // The identity columns are locked by sheet protection; Stok fisik and Catatan are not.
         expect(text).toContain('<sheetProtection');
-        expect(text).toContain('locked="0"');
+        expect(text).toContain('locked="false"');
         // A title that starts with "=" is kept as text: there is no formula in the sheet.
         expect(text).toContain(arranged.garam);
         expect(text).not.toContain('<f>');
