@@ -43,6 +43,9 @@ Also check:
 - **Access:** a list and its detail pages use the same access rule (a row a role can see, it can
   open), and an in-page link or button shows only when the role passes the target route's
   permission. Missing either is 🔴 (#759, #760).
+- **Status guards:** a status check that gates a write (draft, open, pending, ...) runs on the row
+  locked with `lockForUpdate()` inside the write's `DB::transaction`. A check before the
+  transaction, or on an unlocked copy, lets a concurrent request slip past it; that is 🔴 (#785).
 
 ## Severity
 

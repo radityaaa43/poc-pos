@@ -46,3 +46,8 @@ on its **Done when**; start the next step only once it holds.
 8. **CI.** Watch `gh pr checks <n> --watch` in the background and report the result unasked, with
    the run link added to the PR. An unrelated failure follows `AGENTS.md` → Verify. Merging follows
    `AGENTS.md` → PRs. **Done when** CI is green and linked.
+9. **Backlog.** After the merge, for each REQ on the issue's `Backlog:` line, list the issues naming
+   it (`gh issue list --state all --search "REQ-<n>"`). When none is left open, propose to your human
+   to set the item `Status: done` with its Delivered by line (`backlog/README.md` → Status), and on
+   their yes open that docs PR. **Done when** every REQ the issue named is `done` or still has an
+   open issue.
