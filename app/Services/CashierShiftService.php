@@ -70,27 +70,32 @@ class CashierShiftService
 
     public function openShift(User $cashier, User $actor, int $openingCash, ?string $notes = null, ?int $warehouseId = null): CashierShift
     {
-        $existing = CashierShift::query()
-            ->open()
-            ->where('user_id', $cashier->id)
-            ->exists();
+        return DB::transaction(function () use ($cashier, $actor, $openingCash, $notes, $warehouseId) {
+            // The cashier's row is the lock: two opens for one cashier take turns, so the second sees the first's shift.
+            User::whereKey($cashier->id)->lockForUpdate()->first();
 
-        if ($existing) {
-            throw ValidationException::withMessages([
-                'opening_cash' => 'Kasir ini masih memiliki shift aktif.',
+            $existing = CashierShift::query()
+                ->open()
+                ->where('user_id', $cashier->id)
+                ->exists();
+
+            if ($existing) {
+                throw ValidationException::withMessages([
+                    'opening_cash' => 'Kasir ini masih memiliki shift aktif.',
+                ]);
+            }
+
+            return CashierShift::create([
+                'user_id' => $cashier->id,
+                'opened_by' => $actor->id,
+                'opened_at' => now(),
+                'opening_cash' => $openingCash,
+                'expected_cash' => $openingCash,
+                'notes' => $notes,
+                'warehouse_id' => $warehouseId,
+                'status' => CashierShift::STATUS_OPEN,
             ]);
-        }
-
-        return CashierShift::create([
-            'user_id' => $cashier->id,
-            'opened_by' => $actor->id,
-            'opened_at' => now(),
-            'opening_cash' => $openingCash,
-            'expected_cash' => $openingCash,
-            'notes' => $notes,
-            'warehouse_id' => $warehouseId,
-            'status' => CashierShift::STATUS_OPEN,
-        ]);
+        });
     }
 
     /**
@@ -329,13 +334,22 @@ class CashierShiftService
             ]);
         }
 
-        return ShiftCashMovement::create([
-            'cashier_shift_id' => $shift->id,
-            'type' => $type,
-            'amount' => $amount,
-            'note' => $note,
-            'user_id' => $actor->id,
-        ]);
+        return DB::transaction(function () use ($shift, $actor, $type, $amount, $note) {
+            // closeShift locks the same row, so a movement lands before the close sums the drawer or is refused after it.
+            if (! CashierShift::query()->lockForUpdate()->findOrFail($shift->id)->isOpen()) {
+                throw ValidationException::withMessages([
+                    'shift' => 'Shift sudah ditutup, tidak dapat mencatat pergerakan kas.',
+                ]);
+            }
+
+            return ShiftCashMovement::create([
+                'cashier_shift_id' => $shift->id,
+                'type' => $type,
+                'amount' => $amount,
+                'note' => $note,
+                'user_id' => $actor->id,
+            ]);
+        });
     }
 
     public function closeShift(

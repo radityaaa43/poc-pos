@@ -190,7 +190,8 @@ class TransactionPaymentRetryService
                 : $this->gatewayManager->createPayment($sale, $method, $setting, $amount, $orderId);
         } catch (Throwable $exception) {
             // Any failure (also a timeout): a pending sale without a QR is not retryable, so it must end failed.
-            $sale->update(['payment_status' => 'failed']);
+            // Guarded: a webhook may have paid the sale while the charge was in flight, and paid stays paid.
+            Transaction::storeChargeResult($sale->id, $sale->payment_attempt, ['payment_status' => 'failed']);
 
             if ($exception instanceof PaymentGatewayException) {
                 throw $exception;

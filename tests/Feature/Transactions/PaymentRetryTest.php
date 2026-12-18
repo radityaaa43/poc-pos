@@ -358,6 +358,27 @@ class PaymentRetryTest extends TestCase
         $this->assertSame(2, $sale->fresh()->payment_attempt);
     }
 
+    public function test_a_gateway_error_does_not_fail_a_sale_the_webhook_paid_just_before_the_update(): void
+    {
+        Http::fake(['https://app.sandbox.midtrans.com/*' => Http::response(['status_message' => 'down'], 500)]);
+        $sale = $this->makeSale('qris');
+        // The charge errored, but the webhook of this attempt pays the sale just before the failure is written.
+        $fired = false;
+        DB::beforeExecuting(function (string $sql, array $bindings) use (&$fired, $sale) {
+            if (! $fired && preg_match('/^update [`"]transactions[`"] /', $sql) && in_array('failed', $bindings, true)) {
+                $fired = true;
+                DB::table('transactions')->where('id', $sale->id)->update(['payment_status' => 'paid']);
+            }
+        });
+
+        $this->actingAs($this->cashier)
+            ->post(route('transactions.retry-payment', $sale), ['payment_method' => 'qris'])
+            ->assertSessionHas('error');
+
+        $this->assertTrue($fired, 'the failure was never written');
+        $this->assertSame('paid', $sale->fresh()->payment_status);
+    }
+
     public function test_late_failed_callback_of_superseded_attempt_is_ignored(): void
     {
         Http::fake(['https://app.sandbox.midtrans.com/*' => Http::response(['redirect_url' => 'https://pay.test', 'qr_string' => 'QR'], 200)]);
