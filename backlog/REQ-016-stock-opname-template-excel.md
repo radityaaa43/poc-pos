@@ -1,6 +1,6 @@
 # REQ-016: Stock opname lewat template Excel
 
-- **Status:** ready
+- **Status:** done
 - **Owner:** @radityaaa43
 - **Module:** module:inventory
 - **Updated:** 2026-12-18
@@ -284,4 +284,5 @@ Tidak ada. Q1–Q22 dijawab pemilik pada 2026-12-18.
 
 ## Delivered by
 
-- #782 — REQ ini.
+- #782, PR #783 — REQ ini.
+- #784, PR #785 — template unduh dan unggah (AC-01 sampai AC-19, BR-1 sampai BR-4), merged 2026-12-18.
