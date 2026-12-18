@@ -275,8 +275,8 @@ stateDiagram-v2
 | R3. Dua petugas mengunggah baris yang sama | Hitungan satu orang tertimpa tanpa sadar | Ringkasan per unggahan dan audit log memperlihatkan siapa mengunggah apa. Saran: bagi per kategori |
 | R4. Petugas menyunting kolom terkunci (membuka proteksi sheet) | ID salah mengarah ke produk lain | Server memvalidasi ID terhadap gudang sesi; ID ganda atau tak dikenal menolak file |
 
-- [assumption] Nilai bilangan bulat yang disimpan Excel sebagai teks (`"12"`) atau sebagai `12.0` diterima sebagai 12; `12.5` atau `12,5` ditolak.
-- [assumption] Baris yang seluruh selnya kosong (termasuk ID) di akhir file diabaikan dan tidak dihitung dalam batas 5.000 baris.
+- [assumption, dikonfirmasi pemilik 2026-12-18] Nilai bilangan bulat yang disimpan Excel sebagai teks (`"12"`) atau sebagai `12.0` diterima sebagai 12; `12.5` atau `12,5` ditolak.
+- [assumption, dikonfirmasi pemilik 2026-12-18] Baris yang seluruh selnya kosong (termasuk ID) di akhir file diabaikan dan tidak dihitung dalam batas 5.000 baris.
 
 ## Open questions
 
