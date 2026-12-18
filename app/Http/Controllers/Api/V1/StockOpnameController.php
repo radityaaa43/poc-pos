@@ -112,7 +112,7 @@ class StockOpnameController extends AppsStockOpnameController
         $this->ensureWarehouseAccess($request->user(), $stockOpname->warehouse_id);
         $this->ensureDraft($stockOpname);
 
-        $stockOpname->update($request->validated());
+        DB::transaction(fn () => $this->lockDraft($stockOpname)->update($request->validated()));
 
         return $this->ok($stockOpname->fresh(), 'Catatan stock opname berhasil diperbarui.');
     }
@@ -128,22 +128,26 @@ class StockOpnameController extends AppsStockOpnameController
 
         $product = Product::findOrFail($request->validated('product_id'));
 
-        if ($stockOpname->items()->where('product_id', $product->id)->exists()) {
-            throw ValidationException::withMessages([
-                'product_id' => 'Produk sudah ada di sesi stock opname ini.',
+        $item = DB::transaction(function () use ($stockOpname, $product) {
+            $locked = $this->lockDraft($stockOpname);
+
+            if ($locked->items()->where('product_id', $product->id)->exists()) {
+                throw ValidationException::withMessages([
+                    'product_id' => 'Produk sudah ada di sesi stock opname ini.',
+                ]);
+            }
+
+            $systemStock = 0;
+            if ($locked->warehouse_id) {
+                $wh = $product->warehouses()->where('warehouse_id', $locked->warehouse_id)->first();
+                $systemStock = $wh?->pivot->stock ?? 0;
+            }
+
+            return $locked->items()->create([
+                'product_id' => $product->id,
+                'system_stock' => $systemStock,
             ]);
-        }
-
-        $systemStock = 0;
-        if ($stockOpname->warehouse_id) {
-            $wh = $product->warehouses()->where('warehouse_id', $stockOpname->warehouse_id)->first();
-            $systemStock = $wh?->pivot->stock ?? 0;
-        }
-
-        $item = $stockOpname->items()->create([
-            'product_id' => $product->id,
-            'system_stock' => $systemStock,
-        ]);
+        });
 
         return $this->created($item->load('product:id,title,sku,barcode'), 'Produk berhasil ditambahkan ke stock opname.');
     }
@@ -181,11 +185,14 @@ class StockOpnameController extends AppsStockOpnameController
             $adjustmentReason = null;
         }
 
-        $item->update([
-            'physical_stock' => $physicalStock,
-            'difference' => $difference,
-            'adjustment_reason' => $adjustmentReason,
-        ]);
+        DB::transaction(function () use ($stockOpname, $item, $physicalStock, $difference, $adjustmentReason) {
+            $this->lockDraft($stockOpname);
+            $item->update([
+                'physical_stock' => $physicalStock,
+                'difference' => $difference,
+                'adjustment_reason' => $adjustmentReason,
+            ]);
+        });
 
         return $this->ok($item->fresh(), 'Item stock opname berhasil diperbarui.');
     }
@@ -199,19 +206,22 @@ class StockOpnameController extends AppsStockOpnameController
         $this->ensureWarehouseAccess($request->user(), $stockOpname->warehouse_id);
         $this->ensureDraft($stockOpname);
 
-        $stockOpname->load('items.product');
         $beforeStatus = $stockOpname->status;
 
-        foreach ($stockOpname->items as $item) {
-            if ($item->difference !== null && $item->difference !== 0 && blank($item->adjustment_reason)) {
-                throw ValidationException::withMessages([
-                    'finalize' => 'Masih ada item selisih yang belum memiliki alasan adjustment.',
-                ]);
-            }
-        }
-
         DB::transaction(function () use ($request, $stockOpname) {
-            foreach ($stockOpname->items as $item) {
+            // Lock the session first, so a second finalize or an edit that commits meanwhile is refused, never applied twice (#792).
+            $locked = $this->lockDraft($stockOpname);
+            $locked->load('items.product');
+
+            foreach ($locked->items as $item) {
+                if ($item->difference !== null && $item->difference !== 0 && blank($item->adjustment_reason)) {
+                    throw ValidationException::withMessages([
+                        'finalize' => 'Masih ada item selisih yang belum memiliki alasan adjustment.',
+                    ]);
+                }
+            }
+
+            foreach ($locked->items as $item) {
                 if ($item->physical_stock === null) {
                     continue;
                 }
@@ -224,17 +234,17 @@ class StockOpnameController extends AppsStockOpnameController
 
                 $stockAfter = (int) $item->physical_stock;
 
-                if ($stockOpname->warehouse_id) {
+                if ($locked->warehouse_id) {
                     // ponytail: opname is per-warehouse — only touch that warehouse's pivot, then recompute the legacy aggregate
                     $before = ProductWarehouse::where([
                         'product_id' => $product->id,
-                        'warehouse_id' => $stockOpname->warehouse_id,
+                        'warehouse_id' => $locked->warehouse_id,
                     ])->lockForUpdate()->first();
 
                     $stockBefore = (int) ($before?->stock ?? 0);
 
                     ProductWarehouse::updateOrCreate(
-                        ['product_id' => $product->id, 'warehouse_id' => $stockOpname->warehouse_id],
+                        ['product_id' => $product->id, 'warehouse_id' => $locked->warehouse_id],
                         ['stock' => $stockAfter]
                     );
 
@@ -246,7 +256,7 @@ class StockOpnameController extends AppsStockOpnameController
 
                 $this->stockMutationService->recordStockOpnameAdjustment(
                     product: $product,
-                    stockOpname: $stockOpname,
+                    stockOpname: $locked,
                     stockBefore: $stockBefore,
                     stockAfter: $stockAfter,
                     reason: $item->adjustment_reason,
@@ -254,7 +264,7 @@ class StockOpnameController extends AppsStockOpnameController
                 );
             }
 
-            $stockOpname->update([
+            $locked->update([
                 'status' => 'finalized',
                 'finalized_by' => $request->user()?->id,
                 'finalized_at' => now(),

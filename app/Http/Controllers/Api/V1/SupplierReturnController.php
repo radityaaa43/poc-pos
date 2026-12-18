@@ -114,7 +114,9 @@ class SupplierReturnController extends AppsSupplierReturnController
             return $this->error('Hanya retur dengan status draft yang bisa diselesaikan.', 422);
         }
 
-        $this->supplierReturnService->complete($supplierReturn, $request->user()->id);
+        if (! $this->supplierReturnService->complete($supplierReturn, $request->user()->id)) {
+            return $this->error('Hanya retur dengan status draft yang bisa diselesaikan.', 422);
+        }
 
         return $this->ok($this->returnDetail($supplierReturn->fresh()), 'Retur supplier berhasil diselesaikan.');
     }
@@ -131,7 +133,9 @@ class SupplierReturnController extends AppsSupplierReturnController
             return $this->error('Retur tidak dapat dibatalkan.', 422);
         }
 
-        $this->supplierReturnService->cancel($supplierReturn);
+        if (! $this->supplierReturnService->cancel($supplierReturn)) {
+            return $this->error('Retur tidak dapat dibatalkan.', 422);
+        }
 
         return $this->ok(null, 'Retur supplier dibatalkan.');
     }

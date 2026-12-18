@@ -135,12 +135,19 @@ class PurchaseOrderService
         return ['unit_id' => $unitId, 'conversion_factor' => $factor];
     }
 
-    public function placeOrder(PurchaseOrder $order): void
+    /** Returns false, writing nothing, when the PO is no longer a draft on the locked row (#792). */
+    public function placeOrder(PurchaseOrder $order): bool
     {
-        DB::transaction(function () use ($order) {
-            $before = $order->replicate();
+        $placed = DB::transaction(function () use ($order) {
+            $locked = PurchaseOrder::whereKey($order->id)->lockForUpdate()->firstOrFail();
 
-            $order->update([
+            if ($locked->status !== 'draft') {
+                return false;
+            }
+
+            $before = $locked->replicate();
+
+            $locked->update([
                 'status' => 'ordered',
                 'ordered_at' => now(),
             ]);
@@ -148,33 +155,52 @@ class PurchaseOrderService
             $this->auditLogService->log(
                 event: 'purchase_order.ordered',
                 module: 'purchase',
-                auditable: $order,
-                description: 'Purchase order '.$order->document_number.' dipesan ke supplier.',
+                auditable: $locked,
+                description: 'Purchase order '.$locked->document_number.' dipesan ke supplier.',
                 before: ['status' => $before->status],
                 after: ['status' => 'ordered'],
-                meta: ['purchase_order_id' => $order->id],
+                meta: ['purchase_order_id' => $locked->id],
             );
+
+            return true;
         });
+
+        $order->refresh();
+
+        return $placed;
     }
 
-    public function cancelOrder(PurchaseOrder $order): void
+    /** Returns false, writing nothing, when the PO is no longer cancellable on the locked row (#792). */
+    public function cancelOrder(PurchaseOrder $order): bool
     {
-        DB::transaction(function () use ($order) {
-            $before = $order->replicate();
+        $cancelled = DB::transaction(function () use ($order) {
+            $locked = PurchaseOrder::whereKey($order->id)->lockForUpdate()->firstOrFail();
 
-            $order->update([
+            if (! in_array($locked->status, ['draft', 'ordered', 'partial_received'])) {
+                return false;
+            }
+
+            $before = $locked->replicate();
+
+            $locked->update([
                 'status' => 'cancelled',
             ]);
 
             $this->auditLogService->log(
                 event: 'purchase_order.cancelled',
                 module: 'purchase',
-                auditable: $order,
-                description: 'Purchase order '.$order->document_number.' dibatalkan.',
+                auditable: $locked,
+                description: 'Purchase order '.$locked->document_number.' dibatalkan.',
                 before: ['status' => $before->status],
                 after: ['status' => 'cancelled'],
-                meta: ['purchase_order_id' => $order->id],
+                meta: ['purchase_order_id' => $locked->id],
             );
+
+            return true;
         });
+
+        $order->refresh();
+
+        return $cancelled;
     }
 }
