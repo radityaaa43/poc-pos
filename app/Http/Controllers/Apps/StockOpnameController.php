@@ -237,8 +237,7 @@ class StockOpnameController extends Controller
 
         DB::transaction(function () use ($request, $stockOpname) {
             // Lock the session first, so an upload or edit that commits meanwhile is either applied here or refused, never lost.
-            $locked = StockOpname::whereKey($stockOpname->id)->lockForUpdate()->firstOrFail();
-            $this->ensureDraft($locked);
+            $locked = $this->lockDraft($stockOpname);
             $locked->load('items.product');
 
             foreach ($locked->items as $item) {
@@ -460,7 +459,6 @@ class StockOpnameController extends Controller
         throw ValidationException::withMessages($messages);
     }
 
-    /** @param  string  $messageKey  the refusal shown for a finalized session; the template endpoints use their own wording (AC-14) */
     /** Re-read the session under a row lock and require draft, so an edit cannot land on one finalized meanwhile (#792). */
     protected function lockDraft(StockOpname $stockOpname): StockOpname
     {
@@ -470,6 +468,7 @@ class StockOpnameController extends Controller
         return $locked;
     }
 
+    /** @param  string  $messageKey  the refusal shown for a finalized session; the template endpoints use their own wording (AC-14) */
     protected function ensureDraft(StockOpname $stockOpname, string $messageKey = 'messages.stock.opname_final_edit'): void
     {
         if (! $stockOpname->isDraft()) {
