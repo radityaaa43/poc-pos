@@ -47,6 +47,7 @@ the tools, so they are not repeated here.
 
 ### frontend (`.`, node)
 
+- **Design:** colour, components, feedback and touch targets follow [`DESIGN.md`](DESIGN.md).
 - **Pages** are Inertia React components in `resources/js/Pages/<Area>/<Module>/<Page>.jsx`
   (`Index`, `Create`, `Edit`, `Show`), one `export default function` per file, wrapped in the
   dashboard layout from `@/Layouts`.
