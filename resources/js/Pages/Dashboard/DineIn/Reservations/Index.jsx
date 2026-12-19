@@ -105,6 +105,7 @@ export default function Index({ reservations = [], tables = [], date, summary = 
                 status: t(`dineReservations.statuses.${status}`),
             }),
             text: t("dineReservations.markConfirm"),
+            danger: status === "cancelled", // cancelling cannot be undone; arrived and no-show are not destructive
             confirmText: t(`dineReservations.actions.${status}`),
             // Not the common "cancel": in Indonesian that is "Batal", which here is one of the marks.
             cancelText: t("common.buttons.back"),

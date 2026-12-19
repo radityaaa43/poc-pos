@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Modal from "./Modal";
 
 const buttonStyles =
@@ -12,6 +12,9 @@ const buttonStyles =
 export default function useConfirm() {
     const [dialog, setDialog] = useState({ open: false });
     const resolver = useRef(null);
+
+    // A caller awaiting the answer must not hang when the page goes away mid-dialog.
+    useEffect(() => () => resolver.current?.(false), []);
 
     const settle = (answer) => {
         resolver.current?.(answer);

@@ -34,6 +34,7 @@ export default function Index({ materials, warehouses }) {
         const confirmed = await confirm({
             title: `Hapus ${material.title}?`,
             text: "Data yang dihapus tidak dapat dikembalikan!",
+            danger: true,
             confirmText: "Ya, Hapus!",
             cancelText: "Batal",
         });

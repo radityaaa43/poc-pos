@@ -23,6 +23,7 @@ export default function Button({
         const confirmed = await confirm({
             title: "Hapus Data?",
             text: "Data yang dihapus tidak dapat dikembalikan!",
+            danger: true,
             confirmText: "Ya, Hapus!",
             cancelText: "Batal",
         });
