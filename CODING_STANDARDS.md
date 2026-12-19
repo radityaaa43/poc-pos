@@ -55,9 +55,9 @@ the tools, so they are not repeated here.
   (buttons, inputs, `Modal`, `InputError`) before writing a new one.
 - **Forms** use Inertia `useForm` and `route('<name>')` (Ziggy); navigation and actions use
   `router.get/post/put/delete`. `axios` only for JSON endpoints that don't change the page.
-- **Feedback:** `react-hot-toast` for results, `sweetalert2` for confirmations; icons from
-  `@tabler/icons-react`; colors from the Tailwind tokens (`primary`, `accent`, `success`,
-  `warning`, `danger`), not raw hex.
+- **Feedback:** `react-hot-toast` for results, `Dashboard/Modal` via `useConfirm` for
+  confirmations; icons from `@tabler/icons-react`; colors from the Tailwind tokens (`primary`,
+  `accent`, `success`, `warning`, `danger`), not raw hex.
 - **Text:** new UI strings go into both `resources/js/i18n/locales/id.json` and `en.json`.
 - **Sidebar entries** go into `resources/js/Utils/Menu.jsx` behind the same permission as the route.
 - **Oversized files** (exempt from the length check until split; don't grow them further, extract
