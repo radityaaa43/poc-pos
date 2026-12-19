@@ -1,6 +1,15 @@
 import defaultTheme from "tailwindcss/defaultTheme";
 import forms from "@tailwindcss/forms";
 
+// One Tailwind palette step per CSS variable; <alpha-value> keeps opacity modifiers (bg-primary-600/50) working.
+const palette = (name) =>
+    Object.fromEntries(
+        [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950].map((step) => [
+            step,
+            `rgb(var(--color-${name}-${step}) / <alpha-value>)`,
+        ]),
+    );
+
 /** @type {import('tailwindcss').Config} */
 export default {
     content: [
@@ -24,77 +33,14 @@ export default {
                     ...defaultTheme.fontFamily.mono,
                 ],
             },
+            // Colour values live only in resources/css/design-tokens.css (see DESIGN.md).
             colors: {
-                // Primary - Indigo
-                primary: {
-                    50: "#eef2ff",
-                    100: "#e0e7ff",
-                    200: "#c7d2fe",
-                    300: "#a5b4fc",
-                    400: "#818cf8",
-                    500: "#6366f1",
-                    600: "#4f46e5",
-                    700: "#4338ca",
-                    800: "#3730a3",
-                    900: "#312e81",
-                    950: "#1e1b4b",
-                },
-                // Accent - Cyan
-                accent: {
-                    50: "#ecfeff",
-                    100: "#cffafe",
-                    200: "#a5f3fc",
-                    300: "#67e8f9",
-                    400: "#22d3ee",
-                    500: "#06b6d4",
-                    600: "#0891b2",
-                    700: "#0e7490",
-                    800: "#155e75",
-                    900: "#164e63",
-                    950: "#083344",
-                },
-                // Success - Emerald
-                success: {
-                    50: "#ecfdf5",
-                    100: "#d1fae5",
-                    200: "#a7f3d0",
-                    300: "#6ee7b7",
-                    400: "#34d399",
-                    500: "#10b981",
-                    600: "#059669",
-                    700: "#047857",
-                    800: "#065f46",
-                    900: "#064e3b",
-                    950: "#022c22",
-                },
-                // Warning - Amber
-                warning: {
-                    50: "#fffbeb",
-                    100: "#fef3c7",
-                    200: "#fde68a",
-                    300: "#fcd34d",
-                    400: "#fbbf24",
-                    500: "#f59e0b",
-                    600: "#d97706",
-                    700: "#b45309",
-                    800: "#92400e",
-                    900: "#78350f",
-                    950: "#451a03",
-                },
-                // Danger - Rose
-                danger: {
-                    50: "#fff1f2",
-                    100: "#ffe4e6",
-                    200: "#fecdd3",
-                    300: "#fda4af",
-                    400: "#fb7185",
-                    500: "#f43f5e",
-                    600: "#e11d48",
-                    700: "#be123c",
-                    800: "#9f1239",
-                    900: "#881337",
-                    950: "#4c0519",
-                },
+                primary: palette("primary"),
+                accent: palette("accent"),
+                success: palette("success"),
+                warning: palette("warning"),
+                danger: palette("danger"),
+                slate: palette("slate"),
             },
             spacing: {
                 18: "4.5rem",
