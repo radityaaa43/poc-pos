@@ -108,7 +108,7 @@ After seeding, a default `PUSAT` warehouse is created and existing product stock
 ## Frontend
 
 - **Icons**: `@tabler/icons-react`
-- **Alerts/confirm**: `react-hot-toast` + `sweetalert2`
+- **Alerts/confirm**: `react-hot-toast` for results, `Dashboard/Modal` (`useConfirm`) for confirmations
 - **Charts**: `chart.js`
 - **Routing**: Ziggy `route()` helper available
 - **Offline mode**: `resources/js/Utils/offlineDb.js` (IndexedDB via `idb`) queues transactions when offline, flushes on reconnect; idempotent via `client_uuid` — server price wins

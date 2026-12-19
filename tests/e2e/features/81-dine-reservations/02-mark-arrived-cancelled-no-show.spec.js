@@ -8,7 +8,7 @@ const status = (page, name, text) => row(page, name).locator('dd').getByText(tex
 
 async function mark(page, name, action) {
     await page.getByRole('button', { name: `${action}: ${name}`, exact: true }).click();
-    await page.locator('.swal2-popup').getByRole('button', { name: action, exact: true }).click();
+    await page.getByRole('dialog').getByRole('button', { name: action, exact: true }).click();
 }
 
 // REQ-009 AC-18 and decision 8: only a mark by staff changes a reservation.

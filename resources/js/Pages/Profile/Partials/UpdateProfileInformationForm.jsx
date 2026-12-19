@@ -1,7 +1,6 @@
-import InputError from '@/Components/InputError';
-import InputLabel from '@/Components/InputLabel';
-import PrimaryButton from '@/Components/PrimaryButton';
-import TextInput from '@/Components/TextInput';
+import Button from '@/Components/Dashboard/Button';
+import Input from '@/Components/Dashboard/Input';
+import InputError from '@/Components/Dashboard/InputError';
 import { useForm, usePage } from '@inertiajs/react';
 import { Transition } from '@headlessui/react';
 import { useEffect, useState } from 'react';
@@ -47,40 +46,32 @@ export default function UpdateProfileInformation({ className = '' }) {
             </header>
 
             <form onSubmit={submit} className="mt-6 space-y-6">
-                <div>
-                    <InputLabel htmlFor="name" value="Name" />
+                <Input
+                    id="name"
+                    label="Name"
+                    value={data.name}
+                    onChange={(e) => setData('name', e.target.value)}
+                    required
+                    autoFocus
+                    autoComplete="name"
+                    errors={errors.name}
+                />
 
-                    <TextInput
-                        id="name"
-                        className="mt-1 block w-full"
-                        value={data.name}
-                        onChange={(e) => setData('name', e.target.value)}
-                        required
-                        isFocused
-                        autoComplete="name"
-                    />
-
-                    <InputError className="mt-2" message={errors.name} />
-                </div>
-
-                <div>
-                    <InputLabel htmlFor="email" value="Email" />
-
-                    <TextInput
-                        id="email"
-                        type="email"
-                        className="mt-1 block w-full"
-                        value={data.email}
-                        onChange={(e) => setData('email', e.target.value)}
-                        required
-                        autoComplete="username"
-                    />
-
-                    <InputError className="mt-2" message={errors.email} />
-                </div>
+                <Input
+                    id="email"
+                    label="Email"
+                    type="email"
+                    value={data.email}
+                    onChange={(e) => setData('email', e.target.value)}
+                    required
+                    autoComplete="username"
+                    errors={errors.email}
+                />
 
                 <div>
-                    <InputLabel htmlFor="avatar" value="Avatar" />
+                    <label htmlFor="avatar" className="text-sm font-medium text-slate-700 dark:text-slate-300">
+                        Avatar
+                    </label>
 
                     <div className="flex items-center gap-4 mt-2">
                         <div className="w-16 h-16 rounded-full bg-gray-200 flex items-center justify-center overflow-hidden">
@@ -105,11 +96,11 @@ export default function UpdateProfileInformation({ className = '' }) {
                             }}
                         />
                     </div>
-                    <InputError className="mt-2" message={errors.avatar} />
+                    <InputError message={errors.avatar} />
                 </div>
 
                 <div className="flex items-center gap-4">
-                    <PrimaryButton disabled={processing}>Save</PrimaryButton>
+                    <Button type="submit" label="Save" disabled={processing} className="bg-primary-600 text-white hover:bg-primary-700 disabled:opacity-50" />
 
                     <Transition
                         show={recentlySuccessful}

@@ -54,7 +54,6 @@
         "jsbarcode": "^3.12.1",
         "puppeteer": "^25.2.0",
         "react-hot-toast": "^2.4.1",
-        "react-i18next": "^17.0.11",
-        "sweetalert2": "^11.11.1"
+        "react-i18next": "^17.0.11"
     }
 }

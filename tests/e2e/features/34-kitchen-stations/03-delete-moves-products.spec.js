@@ -27,7 +27,7 @@ test.describe('34-kitchen-stations: delete a station', () => {
         const page = await asRole(role('manager'));
         await page.goto('/dashboard/settings/kitchen-stations');
         await page.getByRole('button', { name: `Hapus stasiun ${bar.name}` }).click();
-        await page.locator('.swal2-popup').getByRole('button', { name: 'Hapus', exact: true }).click();
+        await page.getByRole('dialog').getByRole('button', { name: 'Hapus', exact: true }).click();
         await expect(page.getByRole('listitem').filter({ hasText: bar.name })).toHaveCount(0);
 
         await openEdit(page, dish.title);

@@ -1,7 +1,8 @@
 import { Link } from "@inertiajs/react";
 import React from "react";
 import { useForm } from "@inertiajs/react";
-import Swal from "sweetalert2";
+import toast from "react-hot-toast";
+import useConfirm from "./ConfirmDialog";
 
 export default function Button({
     className,
@@ -16,31 +17,21 @@ export default function Button({
 }) {
     const { delete: destroy } = useForm();
 
+    const [confirm, confirmDialog] = useConfirm();
+
     const deleteData = async (url) => {
-        Swal.fire({
+        const confirmed = await confirm({
             title: "Hapus Data?",
             text: "Data yang dihapus tidak dapat dikembalikan!",
-            icon: "warning",
-            showCancelButton: true,
-            confirmButtonColor: "#6366f1",
-            cancelButtonColor: "#64748b",
-            confirmButtonText: "Ya, Hapus!",
-            cancelButtonText: "Batal",
-        }).then((result) => {
-            if (result.isConfirmed) {
-                // Announced only once the server answers: it can refuse the delete.
-                destroy(url, {
-                    onSuccess: () =>
-                        Swal.fire({
-                            title: "Berhasil!",
-                            text: "Data berhasil dihapus!",
-                            icon: "success",
-                            showConfirmButton: false,
-                            timer: 1500,
-                        }),
-                    onError: (errors) => Swal.fire({ title: Object.values(errors)[0], icon: "error" }),
-                });
-            }
+            confirmText: "Ya, Hapus!",
+            cancelText: "Batal",
+        });
+        if (!confirmed) return;
+
+        // Announced only once the server answers: it can refuse the delete.
+        destroy(url, {
+            onSuccess: () => toast.success("Data berhasil dihapus!"),
+            onError: (errors) => toast.error(Object.values(errors)[0]),
         });
     };
 
@@ -107,13 +98,16 @@ export default function Button({
                 </button>
             )}
             {type === "delete" && (
-                <button
-                    onClick={() => deleteData(url)}
-                    className={`${baseStyles} ${smallStyles} ${className}`}
-                    {...props}
-                >
-                    {icon} {label && <span>{label}</span>}
-                </button>
+                <>
+                    <button
+                        onClick={() => deleteData(url)}
+                        className={`${baseStyles} ${smallStyles} ${className}`}
+                        {...props}
+                    >
+                        {icon} {label && <span>{label}</span>}
+                    </button>
+                    {confirmDialog}
+                </>
             )}
             {type === "modal" && (
                 <button

@@ -19,11 +19,6 @@
       "count": 1
     }
   },
-  "resources/js/Components/DangerButton.jsx": {
-    "no-restricted-syntax": {
-      "count": 1
-    }
-  },
   "resources/js/Components/Dashboard/AuthDropdown.jsx": {
     "no-restricted-syntax": {
       "count": 4
@@ -38,9 +33,6 @@
     }
   },
   "resources/js/Components/Dashboard/Button.jsx": {
-    "no-restricted-syntax": {
-      "count": 2
-    },
     "no-unused-vars": {
       "count": 1
     }
@@ -139,31 +131,6 @@
       "count": 2
     }
   },
-  "resources/js/Components/Dropdown.jsx": {
-    "no-restricted-syntax": {
-      "count": 1
-    }
-  },
-  "resources/js/Components/InputError.jsx": {
-    "no-restricted-syntax": {
-      "count": 1
-    }
-  },
-  "resources/js/Components/InputLabel.jsx": {
-    "no-restricted-syntax": {
-      "count": 1
-    }
-  },
-  "resources/js/Components/Modal.jsx": {
-    "no-restricted-syntax": {
-      "count": 1
-    }
-  },
-  "resources/js/Components/NavLink.jsx": {
-    "no-restricted-syntax": {
-      "count": 2
-    }
-  },
   "resources/js/Components/POS/CheckoutPaymentPanel.jsx": {
     "no-restricted-syntax": {
       "count": 6
@@ -204,42 +171,14 @@
       "count": 1
     }
   },
-  "resources/js/Components/PrimaryButton.jsx": {
-    "no-restricted-syntax": {
-      "count": 1
-    }
-  },
   "resources/js/Components/Receivables/CreditCells.jsx": {
     "no-restricted-syntax": {
       "count": 2
     }
   },
-  "resources/js/Components/ResponsiveNavLink.jsx": {
-    "no-restricted-syntax": {
-      "count": 2
-    }
-  },
-  "resources/js/Components/SecondaryButton.jsx": {
-    "no-restricted-syntax": {
-      "count": 1
-    }
-  },
-  "resources/js/Components/TextInput.jsx": {
-    "no-restricted-syntax": {
-      "count": 1
-    },
-    "react-hooks/rules-of-hooks": {
-      "count": 1
-    }
-  },
   "resources/js/Components/Transactions/paymentStatusColors.js": {
     "no-restricted-syntax": {
       "count": 1
-    }
-  },
-  "resources/js/Layouts/AuthenticatedLayout.jsx": {
-    "no-restricted-syntax": {
-      "count": 8
     }
   },
   "resources/js/Layouts/DashboardLayout.jsx": {
@@ -298,11 +237,6 @@
       "count": 1
     }
   },
-  "resources/js/Pages/Dashboard/CrmCampaigns/Form.jsx": {
-    "no-restricted-syntax": {
-      "count": 1
-    }
-  },
   "resources/js/Pages/Dashboard/CrmCampaigns/Index.jsx": {
     "no-restricted-syntax": {
       "count": 3
@@ -318,22 +252,12 @@
       "count": 1
     }
   },
-  "resources/js/Pages/Dashboard/CustomerSegments/Form.jsx": {
-    "no-restricted-syntax": {
-      "count": 1
-    }
-  },
   "resources/js/Pages/Dashboard/CustomerSegments/Index.jsx": {
     "no-restricted-syntax": {
       "count": 2
     }
   },
   "resources/js/Pages/Dashboard/CustomerSegments/Show.jsx": {
-    "no-restricted-syntax": {
-      "count": 1
-    }
-  },
-  "resources/js/Pages/Dashboard/CustomerVouchers/Form.jsx": {
     "no-restricted-syntax": {
       "count": 1
     }
@@ -360,11 +284,6 @@
   },
   "resources/js/Pages/Dashboard/DineIn/Orders/Index.jsx": {
     "no-unused-vars": {
-      "count": 1
-    }
-  },
-  "resources/js/Pages/Dashboard/DineIn/Reservations/Index.jsx": {
-    "no-restricted-syntax": {
       "count": 1
     }
   },
@@ -424,7 +343,7 @@
   },
   "resources/js/Pages/Dashboard/PricingRules/Form.jsx": {
     "no-restricted-syntax": {
-      "count": 6
+      "count": 5
     }
   },
   "resources/js/Pages/Dashboard/PricingRules/Index.jsx": {
@@ -456,11 +375,6 @@
     }
   },
   "resources/js/Pages/Dashboard/PurchaseOrders/Show.jsx": {
-    "no-restricted-syntax": {
-      "count": 2
-    }
-  },
-  "resources/js/Pages/Dashboard/RawMaterials/Index.jsx": {
     "no-restricted-syntax": {
       "count": 2
     }
@@ -528,19 +442,9 @@
       "count": 1
     }
   },
-  "resources/js/Pages/Dashboard/Settings/KitchenStations.jsx": {
-    "no-restricted-syntax": {
-      "count": 2
-    }
-  },
   "resources/js/Pages/Dashboard/Settings/Loyalty.jsx": {
     "no-restricted-syntax": {
       "count": 4
-    }
-  },
-  "resources/js/Pages/Dashboard/Settings/Modifiers.jsx": {
-    "no-restricted-syntax": {
-      "count": 2
     }
   },
   "resources/js/Pages/Dashboard/Settings/Payment.jsx": {
@@ -621,9 +525,6 @@
     }
   },
   "resources/js/Pages/Dashboard/Users/Index.jsx": {
-    "no-restricted-syntax": {
-      "count": 2
-    },
     "no-unused-vars": {
       "count": 1
     }
@@ -635,7 +536,7 @@
   },
   "resources/js/Pages/Profile/Partials/DeleteUserForm.jsx": {
     "no-restricted-syntax": {
-      "count": 4
+      "count": 2
     }
   },
   "resources/js/Pages/Profile/Partials/UpdatePasswordForm.jsx": {

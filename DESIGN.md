@@ -89,10 +89,11 @@ changes. This is a rule for review, not a lint check.
   mounted in `DashboardLayout` and `POSLayout`; pages call `toast.success(...)` or `toast.error(...)`
   (flash messages from the server go through the same calls).
 - **A confirmation before something destructive or irreversible**: `Dashboard/Modal`, with a cancel and
-  a confirm action.
-- Do not add `sweetalert2` and do not use the Breeze leftovers (`PrimaryButton`, `SecondaryButton`,
-  `DangerButton`, `TextInput`, `InputLabel`, `InputError`, `Components/Modal`, `Dropdown`, `NavLink`,
-  `ResponsiveNavLink`): they are being retired (#798). New code uses `Dashboard/*`.
+  a confirm action. `useConfirm` (`Dashboard/ConfirmDialog`) is that dialog as a promise:
+  `const [confirm, confirmDialog] = useConfirm();`, then `if (await confirm({ title, text, confirmText,
+  cancelText, danger })) { ... }`, and render `{confirmDialog}` once in the component.
+- `sweetalert2` and the Breeze components (`PrimaryButton`, `TextInput`, `InputLabel`, `Components/Modal`,
+  `Dropdown`, ...) are gone (#798). Do not add them back; use `Dashboard/*`.
 
 ## Components
 
@@ -110,6 +111,7 @@ sit beside it and are built from these.
 | `InputSelect` | Headless UI picker, single or multiple choice, optional search |
 | `ListBox` | Multi-select list (used for permissions) |
 | `Checkbox` | Labelled checkbox |
+| `InputError` | Validation message under a field that is not a `Input` (`Input` shows its own `errors`) |
 | `Search` | Search box that reloads a list page with `?search=` |
 
 **Actions and overlays**
@@ -118,6 +120,7 @@ sit beside it and are built from these.
 |---|---|
 | `Button` | Action by `type`: `link`, `button`, `submit`, `edit`, `modal`, `bulk`, `delete`. It sets shape and spacing only: pass the colours in `className` |
 | `Modal` | Dialog (Headless UI): `show`, `title`, `maxWidth`, `onClose`. Used for forms and confirmations |
+| `ConfirmDialog` | `useConfirm()`: a `Modal` that answers a promise, for "are you sure?" before a delete or a mark |
 
 **Content and layout**
 

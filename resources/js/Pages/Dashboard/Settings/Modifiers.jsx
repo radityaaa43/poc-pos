@@ -3,7 +3,7 @@ import { Head, router } from "@inertiajs/react";
 import { useTranslation } from "react-i18next";
 import { IconAdjustments, IconPencil, IconPlus, IconTrash } from "@tabler/icons-react";
 import toast from "react-hot-toast";
-import Swal from "sweetalert2";
+import useConfirm from "@/Components/Dashboard/ConfirmDialog";
 import DashboardLayout from "@/Layouts/DashboardLayout";
 import GroupForm from "@/Components/Modifiers/GroupForm";
 
@@ -12,18 +12,17 @@ export default function Modifiers({ groups = [], outlets = [], ingredients = [] 
     const { t } = useTranslation();
     const [form, setForm] = useState(null); // null shows the list; { group: null } is a new group
 
+    const [confirm, confirmDialog] = useConfirm();
+
     const handleDelete = async (group) => {
-        const { isConfirmed } = await Swal.fire({
+        const confirmed = await confirm({
             title: t("modifiers.deleteTitle", { name: group.name }),
             text: t("modifiers.deleteConfirm", { menus: group.products_count }),
-            icon: "warning",
-            showCancelButton: true,
-            confirmButtonColor: "#ef4444",
-            cancelButtonColor: "#64748b",
-            confirmButtonText: t("common.buttons.delete"),
-            cancelButtonText: t("common.buttons.cancel"),
+            danger: true,
+            confirmText: t("common.buttons.delete"),
+            cancelText: t("common.buttons.cancel"),
         });
-        if (!isConfirmed) return;
+        if (!confirmed) return;
 
         router.delete(route("settings.modifiers.destroy", group.id), {
             onSuccess: () => toast.success(t("modifiers.deleted")),
@@ -34,6 +33,7 @@ export default function Modifiers({ groups = [], outlets = [], ingredients = [] 
     return (
         <>
             <Head title={t("modifiers.title")} />
+            {confirmDialog}
 
             <div className="mb-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                 <h1 className="text-2xl font-bold text-slate-900 dark:text-white flex items-center gap-2">

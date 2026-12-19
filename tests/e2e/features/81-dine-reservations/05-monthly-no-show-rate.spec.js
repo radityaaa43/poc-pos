@@ -15,7 +15,7 @@ test.describe('81-dine-reservations: monthly no-show rate', () => {
         const page = await asRole(role('manager'));
         const mark = async (name, action) => {
             await page.getByRole('button', { name: `${action}: ${name}`, exact: true }).click();
-            await page.locator('.swal2-popup').getByRole('button', { name: action, exact: true }).click();
+            await page.getByRole('dialog').getByRole('button', { name: action, exact: true }).click();
         };
 
         await page.goto(`${URL}?date=${date}`);
