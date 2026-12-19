@@ -1,5 +1,33 @@
 {
+  "resources/js/Components/Approvals/CreditApprovalList.jsx": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "resources/js/Components/Attendance/ClockButton.jsx": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "resources/js/Components/Barcode/BarcodeLabel.jsx": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "resources/js/Components/Customers/CreditLimitCard.jsx": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "resources/js/Components/DangerButton.jsx": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
   "resources/js/Components/Dashboard/AuthDropdown.jsx": {
+    "no-restricted-syntax": {
+      "count": 4
+    },
     "no-unused-vars": {
       "count": 5
     }
@@ -10,18 +38,64 @@
     }
   },
   "resources/js/Components/Dashboard/Button.jsx": {
+    "no-restricted-syntax": {
+      "count": 2
+    },
     "no-unused-vars": {
       "count": 1
+    }
+  },
+  "resources/js/Components/Dashboard/Checkbox.jsx": {
+    "no-restricted-syntax": {
+      "count": 3
+    }
+  },
+  "resources/js/Components/Dashboard/Header.jsx": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "resources/js/Components/Dashboard/InputSelect.jsx": {
+    "no-restricted-syntax": {
+      "count": 5
+    }
+  },
+  "resources/js/Components/Dashboard/LinkItemDropdown.jsx": {
+    "no-restricted-syntax": {
+      "count": 5
+    }
+  },
+  "resources/js/Components/Dashboard/ListBox.jsx": {
+    "no-restricted-syntax": {
+      "count": 6
+    }
+  },
+  "resources/js/Components/Dashboard/Modal.jsx": {
+    "no-restricted-syntax": {
+      "count": 3
     }
   },
   "resources/js/Components/Dashboard/Navbar.jsx": {
     "no-prototype-builtins": {
       "count": 2
+    },
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "resources/js/Components/Dashboard/Notification.jsx": {
+    "no-restricted-syntax": {
+      "count": 18
     }
   },
   "resources/js/Components/Dashboard/Pagination.jsx": {
     "react-hooks/rules-of-hooks": {
       "count": 1
+    }
+  },
+  "resources/js/Components/Dashboard/Search.jsx": {
+    "no-restricted-syntax": {
+      "count": 2
     }
   },
   "resources/js/Components/Dashboard/Sidebar.jsx": {
@@ -30,26 +104,191 @@
     }
   },
   "resources/js/Components/Dashboard/Table.jsx": {
+    "no-restricted-syntax": {
+      "count": 8
+    },
     "no-unused-vars": {
+      "count": 1
+    }
+  },
+  "resources/js/Components/Dashboard/WasteRecorderDays.jsx": {
+    "no-restricted-syntax": {
       "count": 1
     }
   },
   "resources/js/Components/Dashboard/Widget.jsx": {
+    "no-restricted-syntax": {
+      "count": 4
+    },
     "no-unused-vars": {
+      "count": 1
+    }
+  },
+  "resources/js/Components/Dine/GuestPayPanel.jsx": {
+    "no-restricted-syntax": {
+      "count": 3
+    }
+  },
+  "resources/js/Components/Dine/ItemSplitPanel.jsx": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "resources/js/Components/Dine/MoveTableModal.jsx": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "resources/js/Components/Dropdown.jsx": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "resources/js/Components/InputError.jsx": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "resources/js/Components/InputLabel.jsx": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "resources/js/Components/Modal.jsx": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "resources/js/Components/NavLink.jsx": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "resources/js/Components/POS/CheckoutPaymentPanel.jsx": {
+    "no-restricted-syntax": {
+      "count": 6
+    }
+  },
+  "resources/js/Components/POS/CreditExceptionDialog.jsx": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "resources/js/Components/POS/CustomerCreditPanel.jsx": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "resources/js/Components/POS/HeldTransactions.jsx": {
+    "no-restricted-syntax": {
+      "count": 20
+    }
+  },
+  "resources/js/Components/POS/OfflineKitchenNotice.jsx": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "resources/js/Components/POS/OpenBillPayModal.jsx": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "resources/js/Components/POS/OpenBills.jsx": {
+    "no-restricted-syntax": {
+      "count": 9
+    }
+  },
+  "resources/js/Components/POS/ProductGrid.jsx": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "resources/js/Components/PrimaryButton.jsx": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "resources/js/Components/Receivables/CreditCells.jsx": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "resources/js/Components/ResponsiveNavLink.jsx": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "resources/js/Components/SecondaryButton.jsx": {
+    "no-restricted-syntax": {
       "count": 1
     }
   },
   "resources/js/Components/TextInput.jsx": {
+    "no-restricted-syntax": {
+      "count": 1
+    },
     "react-hooks/rules-of-hooks": {
       "count": 1
     }
   },
+  "resources/js/Components/Transactions/paymentStatusColors.js": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "resources/js/Layouts/AuthenticatedLayout.jsx": {
+    "no-restricted-syntax": {
+      "count": 8
+    }
+  },
+  "resources/js/Layouts/DashboardLayout.jsx": {
+    "no-restricted-syntax": {
+      "count": 7
+    }
+  },
+  "resources/js/Layouts/GuestLayout.jsx": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "resources/js/Layouts/POSLayout.jsx": {
+    "no-restricted-syntax": {
+      "count": 10
+    }
+  },
+  "resources/js/Layouts/PublicLayout.jsx": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "resources/js/Pages/Dashboard.jsx": {
+    "no-restricted-syntax": {
+      "count": 4
+    }
+  },
   "resources/js/Pages/Dashboard/Aging/Index.jsx": {
+    "no-restricted-syntax": {
+      "count": 11
+    },
     "no-unused-vars": {
       "count": 1
     }
   },
+  "resources/js/Pages/Dashboard/CashierShifts/Index.jsx": {
+    "no-restricted-syntax": {
+      "count": 12
+    }
+  },
+  "resources/js/Pages/Dashboard/CashierShifts/ShiftCloseBlockedList.jsx": {
+    "no-restricted-syntax": {
+      "count": 3
+    }
+  },
   "resources/js/Pages/Dashboard/CashierShifts/Show.jsx": {
+    "no-restricted-syntax": {
+      "count": 9
+    },
     "no-unused-vars": {
       "count": 1
     }
@@ -59,9 +298,59 @@
       "count": 1
     }
   },
+  "resources/js/Pages/Dashboard/CrmCampaigns/Form.jsx": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "resources/js/Pages/Dashboard/CrmCampaigns/Index.jsx": {
+    "no-restricted-syntax": {
+      "count": 3
+    }
+  },
+  "resources/js/Pages/Dashboard/CrmCampaigns/Show.jsx": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "resources/js/Pages/Dashboard/CrmReminders/Index.jsx": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "resources/js/Pages/Dashboard/CustomerSegments/Form.jsx": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "resources/js/Pages/Dashboard/CustomerSegments/Index.jsx": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "resources/js/Pages/Dashboard/CustomerSegments/Show.jsx": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "resources/js/Pages/Dashboard/CustomerVouchers/Form.jsx": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "resources/js/Pages/Dashboard/CustomerVouchers/Index.jsx": {
+    "no-restricted-syntax": {
+      "count": 5
+    }
+  },
   "resources/js/Pages/Dashboard/Customers/Index.jsx": {
     "no-unused-vars": {
       "count": 1
+    }
+  },
+  "resources/js/Pages/Dashboard/Customers/Show.jsx": {
+    "no-restricted-syntax": {
+      "count": 5
     }
   },
   "resources/js/Pages/Dashboard/DineIn/Areas/Index.jsx": {
@@ -74,7 +363,20 @@
       "count": 1
     }
   },
+  "resources/js/Pages/Dashboard/DineIn/Reservations/Index.jsx": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "resources/js/Pages/Dashboard/DineIn/TableBill.jsx": {
+    "no-restricted-syntax": {
+      "count": 8
+    }
+  },
   "resources/js/Pages/Dashboard/DiscountApprovals.jsx": {
+    "no-restricted-syntax": {
+      "count": 1
+    },
     "no-unused-vars": {
       "count": 1
     }
@@ -85,13 +387,49 @@
     }
   },
   "resources/js/Pages/Dashboard/Index.jsx": {
+    "no-restricted-syntax": {
+      "count": 15
+    },
     "no-unused-vars": {
       "count": 8
     }
   },
+  "resources/js/Pages/Dashboard/Members/Form.jsx": {
+    "no-restricted-syntax": {
+      "count": 5
+    }
+  },
+  "resources/js/Pages/Dashboard/Members/Index.jsx": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "resources/js/Pages/Dashboard/Members/Show.jsx": {
+    "no-restricted-syntax": {
+      "count": 3
+    }
+  },
+  "resources/js/Pages/Dashboard/Payables/Index.jsx": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
   "resources/js/Pages/Dashboard/Payables/Show.jsx": {
+    "no-restricted-syntax": {
+      "count": 8
+    },
     "no-unused-vars": {
       "count": 1
+    }
+  },
+  "resources/js/Pages/Dashboard/PricingRules/Form.jsx": {
+    "no-restricted-syntax": {
+      "count": 6
+    }
+  },
+  "resources/js/Pages/Dashboard/PricingRules/Index.jsx": {
+    "no-restricted-syntax": {
+      "count": 3
     }
   },
   "resources/js/Pages/Dashboard/Products/Index.jsx": {
@@ -110,18 +448,104 @@
     }
   },
   "resources/js/Pages/Dashboard/PurchaseOrders/Index.jsx": {
+    "no-restricted-syntax": {
+      "count": 1
+    },
     "no-unused-vars": {
       "count": 1
     }
   },
+  "resources/js/Pages/Dashboard/PurchaseOrders/Show.jsx": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "resources/js/Pages/Dashboard/RawMaterials/Index.jsx": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "resources/js/Pages/Dashboard/Receivables/Index.jsx": {
+    "no-restricted-syntax": {
+      "count": 3
+    }
+  },
   "resources/js/Pages/Dashboard/Receivables/Show.jsx": {
+    "no-restricted-syntax": {
+      "count": 9
+    },
     "no-unused-vars": {
       "count": 1
+    }
+  },
+  "resources/js/Pages/Dashboard/Reports/Insights.jsx": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "resources/js/Pages/Dashboard/Reports/Insights/RepeatSummaryGrid.jsx": {
+    "no-restricted-syntax": {
+      "count": 4
+    }
+  },
+  "resources/js/Pages/Dashboard/Reports/Insights/SummaryGrid.jsx": {
+    "no-restricted-syntax": {
+      "count": 3
+    }
+  },
+  "resources/js/Pages/Dashboard/Reports/Insights/format.jsx": {
+    "no-restricted-syntax": {
+      "count": 6
+    }
+  },
+  "resources/js/Pages/Dashboard/Reports/Insights/useInsightsCharts.js": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "resources/js/Pages/Dashboard/Reports/KitchenSpeed.jsx": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "resources/js/Pages/Dashboard/Reports/KitchenUnprinted.jsx": {
+    "no-restricted-syntax": {
+      "count": 4
     }
   },
   "resources/js/Pages/Dashboard/Reports/Sales.jsx": {
     "no-unused-vars": {
       "count": 1
+    }
+  },
+  "resources/js/Pages/Dashboard/Reports/Tax.jsx": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "resources/js/Pages/Dashboard/SalesReturns/Form.jsx": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "resources/js/Pages/Dashboard/Settings/KitchenStations.jsx": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "resources/js/Pages/Dashboard/Settings/Loyalty.jsx": {
+    "no-restricted-syntax": {
+      "count": 4
+    }
+  },
+  "resources/js/Pages/Dashboard/Settings/Modifiers.jsx": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "resources/js/Pages/Dashboard/Settings/Payment.jsx": {
+    "no-restricted-syntax": {
+      "count": 3
     }
   },
   "resources/js/Pages/Dashboard/Settings/Printer.jsx": {
@@ -138,6 +562,9 @@
     "no-empty": {
       "count": 1
     },
+    "no-restricted-syntax": {
+      "count": 6
+    },
     "no-unused-vars": {
       "count": 4
     }
@@ -148,8 +575,26 @@
     }
   },
   "resources/js/Pages/Dashboard/StockTransfers/Index.jsx": {
+    "no-restricted-syntax": {
+      "count": 3
+    },
     "no-unused-vars": {
       "count": 1
+    }
+  },
+  "resources/js/Pages/Dashboard/StockTransfers/Show.jsx": {
+    "no-restricted-syntax": {
+      "count": 6
+    }
+  },
+  "resources/js/Pages/Dashboard/SupplierReturns/Index.jsx": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "resources/js/Pages/Dashboard/SupplierReturns/Show.jsx": {
+    "no-restricted-syntax": {
+      "count": 2
     }
   },
   "resources/js/Pages/Dashboard/Suppliers/Index.jsx": {
@@ -157,13 +602,54 @@
       "count": 1
     }
   },
+  "resources/js/Pages/Dashboard/Transactions/History.jsx": {
+    "no-restricted-syntax": {
+      "count": 6
+    }
+  },
   "resources/js/Pages/Dashboard/Transactions/Index.jsx": {
+    "no-restricted-syntax": {
+      "count": 6
+    },
     "no-unused-vars": {
       "count": 7
     }
   },
+  "resources/js/Pages/Dashboard/Transactions/Print.jsx": {
+    "no-restricted-syntax": {
+      "count": 3
+    }
+  },
   "resources/js/Pages/Dashboard/Users/Index.jsx": {
+    "no-restricted-syntax": {
+      "count": 2
+    },
     "no-unused-vars": {
+      "count": 1
+    }
+  },
+  "resources/js/Pages/Profile/Edit.jsx": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "resources/js/Pages/Profile/Partials/DeleteUserForm.jsx": {
+    "no-restricted-syntax": {
+      "count": 4
+    }
+  },
+  "resources/js/Pages/Profile/Partials/UpdatePasswordForm.jsx": {
+    "no-restricted-syntax": {
+      "count": 3
+    }
+  },
+  "resources/js/Pages/Profile/Partials/UpdateProfileInformationForm.jsx": {
+    "no-restricted-syntax": {
+      "count": 5
+    }
+  },
+  "resources/js/Pages/Public/Contributing.jsx": {
+    "no-restricted-syntax": {
       "count": 1
     }
   },
@@ -176,8 +662,36 @@
     "no-empty": {
       "count": 1
     },
+    "no-restricted-syntax": {
+      "count": 4
+    },
     "no-unused-vars": {
       "count": 1
+    }
+  },
+  "resources/js/Pages/Public/Features.jsx": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "resources/js/Pages/Public/ReadyScreen.jsx": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "resources/js/Pages/Public/Roadmap.jsx": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "resources/js/Pages/Public/TransactionDetail.jsx": {
+    "no-restricted-syntax": {
+      "count": 9
+    }
+  },
+  "resources/js/Pages/Welcome.jsx": {
+    "no-restricted-syntax": {
+      "count": 9
     }
   },
   "resources/js/Utils/Menu.test.jsx": {
@@ -196,6 +710,9 @@
     }
   },
   "resources/js/app.jsx": {
+    "no-restricted-syntax": {
+      "count": 1
+    },
     "no-unused-vars": {
       "count": 1
     }

@@ -16,6 +16,7 @@
   --color-primary-700: 67 56 202;
   --color-primary-800: 55 48 163;
   --color-primary-900: 49 46 129;
+  --color-primary-950: 30 27 75;
 
   /* Accent - Teal/Cyan */
   --color-accent-50: 236 254 255;
@@ -28,6 +29,7 @@
   --color-accent-700: 14 116 144;
   --color-accent-800: 21 94 117;
   --color-accent-900: 22 78 99;
+  --color-accent-950: 8 51 68;
 
   /* Success - Emerald */
   --color-success-50: 236 253 245;
@@ -40,6 +42,7 @@
   --color-success-700: 4 120 87;
   --color-success-800: 6 95 70;
   --color-success-900: 6 78 59;
+  --color-success-950: 2 44 34;
 
   /* Warning - Amber */
   --color-warning-50: 255 251 235;
@@ -52,6 +55,7 @@
   --color-warning-700: 180 83 9;
   --color-warning-800: 146 64 14;
   --color-warning-900: 120 53 15;
+  --color-warning-950: 69 26 3;
 
   /* Danger - Rose */
   --color-danger-50: 255 241 242;
@@ -64,6 +68,7 @@
   --color-danger-700: 190 18 60;
   --color-danger-800: 159 18 57;
   --color-danger-900: 136 19 55;
+  --color-danger-950: 76 5 25;
 
   /* Neutral - Slate */
   --color-slate-50: 248 250 252;
