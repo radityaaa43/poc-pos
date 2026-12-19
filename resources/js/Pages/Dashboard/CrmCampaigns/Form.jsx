@@ -1,13 +1,8 @@
 import React from "react";
 import { Head, useForm } from "@inertiajs/react";
 import Button from "@/Components/Dashboard/Button";
+import InputError from "@/Components/Dashboard/InputError";
 import { IconArrowLeft, IconBroadcast, IconDeviceFloppy } from "@tabler/icons-react";
-
-function InputError({ message }) {
-    if (!message) return null;
-
-    return <p className="mt-1 text-xs text-rose-500">{message}</p>;
-}
 
 export default function Form({ mode = "create", campaign = null, audienceOptions }) {
     const isEdit = mode === "edit";

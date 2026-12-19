@@ -16,7 +16,7 @@ export async function pick(page, button, name) {
 // Native confirm() dialogs (stock transfer actions) are accepted for the rest of the page's life.
 export const acceptDialogs = (page) => page.on('dialog', (dialog) => dialog.accept());
 
-// Confirms the SweetAlert delete dialog.
+// Confirms the house delete dialog (Dashboard/Modal).
 export const confirmDelete = (page) => page.getByRole('button', { name: 'Ya, Hapus!' }).click();
 
 // A product card on a grid page (products list, POS): its heading sits inside a `group` div.

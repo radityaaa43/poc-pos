@@ -4,7 +4,6 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { router } from "@inertiajs/react";
 import toast from "react-hot-toast";
-import Swal from "sweetalert2";
 import i18n from "@/i18n";
 import KitchenStations from "./KitchenStations";
 
@@ -31,7 +30,6 @@ vi.mock("@inertiajs/react", () => ({
 }));
 vi.mock("@/Layouts/DashboardLayout", () => ({ default: ({ children }) => children }));
 vi.mock("react-hot-toast", () => ({ default: { success: vi.fn(), error: vi.fn() } }));
-vi.mock("sweetalert2", () => ({ default: { fire: vi.fn() } }));
 
 const stations = [
     { id: 1, name: "Dapur", is_default: true, products_count: 0 },
@@ -125,13 +123,13 @@ describe("Kitchen stations page", () => {
     });
 
     it("deletes only after the confirmation, which states the rule", async () => {
-        Swal.fire.mockResolvedValue({ isConfirmed: true });
         render(<KitchenStations stations={stations} />);
 
         await userEvent.click(screen.getByRole("button", { name: "Hapus stasiun Bar" }));
 
-        expect(Swal.fire).toHaveBeenCalledTimes(1);
-        expect(Swal.fire.mock.calls[0][0].text).toMatch(/pindah ke Dapur/);
+        expect(await screen.findByRole("dialog")).toHaveTextContent(/pindah ke Dapur/);
+        expect(router.delete).not.toHaveBeenCalled();
+        await userEvent.click(screen.getByRole("button", { name: "Hapus" }));
         await waitFor(() => expect(router.delete).toHaveBeenCalledTimes(1));
         const [url, options] = router.delete.mock.calls[0];
         expect(url).toBe("/settings.kitchen-stations.destroy/2");
@@ -142,12 +140,12 @@ describe("Kitchen stations page", () => {
     });
 
     it("does not delete when the confirmation is cancelled", async () => {
-        Swal.fire.mockResolvedValue({ isConfirmed: false });
         render(<KitchenStations stations={stations} />);
 
         await userEvent.click(screen.getByRole("button", { name: "Hapus stasiun Bar" }));
+        await userEvent.click(await screen.findByRole("button", { name: "Batal" }));
 
-        await waitFor(() => expect(Swal.fire).toHaveBeenCalled());
+        await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
         expect(router.delete).not.toHaveBeenCalled();
     });
 

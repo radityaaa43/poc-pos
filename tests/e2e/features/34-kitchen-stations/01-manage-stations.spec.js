@@ -35,7 +35,7 @@ test.describe('34-kitchen-stations: manage stations', () => {
         await expect(page.getByRole('button', { name: `Ubah nama ${name}`, exact: true })).toHaveCount(0);
 
         await page.getByRole('button', { name: `Hapus stasiun ${renamed}` }).click();
-        await page.locator('.swal2-popup').getByRole('button', { name: 'Hapus', exact: true }).click();
+        await page.getByRole('dialog').getByRole('button', { name: 'Hapus', exact: true }).click();
         await expect(stationRow(page, renamed)).toHaveCount(0);
     });
 

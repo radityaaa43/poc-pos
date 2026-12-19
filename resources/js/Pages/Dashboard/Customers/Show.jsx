@@ -1,7 +1,7 @@
 import React from "react";
 import DashboardLayout from "@/Layouts/DashboardLayout";
 import { Head, Link, router, useForm } from "@inertiajs/react";
-import Swal from "sweetalert2";
+import useConfirm from "@/Components/Dashboard/ConfirmDialog";
 import { useTranslation } from "react-i18next";
 import hasAnyPermission from "@/Utils/Permission";
 import CreditLimitCard from "@/Components/Customers/CreditLimitCard";
@@ -55,17 +55,17 @@ export default function Show({
     const canApproveCredit = hasAnyPermission(["customers-credit-approve"]);
     const CreditTag = canApproveCredit ? "button" : "span"; // only approvers can switch the flag
 
+    const [confirm, confirmDialog] = useConfirm();
+
     const toggleCredit = async () => {
         const next = !customer.may_buy_on_credit;
-        const { isConfirmed } = await Swal.fire({
+        const confirmed = await confirm({
             title: t(next ? "customers.credit.confirmGrant" : "customers.credit.confirmRevoke"),
-            icon: "question",
-            showCancelButton: true,
-            confirmButtonText: t("customers.credit.yes"),
-            cancelButtonText: t("customers.credit.cancel"),
+            confirmText: t("customers.credit.yes"),
+            cancelText: t("customers.credit.cancel"),
         });
 
-        if (isConfirmed) {
+        if (confirmed) {
             router.patch(
                 route("customers.credit", customer.id),
                 { may_buy_on_credit: next },
@@ -84,6 +84,7 @@ export default function Show({
     return (
         <>
             <Head title={`Pelanggan - ${customer.name}`} />
+            {confirmDialog}
 
             <div className="w-full">
                 <div className="mb-6">

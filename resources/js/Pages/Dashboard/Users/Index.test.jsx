@@ -2,14 +2,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import toast from "react-hot-toast";
-import Swal from "sweetalert2";
 import Index from "./Index";
 
 const destroy = vi.fn();
 let pageProps;
 
 vi.mock("react-hot-toast", () => ({ default: { success: vi.fn(), error: vi.fn() } }));
-vi.mock("sweetalert2", () => ({ default: { fire: vi.fn() } }));
 vi.mock("@/Layouts/DashboardLayout", () => ({ default: ({ children }) => children }));
 vi.mock("@/Components/Dashboard/Search", () => ({ default: () => null }));
 vi.mock("@/Components/Dashboard/Pagination", () => ({ default: () => null }));
@@ -38,12 +36,24 @@ describe("Users page", () => {
     });
 
     it("does not announce a successful delete before the server has answered", async () => {
-        Swal.fire.mockResolvedValue({ isConfirmed: true });
         render(<Index />);
 
         await userEvent.click(screen.getAllByRole("button", { name: /hapus/i })[0]);
+        expect(await screen.findByRole("dialog")).toHaveTextContent("Hapus Pengguna?");
+        expect(destroy).not.toHaveBeenCalled();
+        await userEvent.click(screen.getByRole("button", { name: "Ya, Hapus!" }));
 
         await waitFor(() => expect(destroy).toHaveBeenCalled());
-        expect(Swal.fire).toHaveBeenCalledTimes(1);
+        expect(toast.success).not.toHaveBeenCalled();
+    });
+
+    it("keeps the user when the delete is cancelled", async () => {
+        render(<Index />);
+
+        await userEvent.click(screen.getAllByRole("button", { name: /hapus/i })[0]);
+        await userEvent.click(await screen.findByRole("button", { name: "Batal" }));
+
+        await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+        expect(destroy).not.toHaveBeenCalled();
     });
 });

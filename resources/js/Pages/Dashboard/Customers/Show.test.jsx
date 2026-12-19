@@ -2,12 +2,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { router } from "@inertiajs/react";
-import Swal from "sweetalert2";
 import Show from "./Show";
 
 let canApprove;
 
-vi.mock("sweetalert2", () => ({ default: { fire: vi.fn() } }));
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key) => key }) }));
 vi.mock("@/Layouts/DashboardLayout", () => ({ default: ({ children }) => children }));
 vi.mock("@/Utils/Permission", () => ({ default: () => canApprove }));
@@ -39,10 +37,12 @@ describe("Customer page: may buy on credit", () => {
     });
 
     it("lets an approver switch it on after confirming", async () => {
-        Swal.fire.mockResolvedValue({ isConfirmed: true });
         renderShow(false);
 
         await userEvent.click(screen.getByRole("switch"));
+        expect(await screen.findByRole("dialog")).toHaveTextContent("customers.credit.confirmGrant");
+        expect(router.patch).not.toHaveBeenCalled();
+        await userEvent.click(screen.getByRole("button", { name: "customers.credit.yes" }));
 
         await waitFor(() =>
             expect(router.patch).toHaveBeenCalledWith("/customers.credit/7", { may_buy_on_credit: true }, { preserveScroll: true })
@@ -50,12 +50,13 @@ describe("Customer page: may buy on credit", () => {
     });
 
     it("sends nothing when the approver cancels", async () => {
-        Swal.fire.mockResolvedValue({ isConfirmed: false });
         renderShow(true);
 
         await userEvent.click(screen.getByRole("switch"));
+        expect(await screen.findByRole("dialog")).toHaveTextContent("customers.credit.confirmRevoke");
+        await userEvent.click(screen.getByRole("button", { name: "customers.credit.cancel" }));
 
-        await waitFor(() => expect(Swal.fire).toHaveBeenCalled());
+        await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
         expect(router.patch).not.toHaveBeenCalled();
     });
 

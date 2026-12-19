@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { Head, useForm } from "@inertiajs/react";
 import axios from "axios";
 import Button from "@/Components/Dashboard/Button";
+import InputError from "@/Components/Dashboard/InputError";
 import {
     IconArrowLeft,
     IconChartInfographic,
@@ -28,11 +29,6 @@ const discountTypeOptions = [
     { value: "fixed_amount", label: "Potongan Nominal" },
     { value: "fixed_price", label: "Harga Final" },
 ];
-
-function InputError({ message }) {
-    if (!message) return null;
-    return <p className="mt-1 text-xs text-rose-500">{message}</p>;
-}
 
 function CardSection({ title, description, children }) {
     return (

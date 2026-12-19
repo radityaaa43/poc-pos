@@ -3,7 +3,7 @@ import { Head, router, useForm } from "@inertiajs/react";
 import { useTranslation } from "react-i18next";
 import { IconCalendarEvent, IconPlus } from "@tabler/icons-react";
 import toast from "react-hot-toast";
-import Swal from "sweetalert2";
+import useConfirm from "@/Components/Dashboard/ConfirmDialog";
 import DashboardLayout from "@/Layouts/DashboardLayout";
 import Input from "@/Components/Dashboard/Input";
 import Modal from "@/Components/Dashboard/Modal";
@@ -96,21 +96,21 @@ export default function Index({ reservations = [], tables = [], date, summary = 
         else post(route("dine-reservations.store"), options);
     };
 
+    const [confirm, confirmDialog] = useConfirm();
+
     const mark = async (reservation, status) => {
-        const { isConfirmed } = await Swal.fire({
+        const confirmed = await confirm({
             title: t("dineReservations.markTitle", {
                 name: reservation.guest_name,
                 status: t(`dineReservations.statuses.${status}`),
             }),
             text: t("dineReservations.markConfirm"),
-            icon: "question",
-            showCancelButton: true,
-            cancelButtonColor: "#64748b",
-            confirmButtonText: t(`dineReservations.actions.${status}`),
+            danger: status === "cancelled", // cancelling cannot be undone; arrived and no-show are not destructive
+            confirmText: t(`dineReservations.actions.${status}`),
             // Not the common "cancel": in Indonesian that is "Batal", which here is one of the marks.
-            cancelButtonText: t("common.buttons.back"),
+            cancelText: t("common.buttons.back"),
         });
-        if (!isConfirmed) return;
+        if (!confirmed) return;
 
         router.post(route("dine-reservations.mark", reservation.id), { status }, {
             preserveScroll: true,
@@ -142,6 +142,7 @@ export default function Index({ reservations = [], tables = [], date, summary = 
     return (
         <>
             <Head title={t("dineReservations.title")} />
+            {confirmDialog}
 
             <div className="mb-6 flex flex-col sm:flex-row justify-between items-start sm:items-end gap-4">
                 <h1 className="text-2xl font-bold text-slate-900 dark:text-white flex items-center gap-2">

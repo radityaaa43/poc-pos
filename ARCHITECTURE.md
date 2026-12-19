@@ -31,7 +31,7 @@ Dokumen ini menjelaskan bagaimana sistem disusun: lapisan-lapisan aplikasi, alur
 | WhatsApp | Node.js + Express + whatsapp-web.js (Puppeteer) | `whatsapp-service/`, port 3001 |
 | i18n | react-i18next + `lang/` Laravel | `id` dan `en` |
 | Offline/PWA | Service Worker (`public/sw.js`) + IndexedDB (`idb`) | Antrian transaksi offline |
-| UI libs | @tabler/icons-react, chart.js, sweetalert2, react-hot-toast, driver.js (product tour), @headlessui/react | |
+| UI libs | @tabler/icons-react, chart.js, react-hot-toast, driver.js (product tour), @headlessui/react | |
 
 ---
 

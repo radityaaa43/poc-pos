@@ -1,10 +1,9 @@
 import { useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { router } from "@inertiajs/react";
 import toast from "react-hot-toast";
-import Swal from "sweetalert2";
 import i18n from "@/i18n";
 import Reservations from "./Index";
 
@@ -32,7 +31,6 @@ vi.mock("@inertiajs/react", () => ({
 }));
 vi.mock("@/Layouts/DashboardLayout", () => ({ default: ({ children }) => children }));
 vi.mock("react-hot-toast", () => ({ default: { success: vi.fn(), error: vi.fn() } }));
-vi.mock("sweetalert2", () => ({ default: { fire: vi.fn() } }));
 
 const row = (over) => ({
     id: 1, guest_name: "Budi", phone: "+62 812-0000-1111", party_size: 4, dine_table_id: 7, note: "Dekat jendela",
@@ -100,25 +98,28 @@ describe("Reservations page", () => {
     it.each([["Datang", "arrived"], ["Tidak datang", "no_show"], ["Batal", "cancelled"]])(
         "marks %s only after the confirmation",
         async (label, status) => {
-            Swal.fire.mockResolvedValueOnce({ isConfirmed: false }).mockResolvedValueOnce({ isConfirmed: true });
             const user = userEvent.setup();
             page();
 
             await user.click(screen.getByRole("button", { name: `${label}: Budi` }));
+            expect(await screen.findByRole("dialog")).toHaveTextContent("Tanda ini tidak bisa diubah lagi.");
+            await user.click(screen.getByRole("button", { name: "Kembali" }));
+            await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
             expect(router.post).not.toHaveBeenCalled();
 
             await user.click(screen.getByRole("button", { name: `${label}: Budi` }));
+            await user.click(await screen.findByRole("button", { name: label }));
             expect(router.post).toHaveBeenCalledWith("/dine-reservations.mark/1", { status }, expect.anything());
         },
     );
 
     it("tells the user when someone else already marked it", async () => {
-        Swal.fire.mockResolvedValue({ isConfirmed: true });
         router.post.mockImplementation((url, data, options) => options.onError({ status: "Sudah ditandai." }));
         const user = userEvent.setup();
         page();
 
         await user.click(screen.getByRole("button", { name: "Datang: Budi" }));
+        await user.click(await screen.findByRole("button", { name: "Datang" }));
 
         expect(toast.error).toHaveBeenCalledWith("Sudah ditandai.");
     });

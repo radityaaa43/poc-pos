@@ -3,7 +3,7 @@ import { Head, router, useForm } from "@inertiajs/react";
 import { useTranslation } from "react-i18next";
 import { IconPencil, IconPlus, IconToolsKitchen2, IconTrash } from "@tabler/icons-react";
 import toast from "react-hot-toast";
-import Swal from "sweetalert2";
+import useConfirm from "@/Components/Dashboard/ConfirmDialog";
 import DashboardLayout from "@/Layouts/DashboardLayout";
 import Input from "@/Components/Dashboard/Input";
 import Modal from "@/Components/Dashboard/Modal";
@@ -35,19 +35,18 @@ export default function KitchenStations({ stations = [] }) {
         else post(route("settings.kitchen-stations.store"), options);
     };
 
+    const [confirm, confirmDialog] = useConfirm();
+
     const handleDelete = async (station) => {
         const defaultName = stations.find((s) => s.is_default)?.name;
-        const { isConfirmed } = await Swal.fire({
+        const confirmed = await confirm({
             title: t("kitchenStations.deleteTitle", { name: station.name }),
             text: t("kitchenStations.deleteConfirm", { default: defaultName }),
-            icon: "warning",
-            showCancelButton: true,
-            confirmButtonColor: "#ef4444",
-            cancelButtonColor: "#64748b",
-            confirmButtonText: t("common.buttons.delete"),
-            cancelButtonText: t("common.buttons.cancel"),
+            danger: true,
+            confirmText: t("common.buttons.delete"),
+            cancelText: t("common.buttons.cancel"),
         });
-        if (!isConfirmed) return;
+        if (!confirmed) return;
 
         router.delete(route("settings.kitchen-stations.destroy", station.id), {
             onSuccess: () => toast.success(t("kitchenStations.deleted")),
@@ -58,6 +57,7 @@ export default function KitchenStations({ stations = [] }) {
     return (
         <>
             <Head title={t("kitchenStations.title")} />
+            {confirmDialog}
 
             <div className="mb-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                 <h1 className="text-2xl font-bold text-slate-900 dark:text-white flex items-center gap-2">

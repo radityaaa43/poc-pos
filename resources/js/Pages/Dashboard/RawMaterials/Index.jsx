@@ -7,7 +7,7 @@ import Table from "@/Components/Dashboard/Table";
 import Pagination from "@/Components/Dashboard/Pagination";
 import { useAuthorization } from "@/Utils/authorization";
 import { IconCirclePlus, IconDatabaseOff, IconPencilCog, IconTrash } from "@tabler/icons-react";
-import Swal from "sweetalert2";
+import useConfirm from "@/Components/Dashboard/ConfirmDialog";
 import toast from "react-hot-toast";
 
 const formatCurrency = (value = 0) =>
@@ -22,37 +22,35 @@ const formatNumber = (value) => new Intl.NumberFormat("id-ID").format(value);
 
 const PURCHASED_BY = { central: "Pusat", outlet: "Outlet" };
 
-// Not the shared delete Button: it announces success before the server answers, and
-// this screen can refuse the delete (recipe component, stock history).
-const confirmDelete = (material) =>
-    Swal.fire({
-        title: `Hapus ${material.title}?`,
-        text: "Data yang dihapus tidak dapat dikembalikan!",
-        icon: "warning",
-        showCancelButton: true,
-        confirmButtonColor: "#6366f1",
-        cancelButtonColor: "#64748b",
-        confirmButtonText: "Ya, Hapus!",
-        cancelButtonText: "Batal",
-    }).then((result) => {
-        if (!result.isConfirmed) return;
-        router.delete(route("raw-materials.destroy", material.id), {
-            preserveScroll: true,
-            onSuccess: () => toast.success("Bahan baku berhasil dihapus"),
-            onError: (errors) => toast.error(errors.delete ?? "Gagal menghapus bahan baku"),
-        });
-    });
-
 export default function Index({ materials, warehouses }) {
     const { can } = useAuthorization();
     const canCreate = can("products-create");
     const canEdit = can("products-edit");
     const canDelete = can("products-delete");
+    const [confirm, confirmDialog] = useConfirm();
+
+    // Not the shared delete Button: this screen words its own results (recipe component, stock history).
+    const confirmDelete = async (material) => {
+        const confirmed = await confirm({
+            title: `Hapus ${material.title}?`,
+            text: "Data yang dihapus tidak dapat dikembalikan!",
+            danger: true,
+            confirmText: "Ya, Hapus!",
+            cancelText: "Batal",
+        });
+        if (!confirmed) return;
+        router.delete(route("raw-materials.destroy", material.id), {
+            preserveScroll: true,
+            onSuccess: () => toast.success("Bahan baku berhasil dihapus"),
+            onError: (errors) => toast.error(errors.delete ?? "Gagal menghapus bahan baku"),
+        });
+    };
     const hasActions = canEdit || canDelete;
 
     return (
         <>
             <Head title="Bahan Baku" />
+            {confirmDialog}
 
             <div className="mb-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                 <div>

@@ -18,7 +18,7 @@ import Table from "@/Components/Dashboard/Table";
 import Checkbox from "@/Components/Dashboard/Checkbox";
 import Pagination from "@/Components/Dashboard/Pagination";
 import { useAuthorization } from "@/Utils/authorization";
-import Swal from "sweetalert2";
+import useConfirm from "@/Components/Dashboard/ConfirmDialog";
 import toast from "react-hot-toast";
 
 // User Card for Grid View
@@ -157,27 +157,26 @@ export default function Index() {
         if (flash?.error) toast.error(flash.error);
     }, [flash]);
 
+    const [confirm, confirmDialog] = useConfirm();
+
     const deleteData = async (id) => {
-        Swal.fire({
+        const confirmed = await confirm({
             title: "Hapus Pengguna?",
             text: "Data yang dihapus tidak dapat dikembalikan!",
-            icon: "warning",
-            showCancelButton: true,
-            confirmButtonColor: "#ef4444",
-            cancelButtonColor: "#64748b",
-            confirmButtonText: "Ya, Hapus!",
-            cancelButtonText: "Batal",
-        }).then((result) => {
-            if (result.isConfirmed) {
-                destroy(route("users.destroy", [id]));
-                setData("selectedUser", []);
-            }
+            danger: true,
+            confirmText: "Ya, Hapus!",
+            cancelText: "Batal",
         });
+        if (confirmed) {
+            destroy(route("users.destroy", [id]));
+            setData("selectedUser", []);
+        }
     };
 
     return (
         <>
             <Head title="Pengguna" />
+            {confirmDialog}
 
             {/* Header */}
             <div className="mb-6">
