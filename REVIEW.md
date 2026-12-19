@@ -46,6 +46,8 @@ Also check:
 - **Status guards:** a status check that gates a write (draft, open, pending, ...) runs on the row
   locked with `lockForUpdate()` inside the write's `DB::transaction`. A check before the
   transaction, or on an unlocked copy, lets a concurrent request slip past it; that is 🔴 (#785).
+- **Design:** a UI change follows [`DESIGN.md`](DESIGN.md): colour roles, house components, the
+  feedback pattern and touch targets.
 
 ## Severity
 
