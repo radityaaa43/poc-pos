@@ -15,8 +15,9 @@ test.describe('51-suppliers', () => {
 
         // Suppliers: allowed, including adding one.
         await page.goto('/dashboard/suppliers');
-        await page.locator('form').getByRole('textbox').first().fill(name);
-        await page.getByRole('button', { name: 'Simpan' }).click();
+        await page.getByRole('button', { name: 'Tambah Supplier' }).click();
+        await page.getByRole('dialog').getByLabel('Nama').fill(name);
+        await page.getByRole('dialog').getByRole('button', { name: 'Simpan' }).click();
         await expect(page.getByText(name)).toBeVisible();
 
         // Payables: allowed.

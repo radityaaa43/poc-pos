@@ -42,6 +42,8 @@ test.describe('47-low-stock-alerts', () => {
         // Product stock is raised through an opname, the only way to change it by hand.
         const counter = await asRole(role('stock-opname'));
         await counter.goto('/dashboard/stock-opnames/create');
+        const warehouse = counter.getByLabel('Gudang / Cabang');
+        await warehouse.selectOption(await warehouse.locator('option:not([value=""])').first().getAttribute('value'));
         await counter.getByRole('button', { name: 'Buat Sesi' }).click();
         await counter.getByRole('button', { name: 'Tambah Produk' }).click();
         await counter.getByPlaceholder('Cari nama produk, barcode, atau SKU...').fill(product);
@@ -53,7 +55,7 @@ test.describe('47-low-stock-alerts', () => {
         await expect(counter.getByText('Item opname diperbarui')).toBeVisible();
         await counter.getByRole('button', { name: 'Finalize Stock Opname' }).click();
         await counter.getByRole('dialog').getByRole('button', { name: 'Finalisasi', exact: true }).click();
-        await expect(counter.getByText('Finalized', { exact: true })).toBeVisible();
+        await expect(counter.getByText('Difinalisasi', { exact: true })).toBeVisible();
 
         await page.reload();
         await bell(page).click();

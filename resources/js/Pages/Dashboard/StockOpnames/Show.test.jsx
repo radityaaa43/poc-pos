@@ -93,3 +93,38 @@ describe("StockOpname finalise", () => {
         expect(within(dialog).getByText(text)).toBeInTheDocument();
     });
 });
+
+describe("StockOpname unsaved counts", () => {
+    const page = (items, status = "draft") => (
+        <Show stockOpname={{ id: 4, code: "SO-0004", status, items }} availableProducts={[]} productFilters={{}} />
+    );
+    const fields = () => screen.getAllByRole("spinbutton");
+
+    it("keeps what was typed in the other rows after one row is saved", async () => {
+        const view = render(page([item(1, null), item(2, null)]));
+        await userEvent.type(fields()[0], "5");
+        await userEvent.type(fields()[1], "3");
+        await userEvent.type(screen.getAllByRole("textbox")[1], "Rusak");
+
+        // The save reloads the props; the server answers with its own value for the saved row.
+        view.rerender(page([{ ...item(1, 4), adjustment_reason: "Hilang" }, item(2, null)]));
+
+        expect(fields()[0]).toHaveValue(4);
+        expect(screen.getAllByRole("textbox")[0]).toHaveValue("Hilang");
+        expect(fields()[1]).toHaveValue(3);
+        expect(screen.getAllByRole("textbox")[1]).toHaveValue("Rusak");
+        expect(screen.getByText("-2")).toBeInTheDocument();
+        expect(
+            within(await open()).getByText(`${text} 1 item belum dihitung; stoknya tidak berubah. 1 item sudah diisi tetapi belum disimpan; angkanya tidak ikut.`),
+        ).toBeInTheDocument();
+    });
+
+    it("shows the saved values once the session is finalised", async () => {
+        const view = render(page([item(1, null)]));
+        await userEvent.type(fields()[0], "5");
+
+        view.rerender(page([item(1, null)], "finalized"));
+
+        expect(fields()[0]).toHaveValue(null);
+    });
+});

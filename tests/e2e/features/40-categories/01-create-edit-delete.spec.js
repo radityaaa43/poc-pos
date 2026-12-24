@@ -27,6 +27,7 @@ test.describe('40-categories', () => {
         await expect(page.getByText('Kategori berhasil diperbarui')).toBeVisible();
         await page.getByPlaceholder('Cari kategori...').fill(renamed);
         await page.getByPlaceholder('Cari kategori...').press('Enter');
+        await page.waitForURL((url) => url.searchParams.get('search') === renamed);
         await expect(page.getByRole('heading', { name: renamed })).toBeVisible();
 
         await page.getByRole('heading', { name: renamed }).hover();

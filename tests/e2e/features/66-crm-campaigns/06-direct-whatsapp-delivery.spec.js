@@ -16,7 +16,7 @@ test.describe('CRM campaigns: direct WhatsApp delivery', () => {
         await page.getByLabel('Simpan sebagai draft').uncheck();
         await page.getByRole('button', { name: 'Simpan Campaign' }).click();
 
-        await expect(page.getByRole('row').filter({ hasText: customerName })).toContainText('sent');
-        await expect(page.getByText(/status processed/)).toBeVisible();
+        await expect(page.getByRole('row').filter({ hasText: customerName })).toContainText('Terkirim');
+        await expect(page.getByText(/status Selesai/)).toBeVisible();
     });
 });

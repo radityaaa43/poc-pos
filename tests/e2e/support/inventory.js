@@ -21,8 +21,7 @@ export const card = (page, title) => page.locator('div.group', { has: page.getBy
 
 // Opens the edit page of the product the list is filtered to.
 export async function openEdit(page, title) {
-    await page.goto(`/dashboard/products?search=${title}`);
-    await card(page, title).hover();
+    await page.goto(`/dashboard/products?type=all&search=${title}`);
     await card(page, title).locator('a[href$="/edit"]').click();
 }
 

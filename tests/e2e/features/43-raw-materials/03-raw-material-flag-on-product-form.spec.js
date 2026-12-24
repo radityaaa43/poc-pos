@@ -22,7 +22,7 @@ test.describe('43-raw-materials', () => {
         await expect(page.getByText('Produk berhasil ditambahkan')).toBeVisible();
 
         // The product list marks it, the raw material list holds it, and the edit form keeps the box ticked.
-        await page.goto(`/dashboard/products?search=${title}`);
+        await page.goto(`/dashboard/products?type=raw&search=${title}`);
         await expect(card(page, title)).toContainText('Bahan Baku');
         await page.goto(`/dashboard/raw-materials?search=${title}`);
         await expect(page.getByRole('row').filter({ hasText: title })).toBeVisible();

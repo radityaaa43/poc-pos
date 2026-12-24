@@ -14,8 +14,8 @@ test.describe('CRM reminders: queue', () => {
         await expect(page.getByRole('heading', { name: 'CRM Reminders' }).first()).toBeVisible();
 
         const due = page.getByRole('row').filter({ hasText: dueName });
-        await expect(due).toContainText('due_date_reminder');
-        await expect(due).toContainText('ready');
+        await expect(due).toContainText('Pengingat Jatuh Tempo');
+        await expect(due).toContainText('Siap Dikirim');
         await expect(due).toContainText('1 target');
         // The quick action opens the prepared WhatsApp message for the customer.
         await expect(due.getByRole('link', { name: customerName })).toHaveAttribute('href', /https:\/\/wa\.me\//);
@@ -23,13 +23,13 @@ test.describe('CRM reminders: queue', () => {
 
         // Filters narrow the queue.
         const [type, status] = [page.locator('select').nth(0), page.locator('select').nth(1)];
-        await type.selectOption({ label: 'Due Date Reminder' });
+        await type.selectOption({ label: 'Pengingat Jatuh Tempo' });
         await expect(page.getByRole('row').filter({ hasText: dueName })).toBeVisible();
         await expect(page.getByRole('row').filter({ hasText: promoName })).toHaveCount(0);
         await type.selectOption({ label: 'Semua Tipe' });
         // Wait for the unfiltered list before the next filter: the page builds the query from the last response.
         await expect(page.getByRole('row').filter({ hasText: promoName })).toBeVisible();
-        await status.selectOption({ label: 'Processed' });
+        await status.selectOption({ label: 'Selesai' });
         await expect(page.getByRole('row').filter({ hasText: promoName })).toBeVisible();
         await expect(page.getByRole('row').filter({ hasText: dueName })).toHaveCount(0);
     });

@@ -1,5 +1,6 @@
 import React from "react";
 import DashboardLayout from "@/Layouts/DashboardLayout";
+import { useTranslation } from "react-i18next";
 import { Head, Link, router } from "@inertiajs/react";
 import Button from "@/Components/Dashboard/Button";
 import Pagination from "@/Components/Dashboard/Pagination";
@@ -7,7 +8,7 @@ import Table from "@/Components/Dashboard/Table";
 import { IconBroadcast, IconCirclePlus, IconPencil, IconTrash } from "@tabler/icons-react";
 import { useAuthorization } from "@/Utils/authorization";
 
-const statusBadge = (status) => {
+const statusBadge = (status, label) => {
     const classes = {
         draft: "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300",
         ready: "bg-primary-100 text-primary-700 dark:bg-primary-950/30 dark:text-primary-300",
@@ -15,10 +16,11 @@ const statusBadge = (status) => {
         cancelled: "bg-rose-100 text-rose-700 dark:bg-rose-950/30 dark:text-rose-300",
     };
 
-    return <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${classes[status] || classes.draft}`}>{status}</span>;
+    return <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${classes[status] || classes.draft}`}>{label}</span>;
 };
 
 export default function Index({ campaigns, filters }) {
+    const { t } = useTranslation();
     const { can } = useAuthorization();
     const handleFilterChange = (key, value) => {
         router.get(route("crm-campaigns.index"), { ...filters, [key]: value }, { preserveState: true, replace: true });
@@ -54,10 +56,10 @@ export default function Index({ campaigns, filters }) {
                             className="h-11 rounded-xl border border-slate-200 bg-slate-50 px-4 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
                         >
                             <option value="">Semua Tipe</option>
-                            <option value="promo_broadcast">Promo Broadcast</option>
-                            <option value="invoice_share">Invoice Share</option>
-                            <option value="due_date_reminder">Due Date Reminder</option>
-                            <option value="repeat_order_reminder">Repeat Order Reminder</option>
+                            <option value="promo_broadcast">{t("campaigns.types.promo_broadcast")}</option>
+                            <option value="invoice_share">{t("campaigns.types.invoice_share")}</option>
+                            <option value="due_date_reminder">{t("campaigns.types.due_date_reminder")}</option>
+                            <option value="repeat_order_reminder">{t("campaigns.types.repeat_order_reminder")}</option>
                         </select>
                         <select
                             value={filters.status || ""}
@@ -65,10 +67,10 @@ export default function Index({ campaigns, filters }) {
                             className="h-11 rounded-xl border border-slate-200 bg-slate-50 px-4 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
                         >
                             <option value="">Semua Status</option>
-                            <option value="draft">Draft</option>
-                            <option value="ready">Ready</option>
-                            <option value="processed">Processed</option>
-                            <option value="cancelled">Cancelled</option>
+                            <option value="draft">{t("campaigns.status.draft")}</option>
+                            <option value="ready">{t("campaigns.status.ready")}</option>
+                            <option value="processed">{t("campaigns.status.processed")}</option>
+                            <option value="cancelled">{t("campaigns.status.cancelled")}</option>
                         </select>
                     </div>
                 </div>
@@ -96,9 +98,9 @@ export default function Index({ campaigns, filters }) {
                                                 Dibuat oleh {campaign.creator?.name || "-"}
                                             </p>
                                         </Table.Td>
-                                        <Table.Td>{campaign.type}</Table.Td>
-                                        <Table.Td>{statusBadge(campaign.status)}</Table.Td>
-                                        <Table.Td>{campaign.logs_count}</Table.Td>
+                                        <Table.Td>{t(`campaigns.types.${campaign.type}`)}</Table.Td>
+                                        <Table.Td>{statusBadge(campaign.status, t(`campaigns.status.${campaign.status}`))}</Table.Td>
+                                        <Table.Td className="tabular-nums">{campaign.logs_count}</Table.Td>
                                         <Table.Td className="text-center">
                                             <div className="flex items-center justify-center gap-2">
                                                 {can("crm-campaigns-update") && (

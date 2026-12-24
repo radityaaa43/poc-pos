@@ -5,12 +5,16 @@ import Textarea from "@/Components/Dashboard/TextArea";
 import Button from "@/Components/Dashboard/Button";
 import { IconArrowLeft, IconClipboardCheck } from "@tabler/icons-react";
 import toast from "react-hot-toast";
+import { useTranslation } from "react-i18next";
 
 export default function Create({ warehouses = [] }) {
+    const { t } = useTranslation();
     const { errors } = usePage().props;
+    // With several warehouses the count must not start on whichever happens to be first.
+    const mustChoose = warehouses.length > 1;
     const { data, setData, post, processing } = useForm({
         notes: "",
-        warehouse_id: warehouses.length > 0 ? warehouses[0].id : "",
+        warehouse_id: warehouses.length === 1 ? warehouses[0].id : "",
     });
 
     const submit = (event) => {
@@ -42,14 +46,17 @@ export default function Create({ warehouses = [] }) {
             <form onSubmit={submit} className="max-w-3xl">
                 <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
                     <div className="mb-4">
-                        <label className="mb-1 block text-sm font-semibold text-slate-700 dark:text-slate-200">
+                        <label htmlFor="opname-warehouse" className="mb-1 block text-sm font-semibold text-slate-700 dark:text-slate-200">
                             Gudang / Cabang
                         </label>
                         <select
+                            id="opname-warehouse"
+                            required={mustChoose}
                             value={data.warehouse_id}
                             onChange={(e) => setData("warehouse_id", e.target.value)}
                             className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm text-slate-800 outline-none transition focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
                         >
+                            {mustChoose && <option value="">{t("stock.opname.chooseWarehouse")}</option>}
                             {warehouses.map((w) => (
                                 <option key={w.id} value={w.id}>
                                     {w.code} — {w.name}

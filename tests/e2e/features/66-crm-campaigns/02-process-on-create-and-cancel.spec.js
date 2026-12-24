@@ -18,15 +18,15 @@ test.describe('CRM campaigns: process on create and cancel', () => {
 
         await expect(page.getByRole('heading', { name: liveName })).toBeVisible();
         await expect(page.getByRole('row').filter({ hasText: customerName })).toBeVisible();
-        await expect(page.getByText(/status draft/)).toHaveCount(0);
+        await expect(page.getByText(/status Draft/)).toHaveCount(0);
 
         // A second campaign is kept as a draft, then cancelled.
         await page.goto('/dashboard/crm-campaigns/create');
         await field(page, 'Nama Campaign').fill(draftName);
         await page.getByRole('button', { name: 'Simpan Campaign' }).click();
-        await expect(page.getByText(/status draft/)).toBeVisible();
+        await expect(page.getByText(/status Draft/)).toBeVisible();
         await page.getByRole('button', { name: 'Batalkan' }).click();
-        await expect(page.getByText(/status cancelled/)).toBeVisible();
+        await expect(page.getByText(/status Dibatalkan/)).toBeVisible();
         await expect(page.getByRole('button', { name: 'Batalkan' })).toHaveCount(0);
         await expect(page.getByRole('button', { name: 'Proses Audience' })).toHaveCount(0);
     });

@@ -16,6 +16,7 @@ use App\Services\OutletAccessService;
 use App\Services\StockMutationService;
 use App\Services\TaxService;
 use Closure;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Storage;
@@ -38,9 +39,14 @@ class ProductController extends Controller
      */
     public function index(Request $request)
     {
+        // Raw materials stay off the first screen; anything but the other two choices means sale products.
+        $type = in_array($request->input('type'), ['raw', 'all'], true) ? $request->input('type') : 'sellable';
+
         $products = Product::when($request->search, function ($products, $search) {
             $products = $products->where('title', 'like', '%'.$search.'%');
-        })->with('category', 'components')->latest()->paginate($this->perPage())->withQueryString();
+        })
+            ->when($type !== 'all', fn ($products) => $products->where('is_raw_material', $type === 'raw'))
+            ->with('category', 'components')->latest()->paginate($this->perPage())->withQueryString();
 
         // A recipe's cost is its components' cost in the active outlet; a plain product shows its typed buy price.
         $warehouseId = $this->outletAccessService->costWarehouseId($request);
@@ -54,6 +60,8 @@ class ProductController extends Controller
         return Inertia::render('Dashboard/Products/Index', [
             'products' => $products,
             'warehouses' => $warehouses,
+            'filters' => ['search' => $request->input('search'), 'type' => $type],
+            'hasProducts' => Product::exists(), // tells an empty shop from a search or filter with no match
         ]);
     }
 
@@ -167,7 +175,7 @@ class ProductController extends Controller
         );
 
         // redirect
-        return to_route('products.index');
+        return $this->backToList($request);
     }
 
     /**
@@ -272,7 +280,7 @@ class ProductController extends Controller
             $this->syncModifierGroups($request, $product);
             $this->logProductUpdate($product, $before);
 
-            return to_route('products.index');
+            return $this->backToList($request);
         }
 
         // update product without image
@@ -306,7 +314,7 @@ class ProductController extends Controller
         $this->logProductUpdate($product, $before);
 
         // redirect
-        return to_route('products.index');
+        return $this->backToList($request);
     }
 
     /**
@@ -338,6 +346,12 @@ class ProductController extends Controller
     }
 
     /** The groups the form may attach; none without modifiers-manage, which hides the field (REQ-008 AC-05). */
+    /** The list hides raw materials by default, so a saved one returns to its own filter. */
+    private function backToList(Request $request): RedirectResponse
+    {
+        return to_route('products.index', $request->boolean('is_raw_material') ? ['type' => 'raw'] : []);
+    }
+
     private function modifierGroupChoices(Request $request)
     {
         return $request->user()->can('modifiers-manage')

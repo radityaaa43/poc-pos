@@ -25,6 +25,7 @@ import BarcodePrintModal from "@/Components/Barcode/BarcodePrintModal";
 import { useAuthorization } from "@/Utils/authorization";
 import { router } from "@inertiajs/react";
 import toast from "react-hot-toast";
+import { useTranslation } from "react-i18next";
 
 const formatCurrency = (value = 0) =>
     new Intl.NumberFormat("id-ID", {
@@ -44,6 +45,7 @@ function ProductCard({
     canUpdate,
     canDelete,
 }) {
+    const { t } = useTranslation();
     const rowNumber = index + 1 + (currentPage - 1) * perPage;
     const lowStock = product.stock > 0 && product.stock <= 5;
     const outOfStock = product.stock === 0;
@@ -111,30 +113,6 @@ function ProductCard({
                         </span>
                     )}
                 </div>
-
-                {/* Action Buttons Overlay */}
-                {(canUpdate || canDelete) && (
-                    <div className="absolute inset-0 bg-slate-900/0 group-hover:bg-slate-900/40 transition-all flex items-center justify-center gap-2 opacity-0 group-hover:opacity-100">
-                        {canUpdate && (
-                            <Link
-                                href={route("products.edit", product.id)}
-                                className="p-2.5 rounded-xl bg-white text-warning-600 hover:bg-warning-50 shadow-lg transition-colors"
-                            >
-                                <IconPencilCog size={18} />
-                            </Link>
-                        )}
-                        {canDelete && (
-                            <Button
-                                type={"delete"}
-                                icon={<IconTrash size={18} />}
-                                className={
-                                    "p-2.5 rounded-xl bg-white text-danger-600 hover:bg-danger-50 shadow-lg"
-                                }
-                                url={route("products.destroy", product.id)}
-                            />
-                        )}
-                    </div>
-                )}
             </div>
 
             {/* Product Info */}
@@ -184,12 +162,40 @@ function ProductCard({
                         )}
                     </div>
                 </div>
+
+                {(canUpdate || canDelete) && (
+                    <div className="mt-3 flex flex-wrap gap-2">
+                        {canUpdate && (
+                            <Link
+                                href={route("products.edit", product.id)}
+                                aria-label={`${t("common.buttons.edit")} ${product.title}`}
+                                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-warning-200 bg-warning-100 px-2 py-2 text-xs font-semibold text-warning-700 hover:bg-warning-200 dark:hover:bg-warning-900 dark:border-warning-800 dark:bg-warning-900/50 dark:text-warning-400"
+                            >
+                                <IconPencilCog size={16} />
+                                {t("common.buttons.edit")}
+                            </Link>
+                        )}
+                        {canDelete && (
+                            <Button
+                                type={"delete"}
+                                icon={<IconTrash size={16} />}
+                                label={t("common.buttons.delete")}
+                                aria-label={`${t("common.buttons.delete")} ${product.title}`}
+                                className={
+                                    "flex-1 border border-danger-200 bg-danger-100 text-xs font-semibold text-danger-700 hover:bg-danger-200 dark:hover:bg-danger-900 dark:border-danger-800 dark:bg-danger-900/50 dark:text-danger-400"
+                                }
+                                url={route("products.destroy", product.id)}
+                            />
+                        )}
+                    </div>
+                )}
             </div>
         </div>
     );
 }
 
-export default function Index({ products }) {
+export default function Index({ products, filters, hasProducts }) {
+    const { t } = useTranslation();
     const { can } = useAuthorization();
     const [viewMode, setViewMode] = useState("grid"); // 'grid' | 'list'
     const [showBarcodeModal, setShowBarcodeModal] = useState(false);
@@ -234,6 +240,16 @@ export default function Index({ products }) {
         } else {
             setSelectedProducts([...products.data]);
         }
+    };
+
+    const changeType = (type) => {
+        // A selection must not reach products the new filter hides.
+        setSelectedProducts([]);
+        router.get(
+            route("products.index"),
+            { search: filters.search || undefined, type },
+            { preserveState: true, replace: true }
+        );
     };
 
     const isProductSelected = (productId) =>
@@ -319,13 +335,29 @@ export default function Index({ products }) {
                 data-tour="products-search"
                 className="mb-4 flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-3"
             >
-                <div className="flex items-center gap-3">
+                <div className="flex flex-wrap items-center gap-3">
                     <div className="w-full sm:w-80">
                         <Search
-                            url={route("products.index")}
+                            url={
+                                filters.type === "sellable"
+                                    ? route("products.index")
+                                    : route("products.index", { type: filters.type })
+                            }
                             placeholder="Cari produk..."
                         />
                     </div>
+                    <label className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-400">
+                        {t("products.typeFilter.label")}
+                        <select
+                            value={filters.type}
+                            onChange={(event) => changeType(event.target.value)}
+                            className="rounded-lg border border-slate-200 bg-white py-2 pl-3 pr-8 text-sm text-slate-700 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-200"
+                        >
+                            <option value="sellable">{t("products.typeFilter.sellable")}</option>
+                            <option value="raw">{t("products.typeFilter.raw")}</option>
+                            <option value="all">{t("common.labels.all")}</option>
+                        </select>
+                    </label>
                     {/* Select All Checkbox */}
                     <label className="flex items-center gap-2 cursor-pointer">
                         <input
@@ -338,7 +370,7 @@ export default function Index({ products }) {
                             onChange={toggleSelectAll}
                             className="w-4 h-4 rounded border-slate-300 text-primary-500 focus:ring-primary-500"
                         />
-                        <span className="text-sm text-slate-600 dark:text-slate-400 hidden sm:inline">
+                        <span className="text-sm text-slate-600 dark:text-slate-400 sr-only sm:not-sr-only">
                             Pilih Semua
                         </span>
                     </label>
@@ -380,7 +412,7 @@ export default function Index({ products }) {
             </div>
 
             {/* Content */}
-            <div data-tour="products-list" className="contents">
+            <div data-tour="products-list" className="contents tabular-nums">
             {products.data.length > 0 ? (
                 viewMode === "grid" ? (
                     /* Grid View */
@@ -487,6 +519,8 @@ export default function Index({ products }) {
                                                 {canEditProducts && (
                                                     <Button
                                                         type={"edit"}
+                                                        aria-label={`${t("common.buttons.edit")} ${product.title}`}
+                                                        title={t("common.buttons.edit")}
                                                         icon={
                                                             <IconPencilCog
                                                                 size={16}
@@ -507,6 +541,8 @@ export default function Index({ products }) {
                                                 {canDeleteProducts && (
                                                     <Button
                                                         type={"delete"}
+                                                        aria-label={`${t("common.buttons.delete")} ${product.title}`}
+                                                        title={t("common.buttons.delete")}
                                                         icon={
                                                             <IconTrash
                                                                 size={16}
@@ -543,10 +579,10 @@ export default function Index({ products }) {
                         />
                     </div>
                     <h3 className="text-lg font-medium text-slate-800 dark:text-slate-200 mb-1">
-                        Belum Ada Produk
+                        {hasProducts ? t("products.noMatch.title") : "Belum Ada Produk"}
                     </h3>
                     <p className="text-sm text-slate-500 dark:text-slate-400 mb-4">
-                        Tambahkan produk pertama Anda untuk memulai.
+                        {hasProducts ? t("products.noMatch.description") : "Tambahkan produk pertama Anda untuk memulai."}
                     </p>
                     {canCreateProducts && (
                         <Button

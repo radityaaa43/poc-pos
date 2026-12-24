@@ -25,7 +25,7 @@ test.describe('45-stock-opname: counting sheet access', () => {
     test('a finalized session hides both buttons and refuses the download', { tag: ['@REQ-016-AC-14'] }, async ({ page, arrange, uniq }) => {
         const arranged = await openDraft(page, arrange, uniq, { state: 'finalized' });
 
-        await expect(page.getByText('Finalized', { exact: true })).toBeVisible();
+        await expect(page.getByText('Difinalisasi', { exact: true })).toBeVisible();
         await expect(page.getByRole('region', { name: 'Hitung lewat Excel' })).toHaveCount(0);
         await expect(page.getByRole('link', { name: 'Unduh template' })).toHaveCount(0);
 

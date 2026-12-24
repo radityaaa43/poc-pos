@@ -84,7 +84,7 @@ class ProductPurchasedByTest extends TestCase
     public function test_store_saves_a_raw_material_with_purchased_by(): void
     {
         $this->post(route('products.store'), $this->payload(['is_raw_material' => true, 'purchased_by' => 'central']))
-            ->assertRedirect(route('products.index'));
+            ->assertRedirect(route('products.index', ['type' => 'raw']));
 
         $this->assertDatabaseHas('products', ['sku' => 'SKU-PB-1', 'is_raw_material' => true, 'purchased_by' => 'central']);
     }
@@ -112,7 +112,7 @@ class ProductPurchasedByTest extends TestCase
         $product = $this->product();
 
         $this->put(route('products.update', $product), $this->payload(['barcode' => 'BC-PB-2', 'sku' => 'SKU-PB-2', 'is_raw_material' => true, 'purchased_by' => 'outlet']))
-            ->assertRedirect(route('products.index'));
+            ->assertRedirect(route('products.index', ['type' => 'raw']));
 
         $this->assertSame('outlet', $product->fresh()->purchased_by);
     }
