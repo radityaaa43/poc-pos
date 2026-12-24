@@ -1591,7 +1591,9 @@
             "cleared": "{{menu}} is available again.",
             "failed": "Could not change the menu status.",
             "filter": "Sold out today ({{count}})"
-        }
+        },
+        "removeLine": "Remove item",
+        "openMenu": "Menu"
     },
     "outlets": {
         "payLater": {
@@ -1654,6 +1656,10 @@
             "add": "Add to order",
             "cancel": "Cancel",
             "incomplete": "Complete your choices: {{group}}"
+        },
+        "stepper": {
+            "less": "Remove one {{name}}",
+            "more": "Add one {{name}}"
         }
     },
     "kitchenStations": {
@@ -1833,6 +1839,9 @@
             "title": "Reject this order?",
             "reason": "Rejection reason (optional)",
             "confirm": "Reject Order"
+        },
+        "orders": {
+            "viewBill": "View Bill"
         }
     },
     "modifiers": {

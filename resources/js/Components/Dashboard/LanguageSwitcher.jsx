@@ -30,7 +30,7 @@ export default function LanguageSwitcher() {
     return (
         <Menu as="div" className="relative">
             <Menu.Button
-                className="flex items-center gap-2 p-2.5 rounded-xl text-slate-500 hover:text-slate-700 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-slate-200 dark:hover:bg-slate-800 transition-colors"
+                className="flex min-h-touch min-w-touch items-center justify-center gap-2 p-2.5 rounded-xl text-slate-500 hover:text-slate-700 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-slate-200 dark:hover:bg-slate-800 transition-colors"
                 title="Change Language"
             >
                 <IconLanguage size={20} strokeWidth={1.5} />

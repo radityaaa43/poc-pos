@@ -53,7 +53,7 @@ const PAY_CONFIG = {
 
 export default function Index({ orders }) {
     const { auth } = usePage().props;
-    const { t } = useTranslation();
+    const { t, i18n } = useTranslation();
     const { can } = useAuthorization();
     const canProcess = can("dine-orders-process");
     const canPrepare = can("dine-orders-prepare");
@@ -157,7 +157,7 @@ export default function Index({ orders }) {
             </div>
 
             {visibleOrders.length > 0 ? (
-                <div className="space-y-4">
+                <div className="space-y-4 tabular-nums">
                     {visibleOrders.map((order) => {
                         const status = (isWaitingForPayment(order) ? STATUS_CONFIG.waiting_payment : STATUS_CONFIG[order.status]) ?? { label: order.status, color: "bg-slate-100 text-slate-500", icon: IconClock };
                         const StatusIcon = status.icon;
@@ -181,7 +181,7 @@ export default function Index({ orders }) {
                                                     {status.label}
                                                 </span>
                                             </div>
-                                            <div className="flex items-center gap-4 text-sm text-slate-500 dark:text-slate-400">
+                                            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-slate-500 dark:text-slate-400">
                                                 <span>{order.item_count} item</span>
                                                 <span>Subtotal: Rp {Number(order.subtotal ?? 0).toLocaleString("id-ID")}</span>
                                                 <span className={pay.color}>{pay.label}</span>
@@ -192,7 +192,7 @@ export default function Index({ orders }) {
                                                 )}
                                             </div>
                                         </div>
-                                        <div className="flex gap-2">
+                                        <div className="flex flex-wrap gap-2">
                                             {canMove && (
                                                 <Button
                                                     type={"button"}
@@ -255,7 +255,7 @@ export default function Index({ orders }) {
                                             {canProcess && order.table?.id && (
                                                 <Button
                                                     type={"button"}
-                                                    label={"Bayar"}
+                                                    label={isPaid(order) ? t("dine.orders.viewBill") : t("dine.tableBill.pay")}
                                                     icon={<IconCash size={16} strokeWidth={1.5} />}
                                                     className={"border border-primary-200 text-primary-600 hover:bg-primary-50 dark:border-primary-800 dark:text-primary-400"}
                                                     onClick={() => router.visit(route("dine.table-bill.show", order.table.id))}
@@ -296,7 +296,7 @@ export default function Index({ orders }) {
 
                                     <div className="mt-3 pt-3 border-t border-slate-100 dark:border-slate-800 flex justify-between items-center">
                                         <span className="text-xs text-slate-400">
-                                            {order.created_at}
+                                            {new Date(order.created_at).toLocaleString(i18n.language, { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}
                                         </span>
                                         <span className="text-sm font-semibold text-slate-800 dark:text-slate-200">
                                             Total: Rp {Number(order.subtotal ?? 0).toLocaleString("id-ID")}

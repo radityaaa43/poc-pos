@@ -3,8 +3,8 @@ import { test, expect } from '../../support/fixtures.js';
 // Each cause leaves the guest on the menu with no order made. `attempt` drives the guest into
 // the cause and returns the message the guest should read.
 const causes = {
-    'an emptied cart': async ({ page }) => {
-        await page.getByRole('dialog').getByRole('button', { name: '−', exact: true }).click(); // remove the only item
+    'an emptied cart': async ({ page, title }) => {
+        await page.getByRole('dialog').getByRole('button', { name: `Kurangi ${title}`, exact: true }).click(); // remove the only item
         await page.getByRole('dialog').getByRole('button', { name: 'Pesan', exact: true }).click();
 
         return 'Pilih minimal satu item.';

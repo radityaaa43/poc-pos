@@ -103,7 +103,7 @@ export default function DineOrderStatus({ order, table, storeName, payment: page
     return (
         <>
             <Head title={`Status Pesanan — ${storeName}`} />
-            <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center px-4 py-8">
+            <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center px-4 py-8 tabular-nums">
                 <div className="w-full max-w-md bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
                     <div className="bg-gradient-to-r from-primary-500 to-primary-700 px-6 py-5 text-white text-center">
                         <p className="text-sm opacity-80">PESANAN DINE-IN</p>
@@ -121,7 +121,7 @@ export default function DineOrderStatus({ order, table, storeName, payment: page
                         </div>
 
                         {stepIndex !== undefined && (
-                            <ol className="mb-6 grid grid-cols-6 gap-1 text-center text-[11px] leading-tight" aria-label="Progres pesanan">
+                            <ol className="mb-6 grid grid-cols-3 gap-x-1 gap-y-3 sm:grid-cols-6 text-center text-[11px] leading-tight" aria-label="Progres pesanan">
                                 {PROGRESS_STEPS.map((step, index) => (
                                     <li
                                         key={step}
@@ -217,7 +217,7 @@ export default function DineOrderStatus({ order, table, storeName, payment: page
                                 <span>No. Pesanan: {currentOrder.id}</span>
                                 <button
                                     onClick={() => window.location.reload()}
-                                    className="flex items-center gap-1 hover:text-slate-600 transition-colors"
+                                    className="flex min-h-11 min-w-11 items-center justify-end gap-1 hover:text-slate-600 transition-colors"
                                 >
                                     <IconRefresh size={12} className={refreshing ? "animate-spin" : ""} />
                                     Refresh

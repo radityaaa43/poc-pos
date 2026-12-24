@@ -34,7 +34,7 @@ export default function SoldOutMenu({ product, describedBy }) {
                 // The menu title is the description, not the name: a lookup by title must find only the card button.
                 aria-label={t("pos.soldOutToday.actions")}
                 aria-describedby={describedBy}
-                className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"
+                className="flex min-h-11 min-w-11 items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"
             >
                 <IconDotsVertical size={16} aria-hidden="true" />
             </Menu.Button>
@@ -47,7 +47,7 @@ export default function SoldOutMenu({ product, describedBy }) {
                     <button
                         type="button"
                         onClick={toggle}
-                        className="block w-full px-4 py-2 text-left text-sm text-slate-700 data-[focus]:bg-slate-100 dark:text-slate-200 dark:data-[focus]:bg-slate-800"
+                        className="block min-h-11 w-full px-4 py-2 text-left text-sm text-slate-700 data-[focus]:bg-slate-100 dark:text-slate-200 dark:data-[focus]:bg-slate-800"
                     >
                         {t(`pos.soldOutToday.${marked ? "clear" : "mark"}`)}
                     </button>

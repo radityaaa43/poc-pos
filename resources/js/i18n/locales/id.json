@@ -1591,7 +1591,9 @@
             "cleared": "{{menu}} tersedia lagi.",
             "failed": "Gagal mengubah status menu.",
             "filter": "Habis hari ini ({{count}})"
-        }
+        },
+        "removeLine": "Hapus item",
+        "openMenu": "Menu"
     },
     "outlets": {
         "payLater": {
@@ -1654,6 +1656,10 @@
             "add": "Tambah ke pesanan",
             "cancel": "Batal",
             "incomplete": "Lengkapi pilihan: {{group}}"
+        },
+        "stepper": {
+            "less": "Kurangi {{name}}",
+            "more": "Tambah {{name}}"
         }
     },
     "kitchenStations": {
@@ -1833,6 +1839,9 @@
             "title": "Tolak pesanan ini?",
             "reason": "Alasan penolakan (opsional)",
             "confirm": "Tolak Pesanan"
+        },
+        "orders": {
+            "viewBill": "Lihat Tagihan"
         }
     },
     "modifiers": {
