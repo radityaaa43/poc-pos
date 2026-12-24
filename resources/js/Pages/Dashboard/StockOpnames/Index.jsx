@@ -6,6 +6,7 @@ import OpnameVarianceByMonth from "@/Components/Dashboard/OpnameVarianceByMonth"
 import Table from "@/Components/Dashboard/Table";
 import Pagination from "@/Components/Dashboard/Pagination";
 import { useAuthorization } from "@/Utils/authorization";
+import { useTranslation } from "react-i18next";
 import {
     IconCirclePlus,
     IconClipboardCheck,
@@ -23,6 +24,7 @@ function formatDateTime(value) {
 }
 
 export default function Index({ stockOpnames, filters, warehouses = [], variance }) {
+    const { t } = useTranslation();
     const { can } = useAuthorization();
     const canCreateStockOpnames = can("stock-opnames-create");
 
@@ -89,7 +91,7 @@ export default function Index({ stockOpnames, filters, warehouses = [], variance
                 >
                     <option value="">Semua Status</option>
                     <option value="draft">Draft</option>
-                    <option value="finalized">Finalized</option>
+                    <option value="finalized">{t("stock.opname.finalized")}</option>
                 </select>
 
                 <select
@@ -104,26 +106,30 @@ export default function Index({ stockOpnames, filters, warehouses = [], variance
                 </select>
 
                 <div className="grid grid-cols-2 gap-3">
+                    <label className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                        {t("stock.opname.dateFrom")}
                     <input
                         type="date"
                         value={filters.date_from || ""}
                         onChange={(event) =>
                             handleFilterChange("date_from", event.target.value)
                         }
-                        className="h-11 rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm text-slate-800 outline-none transition focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                        className="mt-1 block h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm text-slate-800 outline-none transition focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
                     />
+                    </label>
+                    <label className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                        {t("stock.opname.dateTo")}
                     <input
                         type="date"
                         value={filters.date_to || ""}
                         onChange={(event) =>
                             handleFilterChange("date_to", event.target.value)
                         }
-                        className="h-11 rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm text-slate-800 outline-none transition focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                        className="mt-1 block h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm text-slate-800 outline-none transition focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
                     />
+                    </label>
                 </div>
             </div>
-
-            <OpnameVarianceByMonth variance={variance} />
 
             <Table.Card title="Daftar Sesi Stock Opname">
                 <Table>
@@ -133,7 +139,7 @@ export default function Index({ stockOpnames, filters, warehouses = [], variance
                             <Table.Th>Status</Table.Th>
                             <Table.Th>Jumlah Item</Table.Th>
                             <Table.Th>Dibuat Oleh</Table.Th>
-                            <Table.Th>Finalized</Table.Th>
+                            <Table.Th>{t("stock.opname.finalized")}</Table.Th>
                             <Table.Th className="w-24 text-center">Aksi</Table.Th>
                         </tr>
                     </Table.Thead>
@@ -163,11 +169,11 @@ export default function Index({ stockOpnames, filters, warehouses = [], variance
                                             }`}
                                         >
                                             {stockOpname.status === "finalized"
-                                                ? "Finalized"
+                                                ? t("stock.opname.finalized")
                                                 : "Draft"}
                                         </span>
                                     </Table.Td>
-                                    <Table.Td>{stockOpname.items_count}</Table.Td>
+                                    <Table.Td className="tabular-nums">{stockOpname.items_count}</Table.Td>
                                     <Table.Td>{stockOpname.creator?.name || "-"}</Table.Td>
                                     <Table.Td>
                                         {stockOpname.finalized_at
@@ -205,6 +211,10 @@ export default function Index({ stockOpnames, filters, warehouses = [], variance
             {stockOpnames.last_page > 1 && (
                 <Pagination links={stockOpnames.links} />
             )}
+
+            <div className="mt-6 tabular-nums">
+                <OpnameVarianceByMonth variance={variance} />
+            </div>
         </>
     );
 }

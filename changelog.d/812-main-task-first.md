@@ -1,0 +1,3 @@
+### Fixed
+
+- **The main task comes first on five inventory, purchasing, sales and CRM pages** (#812): product cards always show **Edit** and **Hapus**, and a **Jenis** filter keeps raw materials off the first screen; the stock opname list shows the sessions first, with several warehouses a new session asks **Pilih gudang**, and saving one row no longer drops the counts typed in the others; the supplier form opens in a dialog; the right column of a sales return and of a campaign is no longer pushed off screen; a campaign lists its **Penerima** instead of raw JSON, with type and status in Indonesian.

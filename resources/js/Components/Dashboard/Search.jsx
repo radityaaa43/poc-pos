@@ -12,7 +12,8 @@ export default function Search({ url, placeholder }) {
     const searchData = (e) => {
         e.preventDefault();
 
-        get(`${url}?search=${data.search}`)
+        // The url may already carry a filter, such as the product type.
+        get(`${url}${url.includes('?') ? '&' : '?'}search=${data.search}`)
     }
 
     return (

@@ -5,6 +5,8 @@ import { role, card } from '../../support/inventory.js';
 async function startSession(page, title, notes) {
     await page.goto('/dashboard/stock-opnames');
     await page.getByRole('link', { name: 'Buat Sesi Opname' }).first().click();
+    const warehouse = page.getByLabel('Gudang / Cabang');
+    await warehouse.selectOption(await warehouse.locator('option:not([value=""])').first().getAttribute('value'));
     await page.getByPlaceholder('Contoh: opname bulanan gudang depan').fill(notes);
     await page.getByRole('button', { name: 'Buat Sesi' }).click();
     await expect(page.getByText('Draft', { exact: true })).toBeVisible();
@@ -38,7 +40,7 @@ test.describe('45-stock-opname', () => {
         await counter.getByRole('button', { name: 'Finalize Stock Opname' }).click();
         await counter.getByRole('dialog').getByRole('button', { name: 'Finalisasi', exact: true }).click();
         await expect(counter.getByText('Stock opname difinalisasi')).toBeVisible();
-        await expect(counter.getByText('Finalized', { exact: true })).toBeVisible();
+        await expect(counter.getByText('Difinalisasi', { exact: true })).toBeVisible();
         // A closed session is read-only.
         await expect(counter.getByRole('button', { name: 'Finalize Stock Opname' })).toHaveCount(0);
         await expect(row.getByRole('spinbutton')).toBeDisabled();
@@ -82,6 +84,6 @@ test.describe('45-stock-opname', () => {
         await counter.getByRole('button', { name: 'Finalize Stock Opname' }).click();
         await counter.getByRole('dialog').getByRole('button', { name: 'Finalisasi', exact: true }).click();
 
-        await expect(counter.getByText('Finalized', { exact: true })).toBeVisible();
+        await expect(counter.getByText('Difinalisasi', { exact: true })).toBeVisible();
     });
 });

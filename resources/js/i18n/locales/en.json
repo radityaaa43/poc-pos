@@ -448,6 +448,11 @@
             "needsPreparation": "Needs preparation (made to order in the kitchen)",
             "targetMinutes": "Prep target (minutes)",
             "station": "Kitchen station"
+        },
+        "typeFilter": {
+            "label": "Type",
+            "sellable": "Sale products",
+            "raw": "Raw materials"
         }
     },
     "categories": {
@@ -699,7 +704,11 @@
             "finalizeTitle": "Finalize this stock opname?",
             "finalizeText": "Stock will be adjusted to the physical count and this opname can no longer be changed.",
             "finalizeUncounted": "Items not counted: {{n}}. Their stock does not change.",
-            "finalizeUnsaved": "Items entered but not saved: {{n}}. Their numbers are not included."
+            "finalizeUnsaved": "Items entered but not saved: {{n}}. Their numbers are not included.",
+            "finalized": "Finalized",
+            "dateFrom": "From",
+            "dateTo": "To",
+            "chooseWarehouse": "Choose a warehouse"
         },
         "mutation": {
             "title": "Stock Mutation",
@@ -859,15 +868,31 @@
         "types": {
             "reminder": "Reminder",
             "promo": "Promo",
-            "broadcast": "Broadcast"
+            "broadcast": "Broadcast",
+            "promo_broadcast": "Promo Broadcast",
+            "invoice_share": "Invoice Share",
+            "due_date_reminder": "Due Date Reminder",
+            "repeat_order_reminder": "Repeat Order Reminder"
         },
         "status": {
             "draft": "Draft",
             "scheduled": "Scheduled",
             "processing": "Processing",
             "completed": "Completed",
-            "cancelled": "Cancelled"
-        }
+            "cancelled": "Cancelled",
+            "ready": "Ready",
+            "processed": "Processed"
+        },
+        "logStatus": {
+            "pending": "Pending",
+            "ready_to_send": "Ready to send",
+            "sent": "Sent",
+            "skipped": "Skipped"
+        },
+        "deliveryHistory": "Delivery History",
+        "customer": "Customer",
+        "recipients": "Recipients",
+        "noCustomer": "No customer"
     },
     "discountApprovals": {
         "title": "Discount Approvals",
@@ -2342,5 +2367,9 @@
         "payablesOverdue": "Overdue Payables",
         "receivablesOverdue": "Overdue Receivables",
         "overdueFrom": "From 1 day past due"
+    },
+    "suppliers": {
+        "add": "Add Supplier",
+        "edit": "Edit Supplier"
     }
 }

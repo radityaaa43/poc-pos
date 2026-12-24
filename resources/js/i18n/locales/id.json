@@ -448,6 +448,11 @@
             "needsPreparation": "Perlu dibuat di dapur",
             "targetMinutes": "Target waktu buat (menit)",
             "station": "Stasiun dapur"
+        },
+        "typeFilter": {
+            "label": "Jenis",
+            "sellable": "Produk jual",
+            "raw": "Bahan baku"
         }
     },
     "categories": {
@@ -699,7 +704,11 @@
             "finalizeTitle": "Finalisasi stock opname?",
             "finalizeText": "Stok akan disesuaikan dengan hitungan fisik dan opname ini tidak bisa diubah lagi.",
             "finalizeUncounted": "{{n}} item belum dihitung; stoknya tidak berubah.",
-            "finalizeUnsaved": "{{n}} item sudah diisi tetapi belum disimpan; angkanya tidak ikut."
+            "finalizeUnsaved": "{{n}} item sudah diisi tetapi belum disimpan; angkanya tidak ikut.",
+            "finalized": "Difinalisasi",
+            "dateFrom": "Dari",
+            "dateTo": "Sampai",
+            "chooseWarehouse": "Pilih gudang"
         },
         "mutation": {
             "title": "Mutasi Stok",
@@ -859,15 +868,31 @@
         "types": {
             "reminder": "Pengingat",
             "promo": "Promo",
-            "broadcast": "Broadcast"
+            "broadcast": "Broadcast",
+            "promo_broadcast": "Siaran Promo",
+            "invoice_share": "Kirim Invoice",
+            "due_date_reminder": "Pengingat Jatuh Tempo",
+            "repeat_order_reminder": "Pengingat Beli Lagi"
         },
         "status": {
             "draft": "Draft",
             "scheduled": "Terjadwal",
             "processing": "Diproses",
             "completed": "Selesai",
-            "cancelled": "Batal"
-        }
+            "cancelled": "Dibatalkan",
+            "ready": "Siap Dikirim",
+            "processed": "Selesai"
+        },
+        "logStatus": {
+            "pending": "Menunggu",
+            "ready_to_send": "Siap Dikirim",
+            "sent": "Terkirim",
+            "skipped": "Dilewati"
+        },
+        "deliveryHistory": "Riwayat Pengiriman",
+        "customer": "Pelanggan",
+        "recipients": "Penerima",
+        "noCustomer": "Tanpa customer"
     },
     "discountApprovals": {
         "title": "Approval Diskon",
@@ -2342,5 +2367,9 @@
         "payablesOverdue": "Hutang Lewat Jatuh Tempo",
         "receivablesOverdue": "Piutang Lewat Jatuh Tempo",
         "overdueFrom": "Mulai 1 hari lewat jatuh tempo"
+    },
+    "suppliers": {
+        "add": "Tambah Supplier",
+        "edit": "Edit Supplier"
     }
 }

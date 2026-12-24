@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import DashboardLayout from "@/Layouts/DashboardLayout";
 import { Head, Link, router, useForm } from "@inertiajs/react";
 import Button from "@/Components/Dashboard/Button";
@@ -26,6 +26,9 @@ const formatDateTime = (value) =>
               timeStyle: "short",
           }).format(new Date(value))
         : "-";
+
+const sameEntry = (a, b) =>
+    a.physical_stock === b.physical_stock && (a.adjustment_reason || "") === (b.adjustment_reason || "");
 
 function SummaryCard({ label, value, tone = "default" }) {
     const toneClasses = {
@@ -73,10 +76,27 @@ export default function Show({
         notes: stockOpname.notes || "",
     });
 
+    // A reload (one row saved, a product added, a search) must not drop what is typed elsewhere:
+    // a row the server did not change keeps what is on screen.
+    const savedItems = useRef(stockOpname.items);
     useEffect(() => {
-        setLocalItems(stockOpname.items);
+        const before = new Map(savedItems.current.map((row) => [row.id, row]));
+        savedItems.current = stockOpname.items;
+        setLocalItems((current) => {
+            const typed = new Map(current.map((row) => [row.id, row]));
+            return stockOpname.items.map((row) => {
+                const local = typed.get(row.id);
+                if (!isDraft || !local || !before.has(row.id) || !sameEntry(row, before.get(row.id))) return row;
+                const { physical_stock, adjustment_reason } = local;
+                const difference = physical_stock === null ? null : physical_stock - Number(row.system_stock);
+                return { ...row, physical_stock, adjustment_reason, difference };
+            });
+        });
+    }, [stockOpname.items, isDraft]);
+
+    useEffect(() => {
         notesForm.setData("notes", stockOpname.notes || "");
-    }, [stockOpname.items, stockOpname.notes]);
+    }, [stockOpname.notes]);
 
     useEffect(() => {
         setProductSearchInput(productFilters.search || "");
@@ -237,7 +257,7 @@ export default function Show({
         const skipped = uncounted ? ` ${t("stock.opname.finalizeUncounted", { n: uncounted })}` : "";
         const unsaved = localItems.filter((item) => {
             const saved = stockOpname.items.find((row) => row.id === item.id);
-            return item.physical_stock !== saved?.physical_stock || (item.adjustment_reason || "") !== (saved?.adjustment_reason || "");
+            return !saved || !sameEntry(item, saved);
         }).length;
         const lost = unsaved ? ` ${t("stock.opname.finalizeUnsaved", { n: unsaved })}` : "";
         const confirmed = await confirm({
@@ -286,7 +306,7 @@ export default function Show({
                                         : "bg-success-100 text-success-700 dark:bg-success-950/30 dark:text-success-400"
                                 }`}
                             >
-                                {isDraft ? "Draft" : "Finalized"}
+                                {isDraft ? "Draft" : t("stock.opname.finalized")}
                             </span>
                         </div>
                         <p className="text-sm text-slate-500 dark:text-slate-400">
@@ -316,7 +336,7 @@ export default function Show({
                 </div>
             </div>
 
-            <div className="mb-6 grid gap-4 md:grid-cols-2 xl:grid-cols-5">
+            <div className="mb-6 grid gap-4 tabular-nums md:grid-cols-2 xl:grid-cols-5">
                 <SummaryCard label="Total Item" value={summary.totalItems} />
                 <SummaryCard
                     label="Item Sesuai"
@@ -340,7 +360,7 @@ export default function Show({
                 />
             </div>
 
-            <div className="grid grid-cols-1 gap-6 xl:grid-cols-[1.7fr_1fr]">
+            <div className="grid grid-cols-1 gap-6 tabular-nums xl:grid-cols-[1.7fr_1fr]">
                 <div className="space-y-6">
                     <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
                         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
@@ -421,7 +441,7 @@ export default function Show({
                                                                 event.target.value
                                                             )
                                                         }
-                                                        className="h-10 w-24 rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm text-slate-800 outline-none transition focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                                                        className="h-10 w-24 tabular-nums rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm text-slate-800 outline-none transition focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
                                                     />
                                                 </Table.Td>
                                                 <Table.Td>
@@ -598,7 +618,7 @@ export default function Show({
                                             <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
                                                 {product.category?.name || "-"} • {product.barcode || product.sku || "-"}
                                             </p>
-                                            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                                            <p className="mt-1 text-xs tabular-nums text-slate-500 dark:text-slate-400">
                                                 Stok sistem: {product.stock}
                                             </p>
                                         </div>

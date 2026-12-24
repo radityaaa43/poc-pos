@@ -14,8 +14,9 @@ test.describe('51-suppliers', () => {
         const page = await asRole(manager);
         await page.goto('/dashboard/suppliers');
 
-        await page.locator('form').getByRole('textbox').first().fill(name);
-        await page.getByRole('button', { name: 'Simpan' }).click();
+        await page.getByRole('button', { name: 'Tambah Supplier' }).click();
+        await page.getByRole('dialog').getByLabel('Nama').fill(name);
+        await page.getByRole('dialog').getByRole('button', { name: 'Simpan' }).click();
         await expect(page.getByText('Supplier berhasil ditambahkan.')).toBeVisible();
 
         const { material_id } = arrange('purchasing.material', { purchased_by: 'outlet' });

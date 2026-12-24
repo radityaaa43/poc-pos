@@ -33,7 +33,6 @@ test.describe('41-products', () => {
         const { title } = arrange('product', { title: uniq('Hapus'), stock: 1 });
 
         await page.goto(`/dashboard/products?search=${title}`);
-        await card(page, title).hover();
         await card(page, title).locator('button:has(svg.tabler-icon-trash)').click();
         await confirmDelete(page);
 

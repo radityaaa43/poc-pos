@@ -11,22 +11,22 @@ test.describe('CRM campaigns: delivery logs', () => {
 
         const page = await asRole(roleOf(roles, 'manager'));
         await page.goto(`/dashboard/crm-campaigns/${campaign_id}`);
-        await expect(page.getByText(/status ready/)).toBeVisible();
+        await expect(page.getByText(/status Siap Dikirim/)).toBeVisible();
         const rowA = page.getByRole('row').filter({ hasText: nameA });
         const rowB = page.getByRole('row').filter({ hasText: nameB });
-        await expect(rowA).toContainText('ready_to_send');
+        await expect(rowA).toContainText('Siap Dikirim');
         // The WhatsApp link opens the prepared message.
         await expect(rowA.getByRole('link').nth(1)).toHaveAttribute('href', /https:\/\/wa\.me\//);
 
         // One log left: the campaign stays "ready".
         await rowA.getByRole('button', { name: 'Tandai terkirim' }).click();
-        await expect(rowA).toContainText('sent');
-        await expect(rowA).not.toContainText('ready_to_send');
-        await expect(page.getByText(/status ready/)).toBeVisible();
+        await expect(rowA).toContainText('Terkirim');
+        await expect(rowA).not.toContainText('Siap Dikirim');
+        await expect(page.getByText(/status Siap Dikirim/)).toBeVisible();
 
         await rowB.getByRole('button', { name: 'Tandai terkirim' }).click();
-        await expect(rowB).not.toContainText('ready_to_send');
-        await expect(page.getByText(/status processed/)).toBeVisible();
+        await expect(rowB).not.toContainText('Siap Dikirim');
+        await expect(page.getByText(/status Selesai/)).toBeVisible();
     });
 
     test('a log can be skipped from the page', async ({ asRole, arrange, uniq }) => {
@@ -38,7 +38,7 @@ test.describe('CRM campaigns: delivery logs', () => {
         await page.goto(`/dashboard/crm-campaigns/${campaign_id}`);
         const row = page.getByRole('row').filter({ hasText: name });
         await row.getByRole('button', { name: /lewati|skip/i }).click();
-        await expect(row).toContainText('skipped');
-        await expect(page.getByText(/status processed/)).toBeVisible();
+        await expect(row).toContainText('Dilewati');
+        await expect(page.getByText(/status Selesai/)).toBeVisible();
     });
 });

@@ -5,6 +5,9 @@ import { IconBuildingStore, IconPencil, IconTrash, IconPlus } from "@tabler/icon
 import toast from "react-hot-toast";
 import { useAuthorization } from "@/Utils/authorization";
 import useConfirm from "@/Components/Dashboard/ConfirmDialog";
+import Modal from "@/Components/Dashboard/Modal";
+import Input from "@/Components/Dashboard/Input";
+import Textarea from "@/Components/Dashboard/TextArea";
 import { useTranslation } from "react-i18next";
 
 export default function SuppliersIndex({ suppliers = [] }) {
@@ -12,9 +15,10 @@ export default function SuppliersIndex({ suppliers = [] }) {
     const [confirm, confirmDialog] = useConfirm();
     const { flash } = usePage().props;
     const { can } = useAuthorization();
+    const [open, setOpen] = useState(false);
     const [editing, setEditing] = useState(null);
     const canManageSuppliers = can("suppliers-access");
-    const { data, setData, post, put, delete: destroy, processing, reset } = useForm({
+    const { data, setData, errors, post, put, delete: destroy, processing, reset, clearErrors } = useForm({
         name: "",
         phone: "",
         email: "",
@@ -34,23 +38,26 @@ export default function SuppliersIndex({ suppliers = [] }) {
             email: supplier.email || "",
             address: supplier.address || "",
         });
+        clearErrors();
+        setOpen(true);
     };
 
-    const cancel = () => {
+    const startAdd = () => {
         setEditing(null);
         reset();
+        clearErrors();
+        setOpen(true);
     };
+
+    // The fields stay as they are while the dialog fades out; opening it sets them again.
+    const close = () => setOpen(false);
 
     const submit = (e) => {
         e.preventDefault();
         if (editing) {
-            put(route("suppliers.update", editing), {
-                onSuccess: () => cancel(),
-            });
+            put(route("suppliers.update", editing), { onSuccess: close });
         } else {
-            post(route("suppliers.store"), {
-                onSuccess: () => reset(),
-            });
+            post(route("suppliers.store"), { onSuccess: close });
         }
     };
 
@@ -81,83 +88,15 @@ export default function SuppliersIndex({ suppliers = [] }) {
                     </div>
                     {canManageSuppliers && (
                         <button
-                            onClick={cancel}
+                            type="button"
+                            onClick={startAdd}
                             className="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-primary-500 text-white text-sm font-semibold"
                         >
                             <IconPlus size={16} />
-                            Tambah Supplier
+                            {t("suppliers.add")}
                         </button>
                     )}
                 </div>
-
-                {canManageSuppliers && (
-                    <form
-                        onSubmit={submit}
-                        className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 grid grid-cols-1 md:grid-cols-4 gap-3"
-                    >
-                    <div className="md:col-span-1">
-                        <label className="text-sm font-semibold text-slate-700 dark:text-slate-200">
-                            Nama
-                        </label>
-                        <input
-                            className="w-full h-11 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm"
-                            value={data.name}
-                            onChange={(e) => setData("name", e.target.value)}
-                            required
-                        />
-                    </div>
-                    <div>
-                        <label className="text-sm font-semibold text-slate-700 dark:text-slate-200">
-                            Telepon
-                        </label>
-                        <input
-                            className="w-full h-11 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm"
-                            value={data.phone}
-                            onChange={(e) => setData("phone", e.target.value)}
-                        />
-                    </div>
-                    <div>
-                        <label className="text-sm font-semibold text-slate-700 dark:text-slate-200">
-                            Email
-                        </label>
-                        <input
-                            className="w-full h-11 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm"
-                            value={data.email}
-                            onChange={(e) => setData("email", e.target.value)}
-                            type="email"
-                        />
-                    </div>
-                    <div className="md:col-span-1">
-                        <label className="text-sm font-semibold text-slate-700 dark:text-slate-200">
-                            Alamat
-                        </label>
-                        <textarea
-                            rows={1}
-                            className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm"
-                            value={data.address}
-                            onChange={(e) => setData("address", e.target.value)}
-                        />
-                    </div>
-                    <div className="md:col-span-4 flex gap-2">
-                        <button
-                            type="submit"
-                            disabled={processing}
-                            className="px-4 py-2 rounded-xl bg-primary-500 text-white text-sm font-semibold"
-                        >
-                            {editing ? "Update" : "Simpan"}
-                        </button>
-                        {editing && (
-                            <button
-                                type="button"
-                                onClick={cancel}
-                                className="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 text-sm font-semibold"
-                            >
-                                Batal
-                            </button>
-                        )}
-                    </div>
-                    </form>
-                )}
 
                 <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl divide-y divide-slate-100 dark:divide-slate-800">
                     {suppliers.length ? (
@@ -183,12 +122,16 @@ export default function SuppliersIndex({ suppliers = [] }) {
                                     {canManageSuppliers && (
                                         <>
                                             <button
+                                                type="button"
+                                                aria-label={`${t("common.buttons.edit")} ${sup.name}`}
                                                 onClick={() => startEdit(sup)}
                                                 className="p-2 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
                                             >
                                                 <IconPencil size={16} />
                                             </button>
                                             <button
+                                                type="button"
+                                                aria-label={`${t("common.buttons.delete")} ${sup.name}`}
                                                 onClick={() => remove(sup.id)}
                                                 className="p-2 rounded-lg text-danger-500 hover:bg-danger-50 dark:hover:bg-danger-900/30"
                                             >
@@ -206,6 +149,30 @@ export default function SuppliersIndex({ suppliers = [] }) {
                     )}
                 </div>
             </div>
+            <Modal show={open} onClose={close} title={editing ? t("suppliers.edit") : t("suppliers.add")} maxWidth="lg">
+                <form onSubmit={submit} className="space-y-3">
+                    <Input label="Nama" value={data.name} errors={errors.name} onChange={(e) => setData("name", e.target.value)} required />
+                    <Input label="Telepon" value={data.phone} errors={errors.phone} onChange={(e) => setData("phone", e.target.value)} />
+                    <Input label="Email" type="email" value={data.email} errors={errors.email} onChange={(e) => setData("email", e.target.value)} />
+                    <Textarea id="supplier-address" label="Alamat" rows={2} value={data.address} errors={errors.address} onChange={(e) => setData("address", e.target.value)} />
+                    <div className="flex justify-end gap-2 pt-1">
+                        <button
+                            type="button"
+                            onClick={close}
+                            className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 text-sm font-semibold"
+                        >
+                            {t("common.buttons.cancel")}
+                        </button>
+                        <button
+                            type="submit"
+                            disabled={processing}
+                            className="px-4 py-2 rounded-xl bg-primary-500 text-white text-sm font-semibold disabled:opacity-50"
+                        >
+                            {t("common.buttons.save")}
+                        </button>
+                    </div>
+                </form>
+            </Modal>
             {confirmDialog}
         </>
     );

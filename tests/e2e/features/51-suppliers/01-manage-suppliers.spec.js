@@ -17,22 +17,24 @@ test.describe('51-suppliers', () => {
         const page = await asRole(manager);
         await page.goto('/dashboard/suppliers');
 
-        // Fields in the form: name, phone, email, address (labels are not tied to the inputs).
-        const form = page.locator('form');
-        await form.getByRole('textbox').nth(0).fill(name);
-        await form.getByRole('textbox').nth(1).fill('08123456789');
-        await form.getByRole('textbox').nth(2).fill('toko@e2e.test');
-        await form.getByRole('textbox').nth(3).fill('Jl. Kopi 1');
-        await page.getByRole('button', { name: 'Simpan' }).click();
+        await page.getByRole('button', { name: 'Tambah Supplier' }).click();
+        const form = page.getByRole('dialog');
+        await form.getByLabel('Nama').fill(name);
+        await form.getByLabel('Telepon').fill('08123456789');
+        await form.getByLabel('Email').fill('toko@e2e.test');
+        await form.getByLabel('Alamat').fill('Jl. Kopi 1');
+        await form.getByRole('button', { name: 'Simpan' }).click();
+        await expect(form).toHaveCount(0);
 
         await expect(card(page, name)).toContainText('08123456789 • toko@e2e.test');
         await expect(card(page, name)).toContainText('Jl. Kopi 1');
 
-        // Edit: the pencil loads the supplier into the form.
+        // Edit: the pencil opens the supplier in the dialog.
         await card(page, name).getByRole('button').first().click();
-        await expect(form.getByRole('textbox').nth(0)).toHaveValue(name);
-        await form.getByRole('textbox').nth(1).fill('0211234567');
-        await page.getByRole('button', { name: 'Update' }).click();
+        await expect(form.getByLabel('Nama')).toHaveValue(name);
+        await form.getByLabel('Telepon').fill('0211234567');
+        await form.getByRole('button', { name: 'Simpan' }).click();
+        await expect(form).toHaveCount(0);
 
         await expect(card(page, name)).toContainText('0211234567 • toko@e2e.test');
 
@@ -64,12 +66,13 @@ test.describe('51-suppliers', () => {
         const page = await asRole(manager);
         await page.goto('/dashboard/suppliers');
 
-        const form = page.locator('form');
-        await form.getByRole('textbox').nth(0).fill(name);
-        await form.getByRole('textbox').nth(2).fill('bukan-email');
-        await page.getByRole('button', { name: 'Simpan' }).click();
+        await page.getByRole('button', { name: 'Tambah Supplier' }).click();
+        const form = page.getByRole('dialog');
+        await form.getByLabel('Nama').fill(name);
+        await form.getByLabel('Email').fill('bukan-email');
+        await form.getByRole('button', { name: 'Simpan' }).click();
 
-        expect(await form.getByRole('textbox').nth(2).evaluate((input) => input.validity.typeMismatch)).toBe(true);
+        expect(await form.getByLabel('Email').evaluate((input) => input.validity.typeMismatch)).toBe(true);
         await expect(card(page, name)).toHaveCount(0);
     });
 });
