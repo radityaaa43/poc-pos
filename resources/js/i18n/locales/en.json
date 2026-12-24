@@ -460,6 +460,10 @@
             "label": "Type",
             "sellable": "Sale products",
             "raw": "Raw materials"
+        },
+        "noMatch": {
+            "title": "No Matching Products",
+            "description": "Change the search or the Type filter."
         }
     },
     "categories": {

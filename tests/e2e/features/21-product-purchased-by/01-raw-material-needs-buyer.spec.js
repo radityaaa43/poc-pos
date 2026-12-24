@@ -26,7 +26,7 @@ test.describe('21-product-purchased-by', () => {
         // Choosing one saves it, and the edit form shows it again.
         await dibeliOleh.selectOption('central');
         await page.getByRole('button', { name: 'Simpan Perubahan' }).click();
-        await expect(page).toHaveURL(/dashboard\/products$/);
+        await expect(page).toHaveURL(/dashboard\/products\?type=raw$/);
         await page.goto(edit);
         await expect(dibeliOleh).toHaveValue('central');
 

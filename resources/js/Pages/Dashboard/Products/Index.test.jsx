@@ -1,11 +1,13 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import toast from "react-hot-toast";
 import { router } from "@inertiajs/react";
 import "@/i18n";
 import Index from "./Index";
 
 const searchGet = vi.fn();
+vi.mock("react-hot-toast", () => ({ default: { success: vi.fn(), error: vi.fn() } }));
 vi.mock("@inertiajs/react", () => ({
     Head: () => null,
     Link: ({ children, ...props }) => <a {...props}>{children}</a>,
@@ -49,5 +51,33 @@ describe("Products/Index type filter", () => {
         mount({ type: "sellable", search: null });
         expect(screen.getByRole("link", { name: "Edit Kue" })).toHaveTextContent("Edit");
         expect(screen.getByRole("button", { name: "Hapus Kue" })).toHaveTextContent("Hapus");
+    });
+});
+
+const none = { data: [], links: [], total: 0 };
+
+describe("Products/Index empty list", () => {
+    it("says no product matches when the shop has products", () => {
+        render(<Index products={none} filters={{ type: "sellable", search: null }} hasProducts />);
+        expect(screen.getByRole("heading", { name: "Tidak Ada Produk yang Cocok" })).toBeInTheDocument();
+        expect(screen.queryByText("Belum Ada Produk")).toBeNull();
+    });
+
+    it("asks for the first product in an empty shop", () => {
+        render(<Index products={none} filters={{ type: "sellable", search: null }} hasProducts={false} />);
+        expect(screen.getByRole("heading", { name: "Belum Ada Produk" })).toBeInTheDocument();
+    });
+});
+
+describe("Products page import", () => {
+    it("shows the server's result message after a successful import", () => {
+        const { container } = render(<Index products={none} filters={{ type: "sellable", search: null }} />);
+
+        fireEvent.change(container.querySelector("#import-products-input"), {
+            target: { files: [new File(["x"], "products.csv")] },
+        });
+        router.post.mock.calls[0][2].onSuccess({ props: { flash: { success: "Import selesai. 3 produk diimport." } } });
+
+        expect(toast.success).toHaveBeenCalledWith("Import selesai. 3 produk diimport.");
     });
 });

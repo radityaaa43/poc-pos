@@ -1,39 +1,19 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { router } from "@inertiajs/react";
 import "@/i18n";
 import Index from "./Index";
 
 // What the fake server answers the next save with: field errors, or nothing for success.
 let refusal = null;
 const sent = vi.fn();
-vi.mock("@inertiajs/react", async () => {
-    const { useState } = await import("react");
-    return {
-        Head: () => null,
-        usePage: () => ({ props: { flash: {} } }),
-        useForm: (initial) => {
-            const [data, set] = useState(initial);
-            const [errors, setErrors] = useState({});
-            const save = (url, { onSuccess }) => {
-                sent(url, data);
-                if (refusal) setErrors(refusal);
-                else onSuccess();
-            };
-            return {
-                data,
-                errors,
-                setData: (key, value) => set((d) => (typeof key === "string" ? { ...d, [key]: value } : key)),
-                post: save,
-                put: save,
-                delete: vi.fn(),
-                processing: false,
-                reset: () => set(initial),
-                clearErrors: () => setErrors({}),
-            };
-        },
-    };
-});
+// The real useForm, so its own defaults handling runs; only the network is faked.
+vi.mock("@inertiajs/react", async (importOriginal) => ({
+    ...(await importOriginal()),
+    Head: () => null,
+    usePage: () => ({ props: { flash: {} } }),
+}));
 vi.mock("@/Layouts/DashboardLayout", () => ({ default: ({ children }) => children }));
 vi.mock("@/Utils/authorization", () => ({ useAuthorization: () => ({ can: () => true }) }));
 
@@ -44,6 +24,13 @@ const gone = () => waitFor(() => expect(screen.queryByRole("dialog")).toBeNull()
 beforeEach(() => {
     vi.clearAllMocks();
     refusal = null;
+    const answer = (url, data, options) => {
+        sent(url, data);
+        if (refusal) options.onError(refusal);
+        else options.onSuccess({ props: {} });
+    };
+    vi.spyOn(router, "post").mockImplementation(answer);
+    vi.spyOn(router, "put").mockImplementation(answer);
     globalThis.route = (name, id) => (id ? `/${name}/${id}` : `/${name}`);
 });
 
@@ -59,6 +46,19 @@ describe("Suppliers/Index form", () => {
 
         expect(sent).toHaveBeenCalledWith("/suppliers.store", expect.objectContaining({ name: "Toko Baru" }));
         await gone();
+    });
+
+    it("starts empty for the next supplier after one is saved", async () => {
+        mount();
+        await userEvent.click(screen.getByRole("button", { name: "Tambah Supplier" }));
+        let dialog = await screen.findByRole("dialog");
+        await userEvent.type(within(dialog).getByLabelText("Nama"), "Toko Baru");
+        await userEvent.click(within(dialog).getByRole("button", { name: "Simpan" }));
+        await gone();
+
+        await userEvent.click(screen.getByRole("button", { name: "Tambah Supplier" }));
+        dialog = await screen.findByRole("dialog", { name: "Tambah Supplier" });
+        expect(within(dialog).getByLabelText("Nama")).toHaveValue("");
     });
 
     it("stays open with the error at its field", async () => {

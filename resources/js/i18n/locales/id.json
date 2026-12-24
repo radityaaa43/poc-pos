@@ -460,6 +460,10 @@
             "label": "Jenis",
             "sellable": "Produk jual",
             "raw": "Bahan baku"
+        },
+        "noMatch": {
+            "title": "Tidak Ada Produk yang Cocok",
+            "description": "Ubah kata pencarian atau pilihan Jenis."
         }
     },
     "categories": {
@@ -899,7 +903,7 @@
         "deliveryHistory": "Riwayat Pengiriman",
         "customer": "Pelanggan",
         "recipients": "Penerima",
-        "noCustomer": "Tanpa customer"
+        "noCustomer": "Tanpa pelanggan"
     },
     "discountApprovals": {
         "title": "Approval Diskon",

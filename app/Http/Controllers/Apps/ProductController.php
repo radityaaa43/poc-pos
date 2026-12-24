@@ -60,6 +60,7 @@ class ProductController extends Controller
             'products' => $products,
             'warehouses' => $warehouses,
             'filters' => ['search' => $request->input('search'), 'type' => $type],
+            'hasProducts' => Product::exists(), // tells an empty shop from a search or filter with no match
         ]);
     }
 
@@ -173,7 +174,7 @@ class ProductController extends Controller
         );
 
         // redirect
-        return to_route('products.index');
+        return $this->backToList($request);
     }
 
     /**
@@ -278,7 +279,7 @@ class ProductController extends Controller
             $this->syncModifierGroups($request, $product);
             $this->logProductUpdate($product, $before);
 
-            return to_route('products.index');
+            return $this->backToList($request);
         }
 
         // update product without image
@@ -312,7 +313,7 @@ class ProductController extends Controller
         $this->logProductUpdate($product, $before);
 
         // redirect
-        return to_route('products.index');
+        return $this->backToList($request);
     }
 
     /**
@@ -344,6 +345,12 @@ class ProductController extends Controller
     }
 
     /** The groups the form may attach; none without modifiers-manage, which hides the field (REQ-008 AC-05). */
+    /** The list hides raw materials by default, so a saved one returns to its own filter. */
+    private function backToList(Request $request)
+    {
+        return to_route('products.index', $request->boolean('is_raw_material') ? ['type' => 'raw'] : []);
+    }
+
     private function modifierGroupChoices(Request $request)
     {
         return $request->user()->can('modifiers-manage')

@@ -169,7 +169,7 @@ function ProductCard({
                             <Link
                                 href={route("products.edit", product.id)}
                                 aria-label={`${t("common.buttons.edit")} ${product.title}`}
-                                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-warning-200 bg-warning-100 px-2 py-2 text-xs font-semibold text-warning-700 hover:bg-warning-200 dark:border-warning-800 dark:bg-warning-900/50 dark:text-warning-400"
+                                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-warning-200 bg-warning-100 px-2 py-2 text-xs font-semibold text-warning-700 hover:bg-warning-200 dark:hover:bg-warning-900 dark:border-warning-800 dark:bg-warning-900/50 dark:text-warning-400"
                             >
                                 <IconPencilCog size={16} />
                                 {t("common.buttons.edit")}
@@ -182,7 +182,7 @@ function ProductCard({
                                 label={t("common.buttons.delete")}
                                 aria-label={`${t("common.buttons.delete")} ${product.title}`}
                                 className={
-                                    "flex-1 border border-danger-200 bg-danger-100 text-xs font-semibold text-danger-700 hover:bg-danger-200 dark:border-danger-800 dark:bg-danger-900/50 dark:text-danger-400"
+                                    "flex-1 border border-danger-200 bg-danger-100 text-xs font-semibold text-danger-700 hover:bg-danger-200 dark:hover:bg-danger-900 dark:border-danger-800 dark:bg-danger-900/50 dark:text-danger-400"
                                 }
                                 url={route("products.destroy", product.id)}
                             />
@@ -194,7 +194,7 @@ function ProductCard({
     );
 }
 
-export default function Index({ products, filters }) {
+export default function Index({ products, filters, hasProducts }) {
     const { t } = useTranslation();
     const { can } = useAuthorization();
     const [viewMode, setViewMode] = useState("grid"); // 'grid' | 'list'
@@ -370,7 +370,7 @@ export default function Index({ products, filters }) {
                             onChange={toggleSelectAll}
                             className="w-4 h-4 rounded border-slate-300 text-primary-500 focus:ring-primary-500"
                         />
-                        <span className="text-sm text-slate-600 dark:text-slate-400 hidden sm:inline">
+                        <span className="text-sm text-slate-600 dark:text-slate-400 sr-only sm:not-sr-only">
                             Pilih Semua
                         </span>
                     </label>
@@ -579,10 +579,10 @@ export default function Index({ products, filters }) {
                         />
                     </div>
                     <h3 className="text-lg font-medium text-slate-800 dark:text-slate-200 mb-1">
-                        Belum Ada Produk
+                        {hasProducts ? t("products.noMatch.title") : "Belum Ada Produk"}
                     </h3>
                     <p className="text-sm text-slate-500 dark:text-slate-400 mb-4">
-                        Tambahkan produk pertama Anda untuk memulai.
+                        {hasProducts ? t("products.noMatch.description") : "Tambahkan produk pertama Anda untuk memulai."}
                     </p>
                     {canCreateProducts && (
                         <Button

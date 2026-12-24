@@ -10,6 +10,8 @@ import Input from "@/Components/Dashboard/Input";
 import Textarea from "@/Components/Dashboard/TextArea";
 import { useTranslation } from "react-i18next";
 
+const blank = { name: "", phone: "", email: "", address: "" };
+
 export default function SuppliersIndex({ suppliers = [] }) {
     const { t } = useTranslation();
     const [confirm, confirmDialog] = useConfirm();
@@ -18,12 +20,7 @@ export default function SuppliersIndex({ suppliers = [] }) {
     const [open, setOpen] = useState(false);
     const [editing, setEditing] = useState(null);
     const canManageSuppliers = can("suppliers-access");
-    const { data, setData, errors, post, put, delete: destroy, processing, reset, clearErrors } = useForm({
-        name: "",
-        phone: "",
-        email: "",
-        address: "",
-    });
+    const { data, setData, errors, post, put, delete: destroy, processing, clearErrors } = useForm(blank);
 
     useEffect(() => {
         if (flash?.success) toast.success(flash.success);
@@ -44,7 +41,8 @@ export default function SuppliersIndex({ suppliers = [] }) {
 
     const startAdd = () => {
         setEditing(null);
-        reset();
+        // Not reset(): after a save useForm makes the sent values its defaults.
+        setData(blank);
         clearErrors();
         setOpen(true);
     };
