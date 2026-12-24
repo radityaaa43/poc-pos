@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\RoleRequest;
 use App\Services\AuditLogService;
-use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
@@ -18,16 +17,14 @@ class RoleController extends Controller
     /**
      * Display a listing of the resource.
      */
-    public function index(Request $request)
+    public function index()
     {
-        // get all role data
+        // Whole list: the page groups and searches by labels only the browser has.
         $roles = Role::query()
-            ->with('permissions')
-            ->when(request()->search, fn ($query) => $query->where('name', 'like', '%'.request()->search.'%'))
+            ->with('permissions:id,name')
             ->select('id', 'name')
             ->latest()
-            ->paginate($this->perPage())
-            ->withQueryString();
+            ->get();
 
         // get all permission data
         $permissions = Permission::query()

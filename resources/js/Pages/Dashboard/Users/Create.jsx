@@ -5,14 +5,16 @@ import {
     IconUserPlus,
     IconDeviceFloppy,
     IconArrowLeft,
-    IconShield,
 } from "@tabler/icons-react";
 import Input from "@/Components/Dashboard/Input";
-import Checkbox from "@/Components/Dashboard/Checkbox";
+import RolePicker from "@/Components/Dashboard/RolePicker";
+import Select from "@/Components/Dashboard/Select";
+import { useTranslation } from "react-i18next";
 import toast from "react-hot-toast";
 import { useState } from "react";
 
 export default function Create() {
+    const { t } = useTranslation();
     const { roles, outlets = [] } = usePage().props;
 
     const { data, setData, post, errors, processing } = useForm({
@@ -166,47 +168,21 @@ export default function Create() {
                                 </label>
                             ))}
                         </div>
-                        <select className="mt-4 h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm dark:border-slate-700 dark:bg-slate-800" value={data.default_outlet_id ?? ""} onChange={(event) => setData("default_outlet_id", event.target.value ? Number(event.target.value) : null)}>
-                            <option value="">Outlet default (opsional)</option>
-                            {outlets.map((outlet) => <option key={outlet.id} value={outlet.id}>{outlet.name}</option>)}
-                        </select>
+                        <div className="mt-4">
+                            <Select id="default_outlet_id" label={t("access.defaultOutlet")} value={data.default_outlet_id ?? ""} onChange={(event) => setData("default_outlet_id", event.target.value ? Number(event.target.value) : null)}>
+                                <option value="">{t("access.noDefaultOutlet")}</option>
+                                {outlets.map((outlet) => <option key={outlet.id} value={outlet.id}>{outlet.name}</option>)}
+                            </Select>
+                        </div>
                     </div>
 
                     {/* Roles */}
-                    <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6">
-                        <h3 className="text-sm font-semibold text-slate-700 dark:text-slate-300 mb-4 flex items-center gap-2">
-                            <IconShield size={16} />
-                            Akses Group
-                        </h3>
-                        <div className="flex flex-wrap gap-4">
-                            {roles.map((role, i) => (
-                                <label
-                                    key={i}
-                                    className={`flex items-center gap-2.5 px-4 py-3 rounded-xl border cursor-pointer transition-all ${
-                                        data.selectedRoles.includes(role.name)
-                                            ? "border-primary-500 bg-primary-50 dark:bg-primary-950/50"
-                                            : "border-slate-200 dark:border-slate-700 hover:border-primary-300"
-                                    }`}
-                                >
-                                    <Checkbox
-                                        value={role.name}
-                                        onChange={setSelectedRoles}
-                                        checked={data.selectedRoles.includes(
-                                            role.name
-                                        )}
-                                    />
-                                    <span className="text-sm font-medium text-slate-700 dark:text-slate-300 capitalize">
-                                        {role.name}
-                                    </span>
-                                </label>
-                            ))}
-                        </div>
-                        {errors.selectedRoles && (
-                            <p className="text-xs text-danger-500 mt-3">
-                                {errors.selectedRoles}
-                            </p>
-                        )}
-                    </div>
+                    <RolePicker
+                        roles={roles}
+                        selected={data.selectedRoles}
+                        onChange={setSelectedRoles}
+                        errors={errors.selectedRoles}
+                    />
 
                     {/* Submit */}
                     <div className="flex justify-end gap-3">
