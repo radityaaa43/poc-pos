@@ -186,18 +186,18 @@ const Sales = ({ transactions, summary, filters, cashiers, customers, warehouses
         {
             title: "Pendapatan Bersih",
             value: formatCurrency(safeSummary.revenue_total),
-            description: `Setelah diskon • rata-rata ${formatCurrency(
-                safeSummary.average_order
-            )} per transaksi`,
+            description: t("reportFigures.revenueAfterDiscount", {
+                amount: formatCurrency(safeSummary.average_order),
+            }),
             icon: <IconReceipt2 />,
             gradient: "from-primary-500 to-primary-700",
         },
         {
             title: "Total Profit",
             value: formatCurrency(safeSummary.profit_total),
-            description: `Rata-rata ${formatCurrency(
-                profitPerOrder
-            )} per transaksi`,
+            description: t("reportFigures.profitPerOrder", {
+                amount: formatCurrency(profitPerOrder),
+            }),
             icon: <IconCoin />,
             gradient: "from-success-500 to-success-700",
         },

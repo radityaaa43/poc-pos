@@ -7,6 +7,7 @@ import ChartCard from "./ChartCard";
 import SummaryGrid from "./SummaryGrid";
 import RepeatSummaryGrid from "./RepeatSummaryGrid";
 import TopSellingProductsTable from "./TopSellingProductsTable";
+import "@/i18n";
 
 describe("Insights components", () => {
     it("SummaryCard renders its title, value and description", () => {

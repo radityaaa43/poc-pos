@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import Insights from "./Insights";
+import "@/i18n";
 
 vi.mock("@inertiajs/react", async (importActual) => ({
     ...(await importActual()),

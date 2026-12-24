@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import AgingIndex from "./Index";
+import "@/i18n";
 
 const page = vi.hoisted(() => ({ auth: { permissions: {} }, payables: [], receivables: [] }));
 

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import Dashboard from "./Index";
+import id from "@/i18n/locales/id.json";
 
 const auth = vi.hoisted(() => ({ permissions: {} }));
 
@@ -39,6 +40,7 @@ describe("Dashboard slow-moving card", () => {
         window.route = (name) => `/${name}`;
         render(<Dashboard />);
 
-        expect(screen.getByText("Produk Lambat Terjual")).toBeTruthy();
+        expect(screen.getByText("reportFigures.slowMoving")).toBeTruthy();
+        expect(id.reportFigures.slowMoving).toBe("Produk Lambat Terjual");
     });
 });

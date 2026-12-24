@@ -2294,5 +2294,27 @@
             "deleted": "(deleted)",
             "empty": "No attendance or schedule this month."
         }
+    },
+    "reportFigures": {
+        "period": "Period: {{period}}",
+        "periodRange": "{{start}} – {{end}}",
+        "periodSince": "since {{date}}",
+        "periodUntil": "until {{date}}",
+        "periodAll": "all time",
+        "profitPerOrder": "Average {{amount}} per transaction",
+        "revenueAfterDiscount": "After discounts • average {{amount}} per transaction",
+        "ordersAverage": "{{n}} transactions • average {{amount}}",
+        "activeCustomers": "Active Customers",
+        "repeatCustomers": "Repeat Customers",
+        "repeatCustomersLine": "{{n}} customers bought more than once",
+        "memberShare": "Member Sales Share",
+        "memberShareLine": "{{amount}} of all sales",
+        "lowPerforming": "Low-Selling Products",
+        "lowPerformingEmpty": "No low-selling product data for this period.",
+        "repeatCustomersEmpty": "No repeat customers in this period.",
+        "slowMoving": "Slow-Selling Products",
+        "payablesOverdue": "Overdue Payables",
+        "receivablesOverdue": "Overdue Receivables",
+        "overdueFrom": "From 1 day past due"
     }
 }

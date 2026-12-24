@@ -3,6 +3,7 @@ import InputSelect from "@/Components/Dashboard/InputSelect";
 import Table from "@/Components/Dashboard/Table";
 import { Head, router } from "@inertiajs/react";
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
     IconChartBar,
     IconFilter,
@@ -46,6 +47,7 @@ export default function Insights({
     loyaltyPerformance,
     crmOperations,
 }) {
+    const { t } = useTranslation();
     const [showFilters, setShowFilters] = useState(false);
     const [marginView, setMarginView] = useState("product");
     const [filterData, setFilterData] = useState({
@@ -275,7 +277,7 @@ export default function Insights({
 
                 <TopSellingProductsTable topSellingProducts={topSellingProducts} />
 
-                <Table.Card title="Produk Kurang Laku">
+                <Table.Card title={t("reportFigures.lowPerforming")}>
                     <Table>
                         <Table.Thead>
                             <tr>
@@ -307,7 +309,7 @@ export default function Insights({
                                     </tr>
                                 ))
                             ) : (
-                                <Table.Empty colSpan={5} message="Belum ada data produk kurang laku pada periode ini." />
+                                <Table.Empty colSpan={5} message={t("reportFigures.lowPerformingEmpty")} />
                             )}
                         </Table.Tbody>
                     </Table>
@@ -493,10 +495,7 @@ export default function Insights({
                                     </tr>
                                 ))
                             ) : (
-                                <Table.Empty
-                                    colSpan={6}
-                                    message="Belum ada pelanggan berulang pada periode ini."
-                                />
+                                <Table.Empty colSpan={6} message={t("reportFigures.repeatCustomersEmpty")} />
                             )}
                         </Table.Tbody>
                     </Table>

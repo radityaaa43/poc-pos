@@ -3,6 +3,7 @@ import DashboardLayout from "@/Layouts/DashboardLayout";
 import OverdueTrend from "@/Components/Dashboard/OverdueTrend";
 import hasAnyPermission from "@/Utils/Permission";
 import { Head, Link, usePage } from "@inertiajs/react";
+import { useTranslation } from "react-i18next";
 import {
     IconAlertTriangle,
     IconChartBar,
@@ -60,6 +61,7 @@ const agingBucketColor = (bucket) => {
 };
 
 export default function AgingIndex() {
+    const { t } = useTranslation();
     const { payableAgingSummary, receivableAgingSummary, payableNotifications, receivableNotifications, overdueTrend = [], overdueTrendOutlets = [], overdueTrendOutletId = null } = usePage().props;
 
     // Without payables-access the payable page answers 403, so the row stays as plain text.
@@ -119,12 +121,12 @@ export default function AgingIndex() {
                             <div className="p-2 rounded-lg bg-amber-50 dark:bg-amber-950/30">
                                 <IconAlertTriangle size={20} className="text-amber-500" />
                             </div>
-                            <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Hutang Lewat Jatuh Tempo</p>
+                            <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide">{t("reportFigures.payablesOverdue")}</p>
                         </div>
                         <p className="text-2xl font-bold text-amber-600">
                             {formatCurrency(overdueTotal(payableAgingSummary))}
                         </p>
-                        <p className="text-xs text-slate-500 mt-1">Mulai 1 hari lewat jatuh tempo</p>
+                        <p className="text-xs text-slate-500 mt-1">{t("reportFigures.overdueFrom")}</p>
                     </div>
 
                     <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
@@ -132,12 +134,12 @@ export default function AgingIndex() {
                             <div className="p-2 rounded-lg bg-rose-50 dark:bg-rose-950/30">
                                 <IconReceipt size={20} className="text-rose-500" />
                             </div>
-                            <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Piutang Lewat Jatuh Tempo</p>
+                            <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide">{t("reportFigures.receivablesOverdue")}</p>
                         </div>
                         <p className="text-2xl font-bold text-rose-600">
                             {formatCurrency(overdueTotal(receivableAgingSummary))}
                         </p>
-                        <p className="text-xs text-slate-500 mt-1">Mulai 1 hari lewat jatuh tempo</p>
+                        <p className="text-xs text-slate-500 mt-1">{t("reportFigures.overdueFrom")}</p>
                     </div>
                 </div>
 

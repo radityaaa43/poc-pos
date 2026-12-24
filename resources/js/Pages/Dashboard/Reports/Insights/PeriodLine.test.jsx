@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { render, screen } from "@testing-library/react";
 import PeriodLine from "./PeriodLine";
+import i18n from "@/i18n";
 
 describe("PeriodLine", () => {
     it.each([
@@ -14,5 +15,13 @@ describe("PeriodLine", () => {
         render(<PeriodLine filters={filters} />);
 
         expect(screen.getByText(text)).toBeInTheDocument();
+    });
+
+    it("follows the page language", async () => {
+        await i18n.changeLanguage("en");
+        render(<PeriodLine filters={{}} />);
+
+        expect(screen.getByText("Period: all time")).toBeInTheDocument();
+        await i18n.changeLanguage("id");
     });
 });
