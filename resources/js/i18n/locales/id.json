@@ -2356,5 +2356,27 @@
     },
     "notifications": {
         "bell": "Notifikasi ({{count}})"
+    },
+    "reportFigures": {
+        "period": "Periode: {{period}}",
+        "periodRange": "{{start}} – {{end}}",
+        "periodSince": "sejak {{date}}",
+        "periodUntil": "sampai {{date}}",
+        "periodAll": "semua waktu",
+        "profitPerOrder": "Rata-rata {{amount}} per transaksi",
+        "revenueAfterDiscount": "Setelah diskon • rata-rata {{amount}} per transaksi",
+        "ordersAverage": "{{n}} transaksi • rata-rata {{amount}}",
+        "activeCustomers": "Pelanggan Aktif",
+        "repeatCustomers": "Pelanggan Berulang",
+        "repeatCustomersLine": "{{n}} pelanggan belanja lebih dari sekali",
+        "memberShare": "Porsi Penjualan Member",
+        "memberShareLine": "{{amount}} dari seluruh penjualan",
+        "lowPerforming": "Produk Kurang Laku",
+        "lowPerformingEmpty": "Belum ada data produk kurang laku pada periode ini.",
+        "repeatCustomersEmpty": "Belum ada pelanggan berulang pada periode ini.",
+        "slowMoving": "Produk Lambat Terjual",
+        "payablesOverdue": "Hutang Lewat Jatuh Tempo",
+        "receivablesOverdue": "Piutang Lewat Jatuh Tempo",
+        "overdueFrom": "Mulai 1 hari lewat jatuh tempo"
     }
 }

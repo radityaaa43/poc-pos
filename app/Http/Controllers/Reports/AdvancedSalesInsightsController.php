@@ -87,7 +87,7 @@ class AdvancedSalesInsightsController extends Controller
         $salesByHour = $this->salesByHour($filters);
         $salesByDay = $this->salesByDay($filters);
         $cashierPerformance = $this->cashierPerformance($filters);
-        $repeatCustomerMetrics = $this->repeatCustomerMetrics($filters);
+        $repeatCustomerMetrics = $this->repeatCustomerMetrics($filters, (int) ($summaryRaw->revenue_total ?? 0));
         $stockCoverage = $this->stockCoverageAnalysis($filters);
         $promoMonitor = $this->promoMonitor($activeOutlet?->id);
         $loyaltyPerformance = $this->loyaltyPerformance($filters, $activeOutlet?->id);
@@ -232,6 +232,7 @@ class AdvancedSalesInsightsController extends Controller
             ->leftJoinSub($this->warehouseStockSubquery($filters['warehouse_ids']), 'ws', fn ($join) => $join->on('ws.product_id', '=', 'products.id'))
             ->leftJoinSub($salesSubquery, 'sales', fn ($join) => $join->on('sales.product_id', '=', 'products.id'))
             ->leftJoin('categories', 'categories.id', '=', 'products.category_id')
+            ->where('products.is_raw_material', false)
             ->when($filters['category_id'] ?? null, fn ($q, $categoryId) => $q->where('products.category_id', $categoryId))
             ->where(function ($q) use ($filters) {
                 $q->where('ws.current_stock', '>', 0);
@@ -426,7 +427,8 @@ class AdvancedSalesInsightsController extends Controller
             ->all();
     }
 
-    protected function repeatCustomerMetrics(array $filters): array
+    /** @param  int  $allRevenue  every sale under the same filters, with or without a customer */
+    protected function repeatCustomerMetrics(array $filters, int $allRevenue): array
     {
         $rows = $this->applyTransactionFilters(Transaction::query(), $filters)
             ->whereNotNull('transactions.customer_id')
@@ -480,8 +482,8 @@ class AdvancedSalesInsightsController extends Controller
                 'repeat_revenue_total' => (int) $repeatRevenue,
                 'member_revenue_total' => (int) $memberRevenue,
                 'non_member_revenue_total' => (int) $nonMemberRevenue,
-                'member_revenue_share' => ($memberRevenue + $nonMemberRevenue) > 0
-                    ? round(($memberRevenue / ($memberRevenue + $nonMemberRevenue)) * 100, 2)
+                'member_revenue_share' => $allRevenue > 0
+                    ? round(($memberRevenue / $allRevenue) * 100, 2)
                     : 0,
             ],
             'top_customers' => $repeatCustomers

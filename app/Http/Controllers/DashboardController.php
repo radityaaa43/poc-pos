@@ -136,6 +136,7 @@ class DashboardController extends Controller
                 'warehouse_totals',
                 fn ($join) => $join->on('warehouse_totals.product_id', '=', 'products.id')
             )
+            ->where('products.is_raw_material', false)
             ->whereNotIn('products.id', $recentlySoldProductIds)
             ->where('warehouse_totals.warehouse_stock', '>', 0)
             ->take(5)

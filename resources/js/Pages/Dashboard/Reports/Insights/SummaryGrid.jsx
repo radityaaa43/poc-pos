@@ -4,23 +4,28 @@ import {
     IconReceipt2,
     IconUsers,
 } from "@tabler/icons-react";
+import { useTranslation } from "react-i18next";
 import SummaryCard from "./SummaryCard";
 import { formatCurrency } from "./format";
 
 export default function SummaryGrid({ summary, cashierPerformance }) {
+    const { t } = useTranslation();
+    const orders = summary?.orders_count ?? 0;
+    const profitPerOrder = orders ? Math.round((summary?.profit_total ?? 0) / orders) : 0;
+
     return (
         <div data-tour="reports-summary" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <SummaryCard
                 title="Pendapatan"
                 value={formatCurrency(summary?.revenue_total ?? 0)}
-                description={`${summary?.orders_count ?? 0} transaksi`}
+                description={t("reportFigures.ordersAverage", { n: orders, amount: formatCurrency(summary?.average_order ?? 0) })}
                 icon={IconReceipt2}
                 gradient="from-primary-500 to-primary-700"
             />
             <SummaryCard
                 title="Profit"
                 value={formatCurrency(summary?.profit_total ?? 0)}
-                description={`Rata-rata ${formatCurrency(summary?.average_order ?? 0)}`}
+                description={t("reportFigures.profitPerOrder", { amount: formatCurrency(profitPerOrder) })}
                 icon={IconCoin}
                 gradient="from-emerald-500 to-emerald-700"
             />

@@ -231,7 +231,7 @@ class PaymentWebhookController extends Controller
             }
 
             $receivable->status = $receivable->remaining <= 0 ? 'paid' : 'partial';
-            if ($receivable->status !== 'paid' && $receivable->due_date && now()->gt($receivable->due_date)) {
+            if ($receivable->status !== 'paid' && $receivable->due_date && today()->gt($receivable->due_date)) {
                 $receivable->status = 'overdue';
             }
             $receivable->save();
