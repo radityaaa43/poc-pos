@@ -258,8 +258,32 @@ class HandleInertiaRequestsTest extends TestCase
             ]);
         }
 
+        $supplier = Supplier::create(['name' => 'Supplier DUE']);
+        foreach ([-1, 0, 1] as $days) {
+            $po = PurchaseOrder::create([
+                'supplier_id' => $supplier->id,
+                'warehouse_id' => $warehouse->id,
+                'document_number' => "PO-DUE{$days}",
+                'status' => 'completed',
+                'order_date' => today()->subDays(10),
+                'expected_date' => today()->subDays(5),
+            ]);
+            Payable::create([
+                'purchase_order_id' => $po->id,
+                'supplier_id' => $supplier->id,
+                'document_number' => "AP-DUE{$days}",
+                'due_date' => today()->addDays($days),
+                'total' => 50000,
+                'paid' => 0,
+                'status' => 'partial',
+            ]);
+        }
+
         $this->actingAs($this->makeUserForOutlet($outlet))->get('/dashboard/access')
             ->assertInertia(fn ($page) => $page
+                ->where('payableNotifications.0.due_days', -1)
+                ->where('payableNotifications.1.due_days', 0)
+                ->where('payableNotifications.2.due_days', 1)
                 ->where('receivableNotifications.0.due_days', -1)
                 ->where('receivableNotifications.1.due_days', 0)
                 ->where('receivableNotifications.2.due_days', 1));

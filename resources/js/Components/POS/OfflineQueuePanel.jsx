@@ -266,9 +266,9 @@ export default function OfflineQueuePanel({ scopeKey, count, products = [], onRe
                     ) : (
                         <>
                             {rows === null ? (
-                                !error && <p className="text-sm text-slate-500">{t("common.labels.loading")}</p>
+                                !error && <p className="text-sm text-slate-500 dark:text-slate-400">{t("common.labels.loading")}</p>
                             ) : rows.length === 0 ? (
-                                <p className="text-sm text-slate-500">{t("pos.offlineQueue.empty")}</p>
+                                <p className="text-sm text-slate-500 dark:text-slate-400">{t("pos.offlineQueue.empty")}</p>
                             ) : (
                                 <ul className="max-h-[60vh] space-y-2 overflow-y-auto">
                                     {rows.map((row) => (

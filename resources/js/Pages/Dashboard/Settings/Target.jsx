@@ -79,7 +79,7 @@ export default function Target({ settings }) {
                                         />
                                     </div>
                                     {data.monthly_sales_target > 0 && (
-                                        <p className="mt-2 text-sm text-slate-500">
+                                        <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
                                             Target:{" "}
                                             {formatCurrency(
                                                 data.monthly_sales_target

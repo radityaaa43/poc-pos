@@ -107,7 +107,7 @@ export default function PayableShow({ payable, bankAccounts = [] }) {
                             Kembali
                         </Link>
                         <div>
-                            <p className="text-xs text-slate-500">Dokumen</p>
+                            <p className="text-xs text-slate-500 dark:text-slate-400">Dokumen</p>
                             <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
                                 {payable.document_number}
                             </h1>
@@ -125,18 +125,18 @@ export default function PayableShow({ payable, bankAccounts = [] }) {
                     >
                         <div className="grid grid-cols-2 gap-4 text-sm">
                             <div>
-                                <p className="text-slate-500">Supplier</p>
+                                <p className="text-slate-500 dark:text-slate-400">Supplier</p>
                                 <p className="font-semibold text-slate-800 dark:text-white">
                                     {payable.supplier?.name || "-"}
                                 </p>
                                 {payable.supplier?.phone && (
-                                    <p className="text-xs text-slate-500">
+                                    <p className="text-xs text-slate-500 dark:text-slate-400">
                                         {payable.supplier.phone}
                                     </p>
                                 )}
                             </div>
                             <div className="text-right">
-                                <p className="text-slate-500">Jatuh Tempo</p>
+                                <p className="text-slate-500 dark:text-slate-400">Jatuh Tempo</p>
                                 <p className="font-semibold text-slate-800 dark:text-white">
                                     {formatDate(payable.due_date)}
                                 </p>
@@ -144,13 +144,13 @@ export default function PayableShow({ payable, bankAccounts = [] }) {
                         </div>
                         <div className="grid grid-cols-1 sm:grid-cols-3 print:grid-cols-3 gap-3">
                             <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
-                                <p className="text-xs text-slate-500">Total</p>
+                                <p className="text-xs text-slate-500 dark:text-slate-400">Total</p>
                                 <p className="text-lg font-bold text-slate-900 dark:text-white">
                                     {formatCurrency(payable.total)}
                                 </p>
                             </div>
                             <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
-                                <p className="text-xs text-slate-500">Terbayar</p>
+                                <p className="text-xs text-slate-500 dark:text-slate-400">Terbayar</p>
                                 <p className="text-lg font-bold text-success-600">
                                     {formatCurrency(payable.paid)}
                                 </p>
@@ -187,23 +187,23 @@ export default function PayableShow({ payable, bankAccounts = [] }) {
                                                         <p className="text-sm font-semibold text-slate-800 dark:text-white">
                                                             {formatCurrency(pay.amount)}
                                                         </p>
-                                                        <p className="text-xs text-slate-500">
+                                                        <p className="text-xs text-slate-500 dark:text-slate-400">
                                                             {formatDate(pay.paid_at)} • {pay.method || "metode"}
                                                             {pay.bank_account && ` • ${pay.bank_account.bank_name}`}
                                                         </p>
                                                         {pay.note && (
-                                                            <p className="text-xs text-slate-500 mt-1">
+                                                            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
                                                                 {pay.note}
                                                             </p>
                                                         )}
                                                     </div>
-                                                    <span className="text-xs text-slate-500">
+                                                    <span className="text-xs text-slate-500 dark:text-slate-400">
                                                         {pay.user?.name || "-"}
                                         </span>
                                     </div>
                                 ))
                             ) : (
-                                <div className="text-sm text-slate-500">
+                                <div className="text-sm text-slate-500 dark:text-slate-400">
                                     Belum ada pembayaran.
                                 </div>
                             )}
@@ -350,7 +350,7 @@ export default function PayableShow({ payable, bankAccounts = [] }) {
                     <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl w-full max-w-3xl relative overflow-hidden">
                         <div className="flex items-center justify-between px-4 py-3 border-b border-slate-200 dark:border-slate-800">
                             <div>
-                                <p className="text-xs text-slate-500">Preview Hutang</p>
+                                <p className="text-xs text-slate-500 dark:text-slate-400">Preview Hutang</p>
                                 <p className="text-sm font-semibold text-slate-800 dark:text-white">
                                     {payable.document_number}
                                 </p>
@@ -395,16 +395,16 @@ export default function PayableShow({ payable, bankAccounts = [] }) {
                                                 {storeProfile?.name}
                                             </p>
                                             {storeProfile?.address && (
-                                                <p className="text-xs text-slate-500">{storeProfile.address}</p>
+                                                <p className="text-xs text-slate-500 dark:text-slate-400">{storeProfile.address}</p>
                                             )}
                                         </div>
                                     </div>
                                     <div className="text-right">
-                                        <p className="text-xs text-slate-500">Dokumen</p>
+                                        <p className="text-xs text-slate-500 dark:text-slate-400">Dokumen</p>
                                 <p className="text-lg font-bold text-slate-900 dark:text-white">
                                     {payable.document_number}
                                 </p>
-                                <p className="text-xs text-slate-500">
+                                <p className="text-xs text-slate-500 dark:text-slate-400">
                                     Jatuh tempo: {formatDate(payable.due_date)}
                                 </p>
                             </div>
@@ -412,18 +412,18 @@ export default function PayableShow({ payable, bankAccounts = [] }) {
 
                                 <div className="grid grid-cols-2 gap-4 text-sm mt-4">
                                     <div>
-                                        <p className="text-slate-500">Supplier</p>
+                                        <p className="text-slate-500 dark:text-slate-400">Supplier</p>
                                         <p className="font-semibold text-slate-800 dark:text-white">
                                             {payable.supplier?.name || "-"}
                                         </p>
                                         {payable.supplier?.phone && (
-                                            <p className="text-xs text-slate-500">
+                                            <p className="text-xs text-slate-500 dark:text-slate-400">
                                                 {payable.supplier.phone}
                                             </p>
                                         )}
                                     </div>
                                     <div className="text-right">
-                                        <p className="text-slate-500">Status</p>
+                                        <p className="text-slate-500 dark:text-slate-400">Status</p>
                                         <p className="font-semibold text-slate-800 dark:text-white">
                                             {statusBadge(payable.status)}
                                         </p>
@@ -432,13 +432,13 @@ export default function PayableShow({ payable, bankAccounts = [] }) {
 
                                 <div className="grid grid-cols-1 sm:grid-cols-3 print:grid-cols-3 gap-3 mt-4">
                                     <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
-                                        <p className="text-xs text-slate-500">Total</p>
+                                        <p className="text-xs text-slate-500 dark:text-slate-400">Total</p>
                                         <p className="text-lg font-bold text-slate-900 dark:text-white">
                                             {formatCurrency(payable.total)}
                                         </p>
                                     </div>
                                     <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
-                                        <p className="text-xs text-slate-500">Terbayar</p>
+                                        <p className="text-xs text-slate-500 dark:text-slate-400">Terbayar</p>
                                         <p className="text-lg font-bold text-success-600">
                                             {formatCurrency(payable.paid)}
                                         </p>
@@ -466,18 +466,18 @@ export default function PayableShow({ payable, bankAccounts = [] }) {
                                                         <p className="font-semibold text-slate-800 dark:text-white">
                                                             {formatCurrency(pay.amount)}
                                                         </p>
-                                                        <p className="text-xs text-slate-500">
+                                                        <p className="text-xs text-slate-500 dark:text-slate-400">
                                                             {formatDate(pay.paid_at)} • {pay.method || "metode"}
                                                             {pay.bank_account && ` • ${pay.bank_account.bank_name}`}
                                                         </p>
                                                     </div>
-                                                    <span className="text-xs text-slate-500">
+                                                    <span className="text-xs text-slate-500 dark:text-slate-400">
                                                         {pay.user?.name || "-"}
                                                     </span>
                                                 </div>
                                             ))
                                         ) : (
-                                            <div className="text-xs text-slate-500">
+                                            <div className="text-xs text-slate-500 dark:text-slate-400">
                                                 Belum ada pembayaran.
                                             </div>
                                         )}

@@ -192,7 +192,7 @@ export default function Payment({
                             className={`flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium cursor-pointer transition-all ${
                                 data.midtrans_enabled
                                     ? "bg-success-100 dark:bg-success-900/50 text-success-700 dark:text-success-400"
-                                    : "bg-slate-100 dark:bg-slate-800 text-slate-500"
+                                    : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400"
                             }`}
                         >
                             <Checkbox
@@ -285,7 +285,7 @@ export default function Payment({
                             className={`flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium cursor-pointer transition-all ${
                                 data.xendit_enabled
                                     ? "bg-success-100 dark:bg-success-900/50 text-success-700 dark:text-success-400"
-                                    : "bg-slate-100 dark:bg-slate-800 text-slate-500"
+                                    : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400"
                             }`}
                         >
                             <Checkbox

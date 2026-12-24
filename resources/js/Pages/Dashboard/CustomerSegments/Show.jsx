@@ -26,7 +26,7 @@ export default function Show({ segment, customers = [] }) {
             <Head title={segment.name} />
 
             <div className="mb-6">
-                <Link href={route("customer-segments.index")} className="mb-3 inline-flex items-center gap-2 text-sm text-slate-500 hover:text-primary-600">
+                <Link href={route("customer-segments.index")} className="mb-3 inline-flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400 hover:text-primary-600 dark:hover:text-primary-400">
                     <IconArrowLeft size={16} />
                     Kembali ke segment customer
                 </Link>
@@ -45,15 +45,15 @@ export default function Show({ segment, customers = [] }) {
                     </div>
                     <div className="grid gap-3 sm:grid-cols-3">
                         <div className="rounded-2xl bg-white px-4 py-3 shadow-sm ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800">
-                            <p className="text-xs uppercase tracking-wide text-slate-500">Total</p>
+                            <p className="text-xs uppercase tracking-wide text-slate-500 dark:text-slate-400">Total</p>
                             <p className="mt-1 text-xl font-bold text-slate-900 dark:text-white">{segment.stats.total_members}</p>
                         </div>
                         <div className="rounded-2xl bg-white px-4 py-3 shadow-sm ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800">
-                            <p className="text-xs uppercase tracking-wide text-slate-500">Manual</p>
+                            <p className="text-xs uppercase tracking-wide text-slate-500 dark:text-slate-400">Manual</p>
                             <p className="mt-1 text-xl font-bold text-slate-900 dark:text-white">{segment.stats.manual_members}</p>
                         </div>
                         <div className="rounded-2xl bg-white px-4 py-3 shadow-sm ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800">
-                            <p className="text-xs uppercase tracking-wide text-slate-500">Auto</p>
+                            <p className="text-xs uppercase tracking-wide text-slate-500 dark:text-slate-400">Auto</p>
                             <p className="mt-1 text-xl font-bold text-slate-900 dark:text-white">{segment.stats.auto_members}</p>
                         </div>
                     </div>
@@ -146,15 +146,15 @@ export default function Show({ segment, customers = [] }) {
                         </div>
                         <dl className="space-y-3 text-sm">
                             <div className="flex items-center justify-between gap-4">
-                                <dt className="text-slate-500">Slug</dt>
+                                <dt className="text-slate-500 dark:text-slate-400">Slug</dt>
                                 <dd className="font-medium text-slate-800 dark:text-slate-200">{segment.slug}</dd>
                             </div>
                             <div className="flex items-center justify-between gap-4">
-                                <dt className="text-slate-500">Rule Type</dt>
+                                <dt className="text-slate-500 dark:text-slate-400">Rule Type</dt>
                                 <dd className="font-medium text-slate-800 dark:text-slate-200">{segment.auto_rule_type || "-"}</dd>
                             </div>
                             <div className="flex items-center justify-between gap-4">
-                                <dt className="text-slate-500">Status</dt>
+                                <dt className="text-slate-500 dark:text-slate-400">Status</dt>
                                 <dd className="font-medium text-slate-800 dark:text-slate-200">{segment.is_active ? "Aktif" : "Nonaktif"}</dd>
                             </div>
                         </dl>

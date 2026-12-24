@@ -549,7 +549,7 @@ export default function Dashboard({
                                                     {customer.name}
                                                 </span>
                                             </div>
-                                            <span className="text-xs text-slate-500 font-semibold">
+                                            <span className="text-xs text-slate-500 dark:text-slate-400 font-semibold">
                                                 {customer.orders}x
                                             </span>
                                         </li>
@@ -580,7 +580,7 @@ export default function Dashboard({
                                                 {loc.name}
                                             </span>
                                         </div>
-                                        <span className="text-xs text-slate-500 font-semibold">
+                                        <span className="text-xs text-slate-500 dark:text-slate-400 font-semibold">
                                             {loc.orders}x
                                             </span>
                                         </li>
@@ -609,7 +609,7 @@ export default function Dashboard({
                                         <p className="text-sm font-semibold text-slate-800 dark:text-slate-200">
                                             {trx.invoice}
                                         </p>
-                                        <p className="text-xs text-slate-500 mt-0.5">
+                                        <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                                             {trx.date} • {trx.customer}
                                         </p>
                                     </div>

@@ -109,7 +109,7 @@ export default function ReceivablesIndex({ receivables, filters = {} }) {
                                 className={`px-4 py-2 rounded-lg text-sm font-semibold transition-colors ${
                                     activeTab === "list"
                                         ? "bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm"
-                                        : "text-slate-500 hover:text-slate-700 dark:hover:text-slate-300"
+                                        : "text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-300"
                                 }`}
                             >
                                 Daftar
@@ -119,7 +119,7 @@ export default function ReceivablesIndex({ receivables, filters = {} }) {
                                 className={`px-4 py-2 rounded-lg text-sm font-semibold transition-colors flex items-center gap-1.5 ${
                                     activeTab === "aging"
                                         ? "bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm"
-                                        : "text-slate-500 hover:text-slate-700 dark:hover:text-slate-300"
+                                        : "text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-300"
                                 }`}
                             >
                                 <IconChartBar size={16} />
@@ -145,25 +145,25 @@ export default function ReceivablesIndex({ receivables, filters = {} }) {
                             <>
                                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                                     <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
-                                        <p className="text-xs font-medium text-slate-500 uppercase tracking-wide">Total Piutang</p>
+                                        <p className="text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wide">Total Piutang</p>
                                         <p className="mt-2 text-2xl font-bold text-slate-900 dark:text-white">
                                             {formatCurrency(agingData.collection_rate?.total_receivables_amount || 0)}
                                         </p>
                                     </div>
                                     <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
-                                        <p className="text-xs font-medium text-slate-500 uppercase tracking-wide">Sudah Dibayar</p>
+                                        <p className="text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wide">Sudah Dibayar</p>
                                         <p className="mt-2 text-2xl font-bold text-success-600">
                                             {formatCurrency(agingData.collection_rate?.total_paid_amount || 0)}
                                         </p>
                                     </div>
                                     <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
-                                        <p className="text-xs font-medium text-slate-500 uppercase tracking-wide">Collection Rate</p>
+                                        <p className="text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wide">Collection Rate</p>
                                         <p className="mt-2 text-2xl font-bold text-primary-600">
                                             {agingData.collection_rate?.collection_rate || 0}%
                                         </p>
                                     </div>
                                     <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
-                                        <p className="text-xs font-medium text-slate-500 uppercase tracking-wide">Lunas / Total</p>
+                                        <p className="text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wide">Lunas / Total</p>
                                         <p className="mt-2 text-2xl font-bold text-slate-900 dark:text-white">
                                             {agingData.collection_rate?.paid_count || 0} / {agingData.collection_rate?.total_count || 0}
                                         </p>
@@ -196,7 +196,7 @@ export default function ReceivablesIndex({ receivables, filters = {} }) {
                                                         </span>
                                                         <div className="text-right">
                                                             <p className="text-sm font-bold text-slate-800 dark:text-white">{formatCurrency(bucket.remaining)}</p>
-                                                            <p className="text-xs text-slate-500">{bucket.count} nota</p>
+                                                            <p className="text-xs text-slate-500 dark:text-slate-400">{bucket.count} nota</p>
                                                         </div>
                                                     </div>
                                                 );
@@ -215,16 +215,16 @@ export default function ReceivablesIndex({ receivables, filters = {} }) {
                                                     <div key={customer.id} className="flex items-center justify-between py-2 border-b border-slate-100 dark:border-slate-800 last:border-0">
                                                         <div>
                                                             <p className="font-medium text-slate-800 dark:text-white">{customer.name}</p>
-                                                            <p className="text-xs text-slate-500">Piutang</p>
+                                                            <p className="text-xs text-slate-500 dark:text-slate-400">Piutang</p>
                                                         </div>
                                                         <div className="text-right">
                                                             <p className="font-semibold text-warning-600">{formatCurrency(customer.remaining)}</p>
-                                                            <p className="text-xs text-slate-500">Total: {formatCurrency(customer.total_receivable)}</p>
+                                                            <p className="text-xs text-slate-500 dark:text-slate-400">Total: {formatCurrency(customer.total_receivable)}</p>
                                                         </div>
                                                     </div>
                                                 ))
                                             ) : (
-                                                <p className="text-sm text-slate-500 text-center py-4">Belum ada data piutang.</p>
+                                                <p className="text-sm text-slate-500 dark:text-slate-400 text-center py-4">Belum ada data piutang.</p>
                                             )}
                                         </div>
                                     </div>
@@ -308,7 +308,7 @@ export default function ReceivablesIndex({ receivables, filters = {} }) {
                                                 <div>
                                                     <p className="text-sm font-semibold text-slate-800 dark:text-white">{item.invoice}</p>
                                                     {item.transaction_id && (
-                                                        <p className="text-[11px] text-slate-500">POS #{item.transaction_id}</p>
+                                                        <p className="text-[11px] text-slate-500 dark:text-slate-400">POS #{item.transaction_id}</p>
                                                     )}
                                                 </div>
                                                 <div>
@@ -339,7 +339,7 @@ export default function ReceivablesIndex({ receivables, filters = {} }) {
                             </div>
                         </div>
 
-                        <div className="flex justify-between items-center text-sm text-slate-500">
+                        <div className="flex justify-between items-center text-sm text-slate-500 dark:text-slate-400">
                             <div>
                                 Menampilkan {rows.length} dari {receivables?.total || 0} data
                             </div>

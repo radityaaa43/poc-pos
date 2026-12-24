@@ -2561,7 +2561,6 @@
         "ruleSearch": "Cari nama rule",
         "status": "Status",
         "ruleTarget": "Target",
-        "ruleType": "Jenis rule",
-        "search": "Cari"
+        "ruleType": "Jenis rule"
     }
 }

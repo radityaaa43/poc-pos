@@ -12,7 +12,7 @@ test.describe('notifications', () => {
         const { product_id } = arrange('platform.low-stock-product', { title });
         const first = arrange('platform.user');
         const second = arrange('platform.user');
-        const bell = () => page.getByRole('button', { name: /^\d+$/ }).first();
+        const bell = () => page.getByRole('button', { name: /^Notifikasi \(\d+\)$/ }).first();
         const item = page.getByText(`Stok habis: ${title}`);
 
         try {

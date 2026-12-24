@@ -35,7 +35,7 @@ export default function Create({ categories, defaultCategoryId, units, warehouse
             <div className="mb-6">
                 <Link
                     href={route("raw-materials.index")}
-                    className="inline-flex items-center gap-2 text-sm text-slate-500 hover:text-primary-600 mb-3"
+                    className="inline-flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400 hover:text-primary-600 dark:hover:text-primary-400 mb-3"
                 >
                     <IconArrowLeft size={16} />
                     Kembali ke Bahan Baku

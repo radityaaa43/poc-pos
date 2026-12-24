@@ -15,14 +15,22 @@ const luminance = (channels) => {
 };
 
 const token = (name) => css.match(new RegExp(`--color-${name}: (\\d+) (\\d+) (\\d+);`)).slice(1).map(Number);
-const onWhite = (name) => 1.05 / (luminance(token(name)) + 0.05);
+const ratio = (text, background) => {
+    const [light, dark] = [text, background].map(luminance).sort((a, b) => b - a);
+    return (light + 0.05) / (dark + 0.05);
+};
+const white = [255, 255, 255];
 
-describe("text contrast on white", () => {
+describe("text contrast", () => {
     it.each([
-        ["primary-500", "the primary button, white text"],
-        ["warning-700", "Edit on the user cards"],
-        ["slate-500", "muted text"],
-    ])("%s reaches 4.5:1 (%s)", (name) => {
-        expect(onWhite(name)).toBeGreaterThanOrEqual(4.5);
+        ["white", "primary-500", "the primary button"],
+        ["warning-700", "white", "Edit on the user cards"],
+        ["slate-500", "white", "muted text on a card"],
+        ["slate-500", "slate-50", "muted text on the page"],
+        ["warning-800", "warning-200", "Edit on the customer cards, hovered"],
+        ["danger-800", "danger-200", "Hapus on the customer cards, hovered"],
+    ])("%s on %s reaches 4.5:1 (%s)", (text, background) => {
+        const colour = (name) => (name === "white" ? white : token(name));
+        expect(ratio(colour(text), colour(background))).toBeGreaterThanOrEqual(4.5);
     });
 });

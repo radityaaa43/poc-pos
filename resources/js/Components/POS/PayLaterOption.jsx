@@ -30,7 +30,7 @@ export default function PayLaterOption({
 
     if (!online) {
         return (
-            <p role="status" className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-500 dark:border-slate-700 dark:bg-slate-800">
+            <p role="status" className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-500 dark:text-slate-400 dark:border-slate-700 dark:bg-slate-800">
                 {t("pos.payLater.offline")}
             </p>
         );
@@ -41,7 +41,7 @@ export default function PayLaterOption({
             <label className="flex cursor-pointer items-center justify-between rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-800">
                 <span>
                     <span className="block text-sm font-semibold text-slate-800 dark:text-white">{t("pos.payLater.label")}</span>
-                    <span className="block text-xs text-slate-500">{t("pos.payLater.hint")}</span>
+                    <span className="block text-xs text-slate-500 dark:text-slate-400">{t("pos.payLater.hint")}</span>
                 </span>
                 <input
                     type="checkbox"

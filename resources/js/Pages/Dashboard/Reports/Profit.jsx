@@ -414,28 +414,28 @@ const ProfitReport = ({
                             <table className="w-full">
                                 <thead>
                                     <tr className="border-b border-slate-100 dark:border-slate-800">
-                                        <th className="px-4 py-4 text-left text-xs font-semibold text-slate-500 uppercase">
+                                        <th className="px-4 py-4 text-left text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase">
                                             No
                                         </th>
-                                        <th className="px-4 py-4 text-left text-xs font-semibold text-slate-500 uppercase">
+                                        <th className="px-4 py-4 text-left text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase">
                                             Invoice
                                         </th>
-                                        <th className="px-4 py-4 text-left text-xs font-semibold text-slate-500 uppercase">
+                                        <th className="px-4 py-4 text-left text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase">
                                             Tanggal
                                         </th>
-                                        <th className="px-4 py-4 text-left text-xs font-semibold text-slate-500 uppercase">
+                                        <th className="px-4 py-4 text-left text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase">
                                             Kasir
                                         </th>
-                                        <th className="px-4 py-4 text-left text-xs font-semibold text-slate-500 uppercase">
+                                        <th className="px-4 py-4 text-left text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase">
                                             Pelanggan
                                         </th>
-                                        <th className="px-4 py-4 text-center text-xs font-semibold text-slate-500 uppercase">
+                                        <th className="px-4 py-4 text-center text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase">
                                             Item
                                         </th>
-                                        <th className="px-4 py-4 text-right text-xs font-semibold text-slate-500 uppercase">
+                                        <th className="px-4 py-4 text-right text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase">
                                             Penjualan
                                         </th>
-                                        <th className="px-4 py-4 text-right text-xs font-semibold text-slate-500 uppercase">
+                                        <th className="px-4 py-4 text-right text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase">
                                             Profit
                                         </th>
                                     </tr>
@@ -549,7 +549,7 @@ const ProfitReport = ({
                         <h3 className="text-lg font-medium text-slate-800 dark:text-slate-200 mb-1">
                             Tidak Ada Data
                         </h3>
-                        <p className="text-sm text-slate-500">
+                        <p className="text-sm text-slate-500 dark:text-slate-400">
                             Tidak ada transaksi sesuai filter.
                         </p>
                     </div>

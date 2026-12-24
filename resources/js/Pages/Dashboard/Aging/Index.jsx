@@ -96,12 +96,12 @@ export default function AgingIndex() {
                             <div className="p-2 rounded-lg bg-rose-50 dark:bg-rose-950/30">
                                 <IconTruck size={20} className="text-rose-500" />
                             </div>
-                            <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Total Hutang</p>
+                            <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide">Total Hutang</p>
                         </div>
                         <p className="text-2xl font-bold text-slate-900 dark:text-white">
                             {formatCurrency(payableTotalOutstanding)}
                         </p>
-                        <p className="text-xs text-slate-500 mt-1">{payablesDueSoon} akan jatuh tempo</p>
+                        <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">{payablesDueSoon} akan jatuh tempo</p>
                     </div>
 
                     <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
@@ -109,12 +109,12 @@ export default function AgingIndex() {
                             <div className="p-2 rounded-lg bg-primary-50 dark:bg-primary-950/30">
                                 <IconReceipt size={20} className="text-primary-500" />
                             </div>
-                            <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Total Piutang</p>
+                            <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide">Total Piutang</p>
                         </div>
                         <p className="text-2xl font-bold text-slate-900 dark:text-white">
                             {formatCurrency(receivableTotalOutstanding)}
                         </p>
-                        <p className="text-xs text-slate-500 mt-1">{receivablesDueSoon} akan jatuh tempo</p>
+                        <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">{receivablesDueSoon} akan jatuh tempo</p>
                     </div>
 
                     <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
@@ -122,12 +122,12 @@ export default function AgingIndex() {
                             <div className="p-2 rounded-lg bg-amber-50 dark:bg-amber-950/30">
                                 <IconAlertTriangle size={20} className="text-amber-500" />
                             </div>
-                            <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide">{t("reportFigures.payablesOverdue")}</p>
+                            <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide">{t("reportFigures.payablesOverdue")}</p>
                         </div>
                         <p className="text-2xl font-bold text-amber-600">
                             {formatCurrency(overdueTotal(payableAgingSummary))}
                         </p>
-                        <p className="text-xs text-slate-500 mt-1">{t("reportFigures.overdueFrom")}</p>
+                        <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">{t("reportFigures.overdueFrom")}</p>
                     </div>
 
                     <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
@@ -135,12 +135,12 @@ export default function AgingIndex() {
                             <div className="p-2 rounded-lg bg-rose-50 dark:bg-rose-950/30">
                                 <IconReceipt size={20} className="text-rose-500" />
                             </div>
-                            <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide">{t("reportFigures.receivablesOverdue")}</p>
+                            <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide">{t("reportFigures.receivablesOverdue")}</p>
                         </div>
                         <p className="text-2xl font-bold text-rose-600">
                             {formatCurrency(overdueTotal(receivableAgingSummary))}
                         </p>
-                        <p className="text-xs text-slate-500 mt-1">{t("reportFigures.overdueFrom")}</p>
+                        <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">{t("reportFigures.overdueFrom")}</p>
                     </div>
                 </div>
 
@@ -164,7 +164,7 @@ export default function AgingIndex() {
                                             <p className="text-sm font-bold text-slate-800 dark:text-white">
                                                 {formatCurrency(bucket.remaining)}
                                             </p>
-                                            <p className="text-xs text-slate-500">{bucket.count} nota</p>
+                                            <p className="text-xs text-slate-500 dark:text-slate-400">{bucket.count} nota</p>
                                         </div>
                                     </div>
                                 ))}
@@ -185,7 +185,7 @@ export default function AgingIndex() {
                                             >
                                                 <div>
                                                     <p className="text-sm font-medium text-slate-800 dark:text-white">{item.title}</p>
-                                                    <p className="text-xs text-slate-500">{dueText(t, item.due_days)}</p>
+                                                    <p className="text-xs text-slate-500 dark:text-slate-400">{dueText(t, item.due_days)}</p>
                                                 </div>
                                                 <div className="text-right">
                                                     <p className="text-sm font-semibold text-warning-600">{item.subtitle}</p>
@@ -217,7 +217,7 @@ export default function AgingIndex() {
                                             <p className="text-sm font-bold text-slate-800 dark:text-white">
                                                 {formatCurrency(bucket.remaining)}
                                             </p>
-                                            <p className="text-xs text-slate-500">{bucket.count} nota</p>
+                                            <p className="text-xs text-slate-500 dark:text-slate-400">{bucket.count} nota</p>
                                         </div>
                                     </div>
                                 ))}
@@ -238,7 +238,7 @@ export default function AgingIndex() {
                                             >
                                                 <div>
                                                     <p className="text-sm font-medium text-slate-800 dark:text-white">{item.title}</p>
-                                                    <p className="text-xs text-slate-500">{dueText(t, item.due_days)}</p>
+                                                    <p className="text-xs text-slate-500 dark:text-slate-400">{dueText(t, item.due_days)}</p>
                                                 </div>
                                                 <div className="text-right">
                                                     <p className="text-sm font-semibold text-warning-600">{item.subtitle}</p>

@@ -159,9 +159,9 @@ export default function Index({ orders }) {
             {visibleOrders.length > 0 ? (
                 <div className="space-y-4 tabular-nums">
                     {visibleOrders.map((order) => {
-                        const status = (isWaitingForPayment(order) ? STATUS_CONFIG.waiting_payment : STATUS_CONFIG[order.status]) ?? { label: order.status, color: "bg-slate-100 text-slate-500", icon: IconClock };
+                        const status = (isWaitingForPayment(order) ? STATUS_CONFIG.waiting_payment : STATUS_CONFIG[order.status]) ?? { label: order.status, color: "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400", icon: IconClock };
                         const StatusIcon = status.icon;
-                        const pay = PAY_CONFIG[order.payment_option] ?? { label: order.payment_option, color: "text-slate-500" };
+                        const pay = PAY_CONFIG[order.payment_option] ?? { label: order.payment_option, color: "text-slate-500 dark:text-slate-400" };
 
                         return (
                             <div

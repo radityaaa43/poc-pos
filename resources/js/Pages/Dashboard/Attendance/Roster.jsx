@@ -114,7 +114,7 @@ export default function Roster({ outlet, week, days, today, canEdit, rows }) {
                                 <th scope="col" className="px-4 py-3 font-semibold">{t("attendanceRoster.staff")}</th>
                                 {days.map((day, index) => (
                                     <th key={day} scope="col" className="px-3 py-3 font-semibold">
-                                        {t(`attendanceRoster.days.${DAY_KEYS[index]}`)} <span className="block text-xs font-normal text-slate-500">{label(day)}</span>
+                                        {t(`attendanceRoster.days.${DAY_KEYS[index]}`)} <span className="block text-xs font-normal text-slate-500 dark:text-slate-400">{label(day)}</span>
                                     </th>
                                 ))}
                             </tr>

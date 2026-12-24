@@ -79,7 +79,7 @@ export default function ModifierPanel({ title, basePrice, groups, selected, labe
                         className="mt-1 w-full rounded-lg border-slate-300 bg-white text-sm focus:border-primary-500 focus:ring-primary-500 dark:border-slate-700 dark:bg-slate-900"
                     />
                 </label>
-                <p className="text-right text-xs text-slate-500">{labels.noteCount(note.length)}</p>
+                <p className="text-right text-xs text-slate-500 dark:text-slate-400">{labels.noteCount(note.length)}</p>
                 <p className="flex justify-between font-bold" aria-live="polite">
                     <span>{labels.portionPrice}</span>
                     <span>{rupiah(price)}</span>

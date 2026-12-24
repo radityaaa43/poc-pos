@@ -47,7 +47,7 @@ export default function Edit({ category }) {
             <div className="mb-6">
                 <Link
                     href={route("categories.index")}
-                    className="inline-flex items-center gap-2 text-sm text-slate-500 hover:text-primary-600 mb-3"
+                    className="inline-flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400 hover:text-primary-600 dark:hover:text-primary-400 mb-3"
                 >
                     <IconArrowLeft size={16} />
                     Kembali ke Kategori
@@ -56,7 +56,7 @@ export default function Edit({ category }) {
                     <IconCategory size={28} className="text-primary-500" />
                     Edit Kategori
                 </h1>
-                <p className="text-sm text-slate-500 mt-1">{category.name}</p>
+                <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">{category.name}</p>
             </div>
 
             <form onSubmit={submit}>

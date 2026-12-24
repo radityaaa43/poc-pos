@@ -16,13 +16,26 @@ const noRawColour = [
 
 // Muted text is `text-slate-500 dark:text-slate-400`: slate-400 on white is 2.6:1. Only text is checked (text
 // elements, and any element with literal text), so icons stay; a disabled control (`cursor-not-allowed`) too.
-const LIGHT_MUTED = '/^(?!.*(?:dark:text-slate-400|cursor-not-allowed))(?:.*\\s)?text-slate-400(?![\\w-])/';
+const LIGHT_MUTED = '/^(?!.*cursor-not-allowed)(?:.*\\s)?text-slate-400(?![\\w-])/';
 const TEXT_ELEMENT =
     ':matches(JSXOpeningElement[name.name=/^(p|h[1-6]|li|label|th|td|dt|dd)$/], JSXElement:has(> JSXText[value=/\\S/]) > JSXOpeningElement)';
-const noLightMutedText = [`Literal[value=${LIGHT_MUTED}]`, `TemplateElement[value.raw=${LIGHT_MUTED}]`].map((text) => ({
-    selector: `${TEXT_ELEMENT} > JSXAttribute[name.name="className"] ${text}`,
-    message: 'Light-only text-slate-400 is under 4.5:1: use text-slate-500 dark:text-slate-400 (see DESIGN.md).',
-}));
+// slate-500 alone is 3.1:1 to 4.2:1 on the dark surfaces, so it needs a dark colour beside it.
+const NO_DARK_HALF = '/^(?!.*dark:text-)(?:.*\\s)?text-slate-500(?![\\w-])/';
+const onText = (value, message) =>
+    [`Literal[value=${value}]`, `TemplateElement[value.raw=${value}]`].map((text) => ({
+        selector: `${TEXT_ELEMENT} > JSXAttribute[name.name="className"] ${text}`,
+        message: `${message}: use text-slate-500 dark:text-slate-400 (see DESIGN.md).`,
+    }));
+const noLightMutedText = onText(LIGHT_MUTED, 'Light-mode text-slate-400 is under 4.5:1');
+const noDarklessMutedText = onText(NO_DARK_HALF, 'text-slate-500 is under 4.5:1 in dark mode');
+// Print output and the pages with no dark styles.
+const LIGHT_ONLY = [
+    'resources/js/Components/{Barcode,Receipt}/**',
+    'resources/js/Components/Dine/GuestPayPanel.jsx',
+    'resources/js/Layouts/PublicLayout.jsx',
+    'resources/js/Pages/{Welcome,Contributing}.jsx',
+    'resources/js/Pages/Public/**',
+];
 
 export default defineConfig([
     globalIgnores(['public/build/**', 'vendor/**', 'node_modules/**', 'storage/**']),
@@ -39,10 +52,14 @@ export default defineConfig([
             'no-unused-vars': ['error', { varsIgnorePattern: '^[A-Z]' }],
             'react-hooks/rules-of-hooks': 'error',
             'react-hooks/exhaustive-deps': 'warn',
-            'no-restricted-syntax': ['error', ...noRawColour, ...noLightMutedText],
+            'no-restricted-syntax': ['error', ...noRawColour, ...noLightMutedText, ...noDarklessMutedText],
             // DESIGN.md → Feedback: useConfirm and toasts, never a browser box.
             'no-alert': 'error',
         },
+    },
+    {
+        files: LIGHT_ONLY,
+        rules: { 'no-restricted-syntax': ['error', ...noRawColour, ...noLightMutedText] },
     },
     {
         files: ['**/*.test.{js,jsx}'],

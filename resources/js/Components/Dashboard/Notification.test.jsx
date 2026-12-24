@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterAll, describe, expect, it, vi } from "vitest";
 import i18n from "@/i18n";
 import Notification from "./Notification";
@@ -28,6 +28,17 @@ describe("bell due dates", () => {
         expect(screen.getByText(`Sisa 1.000 • ${yesterday}`)).toBeInTheDocument();
         expect(screen.getByText(`Sisa 2.000 • ${today}`)).toBeInTheDocument();
         expect(screen.getByText(`Sisa 3.000 • ${tomorrow}`)).toBeInTheDocument();
+    });
+
+    it("re-words the open list when the language changes, with the same props", async () => {
+        await i18n.changeLanguage("id");
+        render(<Notification />);
+        fireEvent.click(screen.getByRole("button", { name: i18n.t("notifications.bell", { count: 3 }) }));
+        expect(screen.getByText("Sisa 2.000 • Jatuh tempo hari ini")).toBeInTheDocument();
+
+        await act(() => i18n.changeLanguage("en"));
+
+        expect(screen.getByText("Sisa 2.000 • Due today")).toBeInTheDocument();
     });
 
     it.each([

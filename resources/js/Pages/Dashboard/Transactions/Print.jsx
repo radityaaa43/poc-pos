@@ -684,7 +684,7 @@ export default function Print({ transaction, retryable, bankAccounts, paymentGat
                             {hasTransfer &&
                                 transaction.bank_account && (
                                     <div className="mx-6 mb-6 p-4 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
-                                        <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">
+                                        <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">
                                             Silakan Transfer ke Rekening
                                         </p>
                                         <p className="text-lg font-bold text-slate-900 dark:text-white">

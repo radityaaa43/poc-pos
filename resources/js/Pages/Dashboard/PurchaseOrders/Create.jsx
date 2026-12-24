@@ -110,7 +110,7 @@ export default function Create({ suppliers, products, warehouses = [] }) {
             <div className="mb-6">
                 <Link
                     href={route("purchase-orders.index")}
-                    className="mb-3 inline-flex items-center gap-2 text-sm text-slate-500 hover:text-primary-600"
+                    className="mb-3 inline-flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400 hover:text-primary-600 dark:hover:text-primary-400"
                 >
                     <IconArrowLeft size={16} />
                     Kembali ke daftar PO
@@ -198,7 +198,7 @@ export default function Create({ suppliers, products, warehouses = [] }) {
                                     >
                                         <div>
                                             <p className="font-medium text-slate-800 dark:text-slate-200">{product.title}</p>
-                                            <p className="text-xs text-slate-500">{product.sku || "-"} &bull; Stok: {product.stock}</p>
+                                            <p className="text-xs text-slate-500 dark:text-slate-400">{product.sku || "-"} &bull; Stok: {product.stock}</p>
                                         </div>
                                         <span className="text-xs text-slate-500 dark:text-slate-400">
                                             {formatCurrency(product.buy_price)}
@@ -225,7 +225,7 @@ export default function Create({ suppliers, products, warehouses = [] }) {
                                             <tr key={index} className="border-b border-slate-100 dark:border-slate-800">
                                                 <td className="px-3 py-3">
                                                     <p className="font-medium text-slate-800 dark:text-slate-200">{item.product_title}</p>
-                                                    <p className="text-xs text-slate-500">{item.product_sku}</p>
+                                                    <p className="text-xs text-slate-500 dark:text-slate-400">{item.product_sku}</p>
                                                     {errors[`items.${index}.product_id`] && (
                                                         <p className="mt-1 text-xs text-danger-500">{errors[`items.${index}.product_id`]}</p>
                                                     )}
@@ -245,7 +245,7 @@ export default function Create({ suppliers, products, warehouses = [] }) {
                                                             ))}
                                                         </select>
                                                     ) : (
-                                                        <span className="text-slate-500">-</span>
+                                                        <span className="text-slate-500 dark:text-slate-400">-</span>
                                                     )}
                                                     {errors[`items.${index}.unit_id`] && (
                                                         <p className="mt-1 text-xs text-danger-500">{errors[`items.${index}.unit_id`]}</p>

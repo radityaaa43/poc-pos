@@ -66,7 +66,6 @@ export default function Notification() {
             receivableNotifications.map((n) => ({
                 ...n,
                 id: `recv-${n.id}`,
-                time: dueText(t, n.due_days),
                 type: "receivable",
             }))
         ),
@@ -74,7 +73,6 @@ export default function Notification() {
             payableNotifications.map((n) => ({
                 ...n,
                 id: `pay-${n.id}`,
-                time: dueText(t, n.due_days),
                 type: "payable",
             }))
         ),
@@ -157,7 +155,11 @@ export default function Notification() {
                                 {item.title}
                             </div>
                             <div className="text-slate-500 dark:text-slate-400 text-xs md:text-sm">
-                                {item.subtitle} {item.time && `• ${item.time}`}
+                                {/* Worded here, not in state, so a language switch re-words it. */}
+                                {item.subtitle}{" "}
+                                {item.due_days === undefined
+                                    ? item.time && `• ${item.time}`
+                                    : `• ${dueText(t, item.due_days)}`}
                             </div>
                         </div>
                     </div>

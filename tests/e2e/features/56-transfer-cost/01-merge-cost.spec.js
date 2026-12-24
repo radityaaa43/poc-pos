@@ -72,6 +72,7 @@ test.describe('56-transfer-cost', () => {
         // Cancelling brings the 2.000 g back at Rp 265: (10.000 x 272 + 2.000 x 265) / 12.000 = Rp 270,83.
         await page.goBack();
         await page.getByRole('button', { name: 'Batalkan & Kembalikan' }).click();
+        await page.getByRole('dialog').getByRole('button', { name: 'Batalkan', exact: true }).click();
         await expect(page.getByText('Batal', { exact: true })).toBeVisible();
         await expect(await stockCell(page, title, 'PUSAT')).toContainText(/12\.000\s*·\s*Rp\s*270,83/);
     });

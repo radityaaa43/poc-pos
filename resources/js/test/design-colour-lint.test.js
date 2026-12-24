@@ -31,4 +31,23 @@ describe("design system colour rule (DESIGN.md)", () => {
         const code = 'export const A = () => <div className="bg-primary-600/50 text-slate-700 dark:text-slate-200 border-danger-500 bg-white" />;';
         expect(await lint(code)).toEqual([]);
     });
+
+    it("reports muted text that falls under 4.5:1 in either mode", async () => {
+        const bad = [
+            '<p className="text-slate-400">a</p>',
+            '<p className="text-slate-400 dark:text-slate-400">a</p>',
+            '<p className="text-slate-500">a</p>',
+            '<span className={`text-sm text-slate-500`}>a</span>',
+        ];
+        for (const jsx of bad) expect(await lint(`export const A = () => ${jsx};`), jsx).toHaveLength(1);
+    });
+
+    it("passes the muted pair, icons and disabled controls", async () => {
+        const good = [
+            '<p className="dark:text-slate-400 text-slate-500">a</p>',
+            '<svg className="text-slate-400" />',
+            '<label className="cursor-not-allowed text-slate-400">a</label>',
+        ];
+        for (const jsx of good) expect(await lint(`export const A = () => ${jsx};`), jsx).toEqual([]);
+    });
 });

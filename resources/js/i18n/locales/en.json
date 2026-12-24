@@ -2561,7 +2561,6 @@
         "ruleSearch": "Search rule name",
         "status": "Status",
         "ruleTarget": "Target",
-        "ruleType": "Rule type",
-        "search": "Search"
+        "ruleType": "Rule type"
     }
 }

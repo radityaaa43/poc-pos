@@ -101,7 +101,7 @@ export default function Show({ order }) {
             <div className="mb-6">
                 <Link
                     href={route("purchase-orders.index")}
-                    className="mb-3 inline-flex items-center gap-2 text-sm text-slate-500 hover:text-primary-600"
+                    className="mb-3 inline-flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400 hover:text-primary-600 dark:hover:text-primary-400"
                 >
                     <IconArrowLeft size={16} />
                     Kembali ke daftar PO
@@ -118,7 +118,7 @@ export default function Show({ order }) {
                             Supplier: {order.supplier?.name || "-"} &bull; Dibuat oleh {order.creator?.name || "-"} &bull; {formatDateTime(order.created_at)}
                         </p>
                         {order.ordered_at && (
-                            <p className="text-sm text-slate-500">Dipesan: {formatDateTime(order.ordered_at)}</p>
+                            <p className="text-sm text-slate-500 dark:text-slate-400">Dipesan: {formatDateTime(order.ordered_at)}</p>
                         )}
                     </div>
                     <div className="flex flex-wrap gap-2">
@@ -182,11 +182,11 @@ export default function Show({ order }) {
                                                     <p className="font-medium text-slate-800 dark:text-slate-200">
                                                         {item.product?.title || "Produk #" + item.product_id}
                                                     </p>
-                                                    <p className="text-xs text-slate-500">{item.product?.sku || "-"}</p>
+                                                    <p className="text-xs text-slate-500 dark:text-slate-400">{item.product?.sku || "-"}</p>
                                                 </Table.Td>
                                                 <Table.Td>
                                                     {qty(item.qty_ordered)}
-                                                    {equivalent && <p className="text-xs text-slate-500">= {equivalent}</p>}
+                                                    {equivalent && <p className="text-xs text-slate-500 dark:text-slate-400">= {equivalent}</p>}
                                                 </Table.Td>
                                                 <Table.Td>{qty(item.qty_received)}</Table.Td>
                                                 <Table.Td>
@@ -196,7 +196,7 @@ export default function Show({ order }) {
                                                 </Table.Td>
                                                 <Table.Td>
                                                     {formatCurrency(item.unit_price)}
-                                                    {item.unit && <span className="text-xs text-slate-500"> / {item.unit.symbol}</span>}
+                                                    {item.unit && <span className="text-xs text-slate-500 dark:text-slate-400"> / {item.unit.symbol}</span>}
                                                 </Table.Td>
                                                 <Table.Td className="font-semibold">{formatCurrency(item.qty_ordered * item.unit_price)}</Table.Td>
                                             </tr>
@@ -264,15 +264,15 @@ export default function Show({ order }) {
                             <h2 className="mb-3 text-lg font-semibold text-slate-900 dark:text-white">Hutang Supplier</h2>
                             <div className="space-y-2 text-sm">
                                 <div className="flex justify-between">
-                                    <span className="text-slate-500">Dokumen</span>
+                                    <span className="text-slate-500 dark:text-slate-400">Dokumen</span>
                                     <span className="font-medium text-slate-800 dark:text-slate-200">{order.payable.document_number}</span>
                                 </div>
                                 <div className="flex justify-between">
-                                    <span className="text-slate-500">Total</span>
+                                    <span className="text-slate-500 dark:text-slate-400">Total</span>
                                     <span className="font-medium text-slate-800 dark:text-slate-200">{formatCurrency(order.payable.total)}</span>
                                 </div>
                                 <div className="flex justify-between">
-                                    <span className="text-slate-500">Dibayar</span>
+                                    <span className="text-slate-500 dark:text-slate-400">Dibayar</span>
                                     <span className="font-medium text-slate-800 dark:text-slate-200">{formatCurrency(order.payable.paid)}</span>
                                 </div>
                                 <Link
