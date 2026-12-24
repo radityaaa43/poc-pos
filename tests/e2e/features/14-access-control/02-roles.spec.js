@@ -12,11 +12,9 @@ test.describe('roles', () => {
         .filter({ has: page.getByRole('heading', { name: title, level: 3 }) })
         .filter({ has: page.getByRole('button', { name: 'Edit' }) })
         .last();
+    // The list is filtered in the browser as the text is typed.
     const search = async (page, text) => {
         await page.getByPlaceholder('Cari akses group...').fill(text);
-        await page.getByPlaceholder('Cari akses group...').press('Enter');
-        // The search visit remounts the page, which closes a dialog opened on the old list.
-        await page.waitForURL((url) => url.searchParams.get('search') === text);
     };
     // Press "Simpan" in the role dialog and wait until the server answered.
     const saveRole = async (page) => {
@@ -73,7 +71,8 @@ test.describe('roles', () => {
         await page.goto('/dashboard/roles');
         await search(page, 'super-admin');
 
-        await roleCard(page, 'super-admin').getByRole('button', { name: 'Hapus' }).click();
+        await expect(page.getByRole('heading', { name: 'Peran Kerja', level: 2 })).toBeVisible();
+        await roleCard(page, 'Super Admin').getByRole('button', { name: 'Hapus' }).click();
         await page.getByRole('dialog').getByRole('button', { name: 'Hapus', exact: true }).click();
         await expect(page.frameLocator('iframe').getByText('Role super-admin tidak dapat dihapus.')).toBeVisible();
     });
@@ -88,10 +87,11 @@ test.describe('roles', () => {
         await page.goto('/dashboard/roles');
         await page.getByRole('button', { name: 'Tambah Group' }).click();
         await page.getByPlaceholder('Masukan nama group').fill(name);
-        await page.getByRole('dialog').getByRole('button').first().click();
-        await page.getByRole('option', { name: 'categories-access' }).click();
-        await page.getByRole('option', { name: 'categories-create' }).click();
-        await page.keyboard.press('Escape');
+        const dialog = page.getByRole('dialog');
+        await dialog.getByPlaceholder('Cari hak akses…').fill('categories-');
+        await dialog.getByRole('checkbox', { name: /categories-access/ }).check();
+        await dialog.getByRole('checkbox', { name: /categories-create/ }).check();
+        await expect(dialog.getByText('2 hak akses dipilih')).toBeVisible();
         expect(await saveRole(page)).toBeLessThan(400);
         await search(page, name);
         await expect(roleCard(page, name).getByText('2 hak akses')).toBeVisible();

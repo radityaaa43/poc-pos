@@ -29,7 +29,7 @@ test.describe('audit logs', () => {
         await page.getByPlaceholder('email@example.com').fill(email);
         await page.getByPlaceholder('Minimal 8 karakter').fill('password');
         await page.getByPlaceholder('Ulangi kata sandi').fill('password');
-        await page.getByRole('checkbox', { name: 'cashier', exact: true }).check();
+        await page.getByRole('checkbox', { name: 'Kasir', exact: true }).check();
         await page.getByRole('button', { name: 'Simpan' }).click();
         await expect(page).toHaveURL(/\/dashboard\/users$/);
 

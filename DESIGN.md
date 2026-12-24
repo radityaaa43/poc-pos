@@ -109,7 +109,8 @@ sit beside it and are built from these.
 | `TextArea` | Labelled multi-line field |
 | `Select` | Labelled native select; also exports `PurchasedBySelect` |
 | `InputSelect` | Headless UI picker, single or multiple choice, optional search |
-| `ListBox` | Multi-select list (used for permissions) |
+| `PermissionPicker` | Permission check boxes grouped by area, with search (role form) |
+| `RolePicker` | Role section of the user forms: work roles, then the single-area sets |
 | `Checkbox` | Labelled checkbox |
 | `InputError` | Validation message under a field that is not a `Input` (`Input` shows its own `errors`) |
 | `Search` | Search box that reloads a list page with `?search=` |
