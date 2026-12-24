@@ -372,7 +372,7 @@ export default function Index({ tables, areas, filters }) {
                     <svg
                         ref={svgRef}
                         viewBox={`0 0 ${gridWidth * GRID_SIZE} ${gridHeight * GRID_SIZE}`}
-                        className="w-full min-h-[500px] max-lg:min-w-[1000px] bg-slate-50 dark:bg-slate-800 rounded-xl"
+                        className="w-full min-h-[500px] max-xl:min-w-[1000px] bg-slate-50 dark:bg-slate-800 rounded-xl"
                         onDrop={handleDrop}
                         onDragOver={handleDragOver}
                     >

@@ -62,7 +62,7 @@ export default function LanguageSwitcher() {
                                             locale?.current === lang.code
                                                 ? "bg-primary-50 dark:bg-primary-900/20"
                                                 : ""
-                                        } flex w-full items-center gap-3 px-3 py-2.5 text-sm text-slate-700 dark:text-slate-200 rounded-lg transition-colors disabled:opacity-50`}
+                                        } flex min-h-touch w-full items-center gap-3 px-3 py-2.5 text-sm text-slate-700 dark:text-slate-200 rounded-lg transition-colors disabled:opacity-50`}
                                     >
                                         <span className="text-lg">{lang.flag}</span>
                                         <span className="flex-1 text-left">{lang.name}</span>

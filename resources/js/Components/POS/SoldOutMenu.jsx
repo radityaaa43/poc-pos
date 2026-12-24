@@ -28,8 +28,9 @@ export default function SoldOutMenu({ product, describedBy }) {
         }
     };
 
+    // Margins: the 44px target reaches into the card padding and row gap, so the name keeps its width.
     return (
-        <Menu as="div" className="shrink-0">
+        <Menu as="div" className="-ml-1 -mr-3 -mt-3 shrink-0">
             <Menu.Button
                 // The menu title is the description, not the name: a lookup by title must find only the card button.
                 aria-label={t("pos.soldOutToday.actions")}

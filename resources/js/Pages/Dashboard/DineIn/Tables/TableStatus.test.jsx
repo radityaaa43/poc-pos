@@ -49,6 +49,6 @@ describe("Tables page map", () => {
 
         expect(screen.getByRole("button", { name: "Meja 1, aktif, Terisi" })).toHaveTextContent("Terisi");
         expect(screen.getByRole("button", { name: "Meja 2, aktif, Kosong" })).toHaveTextContent("Kosong");
-        expect(container.querySelector("svg.w-full")).toHaveClass("max-lg:min-w-[1000px]");
+        expect(container.querySelector("svg.w-full")).toHaveClass("max-xl:min-w-[1000px]");
     });
 });

@@ -116,10 +116,10 @@ describe("POS barcode scan", () => {
 });
 
 describe("POS order line", () => {
-    it("gives minus, plus and remove 44px, and remove a name", () => {
+    it("gives minus, plus and remove 44px and a name", () => {
         const view = render(screen());
 
-        for (const name of ["-", "+", "Hapus item"]) {
+        for (const name of ["Kurangi Kopi", "Tambah Kopi", "Hapus item"]) {
             expect(view.getByRole("button", { name })).toHaveClass("w-11", "h-11");
         }
         expect(view.getByRole("button", { name: "Hapus item" })).toHaveAccessibleDescription("Kopi");

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { Dialog } from "@headlessui/react";
 import { usePage, Link } from "@inertiajs/react";
 import { Toaster } from "react-hot-toast";
 import { useTheme } from "@/Context/ThemeSwitcherContext";
@@ -155,6 +156,7 @@ export default function POSLayout({ children }) {
                         onClick={() => setShowMobileMenu(!showMobileMenu)}
                         aria-label={i18n.t("pos.openMenu")}
                         aria-expanded={showMobileMenu}
+                        aria-controls={showMobileMenu ? "pos-menu" : undefined}
                         className="xl:hidden shrink-0 min-h-touch min-w-touch flex items-center justify-center rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
                     >
                         {showMobileMenu ? (
@@ -252,7 +254,7 @@ export default function POSLayout({ children }) {
                         {activeCashierShift && (
                             <Link
                                 href={route("cashier-shifts.show", activeCashierShift.id)}
-                                className="flex items-center gap-2 whitespace-nowrap rounded-lg bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100 dark:bg-emerald-950/40 dark:text-emerald-300 dark:hover:bg-emerald-950/60"
+                                className="flex min-h-touch items-center gap-2 whitespace-nowrap rounded-lg bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100 dark:bg-emerald-950/40 dark:text-emerald-300 dark:hover:bg-emerald-950/60"
                             >
                                 <IconWallet size={16} />
                                 <span className="tabular-nums">{shiftLabel}</span>
@@ -293,69 +295,69 @@ export default function POSLayout({ children }) {
 
             <OfflineKitchenMarker scopeKey={offlineScopeKey} />
 
-            {/* Mobile Menu Overlay */}
-            {showMobileMenu && (
-                <div
-                    className="xl:hidden fixed inset-0 z-40 bg-black/50"
-                    onClick={() => setShowMobileMenu(false)}
+            {/* Mobile Menu: a Dialog, so Escape closes it and focus goes in and back to the button */}
+            <Dialog
+                open={showMobileMenu}
+                onClose={() => setShowMobileMenu(false)}
+                aria-label={i18n.t("pos.openMenu")}
+                className="xl:hidden fixed inset-0 z-40 bg-black/50"
+            >
+                <Dialog.Panel
+                    id="pos-menu"
+                    className="absolute top-16 left-0 right-0 max-h-[calc(100dvh-4rem)] overflow-y-auto bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 shadow-lg animate-slide-up"
                 >
-                    <div
-                        className="absolute top-16 left-0 right-0 max-h-[calc(100dvh-4rem)] overflow-y-auto bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 shadow-lg animate-slide-up"
-                        onClick={(e) => e.stopPropagation()}
-                    >
-                        {/* first, so the language list drops over the links instead of past the panel */}
-                        <div className="flex flex-wrap items-center justify-end gap-2 border-b border-slate-200 px-4 py-2 dark:border-slate-700">
-                            {tools}
-                        </div>
-                        <nav className="p-4 space-y-2">
-                            <Link
-                                href={route("dashboard")}
-                                className="flex items-center gap-3 px-4 py-3 rounded-xl text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800 transition-colors"
-                            >
-                                <IconHome size={20} />
-                                <span className="font-medium">Dashboard</span>
-                            </Link>
-                            <Link
-                                href={route("transactions.history")}
-                                className="flex items-center gap-3 px-4 py-3 rounded-xl text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800 transition-colors"
-                            >
-                                <IconHistory size={20} />
-                                <span className="font-medium">
-                                    Riwayat Transaksi
-                                </span>
-                            </Link>
-                            <Link
-                                href={route("profile.edit")}
-                                className="flex items-center gap-3 px-4 py-3 rounded-xl text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800 transition-colors"
-                            >
-                                <IconUser size={20} />
-                                <span className="font-medium">Profil</span>
-                                <span className="ml-auto truncate text-sm text-slate-500 dark:text-slate-400">{auth.user.name}</span>
-                            </Link>
-                            {activeCashierShift && (
-                                <Link
-                                    href={route("cashier-shifts.show", activeCashierShift.id)}
-                                    className="flex items-center gap-3 px-4 py-3 rounded-xl text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800 transition-colors"
-                                >
-                                    <IconWallet size={20} />
-                                    <span className="font-medium tabular-nums">{shiftLabel}</span>
-                                </Link>
-                            )}
-                            <hr className="border-slate-200 dark:border-slate-700" />
-                            <Link
-                                href={route("logout")}
-                                method="post"
-                                as="button"
-                                className="flex items-center gap-3 px-4 py-3 rounded-xl text-danger-600 hover:bg-danger-50 dark:hover:bg-danger-950/50 transition-colors w-full"
-                            >
-                                <IconLogout size={20} />
-                                <span className="font-medium">Keluar</span>
-                            </Link>
-                        </nav>
+                    {/* first, so the language list drops over the links instead of past the panel */}
+                    <div className="flex flex-wrap items-center justify-end gap-2 border-b border-slate-200 px-4 py-2 dark:border-slate-700">
+                        {tools}
                     </div>
-                </div>
-            )}
-
+                    <nav className="p-4 space-y-2">
+                        <Link
+                            href={route("dashboard")}
+                            className="flex items-center gap-3 px-4 py-3 rounded-xl text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800 transition-colors"
+                        >
+                            <IconHome size={20} />
+                            <span className="font-medium">Dashboard</span>
+                        </Link>
+                        <Link
+                            href={route("transactions.history")}
+                            className="flex items-center gap-3 px-4 py-3 rounded-xl text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800 transition-colors"
+                        >
+                            <IconHistory size={20} />
+                            <span className="font-medium">
+                                Riwayat Transaksi
+                            </span>
+                        </Link>
+                        <Link
+                            href={route("profile.edit")}
+                            className="flex items-center gap-3 px-4 py-3 rounded-xl text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800 transition-colors"
+                        >
+                            <IconUser size={20} />
+                            <span className="font-medium">Profil</span>
+                            <span className="ml-auto truncate text-sm text-slate-500 dark:text-slate-400">{auth.user.name}</span>
+                        </Link>
+                        {activeCashierShift && (
+                            <Link
+                                href={route("cashier-shifts.show", activeCashierShift.id)}
+                                className="flex items-center gap-3 px-4 py-3 rounded-xl text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800 transition-colors"
+                            >
+                                <IconWallet size={20} />
+                                <span className="font-medium tabular-nums">{shiftLabel}</span>
+                            </Link>
+                        )}
+                        <hr className="border-slate-200 dark:border-slate-700" />
+                        <Link
+                            href={route("logout")}
+                            method="post"
+                            as="button"
+                            className="flex items-center gap-3 px-4 py-3 rounded-xl text-danger-600 hover:bg-danger-50 dark:hover:bg-danger-950/50 transition-colors w-full"
+                        >
+                            <IconLogout size={20} />
+                            <span className="font-medium">Keluar</span>
+                        </Link>
+                    </nav>
+                </Dialog.Panel>
+            </Dialog>
+            
             {/* Main Content - Full Height */}
             <main className="flex-1 overflow-hidden">
                 <Toaster

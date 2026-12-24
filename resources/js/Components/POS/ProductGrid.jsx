@@ -108,7 +108,7 @@ function ProductCard({ product, onAddToCart, isAdding }) {
             {/* Product Info */}
             <div className="flex-1 p-3 flex flex-col justify-between min-h-[80px]">
                 <div className="flex items-start justify-between gap-1">
-                    <h3 id={titleId} className="text-sm font-medium text-slate-800 dark:text-slate-200 line-clamp-2 leading-tight">
+                    <h3 id={titleId} className="text-sm font-medium text-slate-800 dark:text-slate-200 line-clamp-2 min-w-0 break-words leading-tight">
                         {product.title}
                     </h3>
                     <SoldOutMenu product={product} describedBy={titleId} />

@@ -21,17 +21,17 @@ test.describe('pricing rules: qty break in the POS cart', () => {
         await expect(cartTotal(page)).toHaveText(rupiah(10000));
         await expect(page.getByText(ruleName)).toHaveCount(0);
 
-        await page.getByRole('button', { name: '+', exact: true }).click();
+        await page.getByRole('button', { name: `Tambah ${title}`, exact: true }).click();
         await expect(cartTotal(page)).toHaveText(rupiah(20000));
 
         // 3 x Rp 8.000 = Rp 24.000 instead of Rp 30.000.
-        await page.getByRole('button', { name: '+', exact: true }).click();
+        await page.getByRole('button', { name: `Tambah ${title}`, exact: true }).click();
         await expect(cartTotal(page)).toHaveText(rupiah(24000));
         await expect(page.getByText(ruleName)).toBeVisible();
         await expect(page.getByText('Promo Otomatis', { exact: true })).toBeVisible();
 
         // Dropping back under the break removes the promo again.
-        await page.getByRole('button', { name: '-', exact: true }).click();
+        await page.getByRole('button', { name: `Kurangi ${title}`, exact: true }).click();
         await expect(cartTotal(page)).toHaveText(rupiah(20000));
         await expect(page.getByText(ruleName)).toHaveCount(0);
     });
