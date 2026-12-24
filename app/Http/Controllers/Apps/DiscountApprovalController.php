@@ -148,7 +148,7 @@ class DiscountApprovalController extends Controller
             if ($receivable && isset($updates['grand_total'])) {
                 $receivable->total += $updates['grand_total'] - $transaction->grand_total;
                 if ($receivable->status === 'paid' && $receivable->remaining > 0) {
-                    $receivable->status = $receivable->due_date && now()->gt($receivable->due_date) ? 'overdue' : 'partial';
+                    $receivable->status = $receivable->due_date && today()->gt($receivable->due_date) ? 'overdue' : 'partial';
                 }
                 $receivable->save();
             }

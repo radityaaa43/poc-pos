@@ -325,3 +325,26 @@ describe("Profit report page: cost lines", () => {
         expect(card("Net profit (before income tax)")).toHaveTextContent("After waste and costs");
     });
 });
+
+describe("Profit report page: date and period", () => {
+    beforeEach(async () => {
+        window.route = (name) => `/${name}`;
+        await i18n.changeLanguage("id");
+    });
+
+    it("writes the sale date as a date and time and states the period", () => {
+        const data = [{ id: 1, invoice: "INV-1", created_at: "2026-12-24T14:30:00", grand_total: 1000, total_profit: 100 }];
+        render(
+            <Profit
+                {...props({
+                    transactions: { data, links: [], current_page: 1, per_page: 10 },
+                    filters: filters({ end_date: "2026-12-24" }),
+                })}
+            />
+        );
+
+        expect(screen.getAllByText("24 Des 2026, 14.30").length).toBeGreaterThan(0);
+        expect(screen.queryByText("2026-12-24T14:30:00")).toBeNull();
+        expect(screen.getByText("Periode: sampai 24 Des 2026")).toBeInTheDocument();
+    });
+});

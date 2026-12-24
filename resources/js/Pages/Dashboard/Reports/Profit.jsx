@@ -6,6 +6,8 @@ import { useAuthorization } from "@/Utils/authorization";
 import InputSelect from "@/Components/Dashboard/InputSelect";
 import Pagination from "@/Components/Dashboard/Pagination";
 import PaymentFeeBreakdown from "./Profit/PaymentFeeBreakdown";
+import PeriodLine from "./Insights/PeriodLine";
+import { formatDateTime } from "./Insights/format";
 import {
     IconCoin,
     IconDatabaseOff,
@@ -233,6 +235,7 @@ const ProfitReport = ({
                         <p className="text-sm text-slate-500 dark:text-slate-400">
                             Analisis profit dan margin
                         </p>
+                        <PeriodLine filters={filters} />
                     </div>
                     <button
                         onClick={() => setShowFilters(!showFilters)}
@@ -452,7 +455,7 @@ const ProfitReport = ({
                                                 {trx.invoice}
                                             </td>
                                             <td className="px-4 py-4 text-sm text-slate-600 dark:text-slate-400">
-                                                {trx.created_at}
+                                                {formatDateTime(trx.created_at)}
                                             </td>
                                             <td className="px-4 py-4 text-sm text-slate-600 dark:text-slate-400">
                                                 {trx.cashier?.name ?? "-"}
@@ -497,7 +500,7 @@ const ProfitReport = ({
                                                 {trx.invoice}
                                             </p>
                                             <p className="text-xs text-slate-500 dark:text-slate-400">
-                                                {trx.created_at}
+                                                {formatDateTime(trx.created_at)}
                                             </p>
                                         </div>
                                         <div className="text-right space-y-1">

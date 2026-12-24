@@ -82,7 +82,7 @@ class CrmAutomationService
                 ->filter(fn ($receivable) => $receivable->status !== 'paid' && $receivable->remaining > 0)
                 ->isNotEmpty();
             $hasOverdue = $customer->receivables
-                ->filter(fn ($receivable) => $receivable->status !== 'paid' && $receivable->due_date && $at->gt($receivable->due_date))
+                ->filter(fn ($receivable) => $receivable->status !== 'paid' && $receivable->due_date && $at->copy()->startOfDay()->gt($receivable->due_date))
                 ->isNotEmpty();
             $hasDueSoon = $customer->receivables
                 ->filter(function ($receivable) use ($at) {

@@ -3,6 +3,7 @@ import DashboardLayout from "@/Layouts/DashboardLayout";
 import OverdueTrend from "@/Components/Dashboard/OverdueTrend";
 import hasAnyPermission from "@/Utils/Permission";
 import { Head, Link, usePage } from "@inertiajs/react";
+import { useTranslation } from "react-i18next";
 import {
     IconAlertTriangle,
     IconChartBar,
@@ -30,6 +31,11 @@ const formatDate = (value) => {
     });
 };
 
+const overdueTotal = (summary) =>
+    summary
+        ?.filter((b) => ["0-30", "31-60", "61-90", "90+"].includes(b.bucket))
+        .reduce((s, b) => s + (b.remaining || 0), 0) || 0;
+
 const agingBucketLabel = (bucket) => {
     const map = {
         current: "Belum Jatuh Tempo",
@@ -45,7 +51,7 @@ const agingBucketLabel = (bucket) => {
 const agingBucketColor = (bucket) => {
     const map = {
         current: "bg-success-100 text-success-700 dark:bg-success-950/30 dark:text-success-400",
-        "0-30": "bg-success-100 text-success-700 dark:bg-success-950/30 dark:text-success-400",
+        "0-30": "bg-warning-100 text-warning-700 dark:bg-warning-950/30 dark:text-warning-400",
         "31-60": "bg-warning-100 text-warning-700 dark:bg-warning-950/30 dark:text-warning-400",
         "61-90": "bg-orange-100 text-orange-700 dark:bg-orange-950/30 dark:text-orange-400",
         "90+": "bg-rose-100 text-rose-700 dark:bg-rose-950/30 dark:text-rose-400",
@@ -55,6 +61,7 @@ const agingBucketColor = (bucket) => {
 };
 
 export default function AgingIndex() {
+    const { t } = useTranslation();
     const { payableAgingSummary, receivableAgingSummary, payableNotifications, receivableNotifications, overdueTrend = [], overdueTrendOutlets = [], overdueTrendOutletId = null } = usePage().props;
 
     // Without payables-access the payable page answers 403, so the row stays as plain text.
@@ -114,15 +121,12 @@ export default function AgingIndex() {
                             <div className="p-2 rounded-lg bg-amber-50 dark:bg-amber-950/30">
                                 <IconAlertTriangle size={20} className="text-amber-500" />
                             </div>
-                            <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Hutang Overdue</p>
+                            <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide">{t("reportFigures.payablesOverdue")}</p>
                         </div>
                         <p className="text-2xl font-bold text-amber-600">
-                            {formatCurrency(
-                                (payableAgingSummary?.find((b) => b.bucket === "90+")?.remaining || 0) +
-                                (payableAgingSummary?.find((b) => b.bucket === "61-90")?.remaining || 0)
-                            )}
+                            {formatCurrency(overdueTotal(payableAgingSummary))}
                         </p>
-                        <p className="text-xs text-slate-500 mt-1">61+ hari</p>
+                        <p className="text-xs text-slate-500 mt-1">{t("reportFigures.overdueFrom")}</p>
                     </div>
 
                     <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
@@ -130,15 +134,12 @@ export default function AgingIndex() {
                             <div className="p-2 rounded-lg bg-rose-50 dark:bg-rose-950/30">
                                 <IconReceipt size={20} className="text-rose-500" />
                             </div>
-                            <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Piutang Overdue</p>
+                            <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide">{t("reportFigures.receivablesOverdue")}</p>
                         </div>
                         <p className="text-2xl font-bold text-rose-600">
-                            {formatCurrency(
-                                (receivableAgingSummary?.find((b) => b.bucket === "90+")?.remaining || 0) +
-                                (receivableAgingSummary?.find((b) => b.bucket === "61-90")?.remaining || 0)
-                            )}
+                            {formatCurrency(overdueTotal(receivableAgingSummary))}
                         </p>
-                        <p className="text-xs text-slate-500 mt-1">61+ hari</p>
+                        <p className="text-xs text-slate-500 mt-1">{t("reportFigures.overdueFrom")}</p>
                     </div>
                 </div>
 

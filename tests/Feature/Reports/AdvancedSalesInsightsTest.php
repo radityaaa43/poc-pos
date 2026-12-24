@@ -17,6 +17,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Inertia\Testing\AssertableInertia as Assert;
+use Laravel\Sanctum\Sanctum;
 use Spatie\Permission\Models\Permission;
 use Tests\TestCase;
 
@@ -209,6 +210,55 @@ class AdvancedSalesInsightsTest extends TestCase
             $this->assertEquals(75.0, $props['repeatCustomerMetrics']['summary']['member_revenue_share']);
             $this->assertSame('Repeat Member', $props['repeatCustomerMetrics']['top_customers'][0]['customer_name']);
             $this->assertSame(2, $props['repeatCustomerMetrics']['top_customers'][0]['orders_count']);
+        });
+    }
+
+    public function test_member_share_is_measured_against_all_sales_including_those_without_a_customer(): void
+    {
+        $user = $this->createUser();
+        $category = Category::create(['name' => 'Share', 'description' => 'Testing', 'image' => 'category.png']);
+        $member = Customer::create([
+            'name' => 'Member',
+            'no_telp' => '62816666666',
+            'address' => 'Jl. Member',
+            'is_loyalty_member' => true,
+        ]);
+        $cashier = User::factory()->create();
+        $product = $this->createProduct($category, 'Share Product', 'SHR-001', 10_000, 20_000, 12);
+
+        $this->createTransactionWithDetails($cashier, $member, Carbon::parse('2026-05-01 10:00:00'), [
+            ['product' => $product, 'qty' => 1, 'line_total' => 20_000],
+        ]);
+        $this->createTransactionWithDetails($cashier, null, Carbon::parse('2026-05-01 11:00:00'), [
+            ['product' => $product, 'qty' => 3, 'line_total' => 60_000],
+        ]);
+
+        $this->actingAs($user)->get(route('reports.insights.index'))->assertInertia(function (Assert $page) {
+            $summary = $page->toArray()['props']['repeatCustomerMetrics']['summary'];
+
+            $this->assertEquals(25.0, $summary['member_revenue_share']);
+            $this->assertEquals(20_000, $summary['member_revenue_total']);
+        });
+
+        Sanctum::actingAs($user, ['reports-access']);
+
+        $this->assertEquals(
+            25.0,
+            $this->getJson('/api/v1/reports/insights')->assertOk()->json('data.repeatCustomerMetrics.summary.member_revenue_share')
+        );
+    }
+
+    public function test_raw_materials_are_left_out_of_the_low_performing_list(): void
+    {
+        $user = $this->createUser();
+        $category = Category::create(['name' => 'Raw', 'description' => 'Testing', 'image' => 'category.png']);
+        $this->createProduct($category, 'Unsold Menu', 'MNU-001', 10_000, 20_000, 5);
+        $this->createProduct($category, 'Unsold Beans', 'RAW-001', 10_000, 0, 500)->update(['is_raw_material' => true]);
+
+        $this->actingAs($user)->get(route('reports.insights.index'))->assertInertia(function (Assert $page) {
+            $titles = array_column($page->toArray()['props']['lowPerformingProducts'], 'product_title');
+
+            $this->assertSame(['Unsold Menu'], $titles);
         });
     }
 
@@ -474,12 +524,12 @@ class AdvancedSalesInsightsTest extends TestCase
         ]);
     }
 
-    private function createTransactionWithDetails(User $cashier, Customer $customer, Carbon $createdAt, array $lines): Transaction
+    private function createTransactionWithDetails(User $cashier, ?Customer $customer, Carbon $createdAt, array $lines): Transaction
     {
         $subtotal = collect($lines)->sum('line_total');
         $transaction = Transaction::create([
             'cashier_id' => $cashier->id,
-            'customer_id' => $customer->id,
+            'customer_id' => $customer?->id,
             'invoice' => 'TRX-'.strtoupper((string) str()->random(8)),
             'cash' => $subtotal,
             'change' => 0,
