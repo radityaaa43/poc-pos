@@ -314,3 +314,12 @@ describe("DineOrderStatus bill", () => {
         expect(amount("Total")).toMatch(/Rp\s*111\.000/);
     });
 });
+
+describe("DineOrderStatus on a phone", () => {
+    it("breaks the six steps into two rows and gives Refresh 44px", () => {
+        render(<DineOrderStatus order={{ ...base, status: "ready" }} table={table} storeName="Toko" />);
+
+        expect(screen.getByRole("list", { name: "Progres pesanan" })).toHaveClass("grid-cols-3", "sm:grid-cols-6");
+        expect(screen.getByRole("button", { name: "Refresh" })).toHaveClass("min-h-11", "min-w-11");
+    });
+});

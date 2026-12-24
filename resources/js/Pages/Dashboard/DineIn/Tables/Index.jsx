@@ -24,7 +24,9 @@ import { useTranslation } from "react-i18next";
 const GRID_SIZE = 40;
 
 function TableShape({ table, onDragStart, isSelected, onClick }) {
-    const { shape, name, is_active } = table;
+    const { t } = useTranslation();
+    const { shape, name, is_active, status } = table;
+    const statusText = status ? t(`dine.tableStatus.${status}`) : "";
     const colorClass = is_active
         ? isSelected
             ? "fill-primary-500"
@@ -43,7 +45,7 @@ function TableShape({ table, onDragStart, isSelected, onClick }) {
             {...dragProps}
             role="button"
             tabIndex={0}
-            aria-label={`${name}, ${is_active ? "aktif" : "nonaktif"}`}
+            aria-label={[name, is_active ? "aktif" : "nonaktif", statusText].filter(Boolean).join(", ")}
             aria-pressed={isSelected}
             onClick={() => onClick && onClick(table)}
             onKeyDown={(event) => {
@@ -73,13 +75,23 @@ function TableShape({ table, onDragStart, isSelected, onClick }) {
             )}
             <text
                 x={table.pos_x * GRID_SIZE + GRID_SIZE / 2}
-                y={table.pos_y * GRID_SIZE + GRID_SIZE / 2}
+                y={table.pos_y * GRID_SIZE + GRID_SIZE / 2 - 6}
                 textAnchor="middle"
                 dominantBaseline="central"
                 className={`${textClass} text-xs font-semibold pointer-events-none select-none`}
                 fontSize={10}
             >
                 {name}
+            </text>
+            <text
+                x={table.pos_x * GRID_SIZE + GRID_SIZE / 2}
+                y={table.pos_y * GRID_SIZE + GRID_SIZE / 2 + 7}
+                textAnchor="middle"
+                dominantBaseline="central"
+                className={`${textClass} pointer-events-none select-none`}
+                fontSize={9}
+            >
+                {statusText}
             </text>
         </g>
     );
@@ -360,7 +372,7 @@ export default function Index({ tables, areas, filters }) {
                     <svg
                         ref={svgRef}
                         viewBox={`0 0 ${gridWidth * GRID_SIZE} ${gridHeight * GRID_SIZE}`}
-                        className="w-full min-h-[500px] bg-slate-50 dark:bg-slate-800 rounded-xl"
+                        className="w-full min-h-[500px] max-xl:min-w-[1000px] bg-slate-50 dark:bg-slate-800 rounded-xl"
                         onDrop={handleDrop}
                         onDragOver={handleDragOver}
                     >
@@ -390,7 +402,7 @@ export default function Index({ tables, areas, filters }) {
                         ))}
                     </svg>
                     {selectedTable && (
-                        <div className="mt-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-slate-200 dark:border-slate-700 p-3" aria-live="polite">
+                        <div className="mt-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-slate-200 dark:border-slate-700 p-3 tabular-nums" aria-live="polite">
                             <div>
                                 <p className="font-medium text-slate-800 dark:text-slate-200">{selectedTable.name}</p>
                                 <p className="text-sm text-slate-500 dark:text-slate-400">{selectedTable.area?.name ?? "Tanpa area"} · {selectedTable.capacity} orang · {selectedTable.is_active ? "Aktif" : "Nonaktif"}</p>
@@ -429,7 +441,7 @@ export default function Index({ tables, areas, filters }) {
                                 <Table.Th></Table.Th>
                             </tr>
                         </Table.Thead>
-                        <Table.Tbody>
+                        <Table.Tbody className="tabular-nums">
                             {tables.map((table) => (
                                 <tr
                                     className="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors"

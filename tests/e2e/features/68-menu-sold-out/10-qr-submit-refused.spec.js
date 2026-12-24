@@ -22,7 +22,7 @@ test.describe('68-menu-sold-out', () => {
 
         await page.getByRole('button', { name: /2 item/ }).click();
         await expect(cart.getByText(shop.teh, { exact: true })).toBeVisible();
-        await cart.locator('div.border-b', { hasText: shop.nasi }).getByRole('button', { name: '−', exact: true }).click();
+        await cart.locator('div.border-b', { hasText: shop.nasi }).getByRole('button', { name: `Kurangi ${shop.nasi}`, exact: true }).click();
         await expect(cart.getByText(shop.nasi, { exact: true })).toHaveCount(0);
         await cart.getByRole('button', { name: SEND }).click();
 

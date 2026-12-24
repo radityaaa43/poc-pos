@@ -17,7 +17,7 @@ test.describe('42-recipes', () => {
         await expect(line).toContainText('22.000 × 1');
 
         // AC-06: the cart follows the quantity.
-        await line.getByRole('button', { name: '+', exact: true }).click();
+        await line.getByRole('button', { name: `Tambah ${recipe}`, exact: true }).click();
         await expect(line).toContainText('22.000 × 2');
         await expect(line).toContainText('44.000');
 

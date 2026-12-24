@@ -133,7 +133,7 @@ export default function DineMenu({ table, categories, products, modifierGroups =
             <Head title={`Menu ${table.name} — ${storeName}`} />
             {/* This page has no layout, so it needs its own Toaster for the order errors. */}
             <Toaster position="top-center" toastOptions={{ className: "text-sm", duration: 4000 }} />
-            <div className="min-h-screen bg-slate-50 flex flex-col">
+            <div className="min-h-screen bg-slate-50 flex flex-col tabular-nums">
                 <header className="bg-white border-b border-slate-200 sticky top-0 z-20">
                     <div className="max-w-lg mx-auto px-4 py-3 flex items-center justify-between">
                         <div>
@@ -143,7 +143,7 @@ export default function DineMenu({ table, categories, products, modifierGroups =
                                 {table.area_name ? ` · ${table.area_name}` : ""}
                             </p>
                         </div>
-                        <button onClick={() => window.history.back()} className="text-sm text-slate-500 hover:text-slate-700">
+                        <button onClick={() => window.history.back()} className="min-h-11 min-w-11 text-sm text-slate-500 hover:text-slate-700">
                             Kembali
                         </button>
                     </div>
@@ -153,7 +153,7 @@ export default function DineMenu({ table, categories, products, modifierGroups =
                     <div className="flex gap-2 overflow-x-auto pb-3 -mx-4 px-4 scrollbar-hide">
                         <button
                             onClick={() => setActiveCategory("all")}
-                            className={`flex-shrink-0 px-3 py-1.5 rounded-full text-sm font-medium transition-colors ${
+                            className={`flex-shrink-0 min-h-11 min-w-11 px-3 py-1.5 rounded-full text-sm font-medium transition-colors ${
                                 activeCategory === "all"
                                     ? "bg-primary-500 text-white"
                                     : "bg-slate-100 text-slate-600 hover:bg-slate-200"
@@ -165,7 +165,7 @@ export default function DineMenu({ table, categories, products, modifierGroups =
                             <button
                                 key={cat.id}
                                 onClick={() => setActiveCategory(cat.id)}
-                                className={`flex-shrink-0 px-3 py-1.5 rounded-full text-sm font-medium transition-colors ${
+                                className={`flex-shrink-0 min-h-11 min-w-11 px-3 py-1.5 rounded-full text-sm font-medium transition-colors ${
                                     activeCategory === cat.id
                                         ? "bg-primary-500 text-white"
                                         : "bg-slate-100 text-slate-600 hover:bg-slate-200"
@@ -202,14 +202,14 @@ export default function DineMenu({ table, categories, products, modifierGroups =
                                                 <button
                                                     type="button"
                                                     disabled
-                                                    className="w-full py-1.5 bg-slate-200 text-slate-500 text-xs font-medium rounded-lg cursor-not-allowed"
+                                                    className="w-full min-h-11 py-1.5 bg-slate-200 text-slate-500 text-xs font-medium rounded-lg cursor-not-allowed"
                                                 >
                                                     {t("common.soldOut")}
                                                 </button>
                                             ) : qty === 0 ? (
                                                 <button
                                                     onClick={() => addItem(product)}
-                                                    className="w-full py-1.5 bg-primary-500 hover:bg-primary-600 text-white text-xs font-medium rounded-lg transition-colors"
+                                                    className="w-full min-h-11 py-1.5 bg-primary-500 hover:bg-primary-600 text-white text-xs font-medium rounded-lg transition-colors"
                                                 >
                                                     + Tambah
                                                 </button>
@@ -217,14 +217,16 @@ export default function DineMenu({ table, categories, products, modifierGroups =
                                                 <div className="flex items-center gap-2 w-full">
                                                     <button
                                                         onClick={() => decreaseProduct(product.id)}
-                                                        className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 transition-colors"
+                                                        aria-label={t("dineMenu.stepper.less", { name: product.title })}
+                                                        className="flex min-h-11 min-w-11 items-center justify-center rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 transition-colors"
                                                     >
                                                         <IconMinus size={14} />
                                                     </button>
                                                     <span className="flex-1 text-center font-semibold text-sm">{qty}</span>
                                                     <button
                                                         onClick={() => addItem(product)}
-                                                        className="p-1.5 rounded-lg bg-primary-500 hover:bg-primary-600 text-white transition-colors"
+                                                        aria-label={t("dineMenu.stepper.more", { name: product.title })}
+                                                        className="flex min-h-11 min-w-11 items-center justify-center rounded-lg bg-primary-500 hover:bg-primary-600 text-white transition-colors"
                                                     >
                                                         <IconPlus size={14} />
                                                     </button>
@@ -260,7 +262,7 @@ export default function DineMenu({ table, categories, products, modifierGroups =
                         <div className="flex items-center justify-between mb-4">
                             <h3 className="font-bold text-lg">Pesanan Anda</h3>
                             <form method="dialog">
-                                <button className="btn btn-sm btn-circle btn-ghost">✕</button>
+                                <button className="btn btn-sm btn-circle btn-ghost min-h-11 min-w-11" aria-label={t("common.buttons.close")}>✕</button>
                             </form>
                         </div>
 
@@ -278,9 +280,9 @@ export default function DineMenu({ table, categories, products, modifierGroups =
                                             <p className="text-xs text-slate-500">{fmt(lineUnitPrice(line))}</p>
                                         </div>
                                         <div className="flex items-center gap-2">
-                                            <button onClick={() => decreaseLine(line.key)} className="btn btn-xs btn-ghost">−</button>
+                                            <button onClick={() => decreaseLine(line.key)} aria-label={t("dineMenu.stepper.less", { name: p?.title })} className="btn btn-xs btn-ghost min-h-11 min-w-11 rounded-lg bg-slate-100">−</button>
                                             <span className="text-sm font-medium w-6 text-center">{line.qty}</span>
-                                            <button onClick={() => increaseLine(line.key)} className="btn btn-xs btn-ghost">+</button>
+                                            <button onClick={() => increaseLine(line.key)} aria-label={t("dineMenu.stepper.more", { name: p?.title })} className="btn btn-xs btn-ghost min-h-11 min-w-11 rounded-lg bg-slate-100">+</button>
                                         </div>
                                     </div>
                                 );
@@ -310,7 +312,7 @@ export default function DineMenu({ table, categories, products, modifierGroups =
                                 }}
                                 disabled={submitting}
                                 aria-describedby={onlinePayment ? "online-payment-hint" : undefined}
-                                className="btn bg-primary-500 hover:bg-primary-600 text-white"
+                                className="btn min-h-11 rounded-lg bg-primary-500 hover:bg-primary-600 text-white"
                             >
                                 {submitting ? "Mengirim..." : onlinePayment ? t("dine.menu.submitOnline") : "Pesan — Bayar di Kasir"}
                             </button>
@@ -327,7 +329,7 @@ export default function DineMenu({ table, categories, products, modifierGroups =
                                             handleSubmit("pay_later");
                                         }}
                                         disabled={submitting}
-                                        className="btn border-primary-500 bg-white hover:bg-slate-50 text-primary-600"
+                                        className="btn min-h-11 rounded-lg border border-primary-500 bg-white hover:bg-slate-50 text-primary-600"
                                     >
                                         Pesan — Bayar Belakangan
                                     </button>

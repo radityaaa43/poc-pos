@@ -70,12 +70,12 @@ export async function scan(page, code) {
     }, code);
 }
 
-// Presses "+" on the cart row and waits for the server to answer. Inertia drops a click that lands while the
+// Presses plus ("Tambah <menu>") on the only cart row and waits for the server to answer. Inertia drops a click that lands while the
 // page is still swapping in the cart the previous request returned, so press again only when nothing was sent.
 export async function increment(page) {
     await expect(async () => {
         const sent = page.waitForResponse((response) => response.url().includes('/updateCart') && response.request().method() === 'PATCH', { timeout: 5_000 });
-        await page.getByRole('button', { name: '+', exact: true }).click();
+        await page.locator('button[aria-label^="Tambah "]').click();
         await sent;
     }).toPass({ timeout: 30_000 });
 }

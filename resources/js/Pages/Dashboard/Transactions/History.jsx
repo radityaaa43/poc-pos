@@ -100,7 +100,7 @@ const OpenBillStatus = ({ transaction, canPay, onPay }) => {
     // A POS bill settles with transactions-access, which this page already requires; a dine bill needs its own permission.
     const canPayHere = isDine ? canPay : true;
     return (
-        <span className="inline-flex items-center gap-2">
+        <span className="inline-flex flex-wrap items-center justify-end gap-2">
             <span className="inline-flex items-center px-2 py-1 text-xs font-medium bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400 rounded-full">
                 {isDine
                     ? `Belum Lunas · ${transaction.dine_order.table?.name ?? "Meja"}`
@@ -239,7 +239,7 @@ const History = ({ transactions, filters, warehouses = [], bankAccounts = [], pa
         <>
             <Head title="Riwayat Transaksi" />
 
-            <div className="space-y-6">
+            <div className="space-y-6 tabular-nums">
                 {/* Header */}
                 <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                     <div>
@@ -254,7 +254,7 @@ const History = ({ transactions, filters, warehouses = [], bankAccounts = [], pa
                             {transactions?.total || 0} transaksi tercatat
                         </p>
                     </div>
-                    <div className="flex gap-2">
+                    <div className="flex flex-wrap gap-2">
                         <button
                             type="button"
                             aria-pressed={lateOnly}
@@ -602,21 +602,21 @@ const History = ({ transactions, filters, warehouses = [], bankAccounts = [], pa
                             {rows.map((transaction, index) => (
                                 <div
                                     key={transaction.id}
-                                    className="p-4 space-y-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-sm"
+                                    className="overflow-x-auto p-4 space-y-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-sm"
                                 >
-                                    <div className="flex items-center justify-between">
+                                    <div className="flex flex-wrap items-center justify-between gap-2">
                                         <div className="space-y-1">
                                             <p className="text-xs text-slate-500 dark:text-slate-400">
                                                 No {index + 1 + (currentPage - 1) * perPage}
                                             </p>
-                                            <p className="text-base font-semibold text-slate-900 dark:text-white">
+                                            <p className="break-all text-base font-semibold text-slate-900 dark:text-white">
                                                 {transaction.invoice}
                                             </p>
                                             <p className="text-xs text-slate-500 dark:text-slate-400">
                                                 {formatDateTime(transaction.created_at)}
                                             </p>
                                         </div>
-                                        <div className="text-right space-y-2">
+                                        <div className="ml-auto text-right space-y-2">
                                             <div className="flex flex-wrap gap-2 justify-end">
                                                 {transaction.payment_method ===
                                                     "pay_later" &&

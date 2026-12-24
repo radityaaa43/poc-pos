@@ -261,7 +261,7 @@ export default function TableBill({ table, tables = [], otherTables = [], select
         <>
             <Head title={t("dine.tableBill.title")} />
 
-            <div className="space-y-6 p-4 sm:p-6">
+            <div className="space-y-6 p-4 tabular-nums sm:p-6">
                 <h1 className="text-xl font-semibold text-slate-800 dark:text-slate-100">
                     {t("dine.tableBill.title")} · {t("dine.tableBill.table", { name: table.name })}
                 </h1>
@@ -277,7 +277,7 @@ export default function TableBill({ table, tables = [], otherTables = [], select
                         </p>
                     ) : (
                         <table className="w-full text-sm">
-                            <thead className="text-left text-slate-500 dark:text-slate-400">
+                            <thead className="text-left text-slate-500 max-sm:sr-only dark:text-slate-400">
                                 <tr>
                                     <th className="px-4 py-2">{t("dine.tableBill.order")}</th>
                                     <th className="px-4 py-2">{t("dine.tableBill.source")}</th>
@@ -287,15 +287,15 @@ export default function TableBill({ table, tables = [], otherTables = [], select
                             </thead>
                             <tbody>
                                 {bills.map((bill) => (
-                                    <tr key={bill.id} className="border-t border-slate-100 dark:border-slate-800">
-                                        <td className="px-4 py-2 text-slate-700 dark:text-slate-200">{bill.invoice}</td>
+                                    <tr key={bill.id} className="border-t border-slate-100 max-sm:flex max-sm:flex-wrap max-sm:items-center dark:border-slate-800">
+                                        <td className="px-4 py-2 text-slate-700 max-sm:basis-full max-sm:break-all dark:text-slate-200">{bill.invoice}</td>
                                         <td className="px-4 py-2 text-slate-500 dark:text-slate-400">
                                             {SOURCE_LABELS[bill.source] ? t(`dine.tableBill.${SOURCE_LABELS[bill.source]}`) : bill.source}
                                         </td>
                                         <td className="px-4 py-2 text-right text-slate-800 dark:text-slate-100">
                                             {formatCurrency(bill.owed)}
                                         </td>
-                                        <td className="px-4 py-2 text-right">
+                                        <td className="px-4 py-2 text-right max-sm:ml-auto">
                                             {!heldBills.has(bill.id) && (
                                                 <button
                                                     type="button"
@@ -389,7 +389,7 @@ export default function TableBill({ table, tables = [], otherTables = [], select
                                     id="together-method"
                                     value={togetherMethod}
                                     onChange={(event) => setTogetherMethod(event.target.value)}
-                                    className="h-10 rounded-lg border border-slate-200 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                                    className="h-10 max-w-full rounded-lg border border-slate-200 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-white"
                                 >
                                     <option value="cash">{t("dine.tableBill.gateway.cash")}</option>
                                     {bankAccounts.length > 0 && <option value="bank_transfer">{t("dine.tableBill.gateway.bank_transfer")}</option>}
@@ -404,7 +404,7 @@ export default function TableBill({ table, tables = [], otherTables = [], select
                                         id="together-bank"
                                         value={togetherBank}
                                         onChange={(event) => setTogetherBank(event.target.value)}
-                                        className="h-10 rounded-lg border border-slate-200 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                                        className="h-10 max-w-full rounded-lg border border-slate-200 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-white"
                                     >
                                         <option value="">—</option>
                                         {bankAccounts.map((account) => (
@@ -555,11 +555,11 @@ export default function TableBill({ table, tables = [], otherTables = [], select
                         <ul className="divide-y divide-slate-100 dark:divide-slate-800">
                             {split.parts.map((part) => (
                                 <li key={part.position} className="px-4 py-2 text-sm">
-                                    <div className="flex items-center justify-between">
+                                    <div className="flex flex-wrap items-center justify-between gap-2">
                                         <span className="text-slate-700 dark:text-slate-200">
                                             {t("dine.tableBill.part", { number: part.position })}
                                         </span>
-                                        <span className="flex items-center gap-4">
+                                        <span className="ml-auto flex flex-wrap items-center justify-end gap-x-4 gap-y-2">
                                             <span className="text-slate-500 dark:text-slate-400">
                                                 {t(`dine.tableBill.${PART_STATUS[part.status]}`)}
                                             </span>
@@ -659,7 +659,7 @@ export default function TableBill({ table, tables = [], otherTables = [], select
                                                     id={`method-${part.position}`}
                                                     value={payMethod}
                                                     onChange={(event) => setPayMethod(event.target.value)}
-                                                    className="h-10 rounded-lg border border-slate-200 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                                                    className="h-10 max-w-full rounded-lg border border-slate-200 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-white"
                                                 >
                                                     <option value="cash">{t("dine.tableBill.gateway.cash")}</option>
                                                     {bankAccounts.length > 0 && <option value="bank_transfer">{t("dine.tableBill.gateway.bank_transfer")}</option>}
@@ -704,7 +704,7 @@ export default function TableBill({ table, tables = [], otherTables = [], select
                                                         id={`bank-${part.position}`}
                                                         value={bankAccount}
                                                         onChange={(event) => setBankAccount(event.target.value)}
-                                                        className="h-10 rounded-lg border border-slate-200 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                                                        className="h-10 max-w-full rounded-lg border border-slate-200 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-white"
                                                     >
                                                         <option value="">—</option>
                                                         {bankAccounts.map((account) => (

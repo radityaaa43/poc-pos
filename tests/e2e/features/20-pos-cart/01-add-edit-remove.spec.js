@@ -30,7 +30,7 @@ test.describe('POS cart: add, change quantity, remove', () => {
         await expect(page.getByText('Rp 10.000 × 3')).toBeVisible();
         await expect(total(page)).toHaveText(rupiah(30000));
 
-        await page.getByRole('button', { name: '-', exact: true }).click();
+        await page.getByRole('button', { name: `Kurangi ${first.title}`, exact: true }).click();
         await expect(page.getByText('Rp 10.000 × 2')).toBeVisible();
         await expect(total(page)).toHaveText(rupiah(20000));
 

@@ -34,7 +34,7 @@ test.describe('57-sales-cost', () => {
         await search.fill(material.recipe_title);
         await till.getByRole('button', { name: new RegExp(material.recipe_title) }).click();
         await expect(till.getByText('1 item')).toBeVisible();
-        await till.getByRole('button', { name: '+', exact: true }).click();
+        await till.getByRole('button', { name: `Tambah ${material.recipe_title}`, exact: true }).click();
         await expect(till.getByText('2 item')).toBeVisible();
         await search.fill(plain.title);
         await till.getByRole('button', { name: new RegExp(plain.title) }).click();

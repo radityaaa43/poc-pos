@@ -29,7 +29,7 @@ test.describe('customer vouchers: redeem at the till', () => {
         await expect(page.getByText('Loyalty Member')).toBeVisible();
         await expect(page.getByText('Voucher Customer', { exact: true })).toHaveCount(0);
 
-        await page.getByRole('button', { name: '+', exact: true }).click();
+        await page.getByRole('button', { name: `Tambah ${title}`, exact: true }).click();
         const select = page.locator('select').filter({ has: page.getByRole('option', { name: 'Tanpa voucher' }) });
         await expect(select.getByRole('option')).toHaveCount(2);
         await expect(select.getByRole('option', { name: new RegExp(valid) })).toHaveCount(1);
