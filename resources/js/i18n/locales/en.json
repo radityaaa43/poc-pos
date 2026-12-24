@@ -1205,7 +1205,8 @@
         "userStatus": "Status",
         "changePassword": "Change Password",
         "newPassword": "New Password",
-        "confirmPassword": "Confirm Password"
+        "confirmPassword": "Confirm Password",
+        "selectUser": "Select {{name}}"
     },
     "roles": {
         "title": "Roles",
@@ -2324,5 +2325,8 @@
             "confirmDescription": "Once your account is deleted, all of its resources and data will be permanently deleted. Please enter your password to confirm you would like to permanently delete your account.",
             "password": "Password"
         }
+    },
+    "notifications": {
+        "bell": "Notifications ({{count}})"
     }
 }

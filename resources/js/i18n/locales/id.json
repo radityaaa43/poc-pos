@@ -1205,7 +1205,8 @@
         "userStatus": "Status",
         "changePassword": "Ubah Password",
         "newPassword": "Password Baru",
-        "confirmPassword": "Konfirmasi Password"
+        "confirmPassword": "Konfirmasi Password",
+        "selectUser": "Pilih {{name}}"
     },
     "roles": {
         "title": "Role",
@@ -2324,5 +2325,8 @@
             "confirmDescription": "Setelah akun dihapus, semua sumber daya dan datanya dihapus permanen. Masukkan kata sandi untuk mengonfirmasi bahwa Anda ingin menghapus akun secara permanen.",
             "password": "Kata sandi"
         }
+    },
+    "notifications": {
+        "bell": "Notifikasi ({{count}})"
     }
 }

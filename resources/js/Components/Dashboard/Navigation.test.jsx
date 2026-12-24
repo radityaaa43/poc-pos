@@ -3,6 +3,8 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import Sidebar from "./Sidebar";
 import Navbar from "./Navbar";
+import en from "@/i18n/locales/en.json";
+import id from "@/i18n/locales/id.json";
 
 let url = "/dashboard";
 const storeName = "Toko Serba Ada Makmur Sejahtera Abadi";
@@ -22,7 +24,14 @@ vi.mock("@inertiajs/react", () => ({
     useForm: () => ({ post: vi.fn() }),
     router: { post: vi.fn(), reload: vi.fn() },
 }));
-vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key) => key }) }));
+// Only the bell's text is resolved from the real locale files; every other key is returned as is.
+let locale = id;
+vi.mock("react-i18next", () => ({
+    useTranslation: () => ({
+        t: (key, options) =>
+            key === "notifications.bell" ? locale.notifications.bell.replace("{{count}}", options.count) : key,
+    }),
+}));
 vi.mock("@/i18n", () => ({ default: { t: (key) => key }, languages: [{ code: "id", name: "Indonesia", nativeName: "Indonesia" }] }));
 vi.mock("@/Hooks/useTour", () => ({ useTour: () => ({ start: vi.fn(), isActive: false }) }));
 vi.mock("@/Components/Dashboard/LanguageSwitcher", () => ({ default: () => null }));
@@ -97,6 +106,15 @@ describe("Navbar", () => {
         navbar();
 
         expect(screen.getByText(storeName)).toHaveClass("truncate");
+    });
+
+    it("names the bell in English too", () => {
+        locale = en;
+        window.innerWidth = 1280;
+        navbar();
+
+        expect(screen.getByRole("button", { name: "Notifications (0)" })).toBeInTheDocument();
+        locale = id;
     });
 
     it.each(["Toggle Sidebar", "tour.button", "Dark Mode", "Notifikasi (0)", "Ani"])("names the %s button", (name) => {

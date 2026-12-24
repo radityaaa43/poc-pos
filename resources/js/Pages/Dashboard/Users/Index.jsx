@@ -20,6 +20,7 @@ import Pagination from "@/Components/Dashboard/Pagination";
 import { useAuthorization } from "@/Utils/authorization";
 import useConfirm from "@/Components/Dashboard/ConfirmDialog";
 import toast from "react-hot-toast";
+import { useTranslation } from "react-i18next";
 
 // User Card for Grid View
 function UserCard({
@@ -30,6 +31,7 @@ function UserCard({
     canUpdate,
     canDelete,
 }) {
+    const { t } = useTranslation();
     const avatarUrl = user.avatar;
     const initial =
         user.name?.charAt(0)?.toUpperCase() ||
@@ -75,7 +77,7 @@ function UserCard({
                 {canDelete && (
                     <Checkbox
                         value={user.id}
-                        aria-label={`Pilih ${user.name}`}
+                        aria-label={t('users.selectUser', { name: user.name })}
                         onChange={onSelect}
                         checked={isSelected}
                     />
@@ -129,6 +131,7 @@ function UserCard({
 
 export default function Index() {
     const { users, flash } = usePage().props;
+    const { t } = useTranslation();
     const { can } = useAuthorization();
     const [viewMode, setViewMode] = useState("grid");
     const canCreateUsers = can("users-create");
@@ -281,7 +284,7 @@ export default function Index() {
                                     <Table.Th className={"w-10"}>
                                         {canDeleteUsers && (
                                             <Checkbox
-                                                aria-label="Pilih Semua"
+                                                aria-label={t('common.buttons.selectAll')}
                                                 onChange={(e) => {
                                                     const allUserIds =
                                                         users.data.map((user) =>
@@ -317,7 +320,7 @@ export default function Index() {
                                             {canDeleteUsers && (
                                                 <Checkbox
                                                     value={user.id}
-                                                    aria-label={`Pilih ${user.name}`}
+                                                    aria-label={t('users.selectUser', { name: user.name })}
                                                     onChange={setSelectedUser}
                                                     checked={data.selectedUser.includes(
                                                         user.id.toString()

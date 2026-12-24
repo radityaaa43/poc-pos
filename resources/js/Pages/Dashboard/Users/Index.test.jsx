@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import toast from "react-hot-toast";
+import i18n from "@/i18n";
 import Index from "./Index";
 
 const destroy = vi.fn();
@@ -25,6 +26,20 @@ describe("Users page", () => {
     beforeEach(() => {
         vi.clearAllMocks();
         pageProps = { users: { data: [user], links: [] }, flash: {} };
+    });
+
+    it.each([
+        ["id", "Pilih Semua", "Pilih Owner"],
+        ["en", "Select All", "Select Owner"],
+    ])("names the selection checkboxes in %s", async (language, all, one) => {
+        await i18n.changeLanguage(language);
+        const { container } = render(<Index />);
+        // The list view holds "select all"; its toggle has no name, so it is found by its icon.
+        await userEvent.click(container.querySelector(".tabler-icon-list").closest("button"));
+
+        expect(screen.getByRole("checkbox", { name: all })).toBeInTheDocument();
+        expect(screen.getByRole("checkbox", { name: one })).toBeInTheDocument();
+        await i18n.changeLanguage("id");
     });
 
     it("shows the server's flashed error", () => {
