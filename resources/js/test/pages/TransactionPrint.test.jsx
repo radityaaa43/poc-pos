@@ -38,7 +38,6 @@ beforeEach(() => {
         const [invoice, query] = Array.isArray(params) ? params : [params];
         return `http://host/${name === "portal.transaction" ? "portal/transactions" : name}/${invoice}?token=${query?.token}`;
     };
-    vi.spyOn(window, "alert").mockImplementation(() => {});
     Object.defineProperty(navigator, "clipboard", {
         value: { writeText: vi.fn() },
         configurable: true,

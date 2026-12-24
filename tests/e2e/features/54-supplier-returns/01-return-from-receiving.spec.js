@@ -44,6 +44,7 @@ test.describe('54-supplier-returns', () => {
         await expect(page).toHaveURL(/supplier-returns\/\d+$/);
         await expect(page.getByText('Draft', { exact: true }).first()).toBeVisible();
         await page.getByRole('button', { name: 'Selesaikan Retur' }).click();
+        await page.getByRole('dialog').getByRole('button', { name: 'Selesaikan Retur', exact: true }).click();
         await expect(page.getByText('Retur supplier berhasil diselesaikan')).toBeVisible();
 
         // AC-10: the warehouse lost 1.000 g, the average cost stayed at Rp 250.

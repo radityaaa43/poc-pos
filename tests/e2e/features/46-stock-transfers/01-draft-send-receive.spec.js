@@ -1,5 +1,5 @@
 import { test, expect } from '../../support/fixtures.js';
-import { role, acceptDialogs, stockCells, draftTransfer } from '../../support/inventory.js';
+import { role, stockCells, draftTransfer } from '../../support/inventory.js';
 
 test.describe('46-stock-transfers', () => {
     // The extra warehouse must not outlive the step: other folders list every active warehouse.
@@ -10,7 +10,6 @@ test.describe('46-stock-transfers', () => {
     }, async ({ asRole, arrange, uniq }) => {
         const page = await asRole(role('manager'));
         const books = await asRole(role('manager'));
-        acceptDialogs(page);
         const { product } = arrange('inventory.transfer', { prefix: uniq('Trf'), stock: 10 });
         const note = uniq('pindah');
 
@@ -24,6 +23,7 @@ test.describe('46-stock-transfers', () => {
 
         // Sent: the source gives up the stock, the destination has not got it yet.
         await page.getByRole('button', { name: /Kirim Barang/ }).click();
+        await page.getByRole('dialog').getByRole('button', { name: 'Kirim', exact: true }).click();
         await expect(page.getByText('In Transit', { exact: true })).toBeVisible();
         [first, second] = await stockCells(books, product);
         await expect(first).toContainText('6');
@@ -31,6 +31,7 @@ test.describe('46-stock-transfers', () => {
 
         // Received: the destination holds the 4 units and the transfer is closed.
         await page.getByRole('button', { name: /Terima Barang/ }).click();
+        await page.getByRole('dialog').getByRole('button', { name: 'Terima', exact: true }).click();
         await expect(page.getByText('Selesai', { exact: true }).first()).toBeVisible();
         await expect(page.getByRole('button', { name: /Kirim Barang|Terima Barang|Batalkan/ })).toHaveCount(0);
         [first, second] = await stockCells(books, product);

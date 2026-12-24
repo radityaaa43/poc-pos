@@ -11,6 +11,8 @@ import {
     IconTruckReturn,
 } from "@tabler/icons-react";
 import toast from "react-hot-toast";
+import useConfirm from "@/Components/Dashboard/ConfirmDialog";
+import { useTranslation } from "react-i18next";
 
 const formatCurrency = (value = 0) =>
     new Intl.NumberFormat("id-ID", {
@@ -45,8 +47,18 @@ const statusBadge = (status) => {
 export default function Show({ return: ret }) {
     const { can } = useAuthorization();
     const canEdit = can("supplier-returns-update");
+    const { t } = useTranslation();
+    const [confirm, confirmDialog] = useConfirm();
 
-    const completeReturn = () => {
+    const completeReturn = async () => {
+        const confirmed = await confirm({
+            title: t("supplierReturns.completeTitle"),
+            text: t("supplierReturns.completeText"),
+            confirmText: t("supplierReturns.completeConfirm"),
+            cancelText: t("common.buttons.cancel"),
+        });
+        if (!confirmed) return;
+
         router.post(route("supplier-returns.complete", ret.id), {}, {
             preserveScroll: true,
             onSuccess: () => toast.success("Retur supplier berhasil diselesaikan"),
@@ -54,7 +66,16 @@ export default function Show({ return: ret }) {
         });
     };
 
-    const cancelReturn = () => {
+    const cancelReturn = async () => {
+        const confirmed = await confirm({
+            title: t("supplierReturns.cancelTitle"),
+            text: t("supplierReturns.cancelText", { number: ret.document_number }),
+            confirmText: t("supplierReturns.cancelConfirm"),
+            cancelText: t("common.buttons.back"),
+            danger: true,
+        });
+        if (!confirmed) return;
+
         router.post(route("supplier-returns.cancel", ret.id), {}, {
             preserveScroll: true,
             onSuccess: () => toast.success("Retur supplier dibatalkan"),
@@ -92,7 +113,7 @@ export default function Show({ return: ret }) {
                             </p>
                         )}
                     </div>
-                    <div className="flex gap-2">
+                    <div className="flex flex-wrap gap-2">
                         {ret.status === "draft" && canEdit && (
                             <>
                                 <Button
@@ -115,7 +136,7 @@ export default function Show({ return: ret }) {
                 </div>
             </div>
 
-            <div className="grid gap-6 xl:grid-cols-[1.7fr_1fr]">
+            <div className="grid grid-cols-1 gap-6 xl:grid-cols-[1.7fr_1fr]">
                 <div className="space-y-6">
                     <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
                         <h2 className="mb-4 text-lg font-semibold text-slate-900 dark:text-white">Item Retur</h2>
@@ -227,6 +248,7 @@ export default function Show({ return: ret }) {
                     </div>
                 </div>
             </div>
+            {confirmDialog}
         </>
     );
 }

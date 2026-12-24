@@ -4,6 +4,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { router } from "@inertiajs/react";
 import toast from "react-hot-toast";
+import "@/i18n";
 import Tables from "./Index";
 
 const patch = vi.fn();
@@ -36,7 +37,6 @@ async function openList() {
 beforeEach(() => {
     vi.clearAllMocks();
     window.route = (name, id) => (id ? `/${name}/${id}` : `/${name}`);
-    window.confirm = () => true;
 });
 
 describe("Dine tables page: a refused removal (REQ-009 AC-23)", () => {
@@ -48,6 +48,7 @@ describe("Dine tables page: a refused removal (REQ-009 AC-23)", () => {
         const user = await openList();
 
         await user.click(screen.getByRole("button", { name: "Hapus Meja 1" }));
+        await user.click(await screen.findByRole("button", { name: "Hapus" }));
 
         expect(toast.error).toHaveBeenCalledWith(shown);
     });

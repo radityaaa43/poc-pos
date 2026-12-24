@@ -31,8 +31,8 @@ test.describe('49-dine-modifiers', () => {
         const managerPage = await asRole(manager);
         await managerPage.goto('/dashboard/dine-orders');
         const card = managerPage.locator('div.rounded-2xl', { hasText: table_name });
-        managerPage.once('dialog', (confirm) => confirm.accept());
         await card.getByRole('button', { name: 'Terima' }).click();
+        await managerPage.getByRole('dialog').getByRole('button', { name: 'Terima', exact: true }).click();
         await expect(card.getByRole('button', { name: 'Terima' })).toHaveCount(0);
 
         const kitchen = await asRole(cashier);

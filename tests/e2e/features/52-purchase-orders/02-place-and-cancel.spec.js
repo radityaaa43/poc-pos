@@ -27,6 +27,7 @@ test.describe('52-purchase-orders', () => {
         await expect(page.getByRole('link', { name: 'Terima Barang' })).toHaveCount(0);
 
         await page.getByRole('button', { name: 'Pesan ke Supplier' }).click();
+        await page.getByRole('dialog').getByRole('button', { name: 'Pesan ke Supplier', exact: true }).click();
         await expect(page.getByText('PO berhasil dipesan')).toBeVisible();
         await expect(page.getByText('Dipesan', { exact: true })).toBeVisible();
         await expect(page.getByRole('button', { name: 'Pesan ke Supplier' })).toHaveCount(0);
@@ -34,6 +35,7 @@ test.describe('52-purchase-orders', () => {
 
         // Cancelling leads back to the list, where the order shows its new status.
         await page.getByRole('button', { name: 'Batalkan PO' }).click();
+        await page.getByRole('dialog').getByRole('button', { name: 'Batalkan PO', exact: true }).click();
         await expect(page.getByText('PO dibatalkan')).toBeVisible();
         await expect(page.getByRole('row', { name: new RegExp(document_number) })).toContainText('Dibatalkan');
 
@@ -48,6 +50,7 @@ test.describe('52-purchase-orders', () => {
 
         await page.goto(`/dashboard/purchase-orders/${po_id}`);
         await page.getByRole('button', { name: 'Batalkan PO' }).click();
+        await page.getByRole('dialog').getByRole('button', { name: 'Batalkan PO', exact: true }).click();
         await expect(page.getByText('PO dibatalkan')).toBeVisible();
 
         await page.goto('/dashboard/goods-receivings/create');

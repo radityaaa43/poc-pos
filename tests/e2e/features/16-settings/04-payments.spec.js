@@ -82,8 +82,8 @@ test.describe('payment settings', () => {
         await page.getByRole('button', { name: 'Update' }).click();
         await expect(page.getByText('PT Uji E2E Baru')).toBeVisible();
 
-        page.once('dialog', (dialog) => dialog.accept());
         await row(bank).getByRole('button').last().click();
+        await page.getByRole('dialog').getByRole('button', { name: 'Hapus', exact: true }).click();
         await expect(page.getByText(bank, { exact: true })).toBeHidden();
     });
 });

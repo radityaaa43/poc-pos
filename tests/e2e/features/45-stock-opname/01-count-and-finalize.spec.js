@@ -36,6 +36,7 @@ test.describe('45-stock-opname', () => {
 
         await expect(counter.getByRole('button', { name: 'Finalize Stock Opname' })).toBeEnabled();
         await counter.getByRole('button', { name: 'Finalize Stock Opname' }).click();
+        await counter.getByRole('dialog').getByRole('button', { name: 'Finalisasi', exact: true }).click();
         await expect(counter.getByText('Stock opname difinalisasi')).toBeVisible();
         await expect(counter.getByText('Finalized', { exact: true })).toBeVisible();
         // A closed session is read-only.
@@ -79,6 +80,7 @@ test.describe('45-stock-opname', () => {
         await expect(counter.getByText('Item opname diperbarui')).toBeVisible();
         await expect(counter.getByRole('button', { name: 'Finalize Stock Opname' })).toBeEnabled();
         await counter.getByRole('button', { name: 'Finalize Stock Opname' }).click();
+        await counter.getByRole('dialog').getByRole('button', { name: 'Finalisasi', exact: true }).click();
 
         await expect(counter.getByText('Finalized', { exact: true })).toBeVisible();
     });

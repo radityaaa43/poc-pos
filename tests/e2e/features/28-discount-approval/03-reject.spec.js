@@ -19,15 +19,13 @@ test.describe('28-discount-approval', () => {
         const card = page.locator('div').filter({ hasText: invoice }).filter({ has: page.getByRole('button', { name: 'Tolak' }) }).last();
 
         // Dismissing the confirmation keeps the request pending.
-        page.once('dialog', (dialog) => dialog.dismiss());
         await card.getByRole('button', { name: 'Tolak' }).click();
+        await page.getByRole('dialog').getByRole('button', { name: 'Batal', exact: true }).click();
         await expect(card).toBeVisible();
 
-        page.once('dialog', (dialog) => {
-            expect(dialog.message()).toBe(`Tolak diskon transaksi ${invoice}?`);
-            return dialog.accept();
-        });
         await card.getByRole('button', { name: 'Tolak' }).click();
+        await expect(page.getByRole('dialog')).toContainText(`Tolak diskon transaksi ${invoice}?`);
+        await page.getByRole('dialog').getByRole('button', { name: 'Tolak', exact: true }).click();
         await expect(page.getByText(invoice)).toHaveCount(0);
 
         // The discount is gone: the sale is back to its full Rp 20.000, the money already taken is kept, and the rest

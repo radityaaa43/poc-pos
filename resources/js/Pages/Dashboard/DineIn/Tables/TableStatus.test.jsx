@@ -35,6 +35,7 @@ describe("Tables page status", () => {
         expect(screen.getByRole("row", { name: /Meja 2/ })).toHaveTextContent("Kosong");
 
         await user.click(screen.getByRole("button", { name: "Hapus Meja 1" }));
+        await user.click(await screen.findByRole("button", { name: "Hapus" }));
         const refusal = "Meja ini masih punya pesanan #41. Selesaikan atau batalkan dulu.";
         router.delete.mock.calls[0][1].onError({ table: refusal });
 

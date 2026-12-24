@@ -11,8 +11,8 @@ test.describe('102-attendance-clock', () => {
 
         const row = page.locator('div.p-4').filter({ has: page.getByRole('heading', { name: seed.outlet_name, level: 2 }) });
         await expect(row).toBeVisible();
-        page.once('dialog', (dialog) => dialog.accept());
         await row.getByRole('button').last().click();
+        await page.getByRole('dialog').getByRole('button', { name: 'Hapus', exact: true }).click();
 
         await expect(page.getByText('Outlet ini punya data absensi dan tidak bisa dihapus.')).toBeVisible();
         await expect(page.getByRole('heading', { name: seed.outlet_name, level: 2 })).toBeVisible();

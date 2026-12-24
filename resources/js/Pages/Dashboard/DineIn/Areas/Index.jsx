@@ -14,12 +14,16 @@ import Modal from "@/Components/Dashboard/Modal";
 import Input from "@/Components/Dashboard/Input";
 import { useAuthorization } from "@/Utils/authorization";
 import toast from "react-hot-toast";
+import useConfirm from "@/Components/Dashboard/ConfirmDialog";
+import { useTranslation } from "react-i18next";
 
 export default function Index({ areas }) {
     const { can } = useAuthorization();
     const canCreate = can("dine-tables-create");
     const canUpdate = can("dine-tables-update");
     const canDelete = can("dine-tables-delete");
+    const { t } = useTranslation();
+    const [confirm, confirmDialog] = useConfirm();
 
     const [modalOpen, setModalOpen] = useState(false);
     const [editingArea, setEditingArea] = useState(null);
@@ -60,8 +64,14 @@ export default function Index({ areas }) {
         }
     };
 
-    const handleDelete = (area) => {
-        if (!confirm(`Hapus area "${area.name}"?`)) return;
+    const handleDelete = async (area) => {
+        const confirmed = await confirm({
+            title: `Hapus area "${area.name}"?`,
+            confirmText: t("common.buttons.delete"),
+            cancelText: t("common.buttons.cancel"),
+            danger: true,
+        });
+        if (!confirmed) return;
         router.delete(route("dine-areas.destroy", area.id), {
             onSuccess: () => toast.success("Area berhasil dihapus."),
             onError: (errors) => toast.error(errors.area ?? "Gagal menghapus area."),
@@ -238,6 +248,7 @@ export default function Index({ areas }) {
                     </div>
                 </form>
             </Modal>
+            {confirmDialog}
         </>
     );
 }

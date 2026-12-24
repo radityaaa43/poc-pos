@@ -21,15 +21,13 @@ test.describe('26-held-transactions', () => {
         // The row's second button is the trash icon (no accessible name).
         const deleteButton = page.getByText(label, { exact: true }).locator('xpath=../..').getByRole('button').nth(1);
 
-        page.once('dialog', (dialog) => dialog.dismiss());
         await deleteButton.click();
+        await page.getByRole('dialog').getByRole('button', { name: 'Batal', exact: true }).click();
         await expect(page.getByText(label, { exact: true })).toBeVisible();
 
-        page.once('dialog', (dialog) => {
-            expect(dialog.message()).toBe('Hapus transaksi yang ditahan ini?');
-            return dialog.accept();
-        });
         await deleteButton.click();
+        await expect(page.getByRole('dialog')).toContainText('Hapus transaksi yang ditahan ini?');
+        await page.getByRole('dialog').getByRole('button', { name: 'Hapus', exact: true }).click();
         await expect(page.getByRole('button', { name: /Transaksi Ditahan/ })).toHaveCount(0);
         await expect(page.getByText(label, { exact: true })).toHaveCount(0);
     });

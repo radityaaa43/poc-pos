@@ -1,5 +1,5 @@
 import { test, expect } from '../../support/fixtures.js';
-import { role, acceptDialogs, stockCells, draftTransfer } from '../../support/inventory.js';
+import { role, stockCells, draftTransfer } from '../../support/inventory.js';
 
 test.describe('46-stock-transfers', () => {
     // The extra warehouse must not outlive the step: other folders list every active warehouse.
@@ -8,11 +8,11 @@ test.describe('46-stock-transfers', () => {
     test('cancelling a draft changes nothing', async ({ asRole, arrange, uniq }) => {
         const page = await asRole(role('manager'));
         const books = await asRole(role('manager'));
-        acceptDialogs(page);
         const { product } = arrange('inventory.transfer', { prefix: uniq('Draf'), stock: 10 });
 
         await draftTransfer(page, product, 3, uniq('batal'));
         await page.getByRole('button', { name: 'Batalkan' }).click();
+        await page.getByRole('dialog').getByRole('button', { name: 'Batalkan', exact: true }).click();
 
         await expect(page.getByText('Batal', { exact: true })).toBeVisible();
         await expect(page.getByRole('button', { name: /Kirim Barang|Batalkan/ })).toHaveCount(0);
@@ -26,16 +26,17 @@ test.describe('46-stock-transfers', () => {
     }, async ({ asRole, arrange, uniq }) => {
         const page = await asRole(role('manager'));
         const books = await asRole(role('manager'));
-        acceptDialogs(page);
         const { product } = arrange('inventory.transfer', { prefix: uniq('Jln'), stock: 10 });
 
         await draftTransfer(page, product, 7, uniq('batal'));
         await page.getByRole('button', { name: /Kirim Barang/ }).click();
+        await page.getByRole('dialog').getByRole('button', { name: 'Kirim', exact: true }).click();
         await expect(page.getByText('In Transit', { exact: true })).toBeVisible();
         let [first] = await stockCells(books, product);
         await expect(first).toContainText('3');
 
         await page.getByRole('button', { name: /Batalkan & Kembalikan/ }).click();
+        await page.getByRole('dialog').getByRole('button', { name: 'Batalkan', exact: true }).click();
         await expect(page.getByText('Batal', { exact: true })).toBeVisible();
         [first] = await stockCells(books, product);
         await expect(first).toContainText('10');

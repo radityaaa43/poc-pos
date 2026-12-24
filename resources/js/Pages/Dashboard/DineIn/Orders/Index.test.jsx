@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, beforeAll } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { router } from "@inertiajs/react";
 import toast from "react-hot-toast";
@@ -7,6 +7,12 @@ import i18n from "@/i18n";
 import Index from "./Index";
 
 beforeAll(() => i18n.changeLanguage("id"));
+
+const press = async (button, confirmButton) => {
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull()); // the last one is still fading out
+    await userEvent.click(screen.getByRole("button", { name: button }));
+    await userEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: confirmButton }));
+};
 
 const granted = ["dine-orders-process", "dine-orders-prepare", "dine-orders-handover"];
 let permissions = granted;
@@ -145,13 +151,11 @@ describe("dine orders queue", () => {
     it("says why an add-on to a cancelled order cannot be accepted", async () => {
         const refusal = "Pesanan asal sudah dibatalkan — buat pesanan baru";
         router.post.mockImplementationOnce((url, data, options) => options.onError({ add_on_to: refusal }));
-        vi.stubGlobal("confirm", () => true);
         render(<Index orders={orders} />);
 
-        await userEvent.click(screen.getByRole("button", { name: "Terima" }));
+        await press("Terima", "Terima");
 
         expect(toast.error).toHaveBeenCalledWith(refusal);
-        vi.unstubAllGlobals();
     });
 
     it.each([
@@ -159,57 +163,83 @@ describe("dine orders queue", () => {
         ["stock", "Stok Kopi tidak mencukupi (tersedia: 0)."],
     ])("shows the server's %s refusal when Terima is pressed", async (key, refusal) => {
         router.post.mockImplementationOnce((url, data, options) => options.onError({ [key]: refusal }));
-        vi.stubGlobal("confirm", () => true);
         toast.error.mockClear();
         render(<Index orders={orders} />);
 
-        await userEvent.click(screen.getByRole("button", { name: "Terima" }));
+        await press("Terima", "Terima");
 
         expect(toast.error).toHaveBeenCalledWith(refusal);
-        vi.unstubAllGlobals();
     });
 
-    it.each(["Terima", "Tolak"])("says an order was already processed when %s is pressed on it", async (button) => {
+    it.each([["Terima", "Terima"], ["Tolak", "Tolak Pesanan"]])("says an order was already processed when %s is pressed on it", async (button, confirmButton) => {
         const refusal = "Pesanan ini sudah diproses.";
         router.post.mockImplementationOnce((url, data, options) => options.onError({ order: refusal }));
-        vi.stubGlobal("confirm", () => true);
-        vi.stubGlobal("prompt", () => "Habis");
         toast.error.mockClear();
         render(<Index orders={orders} />);
 
-        await userEvent.click(screen.getByRole("button", { name: button }));
+        await press(button, confirmButton);
 
         expect(toast.error).toHaveBeenCalledWith(refusal);
-        vi.unstubAllGlobals();
     });
-    it("still accepts and rejects a submitted order", async () => {
-        const user = userEvent.setup();
-        vi.stubGlobal("confirm", () => true);
-        vi.stubGlobal("prompt", () => "Habis");
+    it("still accepts a submitted order", async () => {
+        router.post.mockClear();
         render(<Index orders={orders} />);
 
-        await user.click(screen.getByRole("button", { name: "Terima" }));
-        expect(router.post).toHaveBeenLastCalledWith("/dine-orders.accept", {}, expect.any(Object));
+        await press("Terima", "Batal");
+        expect(router.post).not.toHaveBeenCalled();
 
-        await user.click(screen.getByRole("button", { name: "Tolak" }));
-        expect(router.post).toHaveBeenLastCalledWith("/dine-orders.reject", expect.any(Object), expect.any(Object));
-        vi.unstubAllGlobals();
+        await press("Terima", "Terima");
+        expect(router.post).toHaveBeenCalledTimes(1);
+        expect(router.post).toHaveBeenLastCalledWith("/dine-orders.accept", {}, expect.any(Object));
+    });
+
+    it("rejects with the typed reason, and sends nothing on Batal", async () => {
+        router.post.mockClear();
+        render(<Index orders={orders} />);
+
+        await press("Tolak", "Batal");
+        expect(router.post).not.toHaveBeenCalled();
+
+        await userEvent.click(screen.getByRole("button", { name: "Tolak" }));
+        const dialog = await screen.findByRole("dialog", { name: "Tolak pesanan ini?" });
+        await userEvent.type(within(dialog).getByLabelText("Alasan penolakan (opsional)"), "Habis{Enter}");
+
+        expect(router.post).toHaveBeenCalledTimes(1);
+        expect(router.post).toHaveBeenLastCalledWith("/dine-orders.reject", { reason: "Habis" }, expect.any(Object));
+    });
+
+    it("sends nothing when the reject form is submitted while it closes", async () => {
+        router.post.mockClear();
+        render(<Index orders={orders} />);
+
+        await userEvent.click(screen.getByRole("button", { name: "Tolak" }));
+        const dialog = await screen.findByRole("dialog", { name: "Tolak pesanan ini?" });
+        const form = within(dialog).getByLabelText("Alasan penolakan (opsional)").closest("form");
+        await userEvent.click(within(dialog).getByRole("button", { name: "Batal" }));
+        fireEvent.submit(form);
+
+        expect(router.post).not.toHaveBeenCalled();
+    });
+
+    it("rejects with an empty reason", async () => {
+        router.post.mockClear();
+        render(<Index orders={orders} />);
+
+        await press("Tolak", "Tolak Pesanan");
+
+        expect(router.post).toHaveBeenLastCalledWith("/dine-orders.reject", { reason: "" }, expect.any(Object));
     });
 
     it("warns, but still allows, accepting a QR order on a reserved table", async () => {
-        const user = userEvent.setup();
-        const confirm = vi.fn(() => true);
-        vi.stubGlobal("confirm", confirm);
         const reserved = { ...order(8, "Meja Pesan", "submitted", null), table: { name: "Meja Pesan", reservation: { id: 1, time: "19:00", name: "Budi" } } };
         render(<Index orders={[reserved]} />);
 
-        await user.click(screen.getByRole("button", { name: "Terima" }));
+        await userEvent.click(screen.getByRole("button", { name: "Terima" }));
+        const dialog = await screen.findByRole("dialog", { name: "Terima pesanan ini dan lanjutkan ke kasir?" });
+        expect(within(dialog).getByText("Meja ini direservasi atas nama Budi pada 19:00. Pastikan meja kosong sebelum tamu reservasi datang.")).toBeInTheDocument();
 
-        expect(confirm).toHaveBeenCalledWith(
-            "Meja ini direservasi atas nama Budi pada 19:00. Pastikan meja kosong sebelum tamu reservasi datang.\n\nTerima pesanan ini dan lanjutkan ke kasir?",
-        );
+        await userEvent.click(within(dialog).getByRole("button", { name: "Terima" }));
         expect(router.post).toHaveBeenLastCalledWith("/dine-orders.accept", {}, expect.any(Object));
-        vi.unstubAllGlobals();
     });
 });
 

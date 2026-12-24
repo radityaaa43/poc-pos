@@ -9,8 +9,8 @@ async function tryDeleteAreaWithTable(page, arrange, uniq) {
     const row = page.getByRole('row').filter({ hasText: area_name });
     await expect(row).toContainText('1 meja');
 
-    page.once('dialog', (confirm) => confirm.accept());
     await row.locator('button').last().click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Hapus', exact: true }).click();
 
     return { area_name, row };
 }

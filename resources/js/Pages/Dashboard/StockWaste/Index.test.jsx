@@ -33,13 +33,13 @@ beforeEach(() => {
 
 describe("StockWaste Index actions", () => {
     it("approves a pending row after a confirm", async () => {
-        vi.stubGlobal("confirm", () => true);
         mount(row({ can_approve: true }));
 
         await userEvent.click(screen.getByRole("button", { name: "waste.actions.approve" }));
+        const dialog = screen.getByRole("dialog", { name: "waste.actions.confirmApprove" });
+        await userEvent.click(within(dialog).getByRole("button", { name: "waste.actions.approve" }));
 
         expect(router.post).toHaveBeenCalledWith("/route/stock-waste.approve/7", {}, expect.objectContaining({ preserveScroll: true }));
-        vi.unstubAllGlobals();
     });
 
     it("opens the reason modal for a reject and posts the reason", async () => {

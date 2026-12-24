@@ -25,8 +25,8 @@ test.describe('37-dine-guest-menu', () => {
         const page = await asRole(manager);
         await page.goto('/dashboard/dine-orders');
         const card = page.locator('div.rounded-2xl', { hasText: table_name });
-        page.once('dialog', (confirm) => confirm.accept());
         await card.getByRole('button', { name: 'Terima' }).click();
+        await page.getByRole('dialog').getByRole('button', { name: 'Terima', exact: true }).click();
 
         // 20,000 items + 1,000 service charge + PPN (2,200 on the items + 110 on the service charge).
         const accepted = arrange('dine.order-state', { access_token, product_id });

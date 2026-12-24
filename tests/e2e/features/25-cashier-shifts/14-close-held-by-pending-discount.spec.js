@@ -28,8 +28,8 @@ describeShiftClose(() => {
         // BR-2: a holder of discounts-approve decides from the list; the row disappears and the close goes through.
         const approval = await asRole(manager);
         await approval.goto(`/dashboard/cashier-shifts/${shift_id}`);
-        approval.once('dialog', (dialog) => dialog.accept());
         await approval.getByRole('button', { name: `Setujui ${pending.invoice}` }).click();
+        await approval.getByRole('dialog').getByRole('button', { name: 'Setujui', exact: true }).click();
         await expect(approval.getByRole('region', { name: 'Belum selesai' })).toHaveCount(0);
         await closeUnheld(page, shift_id);
 

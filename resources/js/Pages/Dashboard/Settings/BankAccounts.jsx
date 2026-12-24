@@ -10,8 +10,12 @@ import {
 } from "@tabler/icons-react";
 import toast from "react-hot-toast";
 import { useAuthorization } from "@/Utils/authorization";
+import useConfirm from "@/Components/Dashboard/ConfirmDialog";
+import { useTranslation } from "react-i18next";
 
 export default function BankAccounts({ bankAccounts = [] }) {
+    const { t } = useTranslation();
+    const [confirm, confirmDialog] = useConfirm();
     const { flash } = usePage().props;
     const { can } = useAuthorization();
     const canUpdatePaymentSettings = can("payment-settings-update");
@@ -21,10 +25,15 @@ export default function BankAccounts({ bankAccounts = [] }) {
         if (flash?.error) toast.error(flash.error);
     }, [flash]);
 
-    const handleDelete = (bank) => {
-        if (confirm(`Hapus rekening ${bank.bank_name}?`)) {
-            router.delete(route("settings.bank-accounts.destroy", bank.id));
-        }
+    const handleDelete = async (bank) => {
+        const confirmed = await confirm({
+            title: `Hapus rekening ${bank.bank_name}?`,
+            confirmText: t("common.buttons.delete"),
+            cancelText: t("common.buttons.cancel"),
+            danger: true,
+        });
+        if (!confirmed) return;
+        router.delete(route("settings.bank-accounts.destroy", bank.id));
     };
 
     const handleToggle = (bank) => {
@@ -140,6 +149,7 @@ export default function BankAccounts({ bankAccounts = [] }) {
                     )}
                 </div>
             </div>
+            {confirmDialog}
         </>
     );
 }

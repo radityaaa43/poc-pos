@@ -16,6 +16,8 @@ test.describe('users', () => {
     const search = async (page, text) => {
         await page.getByPlaceholder('Cari pengguna...').fill(text);
         await page.getByPlaceholder('Cari pengguna...').press('Enter');
+        // The search visit remounts the page, which closes a dialog opened on the old list.
+        await page.waitForURL((url) => url.searchParams.get('search') === text);
     };
 
     test('an admin creates a user, changes their role, and the user can sign in', async ({ page, arrange, uniq }) => {

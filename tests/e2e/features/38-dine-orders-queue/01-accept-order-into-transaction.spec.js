@@ -27,8 +27,8 @@ test.describe('38-dine-orders-queue', () => {
         await expect(card).toContainText(`Catatan: ${note}`);
         await expect(card).toContainText(/Total: Rp\s*20\.000/);
 
-        page.once('dialog', (confirm) => confirm.accept());
         await card.getByRole('button', { name: 'Terima' }).click();
+        await page.getByRole('dialog').getByRole('button', { name: 'Terima', exact: true }).click();
         await expect(card).toContainText('Menunggu Pembayaran');
         await expect(card.getByRole('button', { name: 'Terima' })).toHaveCount(0);
         await expect(card.getByRole('button', { name: 'Tolak' })).toHaveCount(0);
@@ -57,8 +57,8 @@ test.describe('38-dine-orders-queue', () => {
         const page = await asRole(manager);
         await page.goto('/dashboard/dine-orders');
         const card = page.locator('div.rounded-2xl', { hasText: table_name });
-        page.once('dialog', (confirm) => confirm.accept());
         await card.getByRole('button', { name: 'Terima' }).click();
+        await page.getByRole('dialog').getByRole('button', { name: 'Terima', exact: true }).click();
 
         await expect(page.getByText('Gagal menerima pesanan.')).toBeVisible();
         await expect(card).toContainText('Menunggu');
@@ -75,8 +75,8 @@ test.describe('38-dine-orders-queue', () => {
         const page = await asRole(manager);
         await page.goto('/dashboard/dine-orders');
         const card = page.locator('div.rounded-2xl', { hasText: table_name });
-        page.once('dialog', (confirm) => confirm.accept());
         await card.getByRole('button', { name: 'Terima' }).click();
+        await page.getByRole('dialog').getByRole('button', { name: 'Terima', exact: true }).click();
 
         await expect(page.getByText(/Stok .* tidak mencukupi/)).toBeVisible();
         expect(arrange('dine.order-state', { access_token, product_id })).toMatchObject({ status: 'submitted', invoice: null, product_stock: 1, warehouse_stock: 1 });
