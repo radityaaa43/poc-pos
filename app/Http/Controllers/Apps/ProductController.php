@@ -16,6 +16,7 @@ use App\Services\OutletAccessService;
 use App\Services\StockMutationService;
 use App\Services\TaxService;
 use Closure;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Storage;
@@ -346,7 +347,7 @@ class ProductController extends Controller
 
     /** The groups the form may attach; none without modifiers-manage, which hides the field (REQ-008 AC-05). */
     /** The list hides raw materials by default, so a saved one returns to its own filter. */
-    private function backToList(Request $request)
+    private function backToList(Request $request): RedirectResponse
     {
         return to_route('products.index', $request->boolean('is_raw_material') ? ['type' => 'raw'] : []);
     }
