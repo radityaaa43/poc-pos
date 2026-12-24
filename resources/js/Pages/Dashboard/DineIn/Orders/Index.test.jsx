@@ -261,3 +261,25 @@ describe("dine orders queue, pay later", () => {
         expect(screen.getByText("Bayar Belakangan")).toBeTruthy();
     });
 });
+
+describe("dine order card", () => {
+    const at = (status, paymentStatus) => ({ ...order(9, "Meja 9", status, paymentStatus), table: { id: 9, name: "Meja 9" }, created_at: "2026-12-24T14:30:00" });
+
+    it("reads the time as 24 Des 2026, 14.30", () => {
+        render(<Index orders={[at("accepted", "unpaid")]} />);
+
+        expect(screen.getByText("24 Des 2026, 14.30")).toBeInTheDocument();
+    });
+
+    it.each([
+        ["paid", "Lihat Tagihan", "Bayar"],
+        ["unpaid", "Bayar", "Lihat Tagihan"],
+    ])("opens the table bill of a %s order with %s", async (paymentStatus, shownLabel, otherLabel) => {
+        router.visit = vi.fn();
+        render(<Index orders={[at("accepted", paymentStatus)]} />);
+
+        expect(screen.queryByRole("button", { name: otherLabel })).toBeNull();
+        await userEvent.click(screen.getByRole("button", { name: shownLabel }));
+        expect(router.visit).toHaveBeenCalledWith("/dine.table-bill.show");
+    });
+});

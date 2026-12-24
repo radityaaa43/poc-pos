@@ -19,6 +19,7 @@ use Database\Seeders\PermissionSeeder;
 use Database\Seeders\RoleSeeder;
 use Database\Seeders\UserSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 class DineOrderTest extends TestCase
@@ -437,5 +438,19 @@ class DineOrderTest extends TestCase
 
         $order = DineOrder::firstOrFail();
         $this->assertEquals(30000, $order->subtotal);
+    }
+
+    public function test_guest_menu_offers_only_categories_with_a_product_on_it(): void
+    {
+        $category = ['image' => 'categories/test.jpg', 'description' => 'Kategori untuk test'];
+        $rawOnly = Category::create(['name' => 'Bahan Baku', ...$category]);
+        Category::create(['name' => 'Kosong', ...$category]);
+        $this->createProduct(5)->update(['category_id' => $rawOnly->id, 'is_raw_material' => true]);
+        $this->createProduct(5);
+
+        $this->get(route('dine.menu', $this->table->token))
+            ->assertInertia(fn (Assert $page) => $page
+                ->has('categories', 1)
+                ->where('categories.0.id', $this->category->id));
     }
 }

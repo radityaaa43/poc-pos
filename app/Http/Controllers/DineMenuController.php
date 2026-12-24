@@ -32,9 +32,6 @@ class DineMenuController extends Controller
 
         $selfOrderEnabled = Setting::getBool('dine_in_self_order_enabled', true);
 
-        // categories/products have no is_active or sort_order columns
-        $categories = Category::orderBy('name')->get();
-
         $products = Product::where('is_raw_material', false)
             ->where(function ($query) use ($outlet) {
                 $query->where('stock', '>', 0)->orWhere('is_composite', true);
@@ -46,6 +43,9 @@ class DineMenuController extends Controller
                 ? $warehouses->where('outlet_id', $outlet->id)->where('warehouses.is_active', true)
                 : $warehouses])
             ->get();
+
+        // Only categories the guest can pick something from; categories/products have no is_active or sort_order columns.
+        $categories = Category::whereIn('id', $products->pluck('category_id')->filter()->unique())->orderBy('name')->get();
 
         // ponytail: previewProducts() returns arrays keyed by product id (pricing fields only) — merge the effective price back onto model-shaped payloads the menu page expects (id/title/image/category_id/sell_price)
         $previews = $this->pricingService->previewProducts($products, null, null, $outlet);

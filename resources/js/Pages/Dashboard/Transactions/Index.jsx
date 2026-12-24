@@ -9,6 +9,7 @@ import { Head, router, usePage } from "@inertiajs/react";
 import axios from "axios";
 import toast from "react-hot-toast";
 import POSLayout from "@/Layouts/POSLayout";
+import CartLineControls from "@/Components/POS/CartLineControls";
 import ProductGrid from "@/Components/POS/ProductGrid";
 import CustomerSelect from "@/Components/POS/CustomerSelect";
 import NumpadModal from "@/Components/POS/NumpadModal";
@@ -44,7 +45,6 @@ import {
     IconReceipt,
     IconKeyboard,
     IconBarcode,
-    IconTrash,
     IconAlertTriangle,
     IconWallet,
 } from "@tabler/icons-react";
@@ -822,7 +822,7 @@ export default function Index({
         <>
             <Head title="Transaksi" />
 
-            <div className="h-[calc(100vh-4rem)] flex flex-col lg:flex-row">
+            <div className="h-[calc(100vh-4rem)] flex flex-col lg:flex-row tabular-nums">
                 {/* Mobile Tab Switcher */}
                 <div className="lg:hidden flex border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
                     <button
@@ -947,7 +947,7 @@ export default function Index({
                             </div>
 
                             {carts.length > 0 ? (
-                                <div className="space-y-2 max-h-[200px] overflow-y-auto pr-1">
+                                <div className="space-y-2 max-h-[280px] overflow-y-auto pr-1">
                                     {carts.map((item) => (
                                         (() => {
                                             const pricingItem =
@@ -978,7 +978,7 @@ export default function Index({
                                             return (
                                         <div
                                             key={item.id}
-                                            className="flex items-center gap-2 p-2 rounded-lg bg-slate-50 dark:bg-slate-800/50 group"
+                                            className="flex flex-wrap items-center gap-2 p-2 rounded-lg bg-slate-50 dark:bg-slate-800/50 group"
                                         >
                                             <div className="w-10 h-10 rounded-lg bg-slate-200 dark:bg-slate-700 overflow-hidden flex-shrink-0">
                                                 {item.product?.image ? (
@@ -998,8 +998,8 @@ export default function Index({
                                                     </div>
                                                 )}
                                             </div>
-                                            <div className="flex-1 min-w-0">
-                                                <p className="text-xs font-medium text-slate-700 dark:text-slate-300 truncate">
+                                            <div className="flex-1 min-w-[7rem]">
+                                                <p id={`cart-line-${item.id}`} className="text-xs font-medium text-slate-700 dark:text-slate-300 truncate">
                                                     {item.product?.title ||
                                                         "Produk"}
                                                 </p>
@@ -1028,52 +1028,12 @@ export default function Index({
                                                     )}
                                                 </div>
                                             </div>
-                                            <div className="flex items-center gap-1">
-                                                <button
-                                                    onClick={() =>
-                                                        handleUpdateQty(
-                                                            item.id,
-                                                            Math.max(
-                                                                1,
-                                                                item.qty - 1
-                                                            )
-                                                        )
-                                                    }
-                                                    disabled={item.qty <= 1}
-                                                    className="w-6 h-6 rounded flex items-center justify-center bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-300 disabled:opacity-50 text-xs"
-                                                >
-                                                    -
-                                                </button>
-                                                <span className="w-6 text-center text-xs font-medium">
-                                                    {item.qty}
-                                                </span>
-                                                <button
-                                                    onClick={() =>
-                                                        handleUpdateQty(
-                                                            item.id,
-                                                            item.qty + 1
-                                                        )
-                                                    }
-                                                    className="w-6 h-6 rounded flex items-center justify-center bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-300 text-xs"
-                                                >
-                                                    +
-                                                </button>
-                                                <button
-                                                    onClick={() =>
-                                                        handleRemoveFromCart(
-                                                            item.id
-                                                        )
-                                                    }
-                                                    className="w-6 h-6 rounded flex items-center justify-center text-slate-400 hover:text-danger-500 hover:bg-danger-50 dark:hover:bg-danger-950/50 ml-1"
-                                                >
-                                                    <IconTrash size={12} />
-                                                </button>
-                                            </div>
-                                            <p className="text-xs font-semibold text-primary-600 dark:text-primary-400 w-16 text-right">
-                                                {formatPrice(
-                                                    effectiveLineTotal
-                                                )}
-                                            </p>
+                                            <CartLineControls
+                                                item={item}
+                                                total={formatPrice(effectiveLineTotal)}
+                                                onUpdateQty={handleUpdateQty}
+                                                onRemove={handleRemoveFromCart}
+                                            />
                                         </div>
                                             );
                                         })()

@@ -331,3 +331,22 @@ describe("DineMenu bill note", () => {
         }
     });
 });
+
+describe("DineMenu on a phone", () => {
+    it("gives the chips, + Tambah and the steppers 44px, and the steppers a name", async () => {
+        const user = userEvent.setup();
+        render(<DineMenu {...props} categories={[{ id: 1, name: "Minuman" }]} products={[{ ...props.products[0], category_id: 1 }]} />);
+
+        for (const name of ["Semua", "Minuman", "+ Tambah"]) {
+            expect(screen.getByRole("button", { name })).toHaveClass("min-h-11");
+        }
+
+        await user.click(screen.getByText("+ Tambah"));
+        // One on the menu card, one in the cart dialog (closed, so hidden to the query).
+        for (const name of ["Kurangi Kopi", "Tambah Kopi"]) {
+            const steppers = screen.getAllByRole("button", { name, hidden: true });
+            expect(steppers).toHaveLength(2);
+            steppers.forEach((stepper) => expect(stepper).toHaveClass("min-h-11", "min-w-11"));
+        }
+    });
+});

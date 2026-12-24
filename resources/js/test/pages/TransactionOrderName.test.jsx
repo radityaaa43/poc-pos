@@ -52,7 +52,7 @@ describe("POS offline sale", () => {
         await userEvent.type(note, "tanpa es");
         await userEvent.type(screen.getByLabelText("Nama pesanan"), "Budi 7");
         await userEvent.type(discount, "500");
-        await screen.findByRole("button", { name: /^Kurang/ });
+        await screen.findByRole("button", { name: /^Kurang Rp/ });
         await userEvent.click(screen.getByRole("button", { name: "Uang pas" }));
         await userEvent.click(await screen.findByRole("button", { name: "Selesaikan Transaksi" }));
         await screen.findByRole("button", { name: "Keranjang Kosong" });

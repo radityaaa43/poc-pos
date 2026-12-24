@@ -23,7 +23,7 @@ test.describe('POS checkout: cash with change', () => {
         await expect(total(page)).toHaveText(rupiah(30000));
 
         // A cash sale needs no customer (walk-in, #133); the button asks for the amount first.
-        const submit = page.getByRole('button', { name: /^(Kurang|Selesaikan)/ });
+        const submit = page.getByRole('button', { name: /^(Kurang Rp|Selesaikan)/ });
         await expect(submit).toHaveText(`Kurang ${rupiah(30000)}`);
         await expect(submit).toBeDisabled();
         await chooseCustomer(page, customer.name);

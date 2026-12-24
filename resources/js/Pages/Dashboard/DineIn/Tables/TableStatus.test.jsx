@@ -42,3 +42,13 @@ describe("Tables page status", () => {
         expect(toast.error).toHaveBeenCalledWith(refusal);
     });
 });
+
+describe("Tables page map", () => {
+    it("shows Terisi or Kosong on each table, in a frame that scrolls on a phone", () => {
+        const { container } = render(<Tables tables={tables} areas={[]} filters={{}} />);
+
+        expect(screen.getByRole("button", { name: "Meja 1, aktif, Terisi" })).toHaveTextContent("Terisi");
+        expect(screen.getByRole("button", { name: "Meja 2, aktif, Kosong" })).toHaveTextContent("Kosong");
+        expect(container.querySelector("svg.w-full")).toHaveClass("max-xl:min-w-[1000px]");
+    });
+});
