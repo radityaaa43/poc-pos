@@ -34,7 +34,7 @@ function TableShape({ table, onDragStart, isSelected, onClick }) {
         : "fill-slate-200 dark:fill-slate-700";
     const textClass = is_active
         ? "text-slate-700 dark:text-slate-200"
-        : "text-slate-400 dark:text-slate-500";
+        : "text-slate-600 dark:text-slate-400";
 
     const dragProps = onDragStart
         ? { draggable: true, onDragStart: (e) => onDragStart(e, table) }

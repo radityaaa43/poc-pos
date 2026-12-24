@@ -238,7 +238,7 @@ export default function POSLayout({ children }) {
                     </div>
 
                     {/* Version */}
-                    <span className="hidden xl:block text-[11px] text-slate-400 dark:text-slate-600 font-mono">
+                    <span className="hidden xl:block text-[11px] text-slate-500 dark:text-slate-400 font-mono">
                         {appVersion}
                     </span>
 

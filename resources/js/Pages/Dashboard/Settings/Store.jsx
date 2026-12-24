@@ -202,7 +202,7 @@ export default function Store({ settings }) {
                                     onChange={(e) => setData("tax_default_rate", e.target.value)}
                                     placeholder="11.00"
                                 />
-                                <p className="mt-1 text-xs text-slate-400">
+                                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
                                     Tarif default untuk produk baru. Dapat diubah per produk.
                                 </p>
                             </div>

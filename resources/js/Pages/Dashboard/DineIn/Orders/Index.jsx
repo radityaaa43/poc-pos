@@ -274,7 +274,7 @@ export default function Index({ orders }) {
                                                         {item.product?.title ?? "Produk"}
                                                     </p>
                                                     {item.note && (
-                                                        <p className="text-xs text-slate-400 mt-0.5">Catatan: {item.note}</p>
+                                                        <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Catatan: {item.note}</p>
                                                     )}
                                                 </div>
                                                 <div className="text-right">
@@ -295,7 +295,7 @@ export default function Index({ orders }) {
                                     )}
 
                                     <div className="mt-3 pt-3 border-t border-slate-100 dark:border-slate-800 flex justify-between items-center">
-                                        <span className="text-xs text-slate-400">
+                                        <span className="text-xs text-slate-500 dark:text-slate-400">
                                             {new Date(order.created_at).toLocaleString(i18n.language, { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}
                                         </span>
                                         <span className="text-sm font-semibold text-slate-800 dark:text-slate-200">

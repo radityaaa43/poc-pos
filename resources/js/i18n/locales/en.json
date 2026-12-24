@@ -2393,7 +2393,12 @@
         }
     },
     "notifications": {
-        "bell": "Notifications ({{count}})"
+        "bell": "Notifications ({{count}})",
+        "dueToday": "Due today",
+        "dueIn_one": "Due in {{count}} day",
+        "dueIn_other": "Due in {{count}} days",
+        "overdueBy_one": "{{count}} day overdue",
+        "overdueBy_other": "{{count}} days overdue"
     },
     "reportFigures": {
         "period": "Period: {{period}}",
@@ -2542,5 +2547,21 @@
         "noGroups": "No Groups Yet",
         "noGroupsHint": "Add the first access group.",
         "deleteGroup": "Delete this role?"
+    },
+    "filters": {
+        "actor": "Actor",
+        "module": "Module",
+        "event": "Event",
+        "dateFrom": "From date",
+        "dateTo": "To date",
+        "auditSearch": "Search target or description",
+        "product": "Product",
+        "mutationType": "Mutation type",
+        "warehouse": "Warehouse",
+        "ruleSearch": "Search rule name",
+        "status": "Status",
+        "ruleTarget": "Target",
+        "ruleType": "Rule type",
+        "search": "Search"
     }
 }

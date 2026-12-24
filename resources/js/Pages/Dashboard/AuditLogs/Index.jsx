@@ -4,6 +4,7 @@ import DashboardLayout from "@/Layouts/DashboardLayout";
 import Table from "@/Components/Dashboard/Table";
 import Pagination from "@/Components/Dashboard/Pagination";
 import { IconEye, IconFileSearch } from "@tabler/icons-react";
+import { useTranslation } from "react-i18next";
 
 const formatDateTime = (value) =>
     value
@@ -20,6 +21,7 @@ export default function Index({
     modules = [],
     events = [],
 }) {
+    const { t } = useTranslation();
     const currentFilters = useMemo(
         () => ({
             user_id: filters?.user_id || "",
@@ -55,6 +57,7 @@ export default function Index({
 
             <div className="mb-4 grid grid-cols-1 gap-3 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900 md:grid-cols-3">
                 <select
+                    aria-label={t("filters.actor")}
                     value={currentFilters.user_id}
                     onChange={(event) =>
                         updateFilters({
@@ -73,6 +76,7 @@ export default function Index({
                 </select>
 
                 <select
+                    aria-label={t("filters.module")}
                     value={currentFilters.module}
                     onChange={(event) =>
                         updateFilters({
@@ -91,6 +95,7 @@ export default function Index({
                 </select>
 
                 <select
+                    aria-label={t("filters.event")}
                     value={currentFilters.event}
                     onChange={(event) =>
                         updateFilters({
@@ -110,6 +115,7 @@ export default function Index({
 
                 <input
                     type="date"
+                    aria-label={t("filters.dateFrom")}
                     value={currentFilters.date_from}
                     onChange={(event) =>
                         updateFilters({
@@ -122,6 +128,7 @@ export default function Index({
 
                 <input
                     type="date"
+                    aria-label={t("filters.dateTo")}
                     value={currentFilters.date_to}
                     onChange={(event) =>
                         updateFilters({
@@ -134,6 +141,7 @@ export default function Index({
 
                 <input
                     type="text"
+                    aria-label={t("filters.auditSearch")}
                     value={currentFilters.search}
                     onChange={(event) =>
                         updateFilters({

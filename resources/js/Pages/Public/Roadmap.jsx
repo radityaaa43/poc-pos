@@ -196,7 +196,7 @@ export default function Roadmap() {
                                     <span className="px-2.5 py-1 text-xs font-semibold rounded-full bg-primary-50 dark:bg-primary-950/60 text-primary-600 dark:text-primary-400 border border-primary-100 dark:border-primary-900">
                                         {rel.tag}
                                     </span>
-                                    <span className="text-sm text-slate-400">{rel.date}</span>
+                                    <span className="text-sm text-slate-600 dark:text-slate-400">{rel.date}</span>
                                 </div>
                                 <ul className="mt-3 space-y-2">
                                     {rel.items.map((item) => (
@@ -254,6 +254,7 @@ export default function Roadmap() {
                         <h2 className="text-2xl md:text-3xl font-bold text-white mb-3">
                             Roadmap dibentuk oleh komunitas
                         </h2>
+                        {/* eslint-disable-next-line no-restricted-syntax -- on the dark call-to-action panel */}
                         <p className="text-slate-400 mb-7">
                             Punya ide fitur? Laporkan bug? Atau ingin mengerjakan salah satu arah
                             di atas? Semua dimulai dari GitHub.

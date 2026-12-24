@@ -95,7 +95,7 @@ export default function Show({ segment, customers = [] }) {
                                                     className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-rose-200 bg-rose-50 text-rose-600 hover:bg-rose-100 dark:border-rose-800 dark:bg-rose-950/30 dark:text-rose-300"
                                                 />
                                             ) : (
-                                                <span className="text-xs text-slate-400">-</span>
+                                                <span className="text-xs text-slate-500 dark:text-slate-400">-</span>
                                             )}
                                         </Table.Td>
                                     </tr>

@@ -2393,7 +2393,12 @@
         }
     },
     "notifications": {
-        "bell": "Notifikasi ({{count}})"
+        "bell": "Notifikasi ({{count}})",
+        "dueToday": "Jatuh tempo hari ini",
+        "dueIn_one": "Jatuh tempo {{count}} hari lagi",
+        "dueIn_other": "Jatuh tempo {{count}} hari lagi",
+        "overdueBy_one": "Lewat jatuh tempo {{count}} hari",
+        "overdueBy_other": "Lewat jatuh tempo {{count}} hari"
     },
     "reportFigures": {
         "period": "Periode: {{period}}",
@@ -2542,5 +2547,21 @@
         "noGroups": "Belum Ada Group",
         "noGroupsHint": "Tambahkan group akses pertama.",
         "deleteGroup": "Hapus role ini?"
+    },
+    "filters": {
+        "actor": "Aktor",
+        "module": "Modul",
+        "event": "Event",
+        "dateFrom": "Dari tanggal",
+        "dateTo": "Sampai tanggal",
+        "auditSearch": "Cari target atau deskripsi",
+        "product": "Produk",
+        "mutationType": "Tipe mutasi",
+        "warehouse": "Gudang",
+        "ruleSearch": "Cari nama rule",
+        "status": "Status",
+        "ruleTarget": "Target",
+        "ruleType": "Jenis rule",
+        "search": "Cari"
     }
 }

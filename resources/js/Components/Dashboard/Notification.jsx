@@ -10,6 +10,7 @@ import {
 } from "@tabler/icons-react";
 import { usePage, router } from "@inertiajs/react";
 import { useTranslation } from "react-i18next";
+import { dueText } from "@/Utils/dueText";
 
 export default function Notification() {
     const { t } = useTranslation();
@@ -65,6 +66,7 @@ export default function Notification() {
             receivableNotifications.map((n) => ({
                 ...n,
                 id: `recv-${n.id}`,
+                time: dueText(t, n.due_days),
                 type: "receivable",
             }))
         ),
@@ -72,6 +74,7 @@ export default function Notification() {
             payableNotifications.map((n) => ({
                 ...n,
                 id: `pay-${n.id}`,
+                time: dueText(t, n.due_days),
                 type: "payable",
             }))
         ),

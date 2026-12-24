@@ -4,6 +4,7 @@ import OverdueTrend from "@/Components/Dashboard/OverdueTrend";
 import hasAnyPermission from "@/Utils/Permission";
 import { Head, Link, usePage } from "@inertiajs/react";
 import { useTranslation } from "react-i18next";
+import { dueText } from "@/Utils/dueText";
 import {
     IconAlertTriangle,
     IconChartBar,
@@ -184,7 +185,7 @@ export default function AgingIndex() {
                                             >
                                                 <div>
                                                     <p className="text-sm font-medium text-slate-800 dark:text-white">{item.title}</p>
-                                                    <p className="text-xs text-slate-500">{item.time}</p>
+                                                    <p className="text-xs text-slate-500">{dueText(t, item.due_days)}</p>
                                                 </div>
                                                 <div className="text-right">
                                                     <p className="text-sm font-semibold text-warning-600">{item.subtitle}</p>
@@ -237,7 +238,7 @@ export default function AgingIndex() {
                                             >
                                                 <div>
                                                     <p className="text-sm font-medium text-slate-800 dark:text-white">{item.title}</p>
-                                                    <p className="text-xs text-slate-500">{item.time}</p>
+                                                    <p className="text-xs text-slate-500">{dueText(t, item.due_days)}</p>
                                                 </div>
                                                 <div className="text-right">
                                                     <p className="text-sm font-semibold text-warning-600">{item.subtitle}</p>

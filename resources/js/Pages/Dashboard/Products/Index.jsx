@@ -148,7 +148,7 @@ function ProductCard({
                     </p>
                     {/* Buy Price - Subtle */}
                     <div className="flex items-center justify-between mt-1">
-                        <p className="text-xs text-slate-400 dark:text-slate-500">
+                        <p className="text-xs text-slate-500 dark:text-slate-400">
                             Modal: {formatCurrency(product.cost)}
                         </p>
                         {/* Profit Indicator */}

@@ -152,7 +152,7 @@ const Tax = ({ filters, outlets = [], report = {}, empty = false, errors = {}, i
                     </div>
                 )}
 
-                <p className="text-xs text-slate-400 dark:text-slate-500">{t("reports.tax.note")}</p>
+                <p className="text-xs text-slate-600 dark:text-slate-400">{t("reports.tax.note")}</p>
             </div>
         </>
     );

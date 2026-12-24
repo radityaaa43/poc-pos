@@ -38,6 +38,10 @@ Pick a colour by its role, never by eye.
   lines when you touch the file, then shrink the baseline with `npx eslint resources/js
   --suppressions-location eslint-suppressions.gen.json --prune-suppressions`. Never use
   `--suppress-all` to hide a new violation.
+- **Muted text** is `text-slate-500 dark:text-slate-400`, or `text-slate-600` on `slate-100`, `slate-200`
+  and tinted surfaces, where `slate-500` falls under 4.5:1. `text-slate-400` is for icons, placeholders,
+  disabled controls and dark surfaces; lint rejects it on a text element or literal text. It cannot see a
+  `div` or `span` that only holds `{...}`, or a class kept in a variable: check those by eye.
 - **Print output** (receipts, labels) may disable the rule with a one-line reason:
   `// eslint-disable-next-line no-restricted-syntax -- print: thermal receipt is black on white`.
 

@@ -98,7 +98,7 @@ export default function MoveTableModal({ order, onClose }) {
                                     <span className="flex items-center justify-between gap-2">
                                         <span className="text-sm font-medium text-slate-800 dark:text-slate-100">
                                             {table.name}
-                                            {table.area_name ? <span className="ml-2 text-xs text-slate-400">{table.area_name}</span> : null}
+                                            {table.area_name ? <span className="ml-2 text-xs text-slate-600 dark:text-slate-400">{table.area_name}</span> : null}
                                         </span>
                                     </span>
                                     <TableStatusBadge status={table.status} openBills={table.open_bills} />

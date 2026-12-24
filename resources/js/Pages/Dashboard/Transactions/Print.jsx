@@ -615,7 +615,7 @@ export default function Print({ transaction, retryable, bankAccounts, paymentGat
                             {/* Info Grid */}
                             <div className="grid md:grid-cols-2 gap-4 sm:gap-6 px-4 sm:px-6 py-4 sm:py-6 border-b border-slate-100 dark:border-slate-800">
                                 <div className="bg-slate-50/60 dark:bg-slate-800/40 rounded-xl p-3 sm:p-4">
-                                    <p className="text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-2">
+                                    <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">
                                         Pelanggan
                                     </p>
                                     <p className="text-base font-semibold text-slate-900 dark:text-white">
@@ -633,7 +633,7 @@ export default function Print({ transaction, retryable, bankAccounts, paymentGat
                                     )}
                                 </div>
                                 <div className="bg-slate-50/60 dark:bg-slate-800/40 rounded-xl p-3 sm:p-4">
-                                    <p className="text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-2">
+                                    <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">
                                         Kasir
                                     </p>
                                     <div className="flex items-start justify-between gap-3">
@@ -712,16 +712,16 @@ export default function Print({ transaction, retryable, bankAccounts, paymentGat
                                     <table className="w-full min-w-[620px] text-sm">
                                         <thead>
                                             <tr className="border-b border-slate-100 dark:border-slate-800">
-                                                <th className="pb-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                                                <th className="pb-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                                                     Produk
                                                 </th>
-                                                <th className="pb-3 text-right text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                                                <th className="pb-3 text-right text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                                                     Harga
                                                 </th>
-                                                <th className="pb-3 text-center text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                                                <th className="pb-3 text-center text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                                                     Qty
                                                 </th>
-                                                <th className="pb-3 text-right text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                                                <th className="pb-3 text-right text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                                                     Subtotal
                                                 </th>
                                             </tr>
@@ -780,7 +780,7 @@ export default function Print({ transaction, retryable, bankAccounts, paymentGat
                                                         <td className="py-3 text-right text-slate-600 dark:text-slate-400">
                                                             <div>
                                                                 {hasPromo && (
-                                                                    <p className="text-xs text-slate-400 line-through">
+                                                                    <p className="text-xs text-slate-500 dark:text-slate-400 line-through">
                                                                         {formatPrice(
                                                                             baseUnitPrice
                                                                         )}
@@ -847,7 +847,7 @@ export default function Print({ transaction, retryable, bankAccounts, paymentGat
                                 </p>
                                 <SimpleBarcode value={transaction.invoice} />
                                 <div className="text-center mt-4">
-                                    <p className="text-xs text-slate-400 dark:text-slate-500 uppercase tracking-widest">
+                                    <p className="text-xs text-slate-500 dark:text-slate-400 uppercase tracking-widest">
                                         Terima kasih telah berbelanja
                                     </p>
                                 </div>

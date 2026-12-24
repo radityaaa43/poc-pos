@@ -615,7 +615,7 @@ export default function SalesReturnForm({
                                                 value={`${summary.pointsReversed} ${t("salesReturns.pointsUnit")}`}
                                             />
                                         )}
-                                        <p className="text-xs text-slate-400 dark:text-slate-500">
+                                        <p className="text-xs text-slate-500 dark:text-slate-400">
                                             {t("salesReturns.pointsNote")}
                                         </p>
                                     </>
@@ -668,7 +668,7 @@ export default function SalesReturnForm({
                                     strong
                                 />
                                 {summary.hasBillShare && (
-                                    <p className="text-xs text-slate-400 dark:text-slate-500">
+                                    <p className="text-xs text-slate-500 dark:text-slate-400">
                                         {t("salesReturns.roundingNotRefunded")}
                                     </p>
                                 )}

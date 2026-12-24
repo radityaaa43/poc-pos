@@ -232,6 +232,39 @@ class HandleInertiaRequestsTest extends TestCase
             ->where('receivableNotifications.0.title', 'Piutang: RCV-A'));
     }
 
+    public function test_bell_due_dates_count_whole_days(): void
+    {
+        // Late in the day: hours to the date would round to the wrong day.
+        $this->travelTo(today()->setTime(23, 30));
+
+        [$outlet, $warehouse] = $this->makeOutletWithWarehouse('DUE');
+        $customer = Customer::create(['name' => 'Cust DUE', 'no_telp' => '628112', 'address' => 'Jl. DUE']);
+
+        foreach ([-1, 0, 1] as $days) {
+            $invoice = "INV-DUE{$days}";
+            $transaction = $this->makeTransaction($outlet, $warehouse, $invoice, [
+                'discount_approval_status' => null,
+                'payment_method' => 'pay_later',
+                'payment_status' => 'unpaid',
+            ]);
+            Receivable::create([
+                'transaction_id' => $transaction->id,
+                'customer_id' => $customer->id,
+                'invoice' => $invoice,
+                'due_date' => today()->addDays($days),
+                'total' => 10000,
+                'paid' => 0,
+                'status' => 'partial',
+            ]);
+        }
+
+        $this->actingAs($this->makeUserForOutlet($outlet))->get('/dashboard/access')
+            ->assertInertia(fn ($page) => $page
+                ->where('receivableNotifications.0.due_days', -1)
+                ->where('receivableNotifications.1.due_days', 0)
+                ->where('receivableNotifications.2.due_days', 1));
+    }
+
     public function test_payable_notifications_are_scoped_to_accessible_outlets(): void
     {
         [$outletA, $warehouseA] = $this->makeOutletWithWarehouse('PAY');

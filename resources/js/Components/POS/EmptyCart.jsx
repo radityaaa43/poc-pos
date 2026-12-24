@@ -12,7 +12,7 @@ export default function EmptyCart() {
                 size={32}
                 className="mx-auto text-slate-300 dark:text-slate-600 mb-2"
             />
-            <p className="text-sm text-slate-400">
+            <p className="text-sm text-slate-500 dark:text-slate-400">
                 {t("transactions.cartEmpty")}
             </p>
         </div>

@@ -1008,7 +1008,7 @@ export default function Index({
                                                     {pricingRule &&
                                                         effectiveUnitPrice <
                                                             baseUnitPrice && (
-                                                            <p className="line-through text-slate-400">
+                                                            <p className="line-through text-slate-500 dark:text-slate-400">
                                                                 {formatPrice(
                                                                     baseUnitPrice
                                                                 )}{" "}

@@ -279,7 +279,7 @@ export default function Wizard({ businessTypes, primaryWarehouse }) {
                                                         ? "bg-success-500 text-white"
                                                         : i === step
                                                           ? "bg-primary-500 text-white"
-                                                          : "bg-slate-100 dark:bg-slate-800 text-slate-400"
+                                                          : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400"
                                                 }`}
                                             >
                                                 {i < step ? (
@@ -292,7 +292,7 @@ export default function Wizard({ businessTypes, primaryWarehouse }) {
                                                 className={`hidden sm:block text-xs font-medium ${
                                                     i === step
                                                         ? "text-slate-900 dark:text-white"
-                                                        : "text-slate-400"
+                                                        : "text-slate-500 dark:text-slate-400"
                                                 }`}
                                             >
                                                 {t(`setup.steps.${key}`)}
@@ -947,7 +947,7 @@ function Field({ label, error, hint, required, children }) {
             </label>
             {children}
             {hint && !error && (
-                <p className="mt-1 text-xs text-slate-400">{hint}</p>
+                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{hint}</p>
             )}
             {error && <p className="mt-1 text-sm text-danger-600">{error}</p>}
         </div>

@@ -128,7 +128,7 @@ const KitchenSpeed = ({ filters, outlets = [], stations = [], rows = [], orders,
                                 {t("reports.kitchenSpeed.completenessBelow")}
                             </p>
                         )}
-                        <p className="text-xs text-slate-400 dark:text-slate-500 mt-2">
+                        <p className="text-xs text-slate-500 dark:text-slate-400 mt-2">
                             {t("reports.kitchenSpeed.completenessHint")}
                         </p>
                     </section>
@@ -153,7 +153,7 @@ const KitchenSpeed = ({ filters, outlets = [], stations = [], rows = [], orders,
                                 </div>
                             ))}
                         </dl>
-                        <p className="text-xs text-slate-400 dark:text-slate-500 mt-3">
+                        <p className="text-xs text-slate-500 dark:text-slate-400 mt-3">
                             {t("reports.kitchenSpeed.queue.timeLimitNote", { minutes: queue.time_limit.minutes })}
                         </p>
                     </section>
@@ -205,7 +205,7 @@ const KitchenSpeed = ({ filters, outlets = [], stations = [], rows = [], orders,
                                                     {row.station_deleted && (
                                                         <>
                                                             {" "}
-                                                            <span className="text-slate-400 dark:text-slate-500">
+                                                            <span className="text-slate-500 dark:text-slate-400">
                                                                 {t("reports.kitchenSpeed.stationDeleted")}
                                                             </span>
                                                         </>

@@ -36,7 +36,7 @@ export default function TogetherTablesPicker({ table, otherTables = [], selected
                                 className="h-4 w-4 rounded border-slate-300"
                             />
                             <span className="font-medium">{candidate.name}</span>
-                            {candidate.area_name ? <span className="text-xs text-slate-400">{candidate.area_name}</span> : null}
+                            {candidate.area_name ? <span className="text-xs text-slate-500 dark:text-slate-400">{candidate.area_name}</span> : null}
                             <span className="ml-auto text-xs text-slate-500 dark:text-slate-400">
                                 {t("dine.together.openBills", { total: candidate.open_bills })}
                             </span>

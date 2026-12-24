@@ -104,7 +104,7 @@ export default function Whatsapp({ settings, waStatus }) {
                     {status.qr && !status.connected && (
                         <div className="mb-4 text-center">
                             <img src={status.qr} alt="QR Code" className="mx-auto w-48 h-48" />
-                            <p className="text-xs text-slate-400 mt-2">
+                            <p className="text-xs text-slate-500 dark:text-slate-400 mt-2">
                                 Scan dengan WhatsApp &gt; Perangkat Tertaut &gt; Perangkat Baru
                             </p>
                         </div>
@@ -133,7 +133,7 @@ export default function Whatsapp({ settings, waStatus }) {
                         <input type="text" value={data.wa_service_url} onChange={(e) => setData("wa_service_url", e.target.value)}
                             className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-4 text-sm"
                             placeholder="http://localhost:3001" />
-                        <p className="text-xs text-slate-400 mt-1">Alamat Node.js service whatsapp-web.js</p>
+                        <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">Alamat Node.js service whatsapp-web.js</p>
                     </div>
 
                     <label className="flex items-center gap-3 text-sm text-slate-700 dark:text-slate-300 cursor-pointer">

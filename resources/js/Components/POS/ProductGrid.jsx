@@ -115,7 +115,7 @@ function ProductCard({ product, onAddToCart, isAdding }) {
                 </div>
                 <div className="mt-2">
                     {showPromo && !selectedUnit && (
-                        <p className="text-xs text-slate-400 line-through">
+                        <p className="text-xs text-slate-500 dark:text-slate-400 line-through">
                             {formatPrice(basePrice)}
                         </p>
                     )}
@@ -331,7 +331,7 @@ export default function ProductGrid({
                         ))}
                     </div>
                 ) : (
-                    <div className="h-full flex flex-col items-center justify-center text-slate-400 dark:text-slate-600">
+                    <div className="h-full flex flex-col items-center justify-center text-slate-600 dark:text-slate-400">
                         <IconShoppingBag
                             size={48}
                             strokeWidth={1.5}

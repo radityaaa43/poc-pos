@@ -63,7 +63,7 @@ export default function SetupChecklist({ checklist = {} }) {
                                 href={item.href}
                                 className={`flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm transition-colors ${
                                     isDone
-                                        ? "text-slate-400 dark:text-slate-500 line-through bg-white/40 dark:bg-slate-900/20 cursor-default"
+                                        ? "text-slate-600 dark:text-slate-400 line-through bg-white/40 dark:bg-slate-900/20 cursor-default"
                                         : "font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-900 hover:bg-primary-100 dark:hover:bg-primary-900/30"
                                 }`}
                             >
