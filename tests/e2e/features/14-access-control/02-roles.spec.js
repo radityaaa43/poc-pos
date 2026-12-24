@@ -15,6 +15,8 @@ test.describe('roles', () => {
     const search = async (page, text) => {
         await page.getByPlaceholder('Cari akses group...').fill(text);
         await page.getByPlaceholder('Cari akses group...').press('Enter');
+        // The search visit remounts the page, which closes a dialog opened on the old list.
+        await page.waitForURL((url) => url.searchParams.get('search') === text);
     };
     // Press "Simpan" in the role dialog and wait until the server answered.
     const saveRole = async (page) => {
