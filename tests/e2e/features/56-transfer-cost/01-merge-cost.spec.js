@@ -41,10 +41,11 @@ test.describe('56-transfer-cost', () => {
         const page = await asRole(admin);
 
         await draftTransfer(page, title, 2000);
-        page.on('dialog', (dialog) => dialog.accept());
         await page.getByRole('button', { name: 'Kirim Barang' }).click();
+        await page.getByRole('dialog').getByRole('button', { name: 'Kirim', exact: true }).click();
         await expect(page.getByText('In Transit', { exact: true })).toBeVisible();
         await page.getByRole('button', { name: 'Terima Barang' }).click();
+        await page.getByRole('dialog').getByRole('button', { name: 'Terima', exact: true }).click();
         await expect(page.getByText('Selesai', { exact: true }).first()).toBeVisible();
 
         // Outlet: (1.000 x 250 + 2.000 x 265) / 3.000 = Rp 260. Central: 8.000 g, still Rp 265.
@@ -60,8 +61,8 @@ test.describe('56-transfer-cost', () => {
         const page = await asRole(admin);
 
         await draftTransfer(page, title, 2000);
-        page.on('dialog', (dialog) => dialog.accept());
         await page.getByRole('button', { name: 'Kirim Barang' }).click();
+        await page.getByRole('dialog').getByRole('button', { name: 'Kirim', exact: true }).click();
         await expect(page.getByText('In Transit', { exact: true })).toBeVisible();
 
         // While it travels the central warehouse buys 2 kg at Rp 300 per gram: 8.000 g at 265 + 2.000 g at 300 = Rp 272.

@@ -18,6 +18,8 @@ import Input from "@/Components/Dashboard/Input";
 import TableStatusBadge from "@/Components/Dine/TableStatusBadge";
 import { useAuthorization } from "@/Utils/authorization";
 import toast from "react-hot-toast";
+import useConfirm from "@/Components/Dashboard/ConfirmDialog";
+import { useTranslation } from "react-i18next";
 
 const GRID_SIZE = 40;
 
@@ -84,6 +86,8 @@ function TableShape({ table, onDragStart, isSelected, onClick }) {
 }
 
 export default function Index({ tables, areas, filters }) {
+    const { t } = useTranslation();
+    const [confirm, confirmDialog] = useConfirm();
     const { can } = useAuthorization();
     const canCreate = can("dine-tables-create");
     const canUpdate = can("dine-tables-update");
@@ -199,8 +203,14 @@ export default function Index({ tables, areas, filters }) {
         }
     };
 
-    const handleDelete = (table) => {
-        if (!confirm(`Hapus meja "${table.name}"?`)) return;
+    const handleDelete = async (table) => {
+        const confirmed = await confirm({
+            title: `Hapus meja "${table.name}"?`,
+            confirmText: t("common.buttons.delete"),
+            cancelText: t("common.buttons.cancel"),
+            danger: true,
+        });
+        if (!confirmed) return;
         router.delete(route("dine-tables.destroy", table.id), {
             onSuccess: () => toast.success("Meja berhasil dihapus."),
             onError: (errs) => toast.error(errs.table ?? "Gagal menghapus meja."),
@@ -613,6 +623,7 @@ export default function Index({ tables, areas, filters }) {
                     </div>
                 </form>
             </Modal>
+            {confirmDialog}
         </>
     );
 }

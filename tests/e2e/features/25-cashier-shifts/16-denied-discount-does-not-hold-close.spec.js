@@ -12,8 +12,8 @@ describeShiftClose(() => {
         const approval = await asRole(manager);
         await approval.goto('/dashboard/discount-approvals');
         const card = approval.locator('div').filter({ hasText: sale.invoice }).filter({ has: approval.getByRole('button', { name: 'Tolak' }) }).last();
-        approval.once('dialog', (dialog) => dialog.accept());
         await card.getByRole('button', { name: 'Tolak' }).click();
+        await approval.getByRole('dialog').getByRole('button', { name: 'Tolak', exact: true }).click();
         await expect(approval.getByText(sale.invoice)).toHaveCount(0);
 
         // The denied sale names no unfinished item, so the cashier closes normally.

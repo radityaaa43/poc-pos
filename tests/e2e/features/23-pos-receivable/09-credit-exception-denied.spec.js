@@ -80,8 +80,8 @@ test.describe('POS: a denied credit exception', () => {
         await openPos(page);
         await page.getByRole('button', { name: /Transaksi Ditahan/ }).click();
         await expect(page.getByText('Pengecualian kredit ditolak')).toBeVisible();
-        page.once('dialog', (dialog) => dialog.accept());
         await page.getByRole('button', { name: 'Hapus transaksi ditahan' }).click();
+        await page.getByRole('dialog').getByRole('button', { name: 'Hapus', exact: true }).click();
         await expect(page.getByRole('dialog')).toHaveCount(0);
         await expect(page.getByText('Pengecualian kredit ditolak')).toHaveCount(0);
 

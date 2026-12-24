@@ -16,8 +16,8 @@ test.describe('37-dine-guest-menu', () => {
         const staff = await asRole(manager);
         await staff.goto('/dashboard/dine-orders');
         const card = staff.locator('div.rounded-2xl', { hasText: table_name });
-        staff.once('dialog', (confirm) => confirm.accept());
         await card.getByRole('button', { name: 'Tolak' }).click();
+        await staff.getByRole('dialog').getByRole('button', { name: 'Tolak Pesanan', exact: true }).click();
 
         await guest.reload();
         await expect(guest.getByTestId('dine-status')).toHaveText('Ditolak');

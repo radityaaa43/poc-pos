@@ -42,8 +42,8 @@ describeShiftClose(() => {
         await page.goto('/dashboard/discount-approvals');
         const card = page.locator('div').filter({ hasText: pending.invoice }).filter({ has: page.getByRole('button', { name: 'Tolak' }) }).last();
         await expect(card).toContainText(/Diskon:\s*Rp\s*5\.000/);
-        page.once('dialog', (dialog) => dialog.accept());
         await card.getByRole('button', { name: 'Tolak' }).click();
+        await page.getByRole('dialog').getByRole('button', { name: 'Tolak', exact: true }).click();
         await expect(page.getByText(pending.invoice)).toHaveCount(0);
 
         expect(arrange('shiftclose.state', { shift_id })).toMatchObject({

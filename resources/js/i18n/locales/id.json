@@ -27,7 +27,8 @@
             "deny": "Tolak",
             "retry": "Coba Lagi",
             "selectFile": "Pilih File",
-            "downloadTemplate": "Download Template"
+            "downloadTemplate": "Download Template",
+            "accept": "Terima"
         },
         "labels": {
             "no": "Tidak",
@@ -700,7 +701,12 @@
                 "allCategories": "Semua kategori",
                 "hint": "Sel Stok fisik yang kosong berarti belum dihitung. Untuk stok yang habis, tulis 0.",
                 "rejected": "Unggahan ditolak. Draft tidak berubah."
-            }
+            },
+            "uncounted": "Belum Dihitung",
+            "finalizeTitle": "Finalisasi stock opname?",
+            "finalizeText": "Stok akan disesuaikan dengan hitungan fisik dan opname ini tidak bisa diubah lagi.",
+            "finalizeUncounted": "{{n}} item belum dihitung; stoknya tidak berubah.",
+            "finalizeUnsaved": "{{n}} item sudah diisi tetapi belum disimpan; angkanya tidak ikut."
         },
         "mutation": {
             "title": "Mutasi Stok",
@@ -724,7 +730,8 @@
                 "sent": "Dikirim",
                 "received": "Diterima",
                 "cancelled": "Dibatalkan"
-            }
+            },
+            "confirmCancel": "Batalkan"
         }
     },
     "purchaseOrders": {
@@ -744,7 +751,14 @@
             "partial": "Sebagian",
             "completed": "Selesai",
             "cancelled": "Dibatalkan"
-        }
+        },
+        "placeTitle": "Pesan PO ini ke supplier?",
+        "placeText": "{{number}} akan berstatus Dipesan.",
+        "placeConfirm": "Pesan ke Supplier",
+        "cancelTitle": "Batalkan PO ini?",
+        "cancelText": "{{number}} tidak bisa dilanjutkan lagi.",
+        "cancelKept": "Barang yang sudah diterima tetap tercatat.",
+        "cancelConfirm": "Batalkan PO"
     },
     "goodsReceivings": {
         "title": "Penerimaan Barang",
@@ -758,7 +772,13 @@
         "title": "Retur Supplier",
         "createReturn": "Buat Retur",
         "complete": "Selesaikan",
-        "reason": "Alasan Retur"
+        "reason": "Alasan Retur",
+        "completeTitle": "Selesaikan retur ini?",
+        "completeText": "Stok akan berkurang sesuai jumlah retur. Tindakan ini tidak bisa dibatalkan.",
+        "completeConfirm": "Selesaikan Retur",
+        "cancelTitle": "Batalkan retur ini?",
+        "cancelText": "{{number}} tidak bisa dilanjutkan lagi. Stok tidak berubah.",
+        "cancelConfirm": "Batalkan Retur"
     },
     "payables": {
         "title": "Hutang Supplier",
@@ -800,7 +820,8 @@
         "customerScope": "Scope Pelanggan",
         "products": "Produk",
         "addProducts": "Tambah Produk",
-        "specialPrice": "Harga Khusus"
+        "specialPrice": "Harga Khusus",
+        "priceTitle": "Tambah harga {{name}}"
     },
     "vouchers": {
         "title": "Voucher",
@@ -1817,6 +1838,11 @@
             "success": "Pesanan dipindah ke {{table}}.",
             "failed": "Gagal memindah pesanan.",
             "offline": "Tidak ada koneksi. Pesanan tidak dipindah."
+        },
+        "reject": {
+            "title": "Tolak pesanan ini?",
+            "reason": "Alasan penolakan (opsional)",
+            "confirm": "Tolak Pesanan"
         }
     },
     "modifiers": {

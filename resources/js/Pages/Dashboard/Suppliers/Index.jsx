@@ -4,8 +4,12 @@ import DashboardLayout from "@/Layouts/DashboardLayout";
 import { IconBuildingStore, IconPencil, IconTrash, IconPlus } from "@tabler/icons-react";
 import toast from "react-hot-toast";
 import { useAuthorization } from "@/Utils/authorization";
+import useConfirm from "@/Components/Dashboard/ConfirmDialog";
+import { useTranslation } from "react-i18next";
 
 export default function SuppliersIndex({ suppliers = [] }) {
+    const { t } = useTranslation();
+    const [confirm, confirmDialog] = useConfirm();
     const { flash } = usePage().props;
     const { can } = useAuthorization();
     const [editing, setEditing] = useState(null);
@@ -50,8 +54,14 @@ export default function SuppliersIndex({ suppliers = [] }) {
         }
     };
 
-    const remove = (id) => {
-        if (!confirm("Hapus supplier ini?")) return;
+    const remove = async (id) => {
+        const confirmed = await confirm({
+            title: "Hapus supplier ini?",
+            confirmText: t("common.buttons.delete"),
+            cancelText: t("common.buttons.cancel"),
+            danger: true,
+        });
+        if (!confirmed) return;
         destroy(route("suppliers.destroy", id));
     };
 
@@ -196,6 +206,7 @@ export default function SuppliersIndex({ suppliers = [] }) {
                     )}
                 </div>
             </div>
+            {confirmDialog}
         </>
     );
 }

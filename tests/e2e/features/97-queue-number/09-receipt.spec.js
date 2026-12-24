@@ -30,8 +30,8 @@ test.describe('queue number: receipts', () => {
         await page.emulateMedia({ media: 'screen' });
 
         // The link Share copies is the public invoice page.
-        page.once('dialog', (dialog) => dialog.accept());
         await page.getByRole('button', { name: 'Share' }).click();
+        await expect(page.getByText('Link invoice disalin')).toBeVisible();
         await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain(`/portal/transactions/${invoice}?token=`);
 
         for (const size of ['80mm', '58mm']) {

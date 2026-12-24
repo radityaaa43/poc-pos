@@ -64,8 +64,8 @@ test.describe('93-split-bill', () => {
         await expect(splitSection.getByRole('listitem').nth(0)).toContainText('Lunas');
 
         // AC-11: cancelling keeps the paid part; the table still owes the difference.
-        page.once('dialog', (dialog) => dialog.accept());
         await page.getByTestId('cancel-split').click();
+        await page.getByRole('dialog').getByRole('button', { name: 'Batalkan split', exact: true }).click();
         await expect(page.getByTestId('cancel-split')).toHaveCount(0);
         await expect(page.getByRole('row').filter({ hasText: qr.invoice })).toContainText(/Rp\s*3\.334/);
         await expect(page.getByRole('row').filter({ hasText: addOn.invoice })).toContainText(/Rp\s*10\.000/);

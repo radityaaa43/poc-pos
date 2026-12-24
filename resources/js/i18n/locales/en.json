@@ -27,7 +27,8 @@
             "deny": "Deny",
             "retry": "Retry",
             "selectFile": "Select File",
-            "downloadTemplate": "Download Template"
+            "downloadTemplate": "Download Template",
+            "accept": "Accept"
         },
         "labels": {
             "no": "No",
@@ -700,7 +701,12 @@
                 "allCategories": "All categories",
                 "hint": "An empty Physical stock cell means not counted. Write 0 for an item that has run out.",
                 "rejected": "Upload rejected. The draft is unchanged."
-            }
+            },
+            "uncounted": "Not Counted",
+            "finalizeTitle": "Finalize this stock opname?",
+            "finalizeText": "Stock will be adjusted to the physical count and this opname can no longer be changed.",
+            "finalizeUncounted": "Items not counted: {{n}}. Their stock does not change.",
+            "finalizeUnsaved": "Items entered but not saved: {{n}}. Their numbers are not included."
         },
         "mutation": {
             "title": "Stock Mutation",
@@ -724,7 +730,8 @@
                 "sent": "Sent",
                 "received": "Received",
                 "cancelled": "Cancelled"
-            }
+            },
+            "confirmCancel": "Cancel Transfer"
         }
     },
     "purchaseOrders": {
@@ -744,7 +751,14 @@
             "partial": "Partial",
             "completed": "Completed",
             "cancelled": "Cancelled"
-        }
+        },
+        "placeTitle": "Send this PO to the supplier?",
+        "placeText": "{{number}} will be marked as ordered.",
+        "placeConfirm": "Order from Supplier",
+        "cancelTitle": "Cancel this PO?",
+        "cancelText": "{{number}} cannot be resumed.",
+        "cancelKept": "Goods already received stay recorded.",
+        "cancelConfirm": "Cancel PO"
     },
     "goodsReceivings": {
         "title": "Goods Receiving",
@@ -758,7 +772,13 @@
         "title": "Supplier Returns",
         "createReturn": "Create Return",
         "complete": "Complete",
-        "reason": "Return Reason"
+        "reason": "Return Reason",
+        "completeTitle": "Complete this return?",
+        "completeText": "Stock will go down by the returned quantity. This cannot be undone.",
+        "completeConfirm": "Complete Return",
+        "cancelTitle": "Cancel this return?",
+        "cancelText": "{{number}} cannot be resumed. Stock does not change.",
+        "cancelConfirm": "Cancel Return"
     },
     "payables": {
         "title": "Payables",
@@ -800,7 +820,8 @@
         "customerScope": "Customer Scope",
         "products": "Products",
         "addProducts": "Add Products",
-        "specialPrice": "Special Price"
+        "specialPrice": "Special Price",
+        "priceTitle": "Add price for {{name}}"
     },
     "vouchers": {
         "title": "Vouchers",
@@ -1817,6 +1838,11 @@
             "success": "Order moved to {{table}}.",
             "failed": "Could not move the order.",
             "offline": "No connection. The move was not made."
+        },
+        "reject": {
+            "title": "Reject this order?",
+            "reason": "Rejection reason (optional)",
+            "confirm": "Reject Order"
         }
     },
     "modifiers": {

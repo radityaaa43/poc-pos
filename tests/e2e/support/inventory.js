@@ -13,9 +13,6 @@ export async function pick(page, button, name) {
     await page.getByRole('option', { name, exact: true }).click();
 }
 
-// Native confirm() dialogs (stock transfer actions) are accepted for the rest of the page's life.
-export const acceptDialogs = (page) => page.on('dialog', (dialog) => dialog.accept());
-
 // Confirms the house delete dialog (Dashboard/Modal).
 export const confirmDelete = (page) => page.getByRole('button', { name: 'Ya, Hapus!' }).click();
 

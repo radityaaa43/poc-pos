@@ -10,8 +10,12 @@ import {
 import toast from "react-hot-toast";
 import { useAuthorization } from "@/Utils/authorization";
 import Input from "@/Components/Dashboard/Input";
+import useConfirm from "@/Components/Dashboard/ConfirmDialog";
+import { useTranslation } from "react-i18next";
 
 export default function Units({ units = [] }) {
+    const { t } = useTranslation();
+    const [confirm, confirmDialog] = useConfirm();
     const { flash } = usePage().props;
     const { can } = useAuthorization();
     const canCreate = can("units-create");
@@ -59,8 +63,14 @@ export default function Units({ units = [] }) {
         }
     };
 
-    const handleDelete = (u) => {
-        if (!confirm(`Hapus satuan ${u.name}?`)) return;
+    const handleDelete = async (u) => {
+        const confirmed = await confirm({
+            title: `Hapus satuan ${u.name}?`,
+            confirmText: t("common.buttons.delete"),
+            cancelText: t("common.buttons.cancel"),
+            danger: true,
+        });
+        if (!confirmed) return;
         router.delete(route("settings.units.destroy", u.id));
     };
 
@@ -195,6 +205,7 @@ export default function Units({ units = [] }) {
                     </div>
                 )}
             </div>
+            {confirmDialog}
         </>
     );
 }

@@ -15,7 +15,9 @@ import {
     IconSearch,
 } from "@tabler/icons-react";
 import toast from "react-hot-toast";
+import useConfirm from "@/Components/Dashboard/ConfirmDialog";
 import { useAuthorization } from "@/Utils/authorization";
+import { useTranslation } from "react-i18next";
 
 const formatDateTime = (value) =>
     value
@@ -56,6 +58,10 @@ export default function Show({
     const canFinalizeStockOpname = can("stock-opnames-finalize");
     const isDraft = stockOpname.status === "draft";
     const canManageDraft = isDraft && canEditStockOpname;
+    const { t } = useTranslation();
+    const [confirm, confirmDialog] = useConfirm();
+    // The saved state, not what is typed: finalise skips every item without a saved count.
+    const uncounted = stockOpname.items.filter((item) => item.physical_stock === null).length;
     const [localItems, setLocalItems] = useState(stockOpname.items);
     const [savingItemId, setSavingItemId] = useState(null);
     const [showProductModal, setShowProductModal] = useState(false);
@@ -227,7 +233,21 @@ export default function Show({
         );
     };
 
-    const finalize = () => {
+    const finalize = async () => {
+        const skipped = uncounted ? ` ${t("stock.opname.finalizeUncounted", { n: uncounted })}` : "";
+        const unsaved = localItems.filter((item) => {
+            const saved = stockOpname.items.find((row) => row.id === item.id);
+            return item.physical_stock !== saved?.physical_stock || (item.adjustment_reason || "") !== (saved?.adjustment_reason || "");
+        }).length;
+        const lost = unsaved ? ` ${t("stock.opname.finalizeUnsaved", { n: unsaved })}` : "";
+        const confirmed = await confirm({
+            title: t("stock.opname.finalizeTitle"),
+            text: `${t("stock.opname.finalizeText")}${skipped}${lost}`,
+            confirmText: t("stock.opname.finalize"),
+            cancelText: t("common.buttons.cancel"),
+        });
+        if (!confirmed) return;
+
         router.post(
             route("stock-opnames.finalize", stockOpname.id),
             {},
@@ -296,7 +316,7 @@ export default function Show({
                 </div>
             </div>
 
-            <div className="mb-6 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+            <div className="mb-6 grid gap-4 md:grid-cols-2 xl:grid-cols-5">
                 <SummaryCard label="Total Item" value={summary.totalItems} />
                 <SummaryCard
                     label="Item Sesuai"
@@ -308,6 +328,7 @@ export default function Show({
                     value={summary.differentItems}
                     tone="warning"
                 />
+                <SummaryCard label={t("stock.opname.uncounted")} value={uncounted} />
                 <SummaryCard
                     label="Total Adjustment"
                     value={
@@ -319,10 +340,10 @@ export default function Show({
                 />
             </div>
 
-            <div className="grid gap-6 xl:grid-cols-[1.7fr_1fr]">
+            <div className="grid grid-cols-1 gap-6 xl:grid-cols-[1.7fr_1fr]">
                 <div className="space-y-6">
                     <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
-                        <div className="mb-4 flex items-center justify-between">
+                        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
                             <h2 className="text-lg font-semibold text-slate-900 dark:text-white">
                                 Item Stock Opname
                             </h2>
@@ -599,6 +620,7 @@ export default function Show({
                     )}
                 </div>
             </Modal>
+            {confirmDialog}
         </>
     );
 }

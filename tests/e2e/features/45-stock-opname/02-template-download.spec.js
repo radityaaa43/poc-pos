@@ -7,6 +7,11 @@ import { xlsxText } from '../../support/xlsx.js';
 async function openDraft(page, arrange, uniq, options = {}) {
     const arranged = arrange('opname-template.draft', { email: `${uniq('tpl')}@e2e.test`, ...options });
     await signIn(page, arranged.email);
+    // The login page is Indonesian; the app reloads itself once the user's saved English arrives (#761).
+    // Wait for that reload: the next navigation would race it (ERR_ABORTED).
+    if (options.locale) {
+        await expect(page.locator('html')).toHaveAttribute('lang', options.locale);
+    }
     await page.goto(`/dashboard/stock-opnames/${arranged.opname_id}`);
 
     return arranged;

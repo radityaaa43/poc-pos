@@ -19,8 +19,8 @@ test.describe('32-kitchen-display', () => {
         const accept = async () => {
             await staff.goto('/dashboard/dine-orders');
             const waiting = staff.locator('div.rounded-2xl', { hasText: table_name }).filter({ has: staff.getByRole('button', { name: 'Terima' }) });
-            staff.once('dialog', (confirm) => confirm.accept());
             await waiting.getByRole('button', { name: 'Terima' }).click();
+            await staff.getByRole('dialog').getByRole('button', { name: 'Terima', exact: true }).click();
             await expect(waiting).toHaveCount(0);
         };
         await accept();

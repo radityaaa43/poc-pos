@@ -81,8 +81,8 @@ test.describe('32-kitchen-display: intake', () => {
 
         await page.goto('/dashboard/dine-orders');
         const card = page.locator('div.rounded-2xl', { hasText: table_name });
-        page.once('dialog', (confirm) => confirm.accept());
         await card.getByRole('button', { name: 'Terima' }).click();
+        await page.getByRole('dialog').getByRole('button', { name: 'Terima', exact: true }).click();
         const { invoice } = arrange('dine.order-state', { access_token, product_id: dish.product_id });
         expect(arrange('kitchen.items', { invoice })).toMatchObject({ count: 0 });
 
