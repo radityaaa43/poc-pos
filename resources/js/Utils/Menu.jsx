@@ -59,6 +59,19 @@ IconRulerMeasure,
 import hasAnyPermission from "./Permission";
 import React from "react";
 
+const pathOf = (href) => new URL(href, "http://menu").pathname.replace(/\/+$/, "");
+
+// The one rule for the current page: the longest entry that holds the url on whole path segments, query and
+// hash ignored. Every admin page lives under /dashboard, so the home entry matches only itself.
+export function currentEntry(url, entries) {
+    const path = pathOf(url);
+
+    return entries
+        .map((entry) => ({ entry, base: pathOf(entry.href) }))
+        .filter(({ base }) => path === base || (base !== "/dashboard" && path.startsWith(`${base}/`)))
+        .sort((a, b) => b.base.length - a.base.length)[0]?.entry;
+}
+
 export default function Menu() {
     const { t } = useTranslation();
     const { url } = usePage();
@@ -71,7 +84,6 @@ export default function Menu() {
                 {
                     title: t("sidebar.items.dashboard"),
                     href: route("dashboard"),
-                    active: url === "/dashboard" ? true : false,
                     icon: <IconLayout2 size={20} strokeWidth={1.5} />,
                     permissions: hasAnyPermission(["dashboard-access"]),
                 },
@@ -83,35 +95,30 @@ export default function Menu() {
                 {
                     title: t("sidebar.items.categories"),
                     href: route("categories.index"),
-                    active: url === "/dashboard/categories" ? true : false,
                     icon: <IconFolder size={20} strokeWidth={1.5} />,
                     permissions: hasAnyPermission(["categories-access"]),
                 },
                 {
                     title: t("sidebar.items.products"),
                     href: route("products.index"),
-                    active: url === "/dashboard/products" ? true : false,
                     icon: <IconBox size={20} strokeWidth={1.5} />,
                     permissions: hasAnyPermission(["products-access"]),
                 },
                 {
                     title: t("sidebar.items.rawMaterials"),
                     href: route("raw-materials.index"),
-                    active: url.startsWith("/dashboard/raw-materials"),
                     icon: <IconWheat size={20} strokeWidth={1.5} />,
                     permissions: hasAnyPermission(["products-access"]),
                 },
                 {
                     title: t("sidebar.items.customers"),
                     href: route("customers.index"),
-                    active: url === "/dashboard/customers" ? true : false,
                     icon: <IconUsersPlus size={20} strokeWidth={1.5} />,
                     permissions: hasAnyPermission(["customers-access"]),
                 },
                 {
                     title: t("sidebar.items.suppliers"),
                     href: route("suppliers.index"),
-                    active: url.startsWith("/dashboard/suppliers"),
                     icon: <IconBuildingWarehouse size={20} strokeWidth={1.5} />,
                     permissions: hasAnyPermission(["suppliers-access"]),
                 },
@@ -123,42 +130,36 @@ export default function Menu() {
                 {
                     title: t("sidebar.items.transactions"),
                     href: route("transactions.index"),
-                    active: url === "/dashboard/transactions" ? true : false,
                     icon: <IconShoppingCart size={20} strokeWidth={1.5} />,
                     permissions: hasAnyPermission(["transactions-access"]),
                 },
                 {
                     title: t("sidebar.items.transactionHistory"),
                     href: route("transactions.history"),
-                    active: url === "/dashboard/transactions/history" ? true : false,
                     icon: <IconClockHour6 size={20} strokeWidth={1.5} />,
                     permissions: hasAnyPermission(["transactions-access"]),
                 },
                 {
                     title: t("sidebar.items.salesReturns"),
                     href: route("sales-returns.index"),
-                    active: url.startsWith("/dashboard/sales-returns"),
                     icon: <IconFileCertificate size={20} strokeWidth={1.5} />,
                     permissions: hasAnyPermission(["sales-returns-access"]),
                 },
                 {
                     title: t("sidebar.items.receivables"),
                     href: route("receivables.index"),
-                    active: url.startsWith("/dashboard/receivables"),
                     icon: <IconFileInvoice size={20} strokeWidth={1.5} />,
                     permissions: hasAnyPermission(["receivables-access"]),
                 },
                 {
                     title: t("sidebar.items.agingReminders"),
                     href: route("aging.index"),
-                    active: url.startsWith("/dashboard/aging"),
                     icon: <IconChartBar size={20} strokeWidth={1.5} />,
                     permissions: hasAnyPermission(["receivables-access"]),
                 },
                 {
                     title: t("sidebar.items.creditExceptions"),
                     href: route("credit-exceptions.index"),
-                    active: url.startsWith("/dashboard/credit-exceptions"),
                     icon: <IconFileSearch size={20} strokeWidth={1.5} />,
                     permissions: hasAnyPermission(["receivables-access"]),
                 },
@@ -170,7 +171,6 @@ export default function Menu() {
                 {
                     title: t("sidebar.items.discountApproval"),
                     href: route("discount-approvals.pending"),
-                    active: url.startsWith("/dashboard/discount-approvals"),
                     icon: <IconAlertCircle size={20} strokeWidth={1.5} />,
                     permissions: hasAnyPermission(["discounts-approve", "customers-credit-approve"]),
                 },
@@ -182,28 +182,24 @@ export default function Menu() {
                 {
                     title: t("sidebar.items.stockOpname"),
                     href: route("stock-opnames.index"),
-                    active: url.startsWith("/dashboard/stock-opnames"),
                     icon: <IconFileDescription size={20} strokeWidth={1.5} />,
                     permissions: hasAnyPermission(["stock-opnames-access"]),
                 },
                 {
                     title: t("sidebar.items.stockMutations"),
                     href: route("stock-mutations.index"),
-                    active: url.startsWith("/dashboard/stock-mutations"),
                     icon: <IconChartArrowsVertical size={20} strokeWidth={1.5} />,
                     permissions: hasAnyPermission(["stock-mutations-access"]),
                 },
                 {
                     title: t("sidebar.items.stockTransfers"),
                     href: route("stock-transfers.index"),
-                    active: url.startsWith("/dashboard/stock-transfers"),
                     icon: <IconArrowsLeftRight size={20} strokeWidth={1.5} />,
                     permissions: hasAnyPermission(["stock-transfers-access"]),
                 },
                 {
                     title: t("sidebar.items.stockWaste"),
                     href: route("stock-waste.index"),
-                    active: url.startsWith("/dashboard/stock-waste"),
                     icon: <IconTrash size={20} strokeWidth={1.5} />,
                     permissions: hasAnyPermission(["stock-waste-create", "stock-waste-approve"]),
                 },
@@ -215,28 +211,24 @@ export default function Menu() {
                 {
                     title: t("sidebar.items.purchaseOrders"),
                     href: route("purchase-orders.index"),
-                    active: url.startsWith("/dashboard/purchase-orders"),
                     icon: <IconClipboardCheck size={20} strokeWidth={1.5} />,
                     permissions: hasAnyPermission(["purchase-orders-access"]),
                 },
                 {
                     title: t("sidebar.items.goodsReceiving"),
                     href: route("goods-receivings.index"),
-                    active: url.startsWith("/dashboard/goods-receivings"),
                     icon: <IconTruckDelivery size={20} strokeWidth={1.5} />,
                     permissions: hasAnyPermission(["goods-receivings-access"]),
                 },
                 {
                     title: t("sidebar.items.supplierReturns"),
                     href: route("supplier-returns.index"),
-                    active: url.startsWith("/dashboard/supplier-returns"),
                     icon: <IconTruckReturn size={20} strokeWidth={1.5} />,
                     permissions: hasAnyPermission(["supplier-returns-access"]),
                 },
                 {
                     title: t("sidebar.items.supplierPayables"),
                     href: route("payables.index"),
-                    active: url.startsWith("/dashboard/payables"),
                     icon: <IconCurrencyDollar size={20} strokeWidth={1.5} />,
                     permissions: hasAnyPermission(["payables-access"]),
                 },
@@ -248,42 +240,36 @@ export default function Menu() {
                 {
                     title: t("sidebar.items.members"),
                     href: route("members.index"),
-                    active: url.startsWith("/dashboard/members"),
                     icon: <IconCrown size={20} strokeWidth={1.5} />,
                     permissions: hasAnyPermission(["customers-access"]),
                 },
                 {
                     title: t("sidebar.items.pricePromos"),
                     href: route("pricing-rules.index"),
-                    active: url.startsWith("/dashboard/pricing-rules"),
                     icon: <IconChartInfographic size={20} strokeWidth={1.5} />,
                     permissions: hasAnyPermission(["pricing-rules-access"]),
                 },
                 {
                     title: t("sidebar.items.customerVouchers"),
                     href: route("customer-vouchers.index"),
-                    active: url.startsWith("/dashboard/customer-vouchers"),
                     icon: <IconCreditCard size={20} strokeWidth={1.5} />,
                     permissions: hasAnyPermission(["customer-vouchers-access"]),
                 },
                 {
                     title: t("sidebar.items.customerSegments"),
                     href: route("customer-segments.index"),
-                    active: url.startsWith("/dashboard/customer-segments"),
                     icon: <IconUsers size={20} strokeWidth={1.5} />,
                     permissions: hasAnyPermission(["customer-segments-access"]),
                 },
                 {
                     title: t("sidebar.items.crmCampaigns"),
                     href: route("crm-campaigns.index"),
-                    active: url.startsWith("/dashboard/crm-campaigns"),
                     icon: <IconSpeakerphone size={20} strokeWidth={1.5} />,
                     permissions: hasAnyPermission(["crm-campaigns-access"]),
                 },
                 {
                     title: t("sidebar.items.crmReminders"),
                     href: route("crm-reminders.index"),
-                    active: url.startsWith("/dashboard/crm-reminders"),
                     icon: <IconClockHour6 size={20} strokeWidth={1.5} />,
                     permissions: hasAnyPermission(["crm-reminders-access"]),
                 },
@@ -295,35 +281,30 @@ export default function Menu() {
                 {
                     title: t("sidebar.items.dineAreas"),
                     href: route("dine-areas.index"),
-                    active: url.startsWith("/dashboard/dine-areas"),
                     icon: <IconFolder size={20} strokeWidth={1.5} />,
                     permissions: hasAnyPermission(["dine-tables-access"]),
                 },
                 {
                     title: t("sidebar.items.dineTables"),
                     href: route("dine-tables.index"),
-                    active: url.startsWith("/dashboard/dine-tables"),
                     icon: <IconTable size={20} strokeWidth={1.5} />,
                     permissions: hasAnyPermission(["dine-tables-access"]),
                 },
                 {
                     title: t("sidebar.items.dineOrders"),
                     href: route("dine-orders.index"),
-                    active: url.startsWith("/dashboard/dine-orders"),
                     icon: <IconToolsKitchen2 size={20} strokeWidth={1.5} />,
                     permissions: hasAnyPermission(["dine-orders-access"]),
                 },
                 {
                     title: t("sidebar.items.kitchenDisplay"),
                     href: route("kitchen.index"),
-                    active: url.startsWith("/dashboard/kitchen"),
                     icon: <IconChefHat size={20} strokeWidth={1.5} />,
                     permissions: hasAnyPermission(["dine-orders-prepare", "dine-orders-handover"]),
                 },
                 {
                     title: t("sidebar.items.dineReservations"),
                     href: route("dine-reservations.index"),
-                    active: url.startsWith("/dashboard/dine-reservations"),
                     icon: <IconCalendarEvent size={20} strokeWidth={1.5} />,
                     permissions: hasAnyPermission(["dine-reservations-manage"]),
                 },
@@ -335,84 +316,72 @@ export default function Menu() {
                 {
                     title: t("sidebar.items.salesReport"),
                     href: route("reports.sales.index"),
-                    active: url.startsWith("/dashboard/reports/sales"),
                     icon: <IconChartArrowsVertical size={20} strokeWidth={1.5} />,
                     permissions: hasAnyPermission(["reports-access"]),
                 },
                 {
                     title: t("sidebar.items.profitReport"),
                     href: route("reports.profits.index"),
-                    active: url.startsWith("/dashboard/reports/profits"),
                     icon: <IconChartBarPopular size={20} strokeWidth={1.5} />,
                     permissions: hasAnyPermission(["profits-access"]),
                 },
                 {
                     title: t("sidebar.items.advancedInsights"),
                     href: route("reports.insights.index"),
-                    active: url.startsWith("/dashboard/reports/insights"),
                     icon: <IconChartBar size={20} strokeWidth={1.5} />,
                     permissions: hasAnyPermission(["reports-access"]),
                 },
                 {
                     title: t("sidebar.items.kitchenSpeedReport"),
                     href: route("reports.kitchen-speed.index"),
-                    active: url.startsWith("/dashboard/reports/kitchen-speed"),
                     icon: <IconStopwatch size={20} strokeWidth={1.5} />,
                     permissions: hasAnyPermission(["reports-access"]),
                 },
                 {
                     title: t("sidebar.items.kitchenUnprinted"),
                     href: route("reports.kitchen-unprinted.index"),
-                    active: url.startsWith("/dashboard/reports/kitchen-unprinted"),
                     icon: <IconAlertCircle size={20} strokeWidth={1.5} />,
                     permissions: hasAnyPermission(["reports-access"]),
                 },
                 {
                     title: t("sidebar.items.wasteReport"),
                     href: route("reports.waste.index"),
-                    active: url.startsWith("/dashboard/reports/waste"),
                     icon: <IconTrash size={20} strokeWidth={1.5} />,
                     permissions: hasAnyPermission(["profits-access"]),
                 },
                 {
                     title: t("sidebar.items.splitBillReport"),
                     href: route("reports.split-bill.index"),
-                    active: url.startsWith("/dashboard/reports/split-bill"),
                     icon: <IconReceipt2 size={20} strokeWidth={1.5} />,
                     permissions: hasAnyPermission(["reports-access"]),
                 },
                 {
                     title: t("sidebar.items.qrPaymentReport"),
                     href: route("reports.qr-payment.index"),
-                    active: url.startsWith("/dashboard/reports/qr-payment"),
                     icon: <IconQrcode size={20} strokeWidth={1.5} />,
                     permissions: hasAnyPermission(["reports-access"]),
                 },
                 {
                     title: t("sidebar.items.modifierSalesReport"),
                     href: route("reports.modifiers.index"),
-                    active: url.startsWith("/dashboard/reports/modifiers"),
                     icon: <IconAdjustments size={20} strokeWidth={1.5} />,
                     permissions: hasAnyPermission(["reports-access"]),
                 },
                 {
                     title: t("sidebar.items.doublePpnReport"),
                     href: route("reports.double-ppn.index"),
-                    active: url.startsWith("/dashboard/reports/double-ppn"),
                     icon: <IconReceiptTax size={20} strokeWidth={1.5} />,
                     permissions: hasAnyPermission(["reports-access"]),
                 },
                 {
                     title: t("sidebar.items.taxReport"),
                     href: route("reports.tax.index"),
-                    active: url.startsWith("/dashboard/reports/tax"),
                     icon: <IconReceiptTax size={20} strokeWidth={1.5} />,
                     permissions: hasAnyPermission(["reports-access"]),
                 },
                 {
                     title: t("sidebar.items.menuSoldOutReport"),
                     href: route("reports.menu-sold-out.index"),
-                    active: url.startsWith("/dashboard/reports/menu-sold-out"),
                     icon: <IconToolsKitchen2 size={20} strokeWidth={1.5} />,
                     permissions: hasAnyPermission(["reports-access"]),
                 },
@@ -424,56 +393,48 @@ export default function Menu() {
                 {
                     title: t("sidebar.items.cashierShifts"),
                     href: route("cashier-shifts.index"),
-                    active: url.startsWith("/dashboard/cashier-shifts"),
                     icon: <IconWallet size={20} strokeWidth={1.5} />,
                     permissions: hasAnyPermission(["cashier-shifts-access"]),
                 },
                 {
                     title: t("sidebar.items.dailyExpenses"),
                     href: route("expenses.index"),
-                    active: url.startsWith("/dashboard/expenses"),
                     icon: <IconReceipt2 size={20} strokeWidth={1.5} />,
                     permissions: hasAnyPermission(["expenses-record", "expenses-void"]),
                 },
                 {
                     title: t("sidebar.items.myAttendance"),
                     href: route("attendance.mine"),
-                    active: url.startsWith("/dashboard/attendance/mine"),
                     icon: <IconClockCheck size={20} strokeWidth={1.5} />,
                     permissions: hasAnyPermission(["attendance-clock"]),
                 },
                 {
                     title: t("sidebar.items.auditLogs"),
                     href: route("audit-logs.index"),
-                    active: url.startsWith("/dashboard/audit-logs"),
                     icon: <IconFileSearch size={20} strokeWidth={1.5} />,
                     permissions: hasAnyPermission(["audit-logs-access"]),
                 },
                 {
                     title: t("sidebar.items.fixedCosts"),
                     href: route("fixed-costs.index"),
-                    active: url.startsWith("/dashboard/fixed-costs"),
                     icon: <IconCalendarDollar size={20} strokeWidth={1.5} />,
                     permissions: hasAnyPermission(["fixed-costs-manage"]),
                 },
                 {
                     title: t("sidebar.items.workSchedule"),
                     href: route("attendance.roster.index"),
-                    active: url.startsWith("/dashboard/attendance/roster"),
                     icon: <IconCalendarWeek size={20} strokeWidth={1.5} />,
                     permissions: hasAnyPermission(["attendance-roster-manage", "attendance-clock"]),
                 },
                 {
                     title: t("sidebar.items.attendanceEntries"),
                     href: route("attendance.entries.index"),
-                    active: url.startsWith("/dashboard/attendance/entries"),
                     icon: <IconClockEdit size={20} strokeWidth={1.5} />,
                     permissions: hasAnyPermission(["attendance-manage"]),
                 },
                 {
                     title: t("sidebar.items.attendanceSummary"),
                     href: route("attendance.summary.index"),
-                    active: url.startsWith("/dashboard/attendance/summary"),
                     icon: <IconChartBar size={20} strokeWidth={1.5} />,
                     permissions: hasAnyPermission(["attendance-manage"]),
                 },
@@ -485,14 +446,12 @@ export default function Menu() {
                 {
                     title: t("sidebar.items.permissions"),
                     href: route("permissions.index"),
-                    active: url === "/dashboard/permissions" ? true : false,
                     icon: <IconUserBolt size={20} strokeWidth={1.5} />,
                     permissions: hasAnyPermission(["permissions-access"]),
                 },
                 {
                     title: t("sidebar.items.roles"),
                     href: route("roles.index"),
-                    active: url === "/dashboard/roles" ? true : false,
                     icon: <IconUserShield size={20} strokeWidth={1.5} />,
                     permissions: hasAnyPermission(["roles-access"]),
                 },
@@ -505,14 +464,12 @@ export default function Menu() {
                             title: t("sidebar.items.usersList"),
                             href: route("users.index"),
                             icon: <IconTable size={20} strokeWidth={1.5} />,
-                            active: url === "/dashboard/users" ? true : false,
                             permissions: hasAnyPermission(["users-access"]),
                         },
                         {
                             title: t("sidebar.items.usersCreate"),
                             href: route("users.create"),
                             icon: <IconCirclePlus size={20} strokeWidth={1.5} />,
-                            active: url === "/dashboard/users/create" ? true : false,
                             permissions: hasAnyPermission(["users-create"]),
                         },
                     ],
@@ -525,97 +482,88 @@ export default function Menu() {
                 {
                     title: t("sidebar.items.paymentGateway"),
                     href: route("settings.payments.edit"),
-                    active: url === "/dashboard/settings/payments",
                     icon: <IconCreditCard size={20} strokeWidth={1.5} />,
                     permissions: hasAnyPermission(["payment-settings-access"]),
                 },
                 {
                     title: t("sidebar.items.storeProfile"),
                     href: route("settings.store"),
-                    active: url === "/dashboard/settings/store",
                     icon: <IconBuildingStore size={20} strokeWidth={1.5} />,
                     permissions: hasAnyPermission(["dashboard-access"]),
                 },
                 {
                     title: t("sidebar.items.bankAccounts"),
                     href: route("settings.bank-accounts.index"),
-                    active: url === "/dashboard/settings/bank-accounts",
                     icon: <IconCreditCard size={20} strokeWidth={1.5} />,
                     permissions: hasAnyPermission(["payment-settings-access"]),
                 },
                 {
                     title: t("sidebar.items.loyalty"),
                     href: route("settings.loyalty"),
-                    active: url === "/dashboard/settings/loyalty",
                     icon: <IconGift size={20} strokeWidth={1.5} />,
                     permissions: hasAnyPermission(["dashboard-access"]),
                 },
                 {
                     title: t("sidebar.items.salesTarget"),
                     href: route("settings.target"),
-                    active: url === "/dashboard/settings/target",
                     icon: <IconChartInfographic size={20} strokeWidth={1.5} />,
                     permissions: hasAnyPermission(["dashboard-access"]),
                 },
                 {
                     title: t("sidebar.items.priceLists"),
                     href: route("price-lists.index"),
-                    active: url.startsWith("/dashboard/settings/price-lists"),
                     icon: <IconListDetails size={20} strokeWidth={1.5} />,
                     permissions: hasAnyPermission(["price-lists-access"]),
                 },
                 {
                     title: t("sidebar.items.warehouses"),
                     href: route("settings.warehouses.index"),
-                    active: url === "/dashboard/settings/warehouses",
                     icon: <IconBuildingWarehouse size={20} strokeWidth={1.5} />,
                     permissions: hasAnyPermission(["warehouses-access"]),
                 },
                 {
                     title: t("sidebar.items.outlets"),
                     href: route("settings.outlets.index"),
-                    active: url === "/dashboard/settings/outlets",
                     icon: <IconBuildingStore size={20} strokeWidth={1.5} />,
                     permissions: hasAnyPermission(["outlets-access"]),
                 },
                 {
                     title: t("sidebar.items.units"),
                     href: route("settings.units.index"),
-                    active: url === "/dashboard/settings/units",
                     icon: <IconRulerMeasure size={20} strokeWidth={1.5} />,
                     permissions: hasAnyPermission(["units-access"]),
                 },
                 {
                     title: t("sidebar.items.kitchenStations"),
                     href: route("settings.kitchen-stations.index"),
-                    active: url === "/dashboard/settings/kitchen-stations",
                     icon: <IconToolsKitchen2 size={20} strokeWidth={1.5} />,
                     permissions: hasAnyPermission(["products-edit"]),
                 },
                 {
                     title: t("sidebar.items.modifiers"),
                     href: route("settings.modifiers.index"),
-                    active: url.startsWith("/dashboard/settings/modifiers"),
                     icon: <IconAdjustments size={20} strokeWidth={1.5} />,
                     permissions: hasAnyPermission(["modifiers-manage"]),
                 },
                 {
                     title: t("sidebar.items.whatsApp"),
                     href: route("settings.whatsapp"),
-                    active: url === "/dashboard/settings/whatsapp",
                     icon: <IconBrandWhatsapp size={20} strokeWidth={1.5} />,
                     permissions: hasAnyPermission(["whatsapp-settings-access"]),
                 },
                 {
                     title: t("sidebar.items.paymentFees"),
                     href: route("payment-fees.index"),
-                    active: url.startsWith("/dashboard/payment-fees"),
                     icon: <IconPercentage size={20} strokeWidth={1.5} />,
                     permissions: hasAnyPermission(["payment-fees-manage"]),
                 },
             ],
         },
     ];
+
+    const entries = menuNavigation.flatMap((section) => section.details).flatMap((item) => item.subdetails ?? [item]);
+    const current = currentEntry(url, entries.filter((item) => item.permissions === true));
+    entries.forEach((item) => (item.active = item === current));
 
     return menuNavigation;
 }

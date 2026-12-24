@@ -71,7 +71,7 @@ export default function AuthDropdown({ auth, isMobile }) {
         <>
             {isMobile === false ? (
                 <Menu className="relative z-10" as="div">
-                    <Menu.Button className="flex items-center rounded-full">
+                    <Menu.Button className="flex items-center rounded-full" aria-label={auth.user.name}>
                         {avatarUrl ? (
                             <img
                                 src={avatarUrl}

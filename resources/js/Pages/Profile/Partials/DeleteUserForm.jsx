@@ -3,8 +3,10 @@ import Button from '@/Components/Dashboard/Button';
 import Input from '@/Components/Dashboard/Input';
 import Modal from '@/Components/Dashboard/Modal';
 import { useForm } from '@inertiajs/react';
+import { useTranslation } from 'react-i18next';
 
 export default function DeleteUserForm({ className = '' }) {
+    const { t } = useTranslation();
     const [confirmingUserDeletion, setConfirmingUserDeletion] = useState(false);
     const passwordInput = useRef();
 
@@ -43,21 +45,19 @@ export default function DeleteUserForm({ className = '' }) {
     return (
         <section className={`space-y-6 ${className}`}>
             <header>
-                <h2 className="text-lg font-medium text-gray-900">Delete Account</h2>
+                <h2 className="text-lg font-medium text-slate-800 dark:text-slate-200">{t('profile.delete.title')}</h2>
 
-                <p className="mt-1 text-sm text-gray-600">
-                    Once your account is deleted, all of its resources and data will be permanently deleted. Before
-                    deleting your account, please download any data or information that you wish to retain.
+                <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                    {t('profile.delete.description')}
                 </p>
             </header>
 
-            <Button type="button" label="Delete Account" onClick={confirmUserDeletion} className="bg-danger-600 text-white hover:bg-danger-700 disabled:opacity-50" />
+            <Button type="button" label={t('profile.delete.title')} onClick={confirmUserDeletion} className="bg-danger-600 text-white hover:bg-danger-700 disabled:opacity-50" />
 
-            <Modal show={confirmingUserDeletion} onClose={closeModal} title="Are you sure you want to delete your account?">
+            <Modal show={confirmingUserDeletion} onClose={closeModal} title={t('profile.delete.confirmTitle')}>
                 <form onSubmit={deleteUser}>
                     <p className="text-sm text-slate-600 dark:text-slate-400">
-                        Once your account is deleted, all of its resources and data will be permanently deleted. Please
-                        enter your password to confirm you would like to permanently delete your account.
+                        {t('profile.delete.confirmDescription')}
                     </p>
 
                     <div className="mt-6">
@@ -65,12 +65,12 @@ export default function DeleteUserForm({ className = '' }) {
                             id="password"
                             type="password"
                             name="password"
-                            aria-label="Password"
+                            aria-label={t('profile.delete.password')}
                             ref={passwordInput}
                             value={data.password}
                             onChange={(e) => setData('password', e.target.value)}
                             autoFocus
-                            placeholder="Password"
+                            placeholder={t('profile.delete.password')}
                             errors={errors.password}
                         />
                     </div>
@@ -78,12 +78,12 @@ export default function DeleteUserForm({ className = '' }) {
                     <div className="mt-6 flex justify-end gap-3">
                         <Button
                             type="button"
-                            label="Cancel"
+                            label={t('common.buttons.cancel')}
                             onClick={closeModal}
                             className="border border-slate-200 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
                         />
 
-                        <Button type="submit" label="Delete Account" disabled={processing} className="bg-danger-600 text-white hover:bg-danger-700 disabled:opacity-50" />
+                        <Button type="submit" label={t('profile.delete.title')} disabled={processing} className="bg-danger-600 text-white hover:bg-danger-700 disabled:opacity-50" />
                     </div>
                 </form>
             </Modal>

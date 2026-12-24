@@ -75,6 +75,7 @@ function UserCard({
                 {canDelete && (
                     <Checkbox
                         value={user.id}
+                        aria-label={`Pilih ${user.name}`}
                         onChange={onSelect}
                         checked={isSelected}
                     />
@@ -280,6 +281,7 @@ export default function Index() {
                                     <Table.Th className={"w-10"}>
                                         {canDeleteUsers && (
                                             <Checkbox
+                                                aria-label="Pilih Semua"
                                                 onChange={(e) => {
                                                     const allUserIds =
                                                         users.data.map((user) =>
@@ -315,6 +317,7 @@ export default function Index() {
                                             {canDeleteUsers && (
                                                 <Checkbox
                                                     value={user.id}
+                                                    aria-label={`Pilih ${user.name}`}
                                                     onChange={setSelectedUser}
                                                     checked={data.selectedUser.includes(
                                                         user.id.toString()

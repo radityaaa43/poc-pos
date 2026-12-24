@@ -37,22 +37,12 @@
       "count": 1
     }
   },
-  "resources/js/Components/Dashboard/Checkbox.jsx": {
-    "no-restricted-syntax": {
-      "count": 3
-    }
-  },
   "resources/js/Components/Dashboard/Header.jsx": {
     "no-restricted-syntax": {
       "count": 2
     }
   },
   "resources/js/Components/Dashboard/InputSelect.jsx": {
-    "no-restricted-syntax": {
-      "count": 5
-    }
-  },
-  "resources/js/Components/Dashboard/LinkItemDropdown.jsx": {
     "no-restricted-syntax": {
       "count": 5
     }
@@ -68,16 +58,8 @@
     }
   },
   "resources/js/Components/Dashboard/Navbar.jsx": {
-    "no-prototype-builtins": {
-      "count": 2
-    },
     "no-restricted-syntax": {
       "count": 1
-    }
-  },
-  "resources/js/Components/Dashboard/Notification.jsx": {
-    "no-restricted-syntax": {
-      "count": 18
     }
   },
   "resources/js/Components/Dashboard/Pagination.jsx": {
@@ -183,12 +165,7 @@
   },
   "resources/js/Layouts/DashboardLayout.jsx": {
     "no-restricted-syntax": {
-      "count": 7
-    }
-  },
-  "resources/js/Layouts/GuestLayout.jsx": {
-    "no-restricted-syntax": {
-      "count": 2
+      "count": 6
     }
   },
   "resources/js/Layouts/POSLayout.jsx": {
@@ -529,26 +506,6 @@
       "count": 1
     }
   },
-  "resources/js/Pages/Profile/Edit.jsx": {
-    "no-restricted-syntax": {
-      "count": 1
-    }
-  },
-  "resources/js/Pages/Profile/Partials/DeleteUserForm.jsx": {
-    "no-restricted-syntax": {
-      "count": 2
-    }
-  },
-  "resources/js/Pages/Profile/Partials/UpdatePasswordForm.jsx": {
-    "no-restricted-syntax": {
-      "count": 3
-    }
-  },
-  "resources/js/Pages/Profile/Partials/UpdateProfileInformationForm.jsx": {
-    "no-restricted-syntax": {
-      "count": 5
-    }
-  },
   "resources/js/Pages/Public/Contributing.jsx": {
     "no-restricted-syntax": {
       "count": 1
@@ -583,11 +540,6 @@
   "resources/js/Pages/Public/Roadmap.jsx": {
     "no-restricted-syntax": {
       "count": 1
-    }
-  },
-  "resources/js/Pages/Public/TransactionDetail.jsx": {
-    "no-restricted-syntax": {
-      "count": 9
     }
   },
   "resources/js/Pages/Welcome.jsx": {

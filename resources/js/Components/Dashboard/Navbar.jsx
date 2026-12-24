@@ -24,23 +24,11 @@ export default function Navbar({ toggleSidebar, themeSwitcher, darkMode }) {
     const storeName = storeProfile?.name || "KASIR";
     const storeInitial = storeName?.charAt(0)?.toUpperCase() || "K";
 
-    // Get current page title
-    const links = menuNavigation.flatMap((item) => item.details);
-    const sublinks = links
-        .filter((item) => item.hasOwnProperty("subdetails"))
-        .flatMap((item) => item.subdetails);
-
-    const getCurrentTitle = () => {
-        for (const link of links) {
-            if (link.hasOwnProperty("subdetails")) {
-                const activeSublink = sublinks.find((s) => s.active);
-                if (activeSublink) return activeSublink.title;
-            } else if (link.active) {
-                return link.title;
-            }
-        }
-        return "Dashboard";
-    };
+    // Current page title; none outside the menu
+    const title = menuNavigation
+        .flatMap((section) => section.details)
+        .flatMap((item) => item.subdetails ?? [item])
+        .find((item) => item.active)?.title;
 
     const [isMobile, setIsMobile] = useState(false);
 
@@ -53,13 +41,13 @@ export default function Navbar({ toggleSidebar, themeSwitcher, darkMode }) {
 
     return (
         <header
-            className="sticky top-0 z-30 h-16 flex items-center justify-between px-4 md:px-6
+            className="sticky top-0 z-30 flex min-h-[4rem] flex-wrap items-center gap-2 px-4 py-2 md:h-16 md:flex-nowrap md:px-6 md:py-0
             bg-white dark:bg-slate-900
             border-b border-slate-200 dark:border-slate-800
             transition-colors duration-200"
         >
             {/* Left Section */}
-            <div className="flex items-center gap-4">
+            <div className="flex min-w-0 flex-1 items-center gap-2 md:gap-4">
                 {/* Sidebar Toggle */}
                 <button
                     onClick={toggleSidebar}
@@ -70,26 +58,28 @@ export default function Navbar({ toggleSidebar, themeSwitcher, darkMode }) {
                 </button>
 
                 {/* Mobile Logo */}
-                <div className="md:hidden flex items-center gap-2">
-                    <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-primary-500 to-primary-700 flex items-center justify-center">
+                <div className="md:hidden flex min-w-0 items-center gap-2">
+                    <div className="w-7 h-7 shrink-0 rounded-lg bg-gradient-to-br from-primary-500 to-primary-700 flex items-center justify-center">
                         <span className="text-white font-bold text-xs">{storeInitial}</span>
                     </div>
-                    <span className="text-lg font-bold text-slate-800 dark:text-white">
+                    <span className="truncate text-lg font-bold text-slate-800 dark:text-white">
                         {storeName}
                     </span>
                 </div>
 
                 {/* Current Page Title */}
-                <div className="hidden md:flex items-center">
-                    <div className="w-px h-6 bg-slate-200 dark:bg-slate-700 mr-4" />
-                    <h1 className="text-base font-semibold text-slate-800 dark:text-slate-200">
-                        {getCurrentTitle()}
-                    </h1>
-                </div>
+                {title && (
+                    <div className="hidden md:flex min-w-0 items-center">
+                        <div className="w-px h-6 bg-slate-200 dark:bg-slate-700 mr-4" />
+                        <h1 className="truncate text-base font-semibold text-slate-800 dark:text-slate-200">
+                            {title}
+                        </h1>
+                    </div>
+                )}
             </div>
 
-            {/* Right Section */}
-            <div className="flex items-center gap-2">
+            {/* Right Section. On a phone these get a second row, so the outlet, bell and avatar stay on screen. */}
+            <div className="order-last flex w-full flex-wrap items-center justify-end gap-2 md:order-none md:w-auto md:flex-nowrap">
                 <ClockButton />
                 <OutletSwitcher outlet={auth?.currentOutlet} outlets={auth?.outlets} locked={auth?.outletLocked} />
                 {/* Tour Guide */}
@@ -121,12 +111,14 @@ export default function Navbar({ toggleSidebar, themeSwitcher, darkMode }) {
                         <IconMoon size={20} strokeWidth={1.5} />
                     )}
                 </button>
+            </div>
 
+            <div className="flex shrink-0 items-center gap-2">
                 {/* Notifications */}
                 <Notification />
 
                 {/* Divider */}
-                <div className="w-px h-8 bg-slate-200 dark:bg-slate-700 mx-1" />
+                <div className="hidden md:block w-px h-8 bg-slate-200 dark:bg-slate-700 mx-1" />
 
                 {/* User Dropdown */}
                 <AuthDropdown auth={auth} isMobile={isMobile} />
