@@ -2466,13 +2466,20 @@
             "super-admin": "Super Admin",
             "manager": "Manager",
             "cashier": "Cashier",
-            "finance": "Finance"
+            "finance": "Finance",
+            "permissions-access": "Permission list access"
+        },
+        "permissionNames": {
+            "attendance-manage": "Attendance: manage records"
         },
         "workRoles": "Work roles",
         "moduleRoles": "Access by module",
         "userRoles": "Roles",
         "extraRoles": "Extra access by module",
         "defaultOutlet": "Main outlet (optional)",
+        "selectArea": "Select all {{area}}",
+        "noDefaultOutlet": "None",
+        "noGroupFound": "No access groups found.",
         "pickPermissions": "Choose permissions",
         "searchPermissions": "Search permissions…",
         "selected": "Permissions selected: {{n}}",

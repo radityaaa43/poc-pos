@@ -70,9 +70,11 @@ export default function Index() {
                         <IconDatabaseOff size={32} className="text-slate-400" strokeWidth={1.5} />
                     </div>
                     <h3 className="text-lg font-medium text-slate-800 dark:text-slate-200 mb-1">
-                        {t("access.noPermissions")}
+                        {permissions.length > 0 ? t("access.noPermissionFound") : t("access.noPermissions")}
                     </h3>
-                    <p className="text-sm text-slate-500 dark:text-slate-400">{t("access.noPermissionFound")}</p>
+                    {permissions.length === 0 && (
+                        <p className="text-sm text-slate-500 dark:text-slate-400">{t("access.noPermissionFound")}</p>
+                    )}
                 </div>
             )}
         </>

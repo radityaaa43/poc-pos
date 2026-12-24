@@ -25,7 +25,7 @@ function RoleCard({ role, onEdit, onDelete, canUpdate, canDelete }) {
     const { t } = useTranslation();
 
     return (
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden hover:shadow-lg transition-all">
+        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden hover:shadow-lg transition-all flex flex-col">
             {/* Header */}
             <div className="p-5 border-b border-slate-100 dark:border-slate-800">
                 <div className="flex items-center gap-3">
@@ -44,12 +44,11 @@ function RoleCard({ role, onEdit, onDelete, canUpdate, canDelete }) {
             </div>
 
             {/* Permissions */}
-            <div className="p-4 bg-slate-50 dark:bg-slate-800/50">
-                <div className="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto scrollbar-thin">
+            <div className="flex-1 p-4 bg-slate-50 dark:bg-slate-800/50">
+                <div className="flex flex-wrap gap-1.5">
                     {role.permissions.slice(0, 8).map((permission, index) => (
                         <span
                             key={index}
-                            title={permission.name}
                             className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium rounded-full bg-accent-100 dark:bg-accent-900/50 text-accent-700 dark:text-accent-400"
                         >
                             <IconShield size={10} />
@@ -308,20 +307,24 @@ export default function Index() {
                         />
                     </div>
                     <h3 className="text-lg font-medium text-slate-800 dark:text-slate-200 mb-1">
-                        {t("access.noGroups")}
+                        {roles.length > 0 ? t("access.noGroupFound") : t("access.noGroups")}
                     </h3>
-                    <p className="text-sm text-slate-500 dark:text-slate-400 mb-4">
-                        {t("access.noGroupsHint")}
-                    </p>
-                    <Button
-                        type={"button"}
-                        icon={<IconCirclePlus size={18} />}
-                        className={
-                            "bg-primary-500 hover:bg-primary-600 text-white"
-                        }
-                        label={t("access.addGroup")}
-                        onClick={() => setData("isOpen", true)}
-                    />
+                    {roles.length === 0 && (
+                        <>
+                            <p className="text-sm text-slate-500 dark:text-slate-400 mb-4">
+                                {t("access.noGroupsHint")}
+                            </p>
+                            <Button
+                                type={"button"}
+                                icon={<IconCirclePlus size={18} />}
+                                className={
+                                    "bg-primary-500 hover:bg-primary-600 text-white"
+                                }
+                                label={t("access.addGroup")}
+                                onClick={() => setData("isOpen", true)}
+                            />
+                        </>
+                    )}
                 </div>
             )}
 

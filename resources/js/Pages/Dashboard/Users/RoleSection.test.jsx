@@ -34,7 +34,8 @@ describe("Role section of the user forms", () => {
         render(<Create />);
 
         expect(screen.getByRole("heading", { name: "Peran" })).toBeInTheDocument();
-        expect(screen.getByRole("combobox", { name: "Outlet utama (opsional)" })).toBeInTheDocument();
+        expect(screen.getByRole("combobox", { name: "Outlet utama (opsional)" })).toHaveDisplayValue("Tidak ada");
+        expect(screen.getByRole("group", { name: "Peran" })).toContainElement(box("Kasir"));
         expect(section().open).toBe(false);
         expect(box("Manajer").closest("details")).toBeNull();
         expect(box("Akses Produk").closest("details")).toBe(section());
@@ -57,6 +58,7 @@ describe("Role section of the user forms", () => {
         render(<Edit />);
 
         expect(section().open).toBe(true);
+        expect(screen.getByRole("combobox", { name: "Outlet utama (opsional)" })).toHaveDisplayValue("Tidak ada");
         expect(box("Akses Produk")).toBeChecked();
         // Unticking the last module set leaves the section as the user had it.
         await userEvent.click(box("Akses Produk"));

@@ -40,5 +40,6 @@ describe("Permissions page", () => {
         await userEvent.clear(search);
         await userEvent.type(search, "tidak ada");
         expect(screen.getByText("Hak akses tidak ditemukan.")).toBeInTheDocument();
+        expect(screen.queryByText("Belum Ada Hak Akses")).not.toBeInTheDocument();
     });
 });

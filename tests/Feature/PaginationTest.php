@@ -144,12 +144,18 @@ class PaginationTest extends TestCase
         $admin->assignRole(Role::firstOrCreate(['name' => 'super-admin', 'guard_name' => 'web']));
         foreach (range(1, 12) as $i) {
             Permission::create(['name' => 'extra-'.$i, 'guard_name' => 'web']);
-            Role::create(['name' => 'extra-role-'.$i, 'guard_name' => 'web']);
+            Role::create(['name' => 'extra-role-'.$i, 'guard_name' => 'web'])->givePermissionTo('extra-'.$i);
         }
 
         $this->actingAs($admin)->get('/dashboard/permissions?per_page=5&search=extra-1')
             ->assertInertia(fn ($page) => $page->has('permissions', Permission::count()));
         $this->actingAs($admin)->get('/dashboard/roles?per_page=5&search=extra-role-1')
-            ->assertInertia(fn ($page) => $page->has('roles', Role::count())->has('permissions', Permission::count()));
+            ->assertInertia(fn ($page) => $page->has('roles', Role::count())->has('permissions', Permission::count())
+                // A role's permissions carry what the page shows and nothing more.
+                ->where('roles', function ($roles) {
+                    $held = collect($roles)->flatMap(fn ($role) => $role['permissions']);
+
+                    return $held->isNotEmpty() && $held->every(fn ($permission) => ! isset($permission['guard_name']));
+                }));
     }
 }

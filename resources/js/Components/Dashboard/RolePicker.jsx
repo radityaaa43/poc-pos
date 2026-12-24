@@ -29,19 +29,23 @@ export default function RolePicker({ roles, selected, onChange, errors }) {
 
     return (
         <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6">
-            <h3 className="text-sm font-semibold text-slate-700 dark:text-slate-300 mb-4 flex items-center gap-2">
-                <IconShield size={16} />
-                {t("access.userRoles")}
-            </h3>
-            <div className="flex flex-wrap gap-4">{work.map(option)}</div>
-            {modules.length > 0 && (
-                <details open={open} className="mt-4">
-                    <summary className="cursor-pointer rounded-lg py-1 text-sm font-medium text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 dark:text-slate-300">
-                        {t("access.extraRoles")}
-                    </summary>
-                    <div className="mt-3 flex flex-wrap gap-4">{modules.map(option)}</div>
-                </details>
-            )}
+            <fieldset>
+                <legend className="mb-4">
+                    <h3 className="text-sm font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-2">
+                        <IconShield size={16} />
+                        {t("access.userRoles")}
+                    </h3>
+                </legend>
+                <div className="flex flex-wrap gap-4">{work.map(option)}</div>
+                {modules.length > 0 && (
+                    <details open={open} className="mt-4">
+                        <summary className="cursor-pointer rounded-lg py-1 text-sm font-medium text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 dark:text-slate-300">
+                            {t("access.extraRoles")}
+                        </summary>
+                        <div className="mt-3 flex flex-wrap gap-4">{modules.map(option)}</div>
+                    </details>
+                )}
+            </fieldset>
             <InputError message={errors} />
         </div>
     );

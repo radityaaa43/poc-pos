@@ -43,18 +43,20 @@ export default function PermissionPicker({ permissions, selected, onChange, erro
                 {t("access.selected", { n: selected.length })}
             </p>
             <div className="max-h-[45vh] space-y-3 overflow-y-auto rounded-xl border border-slate-200 p-3 dark:border-slate-700">
-                {groups.map(({ area, label, items, shown }) => {
-                    const picked = items.filter((item) => chosen.has(item.id)).length;
+                {groups.map(({ area, label, shown }) => {
+                    // Only what is on screen: a search must not grant what it hides.
+                    const picked = shown.filter((item) => chosen.has(item.id)).length;
 
                     return (
                         <div key={area}>
                             <Checkbox
                                 label={<span className="inline-block py-0.5 font-semibold">{label}</span>}
-                                checked={picked === items.length}
+                                aria-label={t("access.selectArea", { area: label })}
+                                checked={picked === shown.length}
                                 ref={(input) => {
-                                    if (input) input.indeterminate = picked > 0 && picked < items.length;
+                                    if (input) input.indeterminate = picked > 0 && picked < shown.length;
                                 }}
-                                onChange={(e) => toggle(items, e.target.checked)}
+                                onChange={(e) => toggle(shown, e.target.checked)}
                             />
                             <div className="grid grid-cols-1 gap-x-4 pl-6 sm:grid-cols-2">
                                 {shown.map((item) => (

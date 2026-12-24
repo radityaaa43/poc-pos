@@ -2466,13 +2466,20 @@
             "super-admin": "Super Admin",
             "manager": "Manajer",
             "cashier": "Kasir",
-            "finance": "Keuangan"
+            "finance": "Keuangan",
+            "permissions-access": "Akses Daftar Hak Akses"
+        },
+        "permissionNames": {
+            "attendance-manage": "Absensi: kelola catatan"
         },
         "workRoles": "Peran Kerja",
         "moduleRoles": "Akses per Modul",
         "userRoles": "Peran",
         "extraRoles": "Akses tambahan per modul",
         "defaultOutlet": "Outlet utama (opsional)",
+        "selectArea": "Pilih semua {{area}}",
+        "noDefaultOutlet": "Tidak ada",
+        "noGroupFound": "Akses group tidak ditemukan.",
         "pickPermissions": "Pilih hak akses",
         "searchPermissions": "Cari hak akses…",
         "selected": "{{n}} hak akses dipilih",

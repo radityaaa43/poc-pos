@@ -14,6 +14,8 @@ export function permissionParts(name) {
 }
 
 export function permissionLabel(name, t) {
+    // The few that read badly when composed have their own wording; so does roleLabel.
+    if (i18n.exists(`access.permissionNames.${name}`)) return t(`access.permissionNames.${name}`);
     const parts = permissionParts(name);
     if (!parts) return name;
     return t("access.permission", { area: t(`access.areas.${parts.area}`), action: t(`access.actions.${parts.action}`) });
@@ -25,7 +27,7 @@ export function isModuleRole(name) {
 }
 
 export function roleLabel(name, t) {
-    if (BUILT_IN_ROLES.includes(name)) return t(`access.roles.${name}`);
+    if (i18n.exists(`access.roles.${name}`)) return t(`access.roles.${name}`);
     const parts = permissionParts(name);
     if (parts?.action === "access") return t("access.moduleRole", { area: t(`access.areas.${parts.area}`) });
     return permissionLabel(name, t);

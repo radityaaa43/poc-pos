@@ -21,7 +21,7 @@ class RoleController extends Controller
     {
         // Whole list: the page groups and searches by labels only the browser has.
         $roles = Role::query()
-            ->with('permissions')
+            ->with('permissions:id,name')
             ->select('id', 'name')
             ->latest()
             ->get();

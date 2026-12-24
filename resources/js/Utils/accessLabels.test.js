@@ -21,6 +21,8 @@ describe("access labels", () => {
         expect(seeded.filter((name) => permissionParts(name) === null)).toEqual([]);
         // Two permissions must not read the same.
         expect(new Set(seeded.map((name) => permissionLabel(name, t))).size).toBe(seeded.length);
+        const roles = ["super-admin", "manager", "cashier", "finance", ...new Set(singleArea)];
+        expect(new Set(roles.map((name) => roleLabel(name, t))).size).toBe(roles.length);
     });
 
     it("reads by area and action, and falls back to the technical name", () => {
@@ -41,6 +43,14 @@ describe("access labels", () => {
         expect(roleLabel("products-access", t)).toBe("Akses Produk");
         expect(roleLabel("stock-waste-approve", t)).toBe("Waste: setujui");
         expect(roleLabel("kepala gudang", t)).toBe("kepala gudang");
+    });
+
+    it("has its own wording where area and action read badly", async () => {
+        expect(roleLabel("permissions-access", t)).toBe("Akses Daftar Hak Akses");
+        expect(permissionLabel("attendance-manage", t)).toBe("Absensi: kelola catatan");
+        await i18n.changeLanguage("en");
+        expect(roleLabel("permissions-access", t)).toBe("Permission list access");
+        expect(permissionLabel("attendance-manage", t)).toBe("Attendance: manage records");
     });
 
     it("treats every seeded single-area role as one, and no work role", () => {

@@ -170,7 +170,7 @@ export default function Create() {
                         </div>
                         <div className="mt-4">
                             <Select id="default_outlet_id" label={t("access.defaultOutlet")} value={data.default_outlet_id ?? ""} onChange={(event) => setData("default_outlet_id", event.target.value ? Number(event.target.value) : null)}>
-                                <option value="">Outlet default (opsional)</option>
+                                <option value="">{t("access.noDefaultOutlet")}</option>
                                 {outlets.map((outlet) => <option key={outlet.id} value={outlet.id}>{outlet.name}</option>)}
                             </Select>
                         </div>
