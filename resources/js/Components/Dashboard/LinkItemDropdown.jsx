@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { Link, usePage } from "@inertiajs/react";
 import {
     IconChevronDown,
@@ -8,7 +8,6 @@ import {
 import { isSuperAdmin } from "@/Utils/authorization";
 
 export default function LinkItemDropdown({ icon, title, data, access, sidebarOpen, ...props }) {
-    const { url } = usePage();
     const { auth } = usePage().props;
     const superAdmin = isSuperAdmin(auth);
 
@@ -17,10 +16,12 @@ export default function LinkItemDropdown({ icon, title, data, access, sidebarOpe
         [data, superAdmin]
     );
 
-    // Auto-open dropdown when current URL is inside this submenu
-    const [isOpen, setIsOpen] = useState(() =>
-        visibleItems.some((item) => url === item.href)
-    );
+    // Open while the current page is inside this submenu, also when a later visit lands there
+    const hasCurrent = visibleItems.some((item) => item.active);
+    const [isOpen, setIsOpen] = useState(hasCurrent);
+    useEffect(() => {
+        if (hasCurrent) setIsOpen(true);
+    }, [hasCurrent]);
 
     const canRenderParent = superAdmin || access === true || visibleItems.length > 0;
 
@@ -29,12 +30,19 @@ export default function LinkItemDropdown({ icon, title, data, access, sidebarOpe
     }
 
     const buttonClass = sidebarOpen
-        ? "min-w-full flex items-center font-medium gap-x-3.5 px-4 py-3 hover:border-r-2 capitalize hover:cursor-pointer text-sm justify-between text-gray-500 hover:border-r-gray-700 hover:text-gray-900 dark:text-gray-500 dark:hover:border-r-gray-50 dark:hover:text-gray-100"
-        : "min-w-full flex justify-center py-3 hover:border-r-2 hover:cursor-pointer text-gray-500 hover:border-r-gray-700 hover:text-gray-900 dark:text-gray-500 dark:hover:border-r-gray-50 dark:hover:text-gray-100";
+        ? "min-w-full flex items-center font-medium gap-x-3.5 px-4 py-3 hover:border-r-2 capitalize hover:cursor-pointer text-sm justify-between text-slate-600 hover:border-r-slate-700 hover:text-slate-900 dark:text-slate-400 dark:hover:border-r-slate-50 dark:hover:text-slate-100"
+        : "min-w-full flex justify-center py-3 hover:border-r-2 hover:cursor-pointer text-slate-600 hover:border-r-slate-700 hover:text-slate-900 dark:text-slate-400 dark:hover:border-r-slate-50 dark:hover:text-slate-100";
 
     return (
         <>
-            <button className={buttonClass} onClick={() => setIsOpen(!isOpen)}>
+            <button
+                type="button"
+                className={buttonClass}
+                onClick={() => setIsOpen(!isOpen)}
+                aria-expanded={isOpen}
+                aria-label={sidebarOpen ? undefined : title}
+                title={sidebarOpen ? undefined : title}
+            >
                 {sidebarOpen ? (
                     <>
                         <div className="flex items-center gap-x-3.5">
@@ -65,13 +73,17 @@ export default function LinkItemDropdown({ icon, title, data, access, sidebarOpe
                                 setIsOpen(false);
                             }
                         }}
+                        aria-current={item.active ? "page" : undefined}
+                        aria-label={sidebarOpen ? undefined : item.title}
+                        title={sidebarOpen ? undefined : item.title}
                         className={`${
-                            url === item.href &&
-                            "border-r-2 border-r-gray-400 bg-gray-100 text-gray-700 dark:border-r-gray-500 dark:bg-gray-900 dark:text-white"
+                            item.active
+                                ? "border-r-2 border-r-primary-500 bg-primary-50 !text-primary-700 dark:bg-primary-950/50 dark:!text-primary-400"
+                                : ""
                         } ${
                             sidebarOpen
-                                ? "min-w-full flex items-center font-medium gap-x-3.5 px-5 py-3 hover:border-r-2 capitalize hover:cursor-pointer text-sm line-clamp-1 text-gray-500 hover:border-r-gray-700 hover:text-gray-900 dark:text-gray-500 dark:hover:border-r-gray-50 dark:hover:text-gray-100"
-                                : "min-w-full flex justify-center py-3 hover:border-r-2 hover:cursor-pointer text-gray-500 hover:border-r-gray-700 hover:text-gray-900 dark:text-gray-500 dark:hover:border-r-gray-50 dark:hover:text-gray-100"
+                                ? "min-w-full flex items-center font-medium gap-x-3.5 px-5 py-3 hover:border-r-2 capitalize hover:cursor-pointer text-sm line-clamp-1 text-slate-600 hover:border-r-slate-700 hover:text-slate-900 dark:text-slate-400 dark:hover:border-r-slate-50 dark:hover:text-slate-100"
+                                : "min-w-full flex justify-center py-3 hover:border-r-2 hover:cursor-pointer text-slate-600 hover:border-r-slate-700 hover:text-slate-900 dark:text-slate-400 dark:hover:border-r-slate-50 dark:hover:text-slate-100"
                         }`}
                         {...props}
                     >

@@ -5,7 +5,7 @@ import toast from "react-hot-toast";
 import { IconClockCheck, IconClockOff } from "@tabler/icons-react";
 
 // Clock in/out for the signed-in user at the current outlet (REQ-015). Hidden without the permission or an outlet.
-export default function ClockButton() {
+export default function ClockButton({ compact = false }) {
     const { t } = useTranslation();
     const { auth } = usePage().props;
     const [sending, setSending] = useState(false);
@@ -33,13 +33,15 @@ export default function ClockButton() {
     };
 
     const buttonClass =
-        "inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60 sm:text-sm";
+        "inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60 sm:text-sm";
+    // A compact bar shows the icon only on a phone; the text stays for screen readers.
+    const textClass = compact ? "sr-only sm:not-sr-only" : "";
 
     return (
         <div data-testid="attendance-clock" className="flex items-center gap-2">
             {open ? (
                 <>
-                    <span className="text-xs text-slate-500 dark:text-slate-400">
+                    <span className={`text-xs text-slate-500 dark:text-slate-400 ${textClass}`}>
                         {t("attendance.inSince", { time: open.since })}
                     </span>
                     <button
@@ -49,7 +51,7 @@ export default function ClockButton() {
                         className={`${buttonClass} bg-amber-100 text-amber-800 hover:bg-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:hover:bg-amber-950/60`}
                     >
                         <IconClockOff size={16} />
-                        {t("attendance.clockOut")}
+                        <span className={textClass}>{t("attendance.clockOut")}</span>
                     </button>
                 </>
             ) : (
@@ -60,7 +62,7 @@ export default function ClockButton() {
                     className={`${buttonClass} bg-emerald-100 text-emerald-800 hover:bg-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:hover:bg-emerald-950/60`}
                 >
                     <IconClockCheck size={16} />
-                    {t("attendance.clockIn")}
+                    <span className={textClass}>{t("attendance.clockIn")}</span>
                 </button>
             )}
         </div>

@@ -2,10 +2,12 @@ import Button from '@/Components/Dashboard/Button';
 import Input from '@/Components/Dashboard/Input';
 import InputError from '@/Components/Dashboard/InputError';
 import { useForm, usePage } from '@inertiajs/react';
+import { useTranslation } from 'react-i18next';
 import { Transition } from '@headlessui/react';
 import { useEffect, useState } from 'react';
 
 export default function UpdateProfileInformation({ className = '' }) {
+    const { t } = useTranslation();
     const user = usePage().props.auth.user;
 
     const { data, setData, patch, errors, processing, recentlySuccessful, reset } = useForm({
@@ -38,17 +40,17 @@ export default function UpdateProfileInformation({ className = '' }) {
     return (
         <section className={className}>
             <header>
-                <h2 className="text-lg font-medium text-gray-900">Profile Information</h2>
+                <h2 className="text-lg font-medium text-slate-800 dark:text-slate-200">{t('profile.info.title')}</h2>
 
-                <p className="mt-1 text-sm text-gray-600">
-                    Update your account's profile information and email address.
+                <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                    {t('profile.info.description')}
                 </p>
             </header>
 
             <form onSubmit={submit} className="mt-6 space-y-6">
                 <Input
                     id="name"
-                    label="Name"
+                    label={t('common.labels.name')}
                     value={data.name}
                     onChange={(e) => setData('name', e.target.value)}
                     required
@@ -59,7 +61,7 @@ export default function UpdateProfileInformation({ className = '' }) {
 
                 <Input
                     id="email"
-                    label="Email"
+                    label={t('profile.info.email')}
                     type="email"
                     value={data.email}
                     onChange={(e) => setData('email', e.target.value)}
@@ -74,11 +76,11 @@ export default function UpdateProfileInformation({ className = '' }) {
                     </label>
 
                     <div className="flex items-center gap-4 mt-2">
-                        <div className="w-16 h-16 rounded-full bg-gray-200 flex items-center justify-center overflow-hidden">
+                        <div className="w-16 h-16 shrink-0 rounded-full bg-slate-200 dark:bg-slate-700 flex items-center justify-center overflow-hidden">
                             {preview ? (
                                 <img src={preview} alt="Preview" className="w-full h-full object-cover" />
                             ) : (
-                                <span className="text-lg font-semibold text-gray-600">
+                                <span className="text-lg font-semibold text-slate-600 dark:text-slate-300">
                                     {user.name?.charAt(0)?.toUpperCase() || '?'}
                                 </span>
                             )}
@@ -87,6 +89,7 @@ export default function UpdateProfileInformation({ className = '' }) {
                             id="avatar"
                             type="file"
                             accept="image/*"
+                            className="min-w-0 flex-1 text-sm text-slate-500 dark:text-slate-400"
                             onChange={(e) => {
                                 const file = e.target.files[0];
                                 if (file) {
@@ -100,7 +103,7 @@ export default function UpdateProfileInformation({ className = '' }) {
                 </div>
 
                 <div className="flex items-center gap-4">
-                    <Button type="submit" label="Save" disabled={processing} className="bg-primary-600 text-white hover:bg-primary-700 disabled:opacity-50" />
+                    <Button type="submit" label={t('common.buttons.save')} disabled={processing} className="bg-primary-600 text-white hover:bg-primary-700 disabled:opacity-50" />
 
                     <Transition
                         show={recentlySuccessful}
@@ -109,7 +112,7 @@ export default function UpdateProfileInformation({ className = '' }) {
                         leave="transition ease-in-out"
                         leaveTo="opacity-0"
                     >
-                        <p className="text-sm text-gray-600">Saved.</p>
+                        <p className="text-sm text-slate-500 dark:text-slate-400">{t('profile.saved')}</p>
                     </Transition>
                 </div>
             </form>
