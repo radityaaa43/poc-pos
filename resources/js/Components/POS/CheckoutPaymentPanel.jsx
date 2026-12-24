@@ -468,7 +468,7 @@ export default function CheckoutPaymentPanel({
                                             <p className="text-sm font-semibold text-slate-800 dark:text-white">
                                                 Pembayaran Tunai
                                             </p>
-                                            <p className="text-xs text-slate-500 dark:text-slate-400">
+                                            <p className="text-xs text-slate-600 dark:text-slate-400">
                                                 Total tagihan {formatPrice(payable)}
                                             </p>
                                         </div>

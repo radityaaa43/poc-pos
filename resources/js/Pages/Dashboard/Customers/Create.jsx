@@ -141,7 +141,7 @@ export default function Create() {
                                     <p className="text-sm font-semibold text-slate-900 dark:text-white">
                                         Aktivasi Loyalty Member
                                     </p>
-                                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                                    <p className="text-xs text-slate-600 dark:text-slate-400">
                                         Member mendapat poin, voucher, dan harga khusus.
                                     </p>
                                 </div>

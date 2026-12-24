@@ -176,7 +176,7 @@ export default function Edit({ customer }) {
                                     <p className="text-sm font-semibold text-slate-900 dark:text-white">
                                         Status Loyalty
                                     </p>
-                                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                                    <p className="text-xs text-slate-600 dark:text-slate-400">
                                         Member code: {customer.member_code || "-"} | poin saat ini: {customer.loyalty_points || 0}
                                     </p>
                                 </div>
