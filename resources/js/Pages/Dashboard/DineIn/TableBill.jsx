@@ -11,6 +11,7 @@ import { cashAdjustment } from "@/Utils/cashRounding";
 import ItemSplitPanel from "@/Components/Dine/ItemSplitPanel";
 import LateRefundBadge from "@/Pages/Dashboard/Transactions/LateRefundBadge";
 import { useAuthorization } from "@/Utils/authorization";
+import useConfirm from "@/Components/Dashboard/ConfirmDialog";
 
 const formatCurrency = (value = 0) =>
     new Intl.NumberFormat("id-ID", {
@@ -45,6 +46,7 @@ const PART_STATUS = {
 
 /** A table's unpaid bills, its equal split, per-part payment (#427; #429 gateway/transfer) and tables paid together (#430). */
 export default function TableBill({ table, tables = [], otherTables = [], selected = [], bills = [], split = null, total = 0, flash = {}, lines = [], gateways = {}, bankAccounts = [], togetherTransfers = [] }) {
+    const [confirm, confirmDialog] = useConfirm();
     const { t } = useTranslation();
     const online = useOnlineStatus();
     // REQ-010: a cash part is paid at the outlet's rounded due; the server computes the change the same way.
@@ -129,8 +131,14 @@ export default function TableBill({ table, tables = [], otherTables = [], select
         );
     };
 
-    const cancelSplit = () => {
-        if (!window.confirm(t("dine.tableBill.confirmCancelSplit"))) return;
+    const cancelSplit = async () => {
+        const confirmed = await confirm({
+            title: t("dine.tableBill.confirmCancelSplit"),
+            confirmText: t("dine.tableBill.cancelSplit"),
+            cancelText: t("common.buttons.back"),
+            danger: true,
+        });
+        if (!confirmed) return;
         router.delete(route("dine.table-bill.cancel", split.id), { preserveScroll: true, onError: refuse });
     };
 
@@ -782,6 +790,7 @@ export default function TableBill({ table, tables = [], otherTables = [], select
                     onClose={() => setPayBill(null)}
                 />
             )}
+            {confirmDialog}
         </>
     );
 }

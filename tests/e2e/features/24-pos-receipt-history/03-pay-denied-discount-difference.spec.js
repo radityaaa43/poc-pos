@@ -8,8 +8,8 @@ const manager = roles.find((role) => role.key === 'manager');
 async function deny(page, invoice) {
     await page.goto('/dashboard/discount-approvals');
     const card = page.locator('div').filter({ hasText: invoice }).filter({ has: page.getByRole('button', { name: 'Tolak' }) }).last();
-    page.once('dialog', (dialog) => dialog.accept());
     await card.getByRole('button', { name: 'Tolak' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Tolak', exact: true }).click();
     await expect(page.getByText(invoice)).toHaveCount(0);
 }
 

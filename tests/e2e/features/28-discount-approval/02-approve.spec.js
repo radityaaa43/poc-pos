@@ -23,11 +23,9 @@ test.describe('28-discount-approval', () => {
         await expect(card).toContainText(/Diskon:\s*Rp\s*5\.000/);
         await expect(card).toContainText(/Total:\s*Rp\s*15\.000/);
 
-        page.once('dialog', (dialog) => {
-            expect(dialog.message()).toBe(`Setujui diskon transaksi ${invoice}?`);
-            return dialog.accept();
-        });
         await card.getByRole('button', { name: 'Setujui' }).click();
+        await expect(page.getByRole('dialog')).toContainText(`Setujui diskon transaksi ${invoice}?`);
+        await page.getByRole('dialog').getByRole('button', { name: 'Setujui', exact: true }).click();
         await expect(page.getByText(invoice)).toHaveCount(0);
 
         // Side effect: the sale is settled with the discount kept.

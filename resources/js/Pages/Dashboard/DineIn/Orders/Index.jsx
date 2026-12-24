@@ -16,7 +16,10 @@ import {
 import Table from "@/Components/Dashboard/Table";
 import { useAuthorization } from "@/Utils/authorization";
 import MoveTableModal from "@/Components/Dine/MoveTableModal";
+import Modal from "@/Components/Dashboard/Modal";
+import Input from "@/Components/Dashboard/Input";
 import toast from "react-hot-toast";
+import useConfirm from "@/Components/Dashboard/ConfirmDialog";
 
 const STATUS_CONFIG = {
     submitted: { label: "Menunggu", color: "bg-warning-100 text-warning-700 dark:bg-warning-900/50 dark:text-warning-400", icon: IconClock },
@@ -58,17 +61,25 @@ export default function Index({ orders }) {
     const canMove = can("dine-orders-move");
     const [view, setView] = useState("all");
     const [moveOrder, setMoveOrder] = useState(null);
+    const [rejecting, setRejecting] = useState(null); // { order, reason } while the reason is asked
+    const [confirm, confirmDialog] = useConfirm();
     const visibleOrders = orders.filter(VIEWS.find((item) => item.key === view).match);
 
-    const handleAccept = (order) => {
+    const handleAccept = async (order) => {
         // #443 AC-17: a reserved table is warned about, and accepting is still allowed.
         const reservation = order.table?.reservation;
         const warning = reservation
             ? `${reservation.name
                 ? t("dine.reservationWarning.own", { name: reservation.name, time: reservation.time })
-                : t("dine.reservationWarning.outlet", { outlet: reservation.outlet, time: reservation.time })}\n\n`
+                : t("dine.reservationWarning.outlet", { outlet: reservation.outlet, time: reservation.time })}`
             : "";
-        if (!confirm(`${warning}Terima pesanan ini dan lanjutkan ke kasir?`)) return;
+        const confirmed = await confirm({
+            title: "Terima pesanan ini dan lanjutkan ke kasir?",
+            text: warning,
+            confirmText: "Terima",
+            cancelText: "Batal",
+        });
+        if (!confirmed) return;
         router.post(
             route("dine-orders.accept", order.id),
             {},
@@ -94,9 +105,10 @@ export default function Index({ orders }) {
         );
     };
 
-    const handleReject = (order) => {
-        const reason = prompt("Alasan penolakan (opsional):");
-        if (reason === null) return;
+    const submitReject = (e) => {
+        e.preventDefault();
+        const { order, reason } = rejecting;
+        setRejecting(null);
         router.post(
             route("dine-orders.reject", order.id),
             { reason },
@@ -233,7 +245,7 @@ export default function Index({ orders }) {
                                                         className={
                                                             "border border-danger-200 text-danger-600 hover:bg-danger-50 dark:border-danger-800 dark:text-danger-400"
                                                         }
-                                                        onClick={() => handleReject(order)}
+                                                        onClick={() => setRejecting({ order, reason: "" })}
                                                     />
                                                 </>
                                             )}
@@ -308,6 +320,20 @@ export default function Index({ orders }) {
             )}
 
             {moveOrder && <MoveTableModal order={moveOrder} onClose={() => setMoveOrder(null)} />}
+            <Modal show={rejecting !== null} title="Tolak pesanan ini?" maxWidth="md" onClose={() => setRejecting(null)}>
+                <form onSubmit={submitReject} className="space-y-4">
+                    <Input
+                        label="Alasan penolakan (opsional)"
+                        value={rejecting?.reason ?? ""}
+                        onChange={(e) => setRejecting({ ...rejecting, reason: e.target.value })}
+                    />
+                    <div className="flex justify-end gap-2">
+                        <button type="button" onClick={() => setRejecting(null)} className="inline-flex items-center justify-center rounded-xl px-4 py-2.5 text-sm font-medium transition-colors border border-slate-200 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800">Batal</button>
+                        <button type="submit" className="inline-flex items-center justify-center rounded-xl px-4 py-2.5 text-sm font-medium transition-colors bg-danger-600 text-white hover:bg-danger-700">Tolak Pesanan</button>
+                    </div>
+                </form>
+            </Modal>
+            {confirmDialog}
         </>
     );
 }

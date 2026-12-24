@@ -18,8 +18,8 @@ test.describe('38-dine-orders-queue', () => {
         const page = await asRole(manager);
         await page.goto('/dashboard/dine-orders');
         const card = page.locator('div.rounded-2xl', { hasText: table_name });
-        page.once('dialog', (confirm) => confirm.accept());
         await card.getByRole('button', { name: 'Terima' }).click();
+        await page.getByRole('dialog').getByRole('button', { name: 'Terima', exact: true }).click();
 
         // Served and still unpaid; nothing went to the kitchen, nothing is owed on credit.
         await expect.poll(() => arrange('dine.order-state', { access_token }).status, { timeout: 30_000 }).toBe('served');

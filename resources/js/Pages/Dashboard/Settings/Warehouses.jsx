@@ -11,8 +11,10 @@ import {
 import toast from "react-hot-toast";
 import { useAuthorization } from "@/Utils/authorization";
 import Input from "@/Components/Dashboard/Input";
+import useConfirm from "@/Components/Dashboard/ConfirmDialog";
 
 export default function Warehouses({ warehouses = [] }) {
+    const [confirm, confirmDialog] = useConfirm();
     const { flash } = usePage().props;
     const { can } = useAuthorization();
     const canCreate = can("warehouses-create");
@@ -76,8 +78,14 @@ export default function Warehouses({ warehouses = [] }) {
         }
     };
 
-    const handleDelete = (w) => {
-        if (!confirm(`Hapus gudang ${w.name}?`)) return;
+    const handleDelete = async (w) => {
+        const confirmed = await confirm({
+            title: `Hapus gudang ${w.name}?`,
+            confirmText: "Hapus",
+            cancelText: "Batal",
+            danger: true,
+        });
+        if (!confirmed) return;
         router.delete(route("settings.warehouses.destroy", w.id));
     };
 
@@ -282,6 +290,7 @@ export default function Warehouses({ warehouses = [] }) {
                     </div>
                 )}
             </div>
+            {confirmDialog}
         </>
     );
 }

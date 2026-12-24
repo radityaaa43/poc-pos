@@ -15,8 +15,8 @@ test.describe('39-dine-orders-roles', () => {
         const card = page.locator('div.rounded-2xl', { hasText: table_name });
         await expect(card).toContainText('Menunggu');
 
-        page.once('dialog', (confirm) => confirm.accept());
         await card.getByRole('button', { name: 'Terima' }).click();
+        await page.getByRole('dialog').getByRole('button', { name: 'Terima', exact: true }).click();
         await expect(card).toContainText('Menunggu Pembayaran');
         expect(arrange('dine.order-state', { access_token, product_id })).toMatchObject({ status: 'accepted', product_stock: 4, warehouse_stock: 4 });
 
@@ -33,8 +33,8 @@ test.describe('39-dine-orders-roles', () => {
         const page = await asRole(dineOrders);
         await page.goto('/dashboard/dine-orders');
         const card = page.locator('div.rounded-2xl', { hasText: table_name });
-        page.once('dialog', (prompt) => prompt.accept(''));
         await card.getByRole('button', { name: 'Tolak' }).click();
+        await page.getByRole('dialog').getByRole('button', { name: 'Tolak Pesanan', exact: true }).click();
 
         await expect(card).toHaveCount(0);
         expect(arrange('dine.order-state', { access_token })).toMatchObject({ status: 'rejected' });

@@ -1,27 +1,48 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Head, Link, router, usePage } from "@inertiajs/react";
 import DashboardLayout from "@/Layouts/DashboardLayout";
 import { IconArrowLeft, IconTrash, IconPlus } from "@tabler/icons-react";
 import toast from "react-hot-toast";
+import useConfirm from "@/Components/Dashboard/ConfirmDialog";
+import Modal from "@/Components/Dashboard/Modal";
+import Input from "@/Components/Dashboard/Input";
 
 const formatPrice = (v = 0) => Number(v).toLocaleString("id-ID");
 
 export default function PriceListItems({ priceList, products }) {
     const { flash } = usePage().props;
     const [search, setSearch] = useState("");
-    if (flash?.success) toast.success(flash.success);
+    const [priceForm, setPriceForm] = useState(null); // { product, price, error } while the price is asked
+    const [confirm, confirmDialog] = useConfirm();
+    useEffect(() => {
+        if (flash?.success) toast.success(flash.success);
+    }, [flash]);
 
     const filtered = products.filter(p => p.title.toLowerCase().includes(search.toLowerCase()) || (p.sku || "").includes(search));
     const existingProductIds = priceList.items.map(i => i.product_id);
 
-    const addPrice = (product) => {
-        const price = prompt(`Harga untuk ${product.title}:`, String(product.sell_price));
-        if (price === null) return;
-        router.post(route("price-lists.items.update", priceList.id), { product_id: product.id, price: parseInt(price) });
+    const addPrice = (product) => setPriceForm({ product, price: String(product.sell_price) });
+
+    const submitPrice = (e) => {
+        e.preventDefault();
+        router.post(
+            route("price-lists.items.update", priceList.id),
+            { product_id: priceForm.product.id, price: parseInt(priceForm.price) },
+            {
+                onSuccess: () => setPriceForm(null),
+                onError: (errors) => setPriceForm((form) => form && { ...form, error: errors.price ?? errors.product_id }),
+            }
+        );
     };
 
-    const removeItem = (item) => {
-        if (!confirm(`Hapus ${item.product?.title} dari price list?`)) return;
+    const removeItem = async (item) => {
+        const confirmed = await confirm({
+            title: `Hapus ${item.product?.title} dari price list?`,
+            confirmText: "Hapus",
+            cancelText: "Batal",
+            danger: true,
+        });
+        if (!confirmed) return;
         router.delete(route("price-lists.items.destroy", [priceList.id, item.product_id]));
     };
 
@@ -67,6 +88,22 @@ export default function PriceListItems({ priceList, products }) {
                     )}
                 </div>
             </div>
+            <Modal show={priceForm !== null} title={`Tambah harga ${priceForm?.product.title}`} maxWidth="md" onClose={() => setPriceForm(null)}>
+                <form onSubmit={submitPrice} className="space-y-4">
+                    <Input
+                        label="Harga"
+                        inputMode="numeric"
+                        value={priceForm?.price ?? ""}
+                        onChange={(e) => setPriceForm({ ...priceForm, price: e.target.value, error: undefined })}
+                        errors={priceForm?.error}
+                    />
+                    <div className="flex justify-end gap-2">
+                        <button type="button" onClick={() => setPriceForm(null)} className="inline-flex items-center justify-center rounded-xl px-4 py-2.5 text-sm font-medium transition-colors border border-slate-200 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800">Batal</button>
+                        <button type="submit" className="inline-flex items-center justify-center rounded-xl px-4 py-2.5 text-sm font-medium transition-colors bg-primary-600 text-white hover:bg-primary-700">Simpan</button>
+                    </div>
+                </form>
+            </Modal>
+            {confirmDialog}
         </>
     );
 }

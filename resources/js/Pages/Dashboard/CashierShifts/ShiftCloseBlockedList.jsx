@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { router } from "@inertiajs/react";
 import { useTranslation } from "react-i18next";
 import toast from "react-hot-toast";
+import useConfirm from "@/Components/Dashboard/ConfirmDialog";
 
 const formatCurrency = (value = 0) =>
     new Intl.NumberFormat("id-ID", {
@@ -31,12 +32,19 @@ const DECIDE_BUTTONS = {
 export default function ShiftCloseBlockedList({ blockers = [], canDecide = false }) {
     const { t } = useTranslation();
     const [busy, setBusy] = useState(null);
+    const [confirm, confirmDialog] = useConfirm();
 
     if (blockers.length === 0) return null;
 
-    const decide = (blocker, action) => {
+    const decide = async (blocker, action) => {
         const label = t(`cashierShifts.closeBlocked.${action}`);
-        if (!window.confirm(`${label} ${blocker.order}?`)) return;
+        const confirmed = await confirm({
+            title: `${label} ${blocker.order}?`,
+            confirmText: label,
+            cancelText: t("common.buttons.cancel"),
+            danger: action === "deny",
+        });
+        if (!confirmed) return;
 
         const key = `${action}-${blocker.id}`;
         setBusy(key);
@@ -94,6 +102,7 @@ export default function ShiftCloseBlockedList({ blockers = [], canDecide = false
                     </li>
                 ))}
             </ul>
+            {confirmDialog}
         </section>
     );
 }

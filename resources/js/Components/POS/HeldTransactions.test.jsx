@@ -135,25 +135,21 @@ describe("HeldTransactions", () => {
 
     describe("delete", () => {
         it("does nothing when the confirm is declined", async () => {
-            const confirmSpy = vi
-                .spyOn(window, "confirm")
-                .mockReturnValue(false);
             const { user } = await expand();
 
             await user.click(deleteButton(0));
+            await screen.findByRole("dialog", { name: "Hapus transaksi yang ditahan ini?" });
+            await user.click(screen.getByRole("button", { name: "Batal" }));
 
-            expect(confirmSpy).toHaveBeenCalledWith(
-                "Hapus transaksi yang ditahan ini?"
-            );
             expect(router.delete).not.toHaveBeenCalled();
         });
 
         it("deletes after confirming and reports success", async () => {
-            vi.spyOn(window, "confirm").mockReturnValue(true);
             const routeSpy = vi.spyOn(globalThis, "route");
             const { user } = await expand();
 
             await user.click(deleteButton(0));
+            await user.click(await screen.findByRole("button", { name: "Hapus" }));
 
             expect(routeSpy).toHaveBeenCalledWith(
                 "transactions.clearHold",
@@ -177,10 +173,10 @@ describe("HeldTransactions", () => {
         });
 
         it("reports an error when deleting fails", async () => {
-            vi.spyOn(window, "confirm").mockReturnValue(true);
             const { user } = await expand();
 
             await user.click(deleteButton(0));
+            await user.click(await screen.findByRole("button", { name: "Hapus" }));
             act(() => router.delete.mock.calls[0][1].onError({}));
 
             expect(toast.error).toHaveBeenCalledWith(

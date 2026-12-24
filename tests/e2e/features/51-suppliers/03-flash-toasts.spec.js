@@ -21,8 +21,8 @@ test.describe('51-suppliers', () => {
         const { material_id } = arrange('purchasing.material', { purchased_by: 'outlet' });
         const { supplier } = arrange('purchasing.po', { material_id, receive: 1 });
         await page.reload();
-        page.once('dialog', (dialog) => dialog.accept());
         await page.locator('div.p-4').filter({ hasText: supplier }).getByRole('button').last().click();
+        await page.getByRole('dialog').getByRole('button', { name: 'Hapus', exact: true }).click();
         await expect(page.getByText('Supplier memiliki hutang, tidak dapat dihapus.')).toBeVisible();
     });
 });

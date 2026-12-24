@@ -20,8 +20,8 @@ test.describe('83-dine-table-orders', () => {
         await manager.goto('/dashboard/dine-tables');
         await manager.getByRole('button', { name: 'Daftar' }).click();
 
-        manager.once('dialog', (confirm) => confirm.accept());
         await manager.getByRole('button', { name: `Hapus ${table_name}` }).click();
+        await manager.getByRole('dialog').getByRole('button', { name: 'Hapus', exact: true }).click();
         await expect(manager.getByRole('status').filter({ hasText: refusal })).toBeVisible();
         expect(arrange('dine.table-state', { name: table_name }).exists).toBe(true);
 

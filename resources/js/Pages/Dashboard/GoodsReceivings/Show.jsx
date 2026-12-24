@@ -55,7 +55,7 @@ export default function Show({ receiving }) {
                 </p>
             </div>
 
-            <div className="grid gap-6 xl:grid-cols-[1.7fr_1fr]">
+            <div className="grid grid-cols-1 gap-6 xl:grid-cols-[1.7fr_1fr]">
                 <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
                     <h2 className="mb-4 text-lg font-semibold text-slate-900 dark:text-white">
                         Item Diterima

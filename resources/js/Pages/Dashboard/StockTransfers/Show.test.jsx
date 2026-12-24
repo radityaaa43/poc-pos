@@ -30,7 +30,6 @@ const bothSides = { send: true, receive: true, cancel: true };
 
 beforeEach(() => {
     vi.clearAllMocks();
-    vi.spyOn(window, "confirm").mockReturnValue(true);
 });
 
 describe("StockTransfers/Show", () => {
@@ -38,6 +37,7 @@ describe("StockTransfers/Show", () => {
         render(<Show transfer={transfer} sides={bothSides} />);
 
         await userEvent.click(screen.getByRole("button", { name: /Kirim Barang/ }));
+        await userEvent.click(await screen.findByRole("button", { name: "Kirim" }));
 
         const { onError } = router.post.mock.calls[0][2];
         onError({ transfer: "Stok Kopi tidak mencukupi di gudang asal (tersedia: 5)." });

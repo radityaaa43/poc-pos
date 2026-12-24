@@ -35,22 +35,23 @@ test.describe('price lists: manage', () => {
         await expect(entry).toContainText('Member');
         await expect(entry).toContainText('0 produk');
 
-        // Price one product: the page asks for the price in a prompt.
+        // Price one product: the page asks for the price in a dialog.
         await entry.getByRole('link').click();
         await page.getByPlaceholder('Cari produk...').fill(title);
-        page.once('dialog', (dialog) => dialog.accept('7500'));
         await page.getByRole('button', { name: new RegExp(title) }).click();
+        await page.getByRole('dialog').getByLabel('Harga').fill('7500');
+        await page.getByRole('dialog').getByRole('button', { name: 'Simpan', exact: true }).click();
         const item = page.locator('div.p-4').filter({ hasText: title });
         await expect(item).toContainText('7.500');
         await expect(item).toContainText('Harga normal: 10.000');
 
-        // Remove the item, then the list (both ask for a native confirm).
-        page.once('dialog', (dialog) => dialog.accept());
+        // Remove the item, then the list (both ask to confirm).
         await item.getByRole('button').click();
+        await page.getByRole('dialog').getByRole('button', { name: 'Hapus', exact: true }).click();
         await expect(page.getByText('Belum ada item')).toBeVisible();
         await page.goto('/dashboard/settings/price-lists');
-        page.once('dialog', (dialog) => dialog.accept());
         await page.locator('div.p-4').filter({ hasText: name }).getByRole('button').nth(1).click();
+        await page.getByRole('dialog').getByRole('button', { name: 'Hapus', exact: true }).click();
         await expect(page.getByText(name)).toHaveCount(0);
     });
 });

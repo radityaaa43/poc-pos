@@ -15,8 +15,9 @@ test.describe('38-dine-orders-queue', () => {
         const page = await asRole(manager);
         await page.goto('/dashboard/dine-orders');
         const card = page.locator('div.rounded-2xl', { hasText: table_name });
-        page.once('dialog', (prompt) => prompt.accept('Dapur tutup'));
         await card.getByRole('button', { name: 'Tolak' }).click();
+        await page.getByRole('dialog').getByLabel('Alasan penolakan (opsional)').fill('Dapur tutup');
+        await page.getByRole('dialog').getByRole('button', { name: 'Tolak Pesanan', exact: true }).click();
 
         // Only submitted and accepted orders are listed.
         await expect(page.locator('div.rounded-2xl', { hasText: table_name })).toHaveCount(0);
@@ -37,8 +38,8 @@ test.describe('38-dine-orders-queue', () => {
         const page = await asRole(manager);
         await page.goto('/dashboard/dine-orders');
         const card = page.locator('div.rounded-2xl', { hasText: table_name });
-        page.once('dialog', (prompt) => prompt.dismiss());
         await card.getByRole('button', { name: 'Tolak' }).click();
+        await page.getByRole('dialog').getByRole('button', { name: 'Batal', exact: true }).click();
 
         await expect(card).toContainText('Menunggu');
         expect(arrange('dine.order-state', { access_token })).toMatchObject({ status: 'submitted' });

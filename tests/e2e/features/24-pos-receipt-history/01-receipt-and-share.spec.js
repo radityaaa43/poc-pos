@@ -59,15 +59,9 @@ test.describe('POS receipt: formats, PDF and share link', () => {
         const page = await asRole(cashier);
         await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
 
-        // Share ends with a native alert, which blocks the click until it is handled.
-        let message;
-        page.once('dialog', async (dialog) => {
-            message = dialog.message();
-            await dialog.accept();
-        });
         await page.goto('/dashboard/transactions/' + invoice + '/print');
         await page.getByRole('button', { name: 'Share' }).click();
-        await expect.poll(() => message).toBe('Link invoice disalin');
+        await expect(page.getByText('Link invoice disalin')).toBeVisible();
 
         const link = await page.evaluate(() => navigator.clipboard.readText());
         expect(link).toContain('/portal/transactions/' + invoice + '?token=');
@@ -81,9 +75,9 @@ test.describe('POS receipt: formats, PDF and share link', () => {
         const { product, invoice } = arrangeSale(arrange, uniq);
         const page = await asRole(cashier);
         await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
-        page.once('dialog', (dialog) => dialog.accept());
         await page.goto('/dashboard/transactions/' + invoice + '/print');
         await page.getByRole('button', { name: 'Share' }).click();
+        await expect(page.getByText('Link invoice disalin')).toBeVisible();
         await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain('/portal/');
 
         await guest.goto(await page.evaluate(() => navigator.clipboard.readText()));

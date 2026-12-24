@@ -120,7 +120,7 @@ export default function ReceivableShow({ receivable, bankAccounts = [] }) {
             <Head title={`Nota ${receivable.invoice}`} />
             <div className="space-y-6">
                 <div className="flex items-start justify-between gap-3 flex-wrap">
-                    <div className="flex items-center gap-3">
+                    <div className="flex flex-wrap items-center gap-3">
                         <Link
                             href={route("receivables.index")}
                             className="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
@@ -135,7 +135,7 @@ export default function ReceivableShow({ receivable, bankAccounts = [] }) {
                             </h1>
                         </div>
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                         {canCreateCrmCampaign && (
                             <Link
                                 href={route(
@@ -187,7 +187,7 @@ export default function ReceivableShow({ receivable, bankAccounts = [] }) {
                                 </p>
                             </div>
                         </div>
-                        <div className="grid grid-cols-3 gap-3">
+                        <div className="grid grid-cols-1 sm:grid-cols-3 print:grid-cols-3 gap-3">
                             <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
                                 <p className="text-xs text-slate-500">Total</p>
                                 <p className="text-lg font-bold text-slate-900 dark:text-white">
@@ -518,7 +518,7 @@ export default function ReceivableShow({ receivable, bankAccounts = [] }) {
                                     </div>
                                 </div>
 
-                                <div className="grid grid-cols-3 gap-3 mt-4">
+                                <div className="grid grid-cols-1 sm:grid-cols-3 print:grid-cols-3 gap-3 mt-4">
                                     <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
                                         <p className="text-xs text-slate-500">Total</p>
                                         <p className="text-lg font-bold text-slate-900 dark:text-white">

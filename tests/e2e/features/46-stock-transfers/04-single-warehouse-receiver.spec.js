@@ -1,6 +1,5 @@
 import { test, expect } from '../../support/fixtures.js';
 import { login } from '../../support/login.js';
-import { acceptDialogs } from '../../support/inventory.js';
 
 test.describe('46-stock-transfers', () => {
     // The receiving warehouse must not outlive the step: other folders list every active warehouse.
@@ -8,7 +7,6 @@ test.describe('46-stock-transfers', () => {
 
     test('a user of only the receiving warehouse opens an in-transit transfer and receives it', async ({ page, arrange, uniq }) => {
         const { transfer_id, document } = arrange('inventory.transfer-receiver', { prefix: uniq('Rcv') });
-        acceptDialogs(page);
 
         await login(page, 'xfer-receiver@e2e.test');
         await page.waitForURL((url) => !url.pathname.includes('/login'));
@@ -22,6 +20,7 @@ test.describe('46-stock-transfers', () => {
         await expect(page.getByRole('button', { name: /Batalkan|Kirim Barang/ })).toHaveCount(0);
 
         await page.getByRole('button', { name: /Terima Barang/ }).click();
+        await page.getByRole('dialog').getByRole('button', { name: 'Terima', exact: true }).click();
         await expect(page.getByText('Selesai', { exact: true }).first()).toBeVisible();
         await expect(page.getByRole('button', { name: /Kirim Barang|Terima Barang|Batalkan/ })).toHaveCount(0);
     });

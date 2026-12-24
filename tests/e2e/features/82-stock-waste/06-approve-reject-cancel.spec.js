@@ -1,12 +1,11 @@
 import { test, expect } from '../../support/fixtures.js';
-import { role, acceptDialogs } from '../../support/inventory.js';
+import { role } from '../../support/inventory.js';
 import { wasteRow } from '../../support/waste.js';
 
 test.describe('82-stock-waste', () => {
     // Another approver works a pending row, rejects another with a reason, and cancels a recorded one (AC-06/08/09).
     test('a manager approves one, rejects one with a reason and cancels a recorded one', { tag: ['@REQ-011-AC-06', '@REQ-011-AC-08', '@REQ-011-AC-09'] }, async ({ asRole, arrange, uniq }) => {
         const page = await asRole(role('manager'));
-        acceptDialogs(page);
         const { bean_id } = arrange('inventory.recipe', { prefix: uniq('Wst'), beans: 1000 });
         const noteA = uniq('setuju');
         const noteB = uniq('tolak');
@@ -22,8 +21,9 @@ test.describe('82-stock-waste', () => {
             return row;
         };
 
-        // Approve a pending row; the confirm() dialog is accepted, the list shows Tercatat.
+        // Approve a pending row and confirm in the dialog; the list shows Tercatat.
         await (await openRow(noteA)).getByRole('button', { name: 'Setujui' }).click();
+        await page.getByRole('dialog').getByRole('button', { name: 'Setujui', exact: true }).click();
         await expect(wasteRow(page, noteA).getByText('Tercatat', { exact: true })).toBeVisible();
         // Approving takes the stock now, and a recorded row offers no edit or delete control.
         expect(arrange('waste.stock', { ids: bean_id }), 'the approval takes 10').toEqual([[980, 980]]);

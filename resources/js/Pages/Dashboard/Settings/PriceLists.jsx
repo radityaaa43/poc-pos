@@ -1,16 +1,20 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Head, Link, router, usePage } from "@inertiajs/react";
 import DashboardLayout from "@/Layouts/DashboardLayout";
 import { IconListDetails, IconPlus, IconPencil, IconTrash, IconEye } from "@tabler/icons-react";
 import toast from "react-hot-toast";
+import useConfirm from "@/Components/Dashboard/ConfirmDialog";
 
 export default function PriceLists({ priceLists }) {
+    const [confirm, confirmDialog] = useConfirm();
     const { flash } = usePage().props;
     const [showForm, setShowForm] = useState(false);
     const [editing, setEditing] = useState(null);
     const [form, setForm] = useState({ name: "", slug: "", customer_scope: "all", notes: "", priority: 0 });
 
-    if (flash?.success) toast.success(flash.success);
+    useEffect(() => {
+        if (flash?.success) toast.success(flash.success);
+    }, [flash]);
 
     const resetForm = () => {
         setForm({ name: "", slug: "", customer_scope: "all", notes: "", priority: 0 });
@@ -33,8 +37,14 @@ export default function PriceLists({ priceLists }) {
         }
     };
 
-    const handleDelete = (pl) => {
-        if (!confirm(`Hapus price list ${pl.name}?`)) return;
+    const handleDelete = async (pl) => {
+        const confirmed = await confirm({
+            title: `Hapus price list ${pl.name}?`,
+            confirmText: "Hapus",
+            cancelText: "Batal",
+            danger: true,
+        });
+        if (!confirmed) return;
         router.delete(route("price-lists.destroy", pl.id));
     };
 
@@ -118,6 +128,7 @@ export default function PriceLists({ priceLists }) {
                     )}
                 </div>
             </div>
+            {confirmDialog}
         </>
     );
 }

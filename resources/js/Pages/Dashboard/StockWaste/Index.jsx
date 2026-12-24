@@ -9,6 +9,7 @@ import Pagination from "@/Components/Dashboard/Pagination";
 import Select from "@/Components/Dashboard/Select";
 import { SkeletonTable } from "@/Components/Dashboard/Skeleton";
 import { useAuthorization } from "@/Utils/authorization";
+import useConfirm from "@/Components/Dashboard/ConfirmDialog";
 
 const TONES = {
     pending: "bg-warning-100 text-warning-700 dark:bg-warning-900/40 dark:text-warning-300",
@@ -21,6 +22,7 @@ const rupiah = (value) => Number(value).toLocaleString("id-ID", { style: "curren
 const amount = (row) => `${row.qty} ${row.product?.unit_symbol ?? ""}`.trim();
 
 export default function Index({ wastes, filters, warehouses }) {
+    const [confirm, confirmDialog] = useConfirm();
     const { t, i18n } = useTranslation();
     const { flash } = usePage().props;
     const { can } = useAuthorization();
@@ -48,8 +50,13 @@ export default function Index({ wastes, filters, warehouses }) {
     );
 
     // Approving takes the stock, so confirm first; reject and cancel ask for a reason in the modal.
-    const approve = (id) => {
-        if (!window.confirm(t("waste.actions.confirmApprove"))) return;
+    const approve = async (id) => {
+        const confirmed = await confirm({
+            title: t("waste.actions.confirmApprove"),
+            confirmText: t("waste.actions.approve"),
+            cancelText: t("common.buttons.cancel"),
+        });
+        if (!confirmed) return;
         router.post(route("stock-waste.approve", id), {}, {
             preserveScroll: true,
             onError: (errors) => toast.error(errors?.stock || errors?.waste || Object.values(errors)[0] || t("waste.actions.approveFailed")),
@@ -199,6 +206,7 @@ export default function Index({ wastes, filters, warehouses }) {
                 </div>
             </Modal>
             <Pagination links={wastes.links} />
+            {confirmDialog}
         </>
     );
 }

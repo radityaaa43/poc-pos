@@ -11,6 +11,7 @@ import {
     IconAlertTriangle,
 } from "@tabler/icons-react";
 import toast from "react-hot-toast";
+import useConfirm from "@/Components/Dashboard/ConfirmDialog";
 
 const formatPrice = (value = 0) =>
     Number(value || 0).toLocaleString("id-ID", {
@@ -30,6 +31,7 @@ export default function HeldTransactions({
     heldCarts = [],
     hasActiveCart = false,
 }) {
+    const [confirm, confirmDialog] = useConfirm();
     const [isExpanded, setIsExpanded] = useState(false);
     const [resumingId, setResumingId] = useState(null);
     const [deletingId, setDeletingId] = useState(null);
@@ -69,8 +71,14 @@ export default function HeldTransactions({
         );
     };
 
-    const handleDelete = (holdId) => {
-        if (!confirm("Hapus transaksi yang ditahan ini?")) return;
+    const handleDelete = async (holdId) => {
+        const confirmed = await confirm({
+            title: "Hapus transaksi yang ditahan ini?",
+            confirmText: "Hapus",
+            cancelText: "Batal",
+            danger: true,
+        });
+        if (!confirmed) return;
 
         setDeletingId(holdId);
 
@@ -196,6 +204,7 @@ export default function HeldTransactions({
                     </div>
                 ))}
             </div>
+            {confirmDialog}
         </div>
     );
 }

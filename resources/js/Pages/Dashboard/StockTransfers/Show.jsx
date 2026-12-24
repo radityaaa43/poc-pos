@@ -4,6 +4,7 @@ import toast from "react-hot-toast";
 import DashboardLayout from "@/Layouts/DashboardLayout";
 import { IconArrowLeft, IconArrowsLeftRight, IconSend, IconCheck, IconX } from "@tabler/icons-react";
 import { useAuthorization } from "@/Utils/authorization";
+import useConfirm from "@/Components/Dashboard/ConfirmDialog";
 
 const formatDateTime = (value) => {
     if (!value) return "-";
@@ -22,6 +23,7 @@ const statusBadge = (status) => {
 };
 
 export default function Show({ transfer, sides }) {
+    const [confirm, confirmDialog] = useConfirm();
     const { can } = useAuthorization();
     const { flash } = usePage().props;
 
@@ -29,8 +31,14 @@ export default function Show({ transfer, sides }) {
         if (flash?.success) toast.success(flash.success);
     }, [flash]);
 
-    const confirmAction = (action, label) => {
-        if (!confirm(`Yakin ingin ${label} transfer ini?`)) return;
+    const confirmAction = async (action, label) => {
+        const confirmed = await confirm({
+            title: `Yakin ingin ${label} transfer ini?`,
+            confirmText: { send: "Kirim", receive: "Terima", cancel: "Batalkan" }[action],
+            cancelText: action === "cancel" ? "Kembali" : "Batal",
+            danger: action === "cancel",
+        });
+        if (!confirmed) return;
         router.post(route(`stock-transfers.${action}`, transfer.id), {}, {
             onError: (errors) => toast.error(errors.transfer || "Transfer gagal diproses."),
         });
@@ -149,6 +157,7 @@ export default function Show({ transfer, sides }) {
                     </div>
                 </div>
             </div>
+            {confirmDialog}
         </>
     );
 }

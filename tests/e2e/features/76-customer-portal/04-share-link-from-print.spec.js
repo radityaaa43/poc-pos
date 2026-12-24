@@ -7,10 +7,9 @@ const cashier = roles.find((role) => role.key === 'cashier');
 async function copyShareLink(asRole, invoice) {
     const page = await asRole(cashier);
     await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
-    page.on('dialog', (dialog) => dialog.accept());
-
     await page.goto(`/dashboard/transactions/${invoice}/print`);
     await page.getByRole('button', { name: 'Share' }).click();
+    await expect(page.getByText('Link invoice disalin')).toBeVisible();
 
     return page.evaluate(() => navigator.clipboard.readText());
 }

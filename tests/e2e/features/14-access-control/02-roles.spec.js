@@ -48,8 +48,8 @@ test.describe('roles', () => {
         await search(page, `${name}-v2`);
         await expect(roleCard(page, `${name}-v2`)).toBeVisible();
 
-        page.once('dialog', (dialog) => dialog.accept());
         await roleCard(page, `${name}-v2`).getByRole('button', { name: 'Hapus' }).click();
+        await page.getByRole('dialog').getByRole('button', { name: 'Hapus', exact: true }).click();
         await expect(page.getByRole('heading', { name: `${name}-v2`, level: 3 })).toBeHidden();
     });
 
@@ -71,8 +71,8 @@ test.describe('roles', () => {
         await page.goto('/dashboard/roles');
         await search(page, 'super-admin');
 
-        page.once('dialog', (dialog) => dialog.accept());
         await roleCard(page, 'super-admin').getByRole('button', { name: 'Hapus' }).click();
+        await page.getByRole('dialog').getByRole('button', { name: 'Hapus', exact: true }).click();
         await expect(page.frameLocator('iframe').getByText('Role super-admin tidak dapat dihapus.')).toBeVisible();
     });
 

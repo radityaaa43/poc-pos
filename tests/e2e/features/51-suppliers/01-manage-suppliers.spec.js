@@ -37,8 +37,8 @@ test.describe('51-suppliers', () => {
         await expect(card(page, name)).toContainText('0211234567 • toko@e2e.test');
 
         // Delete: a supplier without payables goes away after the confirmation.
-        page.once('dialog', (dialog) => dialog.accept());
         await card(page, name).getByRole('button').last().click();
+        await page.getByRole('dialog').getByRole('button', { name: 'Hapus', exact: true }).click();
 
         await expect(card(page, name)).toHaveCount(0);
     });
@@ -49,9 +49,9 @@ test.describe('51-suppliers', () => {
         const page = await asRole(manager);
         await page.goto('/dashboard/suppliers');
 
-        page.once('dialog', (dialog) => dialog.accept());
         const deleted = page.waitForResponse((response) => response.request().method() === 'DELETE');
         await card(page, supplier).getByRole('button').last().click();
+        await page.getByRole('dialog').getByRole('button', { name: 'Hapus', exact: true }).click();
         await deleted;
 
         // Still listed after the server answered (its message is checked in 03-flash-toasts).

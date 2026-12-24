@@ -13,6 +13,7 @@ import {
     IconTruckDelivery,
 } from "@tabler/icons-react";
 import toast from "react-hot-toast";
+import useConfirm from "@/Components/Dashboard/ConfirmDialog";
 import { baseUnit, stockEquivalent } from "@/Utils/purchaseUnits";
 
 const formatCurrency = (value = 0) =>
@@ -53,8 +54,17 @@ export default function Show({ order }) {
     const { can } = useAuthorization();
     const canEdit = can("purchase-orders-update");
     const canCreateReceiving = can("goods-receivings-create");
+    const [confirm, confirmDialog] = useConfirm();
 
-    const placeOrder = () => {
+    const placeOrder = async () => {
+        const confirmed = await confirm({
+            title: "Pesan PO ini ke supplier?",
+            text: `${order.document_number} akan berstatus Dipesan.`,
+            confirmText: "Pesan ke Supplier",
+            cancelText: "Batal",
+        });
+        if (!confirmed) return;
+
         router.post(route("purchase-orders.place", order.id), {}, {
             preserveScroll: true,
             onSuccess: () => toast.success("PO berhasil dipesan"),
@@ -62,7 +72,17 @@ export default function Show({ order }) {
         });
     };
 
-    const cancelOrder = () => {
+    const cancelOrder = async () => {
+        const kept = order.items.some((item) => item.qty_received > 0) ? " Barang yang sudah diterima tetap tercatat." : "";
+        const confirmed = await confirm({
+            title: "Batalkan PO ini?",
+            text: `${order.document_number} tidak bisa dilanjutkan lagi.${kept}`,
+            confirmText: "Batalkan PO",
+            cancelText: "Kembali",
+            danger: true,
+        });
+        if (!confirmed) return;
+
         router.post(route("purchase-orders.cancel", order.id), {}, {
             preserveScroll: true,
             onSuccess: () => toast.success("PO dibatalkan"),
@@ -99,7 +119,7 @@ export default function Show({ order }) {
                             <p className="text-sm text-slate-500">Dipesan: {formatDateTime(order.ordered_at)}</p>
                         )}
                     </div>
-                    <div className="flex gap-2">
+                    <div className="flex flex-wrap gap-2">
                         {canPlace && (
                             <Button
                                 type="button"
@@ -131,7 +151,7 @@ export default function Show({ order }) {
                 </div>
             </div>
 
-            <div className="grid gap-6 xl:grid-cols-[1.7fr_1fr]">
+            <div className="grid grid-cols-1 gap-6 xl:grid-cols-[1.7fr_1fr]">
                 <div className="space-y-6">
                     <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
                         <h2 className="mb-4 text-lg font-semibold text-slate-900 dark:text-white">
@@ -279,6 +299,7 @@ export default function Show({ order }) {
                     </div>
                 </div>
             </div>
+            {confirmDialog}
         </>
     );
 }

@@ -17,6 +17,7 @@ import {
     IconPencilCheck,
     IconShield,
 } from "@tabler/icons-react";
+import useConfirm from "@/Components/Dashboard/ConfirmDialog";
 
 // Role Card Component
 function RoleCard({ role, onEdit, onDelete, canUpdate, canDelete }) {
@@ -90,6 +91,7 @@ function RoleCard({ role, onEdit, onDelete, canUpdate, canDelete }) {
 }
 
 export default function Index() {
+    const [confirm, confirmDialog] = useConfirm();
     const { roles, permissions, errors } = usePage().props;
     const { can } = useAuthorization();
     const canCreateRoles = can("roles-create");
@@ -153,10 +155,15 @@ export default function Index() {
         });
     };
 
-    const handleDelete = (roleId) => {
-        if (confirm("Hapus role ini?")) {
-            destroy(route("roles.destroy", roleId));
-        }
+    const handleDelete = async (roleId) => {
+        const confirmed = await confirm({
+            title: "Hapus role ini?",
+            confirmText: "Hapus",
+            cancelText: "Batal",
+            danger: true,
+        });
+        if (!confirmed) return;
+        destroy(route("roles.destroy", roleId));
     };
 
     return (
@@ -296,6 +303,7 @@ export default function Index() {
             )}
 
             {roles.last_page !== 1 && <Pagination links={roles.links} />}
+            {confirmDialog}
         </>
     );
 }
