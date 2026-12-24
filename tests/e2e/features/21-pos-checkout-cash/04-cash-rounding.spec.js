@@ -30,7 +30,7 @@ test.describe('POS checkout: cash rounding', () => {
 
         // The exact total is short of the due; the due pays it.
         await cashInput(page).fill('47250');
-        await expect(page.getByRole('button', { name: /Kurang/ })).toBeDisabled();
+        await expect(page.getByRole('button', { name: /^Kurang Rp/ })).toBeDisabled();
         await cashInput(page).fill('47500');
         await expect(change(page)).toHaveText(rupiah(0));
         await finish(page);
