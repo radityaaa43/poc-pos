@@ -6,7 +6,7 @@ export default function Guest({ children }) {
     const name = storeProfile?.name;
 
     return (
-        <div className="min-h-screen bg-slate-50 px-4 py-8 text-slate-800">
+        <div className="min-h-screen bg-slate-50 px-4 py-8 text-slate-800 dark:bg-slate-950 dark:text-slate-200">
             <header className="mx-auto mb-6 flex max-w-lg flex-col items-center gap-2 text-center">
                 {storeProfile?.logo ? (
                     <img src={storeProfile.logo} alt="" className="h-20 w-20 object-contain" />

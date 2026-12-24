@@ -29,17 +29,34 @@ describe("Users page", () => {
     });
 
     it.each([
-        ["id", "Pilih Semua", "Pilih Owner"],
-        ["en", "Select All", "Select Owner"],
-    ])("names the selection checkboxes in %s", async (language, all, one) => {
+        ["id", "Pilih Semua", "Pilih Owner", "Tampilan daftar"],
+        ["en", "Select All", "Select Owner", "List view"],
+    ])("names the selection checkboxes in %s", async (language, all, one, listView) => {
         await i18n.changeLanguage(language);
-        const { container } = render(<Index />);
-        // The list view holds "select all"; its toggle has no name, so it is found by its icon.
-        await userEvent.click(container.querySelector(".tabler-icon-list").closest("button"));
+        render(<Index />);
+        await userEvent.click(screen.getByRole("button", { name: listView }));
 
         expect(screen.getByRole("checkbox", { name: all })).toBeInTheDocument();
         expect(screen.getByRole("checkbox", { name: one })).toBeInTheDocument();
         await i18n.changeLanguage("id");
+    });
+
+    it("names the view toggles and says which one is pressed", async () => {
+        render(<Index />);
+        const grid = screen.getByRole("button", { name: "Tampilan kartu" });
+        const list = screen.getByRole("button", { name: "Tampilan daftar" });
+
+        expect(grid).toHaveAttribute("aria-pressed", "true");
+        expect(list).toHaveAttribute("aria-pressed", "false");
+        await userEvent.click(list);
+        expect(grid).toHaveAttribute("aria-pressed", "false");
+        expect(list).toHaveAttribute("aria-pressed", "true");
+    });
+
+    it("cuts a long email and keeps the full address in the title", () => {
+        render(<Index />);
+
+        expect(screen.getByTitle(user.email)).toHaveClass("truncate");
     });
 
     it("shows the server's flashed error", () => {

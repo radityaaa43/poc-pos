@@ -62,15 +62,19 @@ import React from "react";
 const pathOf = (href) => new URL(href, "http://menu").pathname.replace(/\/+$/, "");
 
 // The one rule for the current page: the longest entry that holds the url on whole path segments, query and
-// hash ignored. Every admin page lives under /dashboard, so the home entry matches only itself.
+// hash ignored. Every admin page lives under /dashboard, so the home entry matches only itself. `also` holds
+// the paths of pages an entry opens outside its own.
 export function currentEntry(url, entries) {
     const path = pathOf(url);
 
     return entries
-        .map((entry) => ({ entry, base: pathOf(entry.href) }))
+        .flatMap((entry) => [entry.href, ...(entry.also ?? [])].map((href) => ({ entry, base: pathOf(href) })))
         .filter(({ base }) => path === base || (base !== "/dashboard" && path.startsWith(`${base}/`)))
         .sort((a, b) => b.base.length - a.base.length)[0]?.entry;
 }
+
+export const menuEntries = (navigation) =>
+    navigation.flatMap((section) => section.details).flatMap((item) => item.subdetails ?? [item]);
 
 export default function Menu() {
     const { t } = useTranslation();
@@ -293,6 +297,7 @@ export default function Menu() {
                 {
                     title: t("sidebar.items.dineOrders"),
                     href: route("dine-orders.index"),
+                    also: ["/dashboard/dine/tables"],
                     icon: <IconToolsKitchen2 size={20} strokeWidth={1.5} />,
                     permissions: hasAnyPermission(["dine-orders-access"]),
                 },
@@ -561,7 +566,7 @@ export default function Menu() {
         },
     ];
 
-    const entries = menuNavigation.flatMap((section) => section.details).flatMap((item) => item.subdetails ?? [item]);
+    const entries = menuEntries(menuNavigation);
     const current = currentEntry(url, entries.filter((item) => item.permissions === true));
     entries.forEach((item) => (item.active = item === current));
 

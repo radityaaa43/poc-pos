@@ -51,9 +51,9 @@ function UserCard({
         `}
         >
             {/* Header with checkbox */}
-            <div className="p-4 flex items-start justify-between">
-                <div className="flex items-center gap-3">
-                    <div className="w-12 h-12 rounded-full bg-gradient-to-br from-primary-400 to-primary-600 flex items-center justify-center text-white text-lg font-bold overflow-hidden">
+            <div className="p-4 flex items-start justify-between gap-3">
+                <div className="flex min-w-0 items-center gap-3">
+                    <div className="w-12 h-12 shrink-0 rounded-full bg-gradient-to-br from-primary-400 to-primary-600 flex items-center justify-center text-white text-lg font-bold overflow-hidden">
                         {avatarUrl ? (
                             <img
                                 src={avatarUrl}
@@ -64,13 +64,13 @@ function UserCard({
                             initial
                         )}
                     </div>
-                    <div>
-                        <h3 className="text-base font-semibold text-slate-800 dark:text-slate-200">
+                    <div className="min-w-0">
+                        <h3 className="break-words text-base font-semibold text-slate-800 dark:text-slate-200">
                             {user.name}
                         </h3>
                         <p className="text-sm text-slate-500 dark:text-slate-400 flex items-center gap-1">
-                            <IconMail size={14} />
-                            {user.email}
+                            <IconMail size={14} className="shrink-0" />
+                            <span className="truncate" title={user.email}>{user.email}</span>
                         </p>
                     </div>
                 </div>
@@ -237,6 +237,9 @@ export default function Index() {
                 <div className="flex items-center gap-2">
                     <button
                         onClick={() => setViewMode("grid")}
+                        aria-label={t('users.gridView')}
+                        title={t('users.gridView')}
+                        aria-pressed={viewMode === "grid"}
                         className={`p-2.5 rounded-lg transition-colors ${
                             viewMode === "grid"
                                 ? "bg-primary-100 text-primary-600 dark:bg-primary-900/50 dark:text-primary-400"
@@ -247,6 +250,9 @@ export default function Index() {
                     </button>
                     <button
                         onClick={() => setViewMode("list")}
+                        aria-label={t('users.listView')}
+                        title={t('users.listView')}
+                        aria-pressed={viewMode === "list"}
                         className={`p-2.5 rounded-lg transition-colors ${
                             viewMode === "list"
                                 ? "bg-primary-100 text-primary-600 dark:bg-primary-900/50 dark:text-primary-400"

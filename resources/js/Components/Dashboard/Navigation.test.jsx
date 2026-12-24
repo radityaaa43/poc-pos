@@ -56,6 +56,7 @@ describe("Sidebar current item", () => {
         ["a form page", "/dashboard/products/7/edit", ["sidebar.items.products"]],
         ["a submenu page, the longer path winning", "/dashboard/users/create", ["sidebar.items.usersCreate"]],
         ["a submenu detail page", "/dashboard/users/7/edit", ["sidebar.items.usersList"]],
+        ["the table bill, opened from dine-in orders", "/dashboard/dine/tables/3/bill", ["sidebar.items.dineOrders"]],
         ["a page outside the menu", "/dashboard/profile", []],
     ])("marks %s", (_, page, expected) => {
         url = page;
@@ -70,6 +71,17 @@ describe("Sidebar current item", () => {
 
         expect(current()).toEqual(["sidebar.items.usersList"]);
         expect(screen.getByRole("button", { name: "sidebar.items.users" })).toHaveAttribute("aria-expanded", "true");
+    });
+
+    it("scrolls the current item into view inside the sidebar", () => {
+        const scroll = vi.fn();
+        Element.prototype.scrollIntoView = scroll;
+        url = "/dashboard/users/create";
+        render(<Sidebar sidebarOpen />);
+
+        expect(scroll).toHaveBeenCalledWith({ block: "nearest" });
+        expect(scroll.mock.contexts[0]).toHaveAttribute("aria-current", "page");
+        delete Element.prototype.scrollIntoView;
     });
 
     it("opens the group when a visit lands inside it", async () => {

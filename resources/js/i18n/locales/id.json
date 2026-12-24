@@ -1206,7 +1206,9 @@
         "changePassword": "Ubah Password",
         "newPassword": "Password Baru",
         "confirmPassword": "Konfirmasi Password",
-        "selectUser": "Pilih {{name}}"
+        "selectUser": "Pilih {{name}}",
+        "gridView": "Tampilan kartu",
+        "listView": "Tampilan daftar"
     },
     "roles": {
         "title": "Role",

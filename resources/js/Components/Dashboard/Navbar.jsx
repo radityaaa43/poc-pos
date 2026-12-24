@@ -10,7 +10,7 @@ import {
 import AuthDropdown from "@/Components/Dashboard/AuthDropdown";
 import LanguageSwitcher from "@/Components/Dashboard/LanguageSwitcher";
 import OutletSwitcher from "@/Components/Dashboard/OutletSwitcher";
-import Menu from "@/Utils/Menu";
+import Menu, { menuEntries } from "@/Utils/Menu";
 import Notification from "@/Components/Dashboard/Notification";
 import ClockButton from "@/Components/Attendance/ClockButton";
 import { useTour } from "@/Hooks/useTour";
@@ -25,10 +25,7 @@ export default function Navbar({ toggleSidebar, themeSwitcher, darkMode }) {
     const storeInitial = storeName?.charAt(0)?.toUpperCase() || "K";
 
     // Current page title; none outside the menu
-    const title = menuNavigation
-        .flatMap((section) => section.details)
-        .flatMap((item) => item.subdetails ?? [item])
-        .find((item) => item.active)?.title;
+    const title = menuEntries(menuNavigation).find((item) => item.active)?.title;
 
     const [isMobile, setIsMobile] = useState(false);
 
@@ -79,8 +76,8 @@ export default function Navbar({ toggleSidebar, themeSwitcher, darkMode }) {
             </div>
 
             {/* Right Section. On a phone these get a second row, so the outlet, bell and avatar stay on screen. */}
-            <div className="order-last flex w-full flex-wrap items-center justify-end gap-2 md:order-none md:w-auto md:flex-nowrap">
-                <ClockButton />
+            <div className="order-last flex w-full items-center justify-end gap-2 md:order-none md:w-auto">
+                <ClockButton compact />
                 <OutletSwitcher outlet={auth?.currentOutlet} outlets={auth?.outlets} locked={auth?.outletLocked} />
                 {/* Tour Guide */}
                 <button

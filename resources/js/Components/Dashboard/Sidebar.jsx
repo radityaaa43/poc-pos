@@ -1,13 +1,21 @@
 import React from "react";
+import { useEffect, useRef } from "react";
 import { usePage } from "@inertiajs/react";
 import { IconLayoutGrid } from "@tabler/icons-react";
 import LinkItem from "@/Components/Dashboard/LinkItem";
 import LinkItemDropdown from "@/Components/Dashboard/LinkItemDropdown";
-import Menu from "@/Utils/Menu";
+import Menu, { menuEntries } from "@/Utils/Menu";
 
 export default function Sidebar({ sidebarOpen }) {
     const { auth, storeProfile, appVersion } = usePage().props;
     const menuNavigation = Menu();
+    const navRef = useRef(null);
+    const currentHref = menuEntries(menuNavigation).find((entry) => entry.active)?.href;
+
+    // The current entry can sit below the fold of the sidebar; "nearest" leaves a visible one where it is.
+    useEffect(() => {
+        navRef.current?.querySelector('[aria-current="page"]')?.scrollIntoView?.({ block: "nearest" });
+    }, [currentHref]);
 
     const storeName = storeProfile?.name || "KASIR";
     const storeLogo = storeProfile?.logo || null;
@@ -70,7 +78,7 @@ export default function Sidebar({ sidebarOpen }) {
             </div>
 
             {/* Navigation */}
-            <nav className="dashboard-scrollbar min-h-0 flex-1 overflow-y-auto py-3">
+            <nav ref={navRef} className="dashboard-scrollbar min-h-0 flex-1 overflow-y-auto py-3">
                 {menuNavigation.map((section, index) => {
                     const hasPermission = section.details.some(
                         (detail) => detail.permissions === true

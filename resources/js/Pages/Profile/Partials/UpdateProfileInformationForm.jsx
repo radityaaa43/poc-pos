@@ -76,7 +76,7 @@ export default function UpdateProfileInformation({ className = '' }) {
                     </label>
 
                     <div className="flex items-center gap-4 mt-2">
-                        <div className="w-16 h-16 rounded-full bg-slate-200 dark:bg-slate-700 flex items-center justify-center overflow-hidden">
+                        <div className="w-16 h-16 shrink-0 rounded-full bg-slate-200 dark:bg-slate-700 flex items-center justify-center overflow-hidden">
                             {preview ? (
                                 <img src={preview} alt="Preview" className="w-full h-full object-cover" />
                             ) : (
@@ -89,6 +89,7 @@ export default function UpdateProfileInformation({ className = '' }) {
                             id="avatar"
                             type="file"
                             accept="image/*"
+                            className="min-w-0 flex-1 text-sm text-slate-500 dark:text-slate-400"
                             onChange={(e) => {
                                 const file = e.target.files[0];
                                 if (file) {
