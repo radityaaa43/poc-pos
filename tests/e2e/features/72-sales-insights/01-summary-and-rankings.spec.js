@@ -17,7 +17,7 @@ test.describe('sales insights: summary and rankings', () => {
 
         // A1 + A2 of the manager's outlet; profit is read from the locked HPP.
         await expectCard(page, 'Pendapatan', rp(62000), '2 transaksi');
-        await expectCard(page, 'Profit', rp(31500), new RegExp(`Rata-rata\\s${rp(31000).source}`));
+        await expectCard(page, 'Profit', rp(31500), new RegExp(`Rata-rata\\s${rp(15750).source} per transaksi`));
         await expectCard(page, 'Item Terjual', '6', new RegExp(`Diskon manual\\s${rp(3000).source}`));
         await expectCard(page, 'Kasir Aktif di Filter', '2');
 

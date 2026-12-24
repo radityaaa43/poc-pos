@@ -112,7 +112,7 @@ database/
 resources/
 ├── js/
 │   ├── app.jsx            Bootstrap Inertia, register service worker, i18n, theme
-│   ├── Layouts/           POSLayout, DashboardLayout, AuthenticatedLayout, GuestLayout, PublicLayout
+│   ├── Layouts/           POSLayout, DashboardLayout, GuestLayout, PublicLayout
 │   ├── Pages/             Auth/, Dashboard/** (±100 halaman), Public/, Setup/, Profile/
 │   ├── Components/        Dashboard/ (UI kit), POS/ (cart, payment, scanner, numpad), Receipt/, Barcode/
 │   ├── Context/           OnlineStatusContext, ThemeSwitcherContext
@@ -220,8 +220,7 @@ Diatur terpusat di `bootstrap/app.php`:
 |---|---|
 | `POSLayout.jsx` | Layar kasir (`Dashboard/Transactions/Index.jsx`) — layar penuh, navbar ringkas |
 | `DashboardLayout.jsx` | Semua halaman admin — sidebar (dari `Utils/Menu.jsx`), navbar, notifikasi, language switcher |
-| `AuthenticatedLayout.jsx` | Halaman profil |
-| `GuestLayout.jsx` | Login/register/reset password |
+| `GuestLayout.jsx` | Struk tamu (logo dan nama toko) |
 | `PublicLayout.jsx` | Menu dine-in publik, status pesanan, invoice publik |
 
 ### 5.3 Halaman POS

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import Dashboard from "./Index";
+import id from "@/i18n/locales/id.json";
 
 const auth = vi.hoisted(() => ({ permissions: {} }));
 
@@ -31,5 +32,15 @@ describe("Dashboard Transaksi Baru button", () => {
         render(<Dashboard />);
 
         expect(screen.getByText("Transaksi Baru").closest("a").getAttribute("href")).toBe("/transactions.index");
+    });
+});
+
+describe("Dashboard slow-moving card", () => {
+    it("is titled in Indonesian", () => {
+        window.route = (name) => `/${name}`;
+        render(<Dashboard />);
+
+        expect(screen.getByText("reportFigures.slowMoving")).toBeTruthy();
+        expect(id.reportFigures.slowMoving).toBe("Produk Lambat Terjual");
     });
 });

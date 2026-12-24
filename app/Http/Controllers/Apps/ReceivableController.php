@@ -59,7 +59,7 @@ class ReceivableController extends Controller
                 ? $this->receivableService->creditView($customer->credit_limit, $used->get($customer->id, 0))
                 : null);
 
-            if ($item->status !== 'paid' && $item->due_date && now()->gt($item->due_date)) {
+            if ($item->status !== 'paid' && $item->due_date && today()->gt($item->due_date)) {
                 $item->status = 'overdue';
             }
 
@@ -136,7 +136,7 @@ class ReceivableController extends Controller
             $receivable->paid = ($receivable->paid ?? 0) + $validated['amount'];
             $remaining = max(0, ($receivable->total ?? 0) - ($receivable->paid ?? 0));
             $receivable->status = $remaining <= 0 ? 'paid' : 'partial';
-            if ($receivable->status !== 'paid' && $receivable->due_date && now()->gt($receivable->due_date)) {
+            if ($receivable->status !== 'paid' && $receivable->due_date && today()->gt($receivable->due_date)) {
                 $receivable->status = 'overdue';
             }
             $receivable->save();

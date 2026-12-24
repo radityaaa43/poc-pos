@@ -3,6 +3,7 @@ import React from "react";
 import { useForm } from "@inertiajs/react";
 import toast from "react-hot-toast";
 import useConfirm from "./ConfirmDialog";
+import { useTranslation } from "react-i18next";
 
 export default function Button({
     className,
@@ -16,6 +17,7 @@ export default function Button({
     ...props
 }) {
     const { delete: destroy } = useForm();
+    const { t } = useTranslation();
 
     const [confirm, confirmDialog] = useConfirm();
 
@@ -41,6 +43,10 @@ export default function Button({
     const sizeStyles = "px-4 py-2.5 text-sm rounded-xl";
     const smallStyles = "px-3 py-2 rounded-xl";
 
+    // The icon-only forms still need a name for screen readers; the page's own title or aria-label wins.
+    const defaultName = { edit: "common.buttons.edit", delete: "common.buttons.delete" }[type];
+    const iconName = label ? undefined : props.title ?? (defaultName && t(defaultName));
+
     return (
         <>
             {type === "link" && href && (
@@ -50,7 +56,7 @@ export default function Button({
                 >
                     {icon}{" "}
                     <span
-                        className={`${added === true ? "hidden lg:block" : ""}`}
+                        className={`${added === true ? "sr-only lg:not-sr-only" : ""}`}
                     >
                         {label}
                     </span>
@@ -64,7 +70,7 @@ export default function Button({
                 >
                     {icon}{" "}
                     <span
-                        className={`${added === true ? "hidden lg:block" : ""}`}
+                        className={`${added === true ? "sr-only lg:not-sr-only" : ""}`}
                     >
                         {label}
                     </span>
@@ -78,7 +84,7 @@ export default function Button({
                 >
                     {icon}{" "}
                     <span
-                        className={`${added === true ? "hidden md:block" : ""}`}
+                        className={`${added === true ? "sr-only md:not-sr-only" : ""}`}
                     >
                         {label}
                     </span>
@@ -92,7 +98,7 @@ export default function Button({
                 >
                     {icon}{" "}
                     <span
-                        className={`${added === true ? "hidden lg:block" : ""}`}
+                        className={`${added === true ? "sr-only lg:not-sr-only" : ""}`}
                     >
                         {label}
                     </span>
@@ -102,6 +108,7 @@ export default function Button({
                 <>
                     <button
                         onClick={() => deleteData(url)}
+                        aria-label={iconName}
                         className={`${baseStyles} ${smallStyles} ${className}`}
                         {...props}
                     >
@@ -113,6 +120,7 @@ export default function Button({
             {type === "modal" && (
                 <button
                     className={`${baseStyles} ${smallStyles} ${className}`}
+                    aria-label={iconName}
                     {...props}
                 >
                     {icon}
@@ -122,6 +130,7 @@ export default function Button({
                 <Link
                     href={href}
                     className={`${baseStyles} ${smallStyles} ${className}`}
+                    aria-label={iconName}
                     {...props}
                 >
                     {icon}
@@ -134,7 +143,7 @@ export default function Button({
                 >
                     {icon}{" "}
                     <span
-                        className={`${added === true ? "hidden lg:block" : ""}`}
+                        className={`${added === true ? "sr-only lg:not-sr-only" : ""}`}
                     >
                         {label}
                     </span>

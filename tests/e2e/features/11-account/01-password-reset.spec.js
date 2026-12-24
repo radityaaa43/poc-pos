@@ -28,13 +28,13 @@ test.describe('password reset', () => {
         await expect(page.getByLabel('Email')).toHaveValue(email);
 
         // The two passwords must match.
-        await page.getByLabel('Password', { exact: true }).fill('new-password-1');
-        await page.getByLabel('Confirm Password').fill('another-password');
-        await page.getByRole('button', { name: 'Reset Password' }).click();
+        await page.getByLabel('Kata sandi baru', { exact: true }).fill('new-password-1');
+        await page.getByLabel('Ulangi kata sandi baru').fill('another-password');
+        await page.getByRole('button', { name: 'Simpan kata sandi' }).click();
         await expect(page.getByText('The password field confirmation does not match.')).toBeVisible();
 
-        await page.getByLabel('Confirm Password').fill('new-password-1');
-        await page.getByRole('button', { name: 'Reset Password' }).click();
+        await page.getByLabel('Ulangi kata sandi baru').fill('new-password-1');
+        await page.getByRole('button', { name: 'Simpan kata sandi' }).click();
         await expect(page).toHaveURL(/\/login$/);
         await expect(page.getByText('Your password has been reset.')).toBeVisible();
 
@@ -47,9 +47,9 @@ test.describe('password reset', () => {
         // The same link cannot be used a second time.
         await page.context().clearCookies();
         await page.goto(path);
-        await page.getByLabel('Password', { exact: true }).fill('third-password-1');
-        await page.getByLabel('Confirm Password').fill('third-password-1');
-        await page.getByRole('button', { name: 'Reset Password' }).click();
+        await page.getByLabel('Kata sandi baru', { exact: true }).fill('third-password-1');
+        await page.getByLabel('Ulangi kata sandi baru').fill('third-password-1');
+        await page.getByRole('button', { name: 'Simpan kata sandi' }).click();
         await expect(page.getByText('This password reset token is invalid.')).toBeVisible();
     });
 });

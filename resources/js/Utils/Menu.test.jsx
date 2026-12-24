@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { usePage } from "@inertiajs/react";
-import Menu from "./Menu";
+import Menu, { currentEntry } from "./Menu";
 
 vi.mock("@inertiajs/react", () => ({ usePage: vi.fn() }));
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (k) => k }) }));
@@ -156,14 +156,30 @@ describe("sidebar Menu", () => {
         expect(granted).toHaveLength(count);
     });
 
-    it("marks only the item for the current url as active", () => {
-        const items = leaves(
-            renderMenu({ url: "/dashboard/categories", auth: { super: true } }),
-        );
-        const byHref = (h) => items.find((i) => i.href === h);
+    it.each([
+        ["the home page", "/dashboard", "/dashboard"],
+        ["an index page", "/dashboard/categories", "/dashboard/categories"],
+        ["a detail page", "/dashboard/stock-opnames/7", "/dashboard/stock-opnames"],
+        ["a query string and a hash", "/dashboard/categories?search=a#b", "/dashboard/categories"],
+        ["a near miss of the home entry", "/dashboard/profile", undefined],
+        ["a near miss on a shared prefix", "/dashboard/stock", undefined],
+    ])("marks only the current item on %s", (_, url, expected) => {
+        // Ziggy gives absolute URLs; Inertia's page.url is relative.
+        vi.stubGlobal("route", (name) =>
+            `http://pos.test/${name === "dashboard" ? name : `dashboard/${name.replace(/\.index$/, "")}`}`);
+        const active = leaves(renderMenu({ url, auth: { super: true } })).filter((i) => i.active);
+        vi.unstubAllGlobals();
 
-        expect(byHref("/categories.index").active).toBe(true);
-        expect(byHref("/dashboard").active).toBe(false);
+        expect(active.map((i) => new URL(i.href).pathname)).toEqual(expected ? [expected] : []);
+    });
+
+    it("matches whole path segments, the longest entry winning", () => {
+        const entries = ["/dashboard", "/dashboard/stock", "/dashboard/stock-opnames", "/dashboard/stock/in"].map((href) => ({ href }));
+        const at = (url) => currentEntry(url, entries)?.href;
+
+        expect(at("/dashboard/stock-opnames/3")).toBe("/dashboard/stock-opnames");
+        expect(at("/dashboard/stock/7")).toBe("/dashboard/stock");
+        expect(at("/dashboard/stock/in/")).toBe("/dashboard/stock/in");
     });
 
     it("has at least one linked item and no duplicate hrefs", () => {

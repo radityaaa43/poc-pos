@@ -8,12 +8,11 @@ export default function LinkItem({
     access,
     title,
     sidebarOpen,
+    active: isActive = false,
     ...props
 }) {
-    const { url } = usePage();
     const { auth } = usePage().props;
 
-    const isActive = url.startsWith(href);
     const canAccess = isSuperAdmin(auth) || access === true;
 
     if (!canAccess) return null;
@@ -33,6 +32,7 @@ export default function LinkItem({
             <Link
                 href={href}
                 className={`${baseClasses} ${activeClasses} px-4 py-2.5 text-sm font-medium`}
+                aria-current={isActive ? "page" : undefined}
                 {...props}
             >
                 <span
@@ -61,6 +61,7 @@ export default function LinkItem({
                 }
             `}
             title={title}
+            aria-current={isActive ? "page" : undefined}
             {...props}
         >
             {icon}

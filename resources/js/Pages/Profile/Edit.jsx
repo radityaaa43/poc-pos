@@ -1,34 +1,36 @@
-import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
+import DashboardLayout from '@/Layouts/DashboardLayout';
 import DeleteUserForm from './Partials/DeleteUserForm';
 import UpdatePasswordForm from './Partials/UpdatePasswordForm';
 import UpdateProfileInformationForm from './Partials/UpdateProfileInformationForm';
 import { Head } from '@inertiajs/react';
+import { useTranslation } from 'react-i18next';
 
-export default function Edit({ auth }) {
+const card = 'rounded-2xl border border-slate-200 bg-white p-4 sm:p-8 dark:border-slate-800 dark:bg-slate-900';
+
+export default function Edit() {
+    const { t } = useTranslation();
+
     return (
-        <AuthenticatedLayout
-            user={auth.user}
-            header={<h2 className="font-semibold text-xl text-gray-800 leading-tight">Profile</h2>}
-        >
-            <Head title="Profile" />
+        <>
+            <Head title={t('profile.title')} />
 
-            <div className="py-12">
-                <div className="max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-6">
-                    <div className="p-4 sm:p-8 bg-white shadow sm:rounded-lg">
-                        <UpdateProfileInformationForm
-                            className="max-w-xl"
-                        />
-                    </div>
+            <div className="max-w-3xl space-y-6">
+                <h1 className="text-2xl font-bold text-slate-800 dark:text-slate-200">{t('profile.title')}</h1>
 
-                    <div className="p-4 sm:p-8 bg-white shadow sm:rounded-lg">
-                        <UpdatePasswordForm className="max-w-xl" />
-                    </div>
+                <div className={card}>
+                    <UpdateProfileInformationForm className="max-w-xl" />
+                </div>
 
-                    <div className="p-4 sm:p-8 bg-white shadow sm:rounded-lg">
-                        <DeleteUserForm className="max-w-xl" />
-                    </div>
+                <div className={card}>
+                    <UpdatePasswordForm className="max-w-xl" />
+                </div>
+
+                <div className={card}>
+                    <DeleteUserForm className="max-w-xl" />
                 </div>
             </div>
-        </AuthenticatedLayout>
+        </>
     );
 }
+
+Edit.layout = (page) => <DashboardLayout children={page} />;

@@ -3,6 +3,7 @@ import InputSelect from "@/Components/Dashboard/InputSelect";
 import Table from "@/Components/Dashboard/Table";
 import { Head, router } from "@inertiajs/react";
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
     IconChartBar,
     IconFilter,
@@ -11,6 +12,7 @@ import {
     IconX,
 } from "@tabler/icons-react";
 import ChartCard from "./Insights/ChartCard";
+import PeriodLine from "./Insights/PeriodLine";
 import RepeatSummaryGrid from "./Insights/RepeatSummaryGrid";
 import SummaryGrid from "./Insights/SummaryGrid";
 import TopSellingProductsTable from "./Insights/TopSellingProductsTable";
@@ -45,6 +47,7 @@ export default function Insights({
     loyaltyPerformance,
     crmOperations,
 }) {
+    const { t } = useTranslation();
     const [showFilters, setShowFilters] = useState(false);
     const [marginView, setMarginView] = useState("product");
     const [filterData, setFilterData] = useState({
@@ -146,6 +149,7 @@ export default function Insights({
                             Insight operasional penjualan, margin, produk, dan
                             performa kasir dalam satu dashboard.
                         </p>
+                        <PeriodLine filters={filters} />
                     </div>
                     <button
                         onClick={() => setShowFilters((value) => !value)}
@@ -160,10 +164,7 @@ export default function Insights({
                     </button>
                 </div>
 
-                <SummaryGrid
-                    summary={summary}
-                    cashierPerformance={cashierPerformance}
-                />
+                <SummaryGrid summary={summary} cashierPerformance={cashierPerformance} />
 
                 {showFilters && (
                     <div
@@ -276,7 +277,7 @@ export default function Insights({
 
                 <TopSellingProductsTable topSellingProducts={topSellingProducts} />
 
-                <Table.Card title="Low Performing Products">
+                <Table.Card title={t("reportFigures.lowPerforming")}>
                     <Table>
                         <Table.Thead>
                             <tr>
@@ -308,7 +309,7 @@ export default function Insights({
                                     </tr>
                                 ))
                             ) : (
-                                <Table.Empty colSpan={5} message="Belum ada data low performing pada periode ini." />
+                                <Table.Empty colSpan={5} message={t("reportFigures.lowPerformingEmpty")} />
                             )}
                         </Table.Tbody>
                     </Table>
@@ -494,10 +495,7 @@ export default function Insights({
                                     </tr>
                                 ))
                             ) : (
-                                <Table.Empty
-                                    colSpan={6}
-                                    message="Belum ada pelanggan repeat pada periode ini."
-                                />
+                                <Table.Empty colSpan={6} message={t("reportFigures.repeatCustomersEmpty")} />
                             )}
                         </Table.Tbody>
                     </Table>
