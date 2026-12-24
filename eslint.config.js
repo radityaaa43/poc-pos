@@ -30,6 +30,8 @@ export default defineConfig([
             'react-hooks/rules-of-hooks': 'error',
             'react-hooks/exhaustive-deps': 'warn',
             'no-restricted-syntax': ['error', ...noRawColour],
+            // DESIGN.md → Feedback: useConfirm and toasts, never a browser box.
+            'no-alert': 'error',
         },
     },
     {

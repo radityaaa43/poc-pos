@@ -19,9 +19,9 @@ test.describe('35-dine-areas', () => {
         await expect(row).toContainText('0 meja');
         await expect(row).toContainText('Aktif');
 
-        // Delete (native confirm)
-        page.once('dialog', (confirm) => confirm.accept());
+        // Delete, confirmed in the dialog.
         await row.locator('button').last().click();
+        await page.getByRole('dialog').getByRole('button', { name: 'Hapus', exact: true }).click();
         await expect(row).toHaveCount(0);
     });
 

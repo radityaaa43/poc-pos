@@ -15,6 +15,8 @@ test.describe('roles', () => {
     const search = async (page, text) => {
         await page.getByPlaceholder('Cari akses group...').fill(text);
         await page.getByPlaceholder('Cari akses group...').press('Enter');
+        // The search visit remounts the page, which closes a dialog opened on the old list.
+        await page.waitForURL((url) => url.searchParams.get('search') === text);
     };
     // Press "Simpan" in the role dialog and wait until the server answered.
     const saveRole = async (page) => {
@@ -48,8 +50,8 @@ test.describe('roles', () => {
         await search(page, `${name}-v2`);
         await expect(roleCard(page, `${name}-v2`)).toBeVisible();
 
-        page.once('dialog', (dialog) => dialog.accept());
         await roleCard(page, `${name}-v2`).getByRole('button', { name: 'Hapus' }).click();
+        await page.getByRole('dialog').getByRole('button', { name: 'Hapus', exact: true }).click();
         await expect(page.getByRole('heading', { name: `${name}-v2`, level: 3 })).toBeHidden();
     });
 
@@ -71,8 +73,8 @@ test.describe('roles', () => {
         await page.goto('/dashboard/roles');
         await search(page, 'super-admin');
 
-        page.once('dialog', (dialog) => dialog.accept());
         await roleCard(page, 'super-admin').getByRole('button', { name: 'Hapus' }).click();
+        await page.getByRole('dialog').getByRole('button', { name: 'Hapus', exact: true }).click();
         await expect(page.frameLocator('iframe').getByText('Role super-admin tidak dapat dihapus.')).toBeVisible();
     });
 

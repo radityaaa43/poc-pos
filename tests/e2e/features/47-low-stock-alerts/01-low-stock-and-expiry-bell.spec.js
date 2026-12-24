@@ -52,6 +52,7 @@ test.describe('47-low-stock-alerts', () => {
         await row.getByRole('button').click();
         await expect(counter.getByText('Item opname diperbarui')).toBeVisible();
         await counter.getByRole('button', { name: 'Finalize Stock Opname' }).click();
+        await counter.getByRole('dialog').getByRole('button', { name: 'Finalisasi', exact: true }).click();
         await expect(counter.getByText('Finalized', { exact: true })).toBeVisible();
 
         await page.reload();

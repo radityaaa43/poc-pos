@@ -81,8 +81,8 @@ test.describe('audit logs', () => {
         await page.getByPlaceholder('Nama pemilik rekening').fill('PT Audit');
         await page.getByRole('button', { name: 'Simpan' }).click();
         await expect(page).toHaveURL(/\/settings\/bank-accounts$/);
-        page.once('dialog', (dialog) => dialog.accept());
         await page.locator('div.p-4.flex').filter({ hasText: bank }).getByRole('button').last().click();
+        await page.getByRole('dialog').getByRole('button', { name: 'Hapus', exact: true }).click();
         await expect(page.getByText(bank, { exact: true })).toBeHidden();
 
         await page.goto('/dashboard/audit-logs');

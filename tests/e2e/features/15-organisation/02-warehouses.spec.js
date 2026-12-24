@@ -40,8 +40,8 @@ test.describe('warehouses', () => {
         await page.getByRole('button', { name: 'Batal' }).click();
 
         // No stock and no history: it can go.
-        page.once('dialog', (dialog) => dialog.accept());
         await row(page, name).getByRole('button').last().click();
+        await page.getByRole('dialog').getByRole('button', { name: 'Hapus', exact: true }).click();
         await expect(row(page, name)).toBeHidden();
     });
 
@@ -67,8 +67,8 @@ test.describe('warehouses', () => {
         await page.getByRole('button', { name: 'Update' }).click();
         await expect(row(page, `${name} baru`)).toHaveClass(/opacity-50/);
 
-        page.once('dialog', (dialog) => dialog.accept());
         await row(page, `${name} baru`).getByRole('button').last().click();
+        await page.getByRole('dialog').getByRole('button', { name: 'Hapus', exact: true }).click();
         await expect(row(page, `${name} baru`)).toBeHidden();
     });
 });

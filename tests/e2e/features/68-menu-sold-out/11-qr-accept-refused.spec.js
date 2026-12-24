@@ -12,16 +12,16 @@ test.describe('68-menu-sold-out', () => {
         const card = page.locator('div.rounded-2xl', { hasText: shop.a.table });
         const accept = card.getByRole('button', { name: 'Terima' });
 
-        page.once('dialog', (confirm) => confirm.accept());
         await accept.click();
+        await page.getByRole('dialog').getByRole('button', { name: 'Terima', exact: true }).click();
 
         await expect(page.getByText(`Pesanan ini berisi ${shop.nasi} yang habis hari ini. Tolak pesanan atau minta tamu mengganti menu.`)).toBeVisible();
         await expect(accept).toBeVisible();
         expect(arrange('soldout.sales', { outlet_id: shop.a.outlet_id }).sales).toBe(0);
 
         arrange('soldout.clear', { outlet_id: shop.a.outlet_id, product_id: shop.nasi_id });
-        page.once('dialog', (confirm) => confirm.accept());
         await accept.click();
+        await page.getByRole('dialog').getByRole('button', { name: 'Terima', exact: true }).click();
 
         await expect(card).toContainText('Menunggu Pembayaran');
         expect(arrange('soldout.sales', { outlet_id: shop.a.outlet_id }).sales).toBe(1);

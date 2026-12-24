@@ -26,8 +26,8 @@ test.describe('38-dine-orders-queue', () => {
         await pageA.goto('/dashboard/dine-orders');
         for (const table of [bill, control]) {
             const card = pageA.locator('div.rounded-2xl', { hasText: table.table_name });
-            pageA.once('dialog', (confirm) => confirm.accept());
             await card.getByRole('button', { name: 'Terima' }).click();
+            await pageA.getByRole('dialog').getByRole('button', { name: 'Terima', exact: true }).click();
             await expect(card.getByRole('button', { name: 'Terima' })).toHaveCount(0);
         }
 

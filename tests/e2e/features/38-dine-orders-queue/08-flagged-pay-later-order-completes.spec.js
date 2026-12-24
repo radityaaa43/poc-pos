@@ -21,8 +21,8 @@ test.describe('38-dine-orders-queue', () => {
         const page = await asRole(manager);
         await page.goto('/dashboard/dine-orders');
         const card = page.locator('div.rounded-2xl', { hasText: table_name });
-        page.once('dialog', (confirm) => confirm.accept());
         await card.getByRole('button', { name: 'Terima' }).click();
+        await page.getByRole('dialog').getByRole('button', { name: 'Terima', exact: true }).click();
         await expect(card).toContainText('Belum Lunas');
         const accepted = arrange('dine.order-state', { access_token, product_id });
         expect(accepted).toMatchObject({ status: 'accepted', payment_status: 'unpaid', kitchen_items: 1, receivables: 0 });

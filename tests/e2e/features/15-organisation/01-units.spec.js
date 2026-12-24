@@ -41,8 +41,8 @@ test.describe('units', () => {
         await page.getByRole('button', { name: 'Update' }).click();
         await expect(row(`${name} baru`).getByText(code, { exact: true })).toBeVisible();
 
-        page.once('dialog', (dialog) => dialog.accept());
         await row(`${name} baru`).getByRole('button').last().click();
+        await page.getByRole('dialog').getByRole('button', { name: 'Hapus', exact: true }).click();
         await expect(row(`${name} baru`)).toBeHidden();
     });
 });

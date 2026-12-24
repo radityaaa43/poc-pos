@@ -50,8 +50,8 @@ test.describe('outlets', () => {
         await expect(row(`${name} baru`).getByText('Gudang pusat')).toBeVisible();
 
         // A fresh outlet has no history: delete it.
-        page.once('dialog', (dialog) => dialog.accept());
         await row(`${name} baru`).getByRole('button').last().click();
+        await page.getByRole('dialog').getByRole('button', { name: 'Hapus', exact: true }).click();
         await expect(page.getByRole('heading', { name: `${name} baru`, level: 2 })).toBeHidden();
     });
 

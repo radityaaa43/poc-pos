@@ -23,8 +23,8 @@ test.describe('38-dine-orders-queue', () => {
         const card = page.locator('div.rounded-2xl', { hasText: table_name });
         await expect(card).toContainText('Bayar Belakangan');
 
-        page.once('dialog', (confirm) => confirm.accept());
         await card.getByRole('button', { name: 'Terima' }).click();
+        await page.getByRole('dialog').getByRole('button', { name: 'Terima', exact: true }).click();
         await expect(card.getByRole('button', { name: 'Terima' })).toHaveCount(0);
         await expect(card).toContainText('Belum Lunas');
 

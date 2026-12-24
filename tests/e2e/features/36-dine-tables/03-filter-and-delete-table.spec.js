@@ -30,11 +30,11 @@ test.describe('36-dine-tables', () => {
         await statusFilter.getByRole('button', { name: 'Nonaktif' }).click();
         await expect(page.getByRole('row').filter({ hasText: b.table_name })).toBeVisible();
 
-        // Delete table A (native confirm).
+        // Delete table A, confirmed in the dialog.
         await areaFilter.getByRole('button', { name: 'Semua' }).click();
         await statusFilter.getByRole('button', { name: 'Semua status' }).click();
-        page.once('dialog', (confirm) => confirm.accept());
         await page.getByRole('button', { name: `Hapus ${a.table_name}` }).click();
+        await page.getByRole('dialog').getByRole('button', { name: 'Hapus', exact: true }).click();
         await expect(page.getByRole('row').filter({ hasText: a.table_name })).toHaveCount(0);
 
         const guest = await page.context().newPage();

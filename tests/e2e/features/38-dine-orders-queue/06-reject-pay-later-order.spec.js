@@ -20,8 +20,9 @@ test.describe('38-dine-orders-queue', () => {
         await page.goto('/dashboard/dine-orders');
         const card = page.locator('div.rounded-2xl', { hasText: table_name });
         await expect(card).toContainText('Bayar Belakangan');
-        page.once('dialog', (prompt) => prompt.accept('Dapur tutup'));
         await card.getByRole('button', { name: 'Tolak' }).click();
+        await page.getByRole('dialog').getByLabel('Alasan penolakan (opsional)').fill('Dapur tutup');
+        await page.getByRole('dialog').getByRole('button', { name: 'Tolak Pesanan', exact: true }).click();
         await expect(page.locator('div.rounded-2xl', { hasText: table_name })).toHaveCount(0);
 
         expect(arrange('dine.order-state', { access_token, product_id })).toMatchObject({

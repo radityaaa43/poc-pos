@@ -1,5 +1,5 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, within, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import i18n from "@/i18n";
 
@@ -87,29 +87,35 @@ describe("a discount waiting for approval (#542)", () => {
         await i18n.changeLanguage("id");
     });
 
+    const answer = async (name) =>
+        userEvent.click(within(await screen.findByRole("dialog", { name: /TRX-9\?$/ })).getByRole("button", { name, exact: true }));
+
     it("approves from the list after a confirm, disabling both buttons while the request runs", async () => {
         globalThis.route = (name, id) => `/${name}/${id}`;
-        vi.spyOn(window, "confirm").mockReturnValue(true);
         render(<ShiftCloseBlockedList blockers={[row]} canDecide />);
+        const [yes, no] = [approve(), deny()]; // the open dialog hides the page from role queries
 
-        await userEvent.setup().click(approve());
+        await userEvent.click(yes);
+        expect(post).not.toHaveBeenCalled();
+        await answer("Setujui");
 
-        expect(window.confirm).toHaveBeenCalledWith("Setujui TRX-9?");
         expect(post).toHaveBeenCalledWith("/discount-approvals.approve/42", {}, expect.objectContaining({ preserveScroll: true }));
-        expect(approve()).toBeDisabled();
-        expect(deny()).toBeDisabled();
+        await waitFor(() => expect(yes).toBeDisabled());
+        expect(no).toBeDisabled();
     });
 
     it("denies after a confirm, and posts nothing when the confirm is cancelled", async () => {
         globalThis.route = (name, id) => `/${name}/${id}`;
-        const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
         render(<ShiftCloseBlockedList blockers={[row]} canDecide />);
+        const button = deny();
 
-        await userEvent.setup().click(deny());
+        await userEvent.click(button);
+        await answer("Batal");
         expect(post).not.toHaveBeenCalled();
 
-        confirm.mockReturnValue(true);
-        await userEvent.setup().click(deny());
+        await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+        await userEvent.click(button);
+        await answer("Tolak");
         expect(post).toHaveBeenCalledWith("/discount-approvals.deny/42", {}, expect.objectContaining({ preserveScroll: true }));
     });
 });

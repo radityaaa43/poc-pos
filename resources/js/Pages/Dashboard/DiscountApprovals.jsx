@@ -4,12 +4,23 @@ import DashboardLayout from "@/Layouts/DashboardLayout";
 import { IconCheck, IconX, IconAlertCircle, IconEye } from "@tabler/icons-react";
 import toast from "react-hot-toast";
 import CreditApprovalList from "@/Components/Approvals/CreditApprovalList";
+import useConfirm from "@/Components/Dashboard/ConfirmDialog";
+import { useTranslation } from "react-i18next";
 
 const formatCurrency = (v = 0) => Number(v || 0).toLocaleString("id-ID", { style: "currency", currency: "IDR", minimumFractionDigits: 0 });
 
 export default function DiscountApprovals({ pendingTransactions, creditRequests = null }) {
-    const confirm = (action, tx) => {
-        if (!window.confirm(`${action === "approve" ? "Setujui" : "Tolak"} diskon transaksi ${tx.invoice}?`)) return;
+    const { t } = useTranslation();
+    const [confirm, confirmDialog] = useConfirm();
+    const decide = async (action, tx) => {
+        const verb = action === "approve" ? "Setujui" : "Tolak";
+        const confirmed = await confirm({
+            title: `${verb} diskon transaksi ${tx.invoice}?`,
+            confirmText: t(action === "approve" ? "common.buttons.approve" : "common.buttons.deny"),
+            cancelText: t("common.buttons.cancel"),
+            danger: action === "deny",
+        });
+        if (!confirmed) return;
         router.post(route(`discount-approvals.${action}`, tx.id), {}, {
             onSuccess: () => toast.success(action === "approve" ? "Diskon disetujui" : "Diskon ditolak"),
             onError: () => toast.error("Gagal"),
@@ -59,10 +70,10 @@ export default function DiscountApprovals({ pendingTransactions, creditRequests 
                                     <span className="text-slate-500">Total: <strong>{formatCurrency(tx.grand_total)}</strong></span>
                                 </div>
                                 <div className="mt-4 flex gap-3">
-                                    <button onClick={() => confirm("approve", tx)} className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-success-500 hover:bg-success-600 text-white text-sm font-medium transition-colors">
+                                    <button onClick={() => decide("approve", tx)} className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-success-500 hover:bg-success-600 text-white text-sm font-medium transition-colors">
                                         <IconCheck size={18} /> Setujui
                                     </button>
-                                    <button onClick={() => confirm("deny", tx)} className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-danger-200 text-danger-600 hover:bg-danger-50 text-sm font-medium transition-colors dark:border-danger-800 dark:text-danger-400">
+                                    <button onClick={() => decide("deny", tx)} className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-danger-200 text-danger-600 hover:bg-danger-50 text-sm font-medium transition-colors dark:border-danger-800 dark:text-danger-400">
                                         <IconX size={18} /> Tolak
                                     </button>
                                 </div>
@@ -77,6 +88,7 @@ export default function DiscountApprovals({ pendingTransactions, creditRequests 
                 )}
                 {creditRequests && <CreditApprovalList requests={creditRequests} />}
             </div>
+            {confirmDialog}
         </>
     );
 }
