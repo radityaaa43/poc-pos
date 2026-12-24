@@ -18,6 +18,7 @@ import {
     IconShield,
 } from "@tabler/icons-react";
 import useConfirm from "@/Components/Dashboard/ConfirmDialog";
+import { useTranslation } from "react-i18next";
 
 // Role Card Component
 function RoleCard({ role, onEdit, onDelete, canUpdate, canDelete }) {
@@ -91,6 +92,7 @@ function RoleCard({ role, onEdit, onDelete, canUpdate, canDelete }) {
 }
 
 export default function Index() {
+    const { t } = useTranslation();
     const [confirm, confirmDialog] = useConfirm();
     const { roles, permissions, errors } = usePage().props;
     const { can } = useAuthorization();
@@ -158,8 +160,8 @@ export default function Index() {
     const handleDelete = async (roleId) => {
         const confirmed = await confirm({
             title: "Hapus role ini?",
-            confirmText: "Hapus",
-            cancelText: "Batal",
+            confirmText: t("common.buttons.delete"),
+            cancelText: t("common.buttons.cancel"),
             danger: true,
         });
         if (!confirmed) return;

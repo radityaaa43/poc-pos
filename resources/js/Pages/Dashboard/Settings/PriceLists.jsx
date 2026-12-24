@@ -4,8 +4,10 @@ import DashboardLayout from "@/Layouts/DashboardLayout";
 import { IconListDetails, IconPlus, IconPencil, IconTrash, IconEye } from "@tabler/icons-react";
 import toast from "react-hot-toast";
 import useConfirm from "@/Components/Dashboard/ConfirmDialog";
+import { useTranslation } from "react-i18next";
 
 export default function PriceLists({ priceLists }) {
+    const { t } = useTranslation();
     const [confirm, confirmDialog] = useConfirm();
     const { flash } = usePage().props;
     const [showForm, setShowForm] = useState(false);
@@ -40,8 +42,8 @@ export default function PriceLists({ priceLists }) {
     const handleDelete = async (pl) => {
         const confirmed = await confirm({
             title: `Hapus price list ${pl.name}?`,
-            confirmText: "Hapus",
-            cancelText: "Batal",
+            confirmText: t("common.buttons.delete"),
+            cancelText: t("common.buttons.cancel"),
             danger: true,
         });
         if (!confirmed) return;

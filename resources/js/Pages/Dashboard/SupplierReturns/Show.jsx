@@ -12,6 +12,7 @@ import {
 } from "@tabler/icons-react";
 import toast from "react-hot-toast";
 import useConfirm from "@/Components/Dashboard/ConfirmDialog";
+import { useTranslation } from "react-i18next";
 
 const formatCurrency = (value = 0) =>
     new Intl.NumberFormat("id-ID", {
@@ -46,14 +47,15 @@ const statusBadge = (status) => {
 export default function Show({ return: ret }) {
     const { can } = useAuthorization();
     const canEdit = can("supplier-returns-update");
+    const { t } = useTranslation();
     const [confirm, confirmDialog] = useConfirm();
 
     const completeReturn = async () => {
         const confirmed = await confirm({
-            title: "Selesaikan retur ini?",
-            text: "Stok akan berkurang sesuai jumlah retur. Tindakan ini tidak bisa dibatalkan.",
-            confirmText: "Selesaikan Retur",
-            cancelText: "Batal",
+            title: t("supplierReturns.completeTitle"),
+            text: t("supplierReturns.completeText"),
+            confirmText: t("supplierReturns.completeConfirm"),
+            cancelText: t("common.buttons.cancel"),
         });
         if (!confirmed) return;
 
@@ -66,10 +68,10 @@ export default function Show({ return: ret }) {
 
     const cancelReturn = async () => {
         const confirmed = await confirm({
-            title: "Batalkan retur ini?",
-            text: `${ret.document_number} tidak bisa dilanjutkan lagi. Stok tidak berubah.`,
-            confirmText: "Batalkan Retur",
-            cancelText: "Kembali",
+            title: t("supplierReturns.cancelTitle"),
+            text: t("supplierReturns.cancelText", { number: ret.document_number }),
+            confirmText: t("supplierReturns.cancelConfirm"),
+            cancelText: t("common.buttons.back"),
             danger: true,
         });
         if (!confirmed) return;

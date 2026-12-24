@@ -1,7 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { router } from "@inertiajs/react";
+import "@/i18n";
 import Show from "./Show";
 
 vi.mock("@inertiajs/react", () => ({
@@ -68,6 +69,27 @@ describe("StockOpname finalise", () => {
         await userEvent.type(screen.getByRole("spinbutton"), "5");
 
         expect(within(card()).getByText("1")).toBeInTheDocument();
-        expect(within(await open()).getByText(`${text} 1 item belum dihitung; stoknya tidak berubah.`)).toBeInTheDocument();
+        expect(
+            within(await open()).getByText(`${text} 1 item belum dihitung; stoknya tidak berubah. 1 item sudah diisi tetapi belum disimpan; angkanya tidak ikut.`),
+        ).toBeInTheDocument();
+    });
+
+    it("warns about a typed, unsaved number, and not once it matches the saved one again", async () => {
+        // A difference needs a reason, or the finalise button stays disabled.
+        mount([{ ...item(1, 4), adjustment_reason: "Rusak" }]);
+        const lost = `${text} 1 item sudah diisi tetapi belum disimpan; angkanya tidak ikut.`;
+        const field = screen.getByRole("spinbutton");
+        await userEvent.clear(field);
+        await userEvent.type(field, "3");
+
+        let dialog = await open();
+        expect(within(dialog).getByText(lost)).toBeInTheDocument();
+        await userEvent.click(within(dialog).getByRole("button", { name: "Batal" }));
+        await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+
+        await userEvent.clear(field);
+        await userEvent.type(field, "4");
+        dialog = await open();
+        expect(within(dialog).getByText(text)).toBeInTheDocument();
     });
 });

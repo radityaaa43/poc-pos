@@ -1,7 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { act, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { router } from "@inertiajs/react";
+import "@/i18n";
 import PriceListItems from "./PriceListItems";
 
 vi.mock("@inertiajs/react", () => ({
@@ -48,5 +49,44 @@ describe("PriceListItems price dialog", () => {
 
         act(() => router.post.mock.calls[0][2].onError({ price: "Harga minimal 0." }));
         expect(within(dialog).getByText("Harga minimal 0.")).toBeInTheDocument();
+    });
+
+    it("reads 7.500 as 7500 and cannot post twice while saving", async () => {
+        const dialog = await open();
+        const field = within(dialog).getByLabelText("Harga");
+        await userEvent.clear(field);
+        await userEvent.type(field, "7.500{Enter}");
+
+        const save = within(dialog).getByRole("button", { name: "Simpan" });
+        expect(save).toBeDisabled();
+        await userEvent.click(save);
+        await userEvent.type(field, "{Enter}");
+
+        expect(router.post).toHaveBeenCalledTimes(1);
+        expect(router.post).toHaveBeenCalledWith("/price-lists.items.update", { product_id: 5, price: 7500 }, expect.any(Object));
+
+        act(() => router.post.mock.calls[0][2].onFinish());
+        expect(save).toBeEnabled();
+    });
+
+    it("sends nothing for an empty price and marks the field", async () => {
+        const dialog = await open();
+        const field = within(dialog).getByLabelText("Harga");
+        await userEvent.clear(field);
+        await userEvent.type(field, "{Enter}");
+
+        expect(router.post).not.toHaveBeenCalled();
+        expect(field).toBeInvalid();
+        expect(within(dialog).getByText("Field ini wajib diisi")).toBeInTheDocument();
+    });
+
+    it("keeps its content while closing and then posts nothing", async () => {
+        const dialog = await open();
+        const form = within(dialog).getByLabelText("Harga").closest("form");
+        await userEvent.click(within(dialog).getByRole("button", { name: "Batal" }));
+
+        expect(dialog).toHaveTextContent("Tambah harga Gula");
+        fireEvent.submit(form);
+        expect(router.post).not.toHaveBeenCalled();
     });
 });

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, beforeAll } from "vitest";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { router } from "@inertiajs/react";
 import toast from "react-hot-toast";
@@ -206,6 +206,19 @@ describe("dine orders queue", () => {
 
         expect(router.post).toHaveBeenCalledTimes(1);
         expect(router.post).toHaveBeenLastCalledWith("/dine-orders.reject", { reason: "Habis" }, expect.any(Object));
+    });
+
+    it("sends nothing when the reject form is submitted while it closes", async () => {
+        router.post.mockClear();
+        render(<Index orders={orders} />);
+
+        await userEvent.click(screen.getByRole("button", { name: "Tolak" }));
+        const dialog = await screen.findByRole("dialog", { name: "Tolak pesanan ini?" });
+        const form = within(dialog).getByLabelText("Alasan penolakan (opsional)").closest("form");
+        await userEvent.click(within(dialog).getByRole("button", { name: "Batal" }));
+        fireEvent.submit(form);
+
+        expect(router.post).not.toHaveBeenCalled();
     });
 
     it("rejects with an empty reason", async () => {

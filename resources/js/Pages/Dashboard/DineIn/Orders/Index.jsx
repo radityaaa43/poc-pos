@@ -61,7 +61,8 @@ export default function Index({ orders }) {
     const canMove = can("dine-orders-move");
     const [view, setView] = useState("all");
     const [moveOrder, setMoveOrder] = useState(null);
-    const [rejecting, setRejecting] = useState(null); // { order, reason } while the reason is asked
+    const [rejecting, setRejecting] = useState(null); // { open, order, reason }; kept while the dialog closes
+    const closeReject = () => setRejecting((form) => form && { ...form, open: false });
     const [confirm, confirmDialog] = useConfirm();
     const visibleOrders = orders.filter(VIEWS.find((item) => item.key === view).match);
 
@@ -76,8 +77,8 @@ export default function Index({ orders }) {
         const confirmed = await confirm({
             title: "Terima pesanan ini dan lanjutkan ke kasir?",
             text: warning,
-            confirmText: "Terima",
-            cancelText: "Batal",
+            confirmText: t("common.buttons.accept"),
+            cancelText: t("common.buttons.cancel"),
         });
         if (!confirmed) return;
         router.post(
@@ -107,8 +108,9 @@ export default function Index({ orders }) {
 
     const submitReject = (e) => {
         e.preventDefault();
+        if (!rejecting?.open) return;
         const { order, reason } = rejecting;
-        setRejecting(null);
+        closeReject();
         router.post(
             route("dine-orders.reject", order.id),
             { reason },
@@ -245,7 +247,7 @@ export default function Index({ orders }) {
                                                         className={
                                                             "border border-danger-200 text-danger-600 hover:bg-danger-50 dark:border-danger-800 dark:text-danger-400"
                                                         }
-                                                        onClick={() => setRejecting({ order, reason: "" })}
+                                                        onClick={() => setRejecting({ open: true, order, reason: "" })}
                                                     />
                                                 </>
                                             )}
@@ -320,16 +322,16 @@ export default function Index({ orders }) {
             )}
 
             {moveOrder && <MoveTableModal order={moveOrder} onClose={() => setMoveOrder(null)} />}
-            <Modal show={rejecting !== null} title="Tolak pesanan ini?" maxWidth="md" onClose={() => setRejecting(null)}>
+            <Modal show={Boolean(rejecting?.open)} title={t("dine.reject.title")} maxWidth="md" onClose={closeReject}>
                 <form onSubmit={submitReject} className="space-y-4">
                     <Input
-                        label="Alasan penolakan (opsional)"
+                        label={t("dine.reject.reason")}
                         value={rejecting?.reason ?? ""}
                         onChange={(e) => setRejecting({ ...rejecting, reason: e.target.value })}
                     />
                     <div className="flex justify-end gap-2">
-                        <button type="button" onClick={() => setRejecting(null)} className="inline-flex items-center justify-center rounded-xl px-4 py-2.5 text-sm font-medium transition-colors border border-slate-200 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800">Batal</button>
-                        <button type="submit" className="inline-flex items-center justify-center rounded-xl px-4 py-2.5 text-sm font-medium transition-colors bg-danger-600 text-white hover:bg-danger-700">Tolak Pesanan</button>
+                        <button type="button" onClick={closeReject} className="inline-flex items-center justify-center rounded-xl px-4 py-2.5 text-sm font-medium transition-colors border border-slate-200 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800">{t("common.buttons.cancel")}</button>
+                        <button type="submit" className="inline-flex items-center justify-center rounded-xl px-4 py-2.5 text-sm font-medium transition-colors bg-danger-600 text-white hover:bg-danger-700">{t("dine.reject.confirm")}</button>
                     </div>
                 </form>
             </Modal>

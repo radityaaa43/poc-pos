@@ -17,6 +17,7 @@ import {
 import toast from "react-hot-toast";
 import useConfirm from "@/Components/Dashboard/ConfirmDialog";
 import { useAuthorization } from "@/Utils/authorization";
+import { useTranslation } from "react-i18next";
 
 const formatDateTime = (value) =>
     value
@@ -57,6 +58,7 @@ export default function Show({
     const canFinalizeStockOpname = can("stock-opnames-finalize");
     const isDraft = stockOpname.status === "draft";
     const canManageDraft = isDraft && canEditStockOpname;
+    const { t } = useTranslation();
     const [confirm, confirmDialog] = useConfirm();
     // The saved state, not what is typed: finalise skips every item without a saved count.
     const uncounted = stockOpname.items.filter((item) => item.physical_stock === null).length;
@@ -232,12 +234,17 @@ export default function Show({
     };
 
     const finalize = async () => {
-        const skipped = uncounted ? ` ${uncounted} item belum dihitung; stoknya tidak berubah.` : "";
+        const skipped = uncounted ? ` ${t("stock.opname.finalizeUncounted", { n: uncounted })}` : "";
+        const unsaved = localItems.filter((item) => {
+            const saved = stockOpname.items.find((row) => row.id === item.id);
+            return item.physical_stock !== saved?.physical_stock || (item.adjustment_reason || "") !== (saved?.adjustment_reason || "");
+        }).length;
+        const lost = unsaved ? ` ${t("stock.opname.finalizeUnsaved", { n: unsaved })}` : "";
         const confirmed = await confirm({
-            title: "Finalisasi stock opname?",
-            text: `Stok akan disesuaikan dengan hitungan fisik dan opname ini tidak bisa diubah lagi.${skipped}`,
-            confirmText: "Finalisasi",
-            cancelText: "Batal",
+            title: t("stock.opname.finalizeTitle"),
+            text: `${t("stock.opname.finalizeText")}${skipped}${lost}`,
+            confirmText: t("stock.opname.finalize"),
+            cancelText: t("common.buttons.cancel"),
         });
         if (!confirmed) return;
 
@@ -321,7 +328,7 @@ export default function Show({
                     value={summary.differentItems}
                     tone="warning"
                 />
-                <SummaryCard label="Belum Dihitung" value={uncounted} />
+                <SummaryCard label={t("stock.opname.uncounted")} value={uncounted} />
                 <SummaryCard
                     label="Total Adjustment"
                     value={

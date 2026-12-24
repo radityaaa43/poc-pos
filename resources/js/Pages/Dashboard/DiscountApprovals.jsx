@@ -5,17 +5,19 @@ import { IconCheck, IconX, IconAlertCircle, IconEye } from "@tabler/icons-react"
 import toast from "react-hot-toast";
 import CreditApprovalList from "@/Components/Approvals/CreditApprovalList";
 import useConfirm from "@/Components/Dashboard/ConfirmDialog";
+import { useTranslation } from "react-i18next";
 
 const formatCurrency = (v = 0) => Number(v || 0).toLocaleString("id-ID", { style: "currency", currency: "IDR", minimumFractionDigits: 0 });
 
 export default function DiscountApprovals({ pendingTransactions, creditRequests = null }) {
+    const { t } = useTranslation();
     const [confirm, confirmDialog] = useConfirm();
     const decide = async (action, tx) => {
         const verb = action === "approve" ? "Setujui" : "Tolak";
         const confirmed = await confirm({
             title: `${verb} diskon transaksi ${tx.invoice}?`,
-            confirmText: verb,
-            cancelText: "Batal",
+            confirmText: t(action === "approve" ? "common.buttons.approve" : "common.buttons.deny"),
+            cancelText: t("common.buttons.cancel"),
             danger: action === "deny",
         });
         if (!confirmed) return;

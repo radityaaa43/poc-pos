@@ -74,8 +74,8 @@ export default function HeldTransactions({
     const handleDelete = async (holdId) => {
         const confirmed = await confirm({
             title: "Hapus transaksi yang ditahan ini?",
-            confirmText: "Hapus",
-            cancelText: "Batal",
+            confirmText: t("common.buttons.delete"),
+            cancelText: t("common.buttons.cancel"),
             danger: true,
         });
         if (!confirmed) return;

@@ -15,6 +15,7 @@ import {
 import toast from "react-hot-toast";
 import useConfirm from "@/Components/Dashboard/ConfirmDialog";
 import { baseUnit, stockEquivalent } from "@/Utils/purchaseUnits";
+import { useTranslation } from "react-i18next";
 
 const formatCurrency = (value = 0) =>
     new Intl.NumberFormat("id-ID", {
@@ -54,14 +55,15 @@ export default function Show({ order }) {
     const { can } = useAuthorization();
     const canEdit = can("purchase-orders-update");
     const canCreateReceiving = can("goods-receivings-create");
+    const { t } = useTranslation();
     const [confirm, confirmDialog] = useConfirm();
 
     const placeOrder = async () => {
         const confirmed = await confirm({
-            title: "Pesan PO ini ke supplier?",
-            text: `${order.document_number} akan berstatus Dipesan.`,
-            confirmText: "Pesan ke Supplier",
-            cancelText: "Batal",
+            title: t("purchaseOrders.placeTitle"),
+            text: t("purchaseOrders.placeText", { number: order.document_number }),
+            confirmText: t("purchaseOrders.placeConfirm"),
+            cancelText: t("common.buttons.cancel"),
         });
         if (!confirmed) return;
 
@@ -73,12 +75,12 @@ export default function Show({ order }) {
     };
 
     const cancelOrder = async () => {
-        const kept = order.items.some((item) => item.qty_received > 0) ? " Barang yang sudah diterima tetap tercatat." : "";
+        const kept = order.items.some((item) => item.qty_received > 0) ? ` ${t("purchaseOrders.cancelKept")}` : "";
         const confirmed = await confirm({
-            title: "Batalkan PO ini?",
-            text: `${order.document_number} tidak bisa dilanjutkan lagi.${kept}`,
-            confirmText: "Batalkan PO",
-            cancelText: "Kembali",
+            title: t("purchaseOrders.cancelTitle"),
+            text: `${t("purchaseOrders.cancelText", { number: order.document_number })}${kept}`,
+            confirmText: t("purchaseOrders.cancelConfirm"),
+            cancelText: t("common.buttons.back"),
             danger: true,
         });
         if (!confirmed) return;

@@ -5,6 +5,7 @@ import DashboardLayout from "@/Layouts/DashboardLayout";
 import { IconArrowLeft, IconArrowsLeftRight, IconSend, IconCheck, IconX } from "@tabler/icons-react";
 import { useAuthorization } from "@/Utils/authorization";
 import useConfirm from "@/Components/Dashboard/ConfirmDialog";
+import { useTranslation } from "react-i18next";
 
 const formatDateTime = (value) => {
     if (!value) return "-";
@@ -23,6 +24,7 @@ const statusBadge = (status) => {
 };
 
 export default function Show({ transfer, sides }) {
+    const { t } = useTranslation();
     const [confirm, confirmDialog] = useConfirm();
     const { can } = useAuthorization();
     const { flash } = usePage().props;
@@ -34,7 +36,7 @@ export default function Show({ transfer, sides }) {
     const confirmAction = async (action, label) => {
         const confirmed = await confirm({
             title: `Yakin ingin ${label} transfer ini?`,
-            confirmText: { send: "Kirim", receive: "Terima", cancel: "Batalkan" }[action],
+            confirmText: t({ send: "common.buttons.send", receive: "stock.transfer.receive", cancel: "stock.transfer.confirmCancel" }[action]),
             cancelText: action === "cancel" ? "Kembali" : "Batal",
             danger: action === "cancel",
         });

@@ -11,8 +11,10 @@ import {
 import toast from "react-hot-toast";
 import { useAuthorization } from "@/Utils/authorization";
 import useConfirm from "@/Components/Dashboard/ConfirmDialog";
+import { useTranslation } from "react-i18next";
 
 export default function BankAccounts({ bankAccounts = [] }) {
+    const { t } = useTranslation();
     const [confirm, confirmDialog] = useConfirm();
     const { flash } = usePage().props;
     const { can } = useAuthorization();
@@ -26,8 +28,8 @@ export default function BankAccounts({ bankAccounts = [] }) {
     const handleDelete = async (bank) => {
         const confirmed = await confirm({
             title: `Hapus rekening ${bank.bank_name}?`,
-            confirmText: "Hapus",
-            cancelText: "Batal",
+            confirmText: t("common.buttons.delete"),
+            cancelText: t("common.buttons.cancel"),
             danger: true,
         });
         if (!confirmed) return;

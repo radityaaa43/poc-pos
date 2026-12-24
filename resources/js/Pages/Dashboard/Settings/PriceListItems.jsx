@@ -6,13 +6,15 @@ import toast from "react-hot-toast";
 import useConfirm from "@/Components/Dashboard/ConfirmDialog";
 import Modal from "@/Components/Dashboard/Modal";
 import Input from "@/Components/Dashboard/Input";
+import { useTranslation } from "react-i18next";
 
 const formatPrice = (v = 0) => Number(v).toLocaleString("id-ID");
 
 export default function PriceListItems({ priceList, products }) {
     const { flash } = usePage().props;
     const [search, setSearch] = useState("");
-    const [priceForm, setPriceForm] = useState(null); // { product, price, error } while the price is asked
+    const [priceForm, setPriceForm] = useState(null); // { open, product, price, error, saving }; kept while the dialog closes
+    const { t } = useTranslation();
     const [confirm, confirmDialog] = useConfirm();
     useEffect(() => {
         if (flash?.success) toast.success(flash.success);
@@ -21,16 +23,24 @@ export default function PriceListItems({ priceList, products }) {
     const filtered = products.filter(p => p.title.toLowerCase().includes(search.toLowerCase()) || (p.sku || "").includes(search));
     const existingProductIds = priceList.items.map(i => i.product_id);
 
-    const addPrice = (product) => setPriceForm({ product, price: String(product.sell_price) });
+    const addPrice = (product) => setPriceForm({ open: true, product, price: String(product.sell_price) });
+    const closePrice = () => setPriceForm((form) => form && { ...form, open: false });
 
     const submitPrice = (e) => {
         e.preventDefault();
+        if (!priceForm?.open || priceForm.saving) return;
+        if (!priceForm.price) {
+            setPriceForm({ ...priceForm, error: t("common.messages.requiredField") });
+            return;
+        }
+        setPriceForm({ ...priceForm, saving: true, error: undefined });
         router.post(
             route("price-lists.items.update", priceList.id),
-            { product_id: priceForm.product.id, price: parseInt(priceForm.price) },
+            { product_id: priceForm.product.id, price: Number(priceForm.price) },
             {
-                onSuccess: () => setPriceForm(null),
+                onSuccess: closePrice,
                 onError: (errors) => setPriceForm((form) => form && { ...form, error: errors.price ?? errors.product_id }),
+                onFinish: () => setPriceForm((form) => form && { ...form, saving: false }),
             }
         );
     };
@@ -38,8 +48,8 @@ export default function PriceListItems({ priceList, products }) {
     const removeItem = async (item) => {
         const confirmed = await confirm({
             title: `Hapus ${item.product?.title} dari price list?`,
-            confirmText: "Hapus",
-            cancelText: "Batal",
+            confirmText: t("common.buttons.delete"),
+            cancelText: t("common.buttons.cancel"),
             danger: true,
         });
         if (!confirmed) return;
@@ -88,18 +98,19 @@ export default function PriceListItems({ priceList, products }) {
                     )}
                 </div>
             </div>
-            <Modal show={priceForm !== null} title={`Tambah harga ${priceForm?.product.title}`} maxWidth="md" onClose={() => setPriceForm(null)}>
+            <Modal show={Boolean(priceForm?.open)} title={t("priceLists.priceTitle", { name: priceForm?.product.title })} maxWidth="md" onClose={closePrice}>
                 <form onSubmit={submitPrice} className="space-y-4">
                     <Input
-                        label="Harga"
+                        label={t("common.labels.price")}
                         inputMode="numeric"
                         value={priceForm?.price ?? ""}
-                        onChange={(e) => setPriceForm({ ...priceForm, price: e.target.value, error: undefined })}
+                        // Prices are whole rupiah, so "7.500" is 7500.
+                        onChange={(e) => setPriceForm({ ...priceForm, price: e.target.value.replace(/\D/g, ""), error: undefined })}
                         errors={priceForm?.error}
                     />
                     <div className="flex justify-end gap-2">
-                        <button type="button" onClick={() => setPriceForm(null)} className="inline-flex items-center justify-center rounded-xl px-4 py-2.5 text-sm font-medium transition-colors border border-slate-200 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800">Batal</button>
-                        <button type="submit" className="inline-flex items-center justify-center rounded-xl px-4 py-2.5 text-sm font-medium transition-colors bg-primary-600 text-white hover:bg-primary-700">Simpan</button>
+                        <button type="button" onClick={closePrice} className="inline-flex items-center justify-center rounded-xl px-4 py-2.5 text-sm font-medium transition-colors border border-slate-200 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800">{t("common.buttons.cancel")}</button>
+                        <button type="submit" disabled={priceForm?.saving} className="inline-flex items-center justify-center rounded-xl px-4 py-2.5 text-sm font-medium transition-colors bg-primary-600 text-white hover:bg-primary-700 disabled:opacity-50">{t("common.buttons.save")}</button>
                     </div>
                 </form>
             </Modal>

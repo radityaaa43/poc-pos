@@ -12,8 +12,10 @@ import toast from "react-hot-toast";
 import { useAuthorization } from "@/Utils/authorization";
 import Input from "@/Components/Dashboard/Input";
 import useConfirm from "@/Components/Dashboard/ConfirmDialog";
+import { useTranslation } from "react-i18next";
 
 export default function Warehouses({ warehouses = [] }) {
+    const { t } = useTranslation();
     const [confirm, confirmDialog] = useConfirm();
     const { flash } = usePage().props;
     const { can } = useAuthorization();
@@ -81,8 +83,8 @@ export default function Warehouses({ warehouses = [] }) {
     const handleDelete = async (w) => {
         const confirmed = await confirm({
             title: `Hapus gudang ${w.name}?`,
-            confirmText: "Hapus",
-            cancelText: "Batal",
+            confirmText: t("common.buttons.delete"),
+            cancelText: t("common.buttons.cancel"),
             danger: true,
         });
         if (!confirmed) return;

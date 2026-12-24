@@ -48,8 +48,8 @@ export default function Outlets({ outlets = [] }) {
     const handleDelete = async (outlet) => {
         const confirmed = await confirm({
             title: "Hapus outlet ini?",
-            confirmText: "Hapus",
-            cancelText: "Batal",
+            confirmText: t("common.buttons.delete"),
+            cancelText: t("common.buttons.cancel"),
             danger: true,
         });
         if (!confirmed) return;

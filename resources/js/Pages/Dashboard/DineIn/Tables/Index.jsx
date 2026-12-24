@@ -19,6 +19,7 @@ import TableStatusBadge from "@/Components/Dine/TableStatusBadge";
 import { useAuthorization } from "@/Utils/authorization";
 import toast from "react-hot-toast";
 import useConfirm from "@/Components/Dashboard/ConfirmDialog";
+import { useTranslation } from "react-i18next";
 
 const GRID_SIZE = 40;
 
@@ -85,6 +86,7 @@ function TableShape({ table, onDragStart, isSelected, onClick }) {
 }
 
 export default function Index({ tables, areas, filters }) {
+    const { t } = useTranslation();
     const [confirm, confirmDialog] = useConfirm();
     const { can } = useAuthorization();
     const canCreate = can("dine-tables-create");
@@ -204,8 +206,8 @@ export default function Index({ tables, areas, filters }) {
     const handleDelete = async (table) => {
         const confirmed = await confirm({
             title: `Hapus meja "${table.name}"?`,
-            confirmText: "Hapus",
-            cancelText: "Batal",
+            confirmText: t("common.buttons.delete"),
+            cancelText: t("common.buttons.cancel"),
             danger: true,
         });
         if (!confirmed) return;

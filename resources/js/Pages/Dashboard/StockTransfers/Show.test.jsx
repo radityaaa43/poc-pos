@@ -3,6 +3,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import toast from "react-hot-toast";
 import { router } from "@inertiajs/react";
+import "@/i18n";
 import Show from "./Show";
 
 vi.mock("@inertiajs/react", () => ({
