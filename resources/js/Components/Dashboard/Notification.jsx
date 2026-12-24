@@ -10,6 +10,7 @@ import {
 } from "@tabler/icons-react";
 import { usePage, router } from "@inertiajs/react";
 import { useTranslation } from "react-i18next";
+import { dueText } from "@/Utils/dueText";
 
 export default function Notification() {
     const { t } = useTranslation();
@@ -154,7 +155,11 @@ export default function Notification() {
                                 {item.title}
                             </div>
                             <div className="text-slate-500 dark:text-slate-400 text-xs md:text-sm">
-                                {item.subtitle} {item.time && `• ${item.time}`}
+                                {/* Worded here, not in state, so a language switch re-words it. */}
+                                {item.subtitle}{" "}
+                                {item.due_days === undefined
+                                    ? item.time && `• ${item.time}`
+                                    : `• ${dueText(t, item.due_days)}`}
                             </div>
                         </div>
                     </div>

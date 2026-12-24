@@ -325,7 +325,7 @@ export default function SalesReturnForm({
                                     ? route("sales-returns.index")
                                     : route("transactions.history")
                             }
-                            className="mb-3 inline-flex items-center gap-2 text-sm text-slate-500 hover:text-primary-600"
+                            className="mb-3 inline-flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400 hover:text-primary-600 dark:hover:text-primary-400"
                         >
                             <IconArrowLeft size={16} />
                             {salesReturn
@@ -615,7 +615,7 @@ export default function SalesReturnForm({
                                                 value={`${summary.pointsReversed} ${t("salesReturns.pointsUnit")}`}
                                             />
                                         )}
-                                        <p className="text-xs text-slate-400 dark:text-slate-500">
+                                        <p className="text-xs text-slate-500 dark:text-slate-400">
                                             {t("salesReturns.pointsNote")}
                                         </p>
                                     </>
@@ -668,7 +668,7 @@ export default function SalesReturnForm({
                                     strong
                                 />
                                 {summary.hasBillShare && (
-                                    <p className="text-xs text-slate-400 dark:text-slate-500">
+                                    <p className="text-xs text-slate-500 dark:text-slate-400">
                                         {t("salesReturns.roundingNotRefunded")}
                                     </p>
                                 )}

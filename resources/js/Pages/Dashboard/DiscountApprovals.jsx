@@ -66,8 +66,8 @@ export default function DiscountApprovals({ pendingTransactions, creditRequests 
                                     </Link>
                                 </div>
                                 <div className="mt-3 flex items-center gap-4 text-sm">
-                                    <span className="text-slate-500">Diskon: <strong className="text-danger-500">{formatCurrency(tx.discount)}</strong></span>
-                                    <span className="text-slate-500">Total: <strong>{formatCurrency(tx.grand_total)}</strong></span>
+                                    <span className="text-slate-500 dark:text-slate-400">Diskon: <strong className="text-danger-500">{formatCurrency(tx.discount)}</strong></span>
+                                    <span className="text-slate-500 dark:text-slate-400">Total: <strong>{formatCurrency(tx.grand_total)}</strong></span>
                                 </div>
                                 <div className="mt-4 flex gap-3">
                                     <button onClick={() => decide("approve", tx)} className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-success-500 hover:bg-success-600 text-white text-sm font-medium transition-colors">

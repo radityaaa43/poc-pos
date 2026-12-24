@@ -134,7 +134,7 @@ function InfoCard({ title, value, subtitle, icon: Icon }) {
                         {value}
                     </p>
                     {subtitle && (
-                        <p className="mt-1 text-xs text-slate-400 dark:text-slate-500 flex items-center gap-1">
+                        <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1">
                             <Icon size={14} />
                             {subtitle}
                         </p>
@@ -181,7 +181,7 @@ function ListCard({ title, subtitle, icon: Icon, children, emptyMessage, ...rest
             </div>
             <div className="p-5">
                 {children || (
-                    <div className="flex h-32 items-center justify-center text-sm text-slate-400 dark:text-slate-500">
+                    <div className="flex h-32 items-center justify-center text-sm text-slate-500 dark:text-slate-400">
                         {emptyMessage}
                     </div>
                 )}
@@ -549,7 +549,7 @@ export default function Dashboard({
                                                     {customer.name}
                                                 </span>
                                             </div>
-                                            <span className="text-xs text-slate-500 font-semibold">
+                                            <span className="text-xs text-slate-500 dark:text-slate-400 font-semibold">
                                                 {customer.orders}x
                                             </span>
                                         </li>
@@ -580,7 +580,7 @@ export default function Dashboard({
                                                 {loc.name}
                                             </span>
                                         </div>
-                                        <span className="text-xs text-slate-500 font-semibold">
+                                        <span className="text-xs text-slate-500 dark:text-slate-400 font-semibold">
                                             {loc.orders}x
                                             </span>
                                         </li>
@@ -609,7 +609,7 @@ export default function Dashboard({
                                         <p className="text-sm font-semibold text-slate-800 dark:text-slate-200">
                                             {trx.invoice}
                                         </p>
-                                        <p className="text-xs text-slate-500 mt-0.5">
+                                        <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                                             {trx.date} • {trx.customer}
                                         </p>
                                     </div>

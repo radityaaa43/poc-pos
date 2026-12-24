@@ -100,7 +100,7 @@ export default function Create() {
             <div className="mb-6">
                 <Link
                     href={route("customers.index")}
-                    className="inline-flex items-center gap-2 text-sm text-slate-500 hover:text-primary-600 mb-3"
+                    className="inline-flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400 hover:text-primary-600 dark:hover:text-primary-400 mb-3"
                 >
                     <IconArrowLeft size={16} />
                     Kembali ke Pelanggan
@@ -141,7 +141,7 @@ export default function Create() {
                                     <p className="text-sm font-semibold text-slate-900 dark:text-white">
                                         Aktivasi Loyalty Member
                                     </p>
-                                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                                    <p className="text-xs text-slate-600 dark:text-slate-400">
                                         Member mendapat poin, voucher, dan harga khusus.
                                     </p>
                                 </div>

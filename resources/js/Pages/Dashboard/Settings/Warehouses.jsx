@@ -160,7 +160,7 @@ export default function Warehouses({ warehouses = [] }) {
                                     </div>
                                     <div className="flex items-center gap-2 shrink-0">
                                         {w.type !== "main" && (
-                                            <span className="text-xs text-slate-400 dark:text-slate-500">
+                                            <span className="text-xs text-slate-500 dark:text-slate-400">
                                                 Sort: {w.sort_order}
                                             </span>
                                         )}

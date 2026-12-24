@@ -53,7 +53,7 @@ export default function Show({ transfer, sides }) {
             <div className="space-y-6">
                 <div className="flex items-start justify-between">
                     <div>
-                        <Link href={route("stock-transfers.index")} className="mb-3 inline-flex items-center gap-2 text-sm text-slate-500 hover:text-primary-600">
+                        <Link href={route("stock-transfers.index")} className="mb-3 inline-flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400 hover:text-primary-600 dark:hover:text-primary-400">
                             <IconArrowLeft size={16} /> Kembali ke daftar transfer
                         </Link>
                         <h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900 dark:text-white">
@@ -110,7 +110,7 @@ export default function Show({ transfer, sides }) {
                                         <tr key={item.id} className="border-b border-slate-100 dark:border-slate-800">
                                             <td className="px-3 py-3">
                                                 <p className="font-medium text-slate-800 dark:text-slate-200">{item.product?.title || "-"}</p>
-                                                <p className="text-xs text-slate-500">{item.product?.sku || "-"}</p>
+                                                <p className="text-xs text-slate-500 dark:text-slate-400">{item.product?.sku || "-"}</p>
                                             </td>
                                             <td className="px-3 py-3 text-right font-medium text-slate-800 dark:text-slate-200">{item.qty}</td>
                                         </tr>

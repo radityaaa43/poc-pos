@@ -162,7 +162,7 @@ export default function Form({ mode = "create", member = null }) {
                 <div className="mb-6">
                     <Link
                         href={route("members.index")}
-                        className="mb-3 inline-flex items-center gap-2 text-sm text-slate-500 hover:text-primary-600"
+                        className="mb-3 inline-flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400 hover:text-primary-600 dark:hover:text-primary-400"
                     >
                         <IconArrowLeft size={16} />
                         Kembali ke Member
@@ -238,7 +238,7 @@ export default function Form({ mode = "create", member = null }) {
                                     <p className="text-sm font-semibold text-slate-900 dark:text-white">
                                         Status Member
                                     </p>
-                                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                                    <p className="text-xs text-slate-600 dark:text-slate-400">
                                         Nonaktifkan member jika benefit member perlu dihentikan tanpa menghapus histori.
                                     </p>
                                 </div>

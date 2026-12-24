@@ -11,7 +11,7 @@
   --color-primary-200: 199 210 254;
   --color-primary-300: 165 180 252;
   --color-primary-400: 129 140 248;
-  --color-primary-500: 99 102 241;
+  --color-primary-500: 99 101 241;
   --color-primary-600: 79 70 229;
   --color-primary-700: 67 56 202;
   --color-primary-800: 55 48 163;
@@ -125,7 +125,7 @@
   --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
   --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
   --shadow-xl: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
-  --shadow-glow: 0 0 20px rgb(99 102 241 / 0.3);
+  --shadow-glow: 0 0 20px rgb(99 101 241 / 0.3);
 
   /* === Transitions === */
   --transition-fast: 150ms cubic-bezier(0.4, 0, 0.2, 1);

@@ -88,7 +88,7 @@ export default function PayablesIndex({ payables, filters = {}, suppliers = [] }
                             <IconClockHour6 size={26} className="text-primary-500" />
                             Hutang Supplier
                         </h1>
-                        <p className="text-sm text-slate-500">
+                        <p className="text-sm text-slate-500 dark:text-slate-400">
                             Catat dan lacak pembayaran hutang ke supplier.
                         </p>
                     </div>
@@ -236,7 +236,7 @@ export default function PayablesIndex({ payables, filters = {}, suppliers = [] }
                 <div className="bg-transparent border-0 shadow-none rounded-2xl sm:bg-white sm:dark:bg-slate-900 sm:border sm:border-slate-200 sm:dark:border-slate-800 sm:overflow-hidden">
                     <div className="w-full overflow-x-auto hidden sm:block">
                         <div className="min-w-[720px]">
-                            <div className="grid grid-cols-12 px-3 sm:px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider border-b border-slate-100 dark:border-slate-800">
+                            <div className="grid grid-cols-12 px-3 sm:px-4 py-3 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider border-b border-slate-100 dark:border-slate-800">
                                 <div className="col-span-2">Dokumen</div>
                                 <div className="col-span-2">Supplier</div>
                                 <div className="col-span-2 text-right">Total</div>
@@ -276,7 +276,7 @@ export default function PayablesIndex({ payables, filters = {}, suppliers = [] }
                                     </Link>
                                 ))
                             ) : (
-                                <div className="p-8 text-center text-slate-500">
+                                <div className="p-8 text-center text-slate-500 dark:text-slate-400">
                                     <IconAlertCircle
                                         size={28}
                                         className="mx-auto mb-2 text-slate-400"

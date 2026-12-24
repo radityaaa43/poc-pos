@@ -114,7 +114,7 @@ export default function ShippingLabel({ transaction, store = {} }) {
                         </div>
 
                         <div className="text-right border-l pl-4 border-slate-200">
-                            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">No. Invoice</span>
+                            <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest block">No. Invoice</span>
                             <p className="text-xl font-black text-primary-600 tabular-nums">{transaction?.invoice}</p>
                             <p className="text-xs text-slate-500 font-medium">{formatDate(transaction?.created_at)}</p>
                         </div>
@@ -156,7 +156,7 @@ export default function ShippingLabel({ transaction, store = {} }) {
                                     {transaction?.details?.map(item => `${item.product?.title} (x${item.qty})`).join(", ")}
                                 </div>
                                 <div className="pt-2 border-t border-slate-200 flex justify-between items-center">
-                                    <span className="text-[10px] font-bold text-slate-400 uppercase">Total Bayar</span>
+                                    <span className="text-[10px] font-bold text-slate-500 uppercase">Total Bayar</span>
                                     <span className="text-sm font-black text-slate-900">{formatPrice(transaction?.amount_due ?? transaction?.grand_total)}</span>
                                 </div>
                             </div>
@@ -166,7 +166,7 @@ export default function ShippingLabel({ transaction, store = {} }) {
 
                 {/* Footer Barcode */}
                 <div className="flex justify-between items-end mt-4 pt-4 border-t-2 border-slate-100">
-                    <div className="text-[10px] text-slate-400 font-medium italic">
+                    <div className="text-[10px] text-slate-500 font-medium italic">
                         Dicetak pada: {new Date().toLocaleString('id-ID')}
                     </div>
                     <div className="flex flex-col items-end">

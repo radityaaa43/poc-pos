@@ -158,7 +158,8 @@ class HandleInertiaRequests extends Middleware
                         'id' => $item->id,
                         'title' => "Piutang: {$item->invoice}",
                         'subtitle' => 'Sisa '.number_format($remaining, 0, ',', '.'),
-                        'time' => optional($item->due_date)->diffForHumans(),
+                        // Whole days in the app's time zone, negative when past due; the screen words it.
+                        'due_days' => (int) today()->diffInDays($item->due_date),
                         'status' => $item->status,
                         'aging_bucket' => $item->aging_bucket,
                     ];
@@ -178,7 +179,8 @@ class HandleInertiaRequests extends Middleware
                         'id' => $item->id,
                         'title' => "Hutang: {$item->document_number}",
                         'subtitle' => 'Sisa '.number_format($remaining, 0, ',', '.'),
-                        'time' => optional($item->due_date)->diffForHumans(),
+                        // Whole days in the app's time zone, negative when past due; the screen words it.
+                        'due_days' => (int) today()->diffInDays($item->due_date),
                         'status' => $item->status,
                         'aging_bucket' => $item->aging_bucket,
                     ];

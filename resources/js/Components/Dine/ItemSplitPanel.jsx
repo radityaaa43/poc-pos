@@ -129,7 +129,7 @@ export default function ItemSplitPanel({ table, lines = [], onClose }) {
                                 data-testid={`remove-part-${index + 1}`}
                                 aria-label={`${t("dine.tableBill.part", { number: index + 1 })} ×`}
                                 onClick={() => removePart(index)}
-                                className="min-h-11 min-w-6 text-slate-400"
+                                className="min-h-11 min-w-6 text-slate-500 dark:text-slate-400"
                             >
                                 ×
                             </button>

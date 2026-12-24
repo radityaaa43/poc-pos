@@ -102,7 +102,7 @@ export default function CheckoutPaymentPanel({
                                             Ongkos Kirim
                                         </label>
                                         <div className="relative">
-                                            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-slate-400">
+                                            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-slate-500 dark:text-slate-400">
                                                 Rp
                                             </span>
                                             <input
@@ -140,7 +140,7 @@ export default function CheckoutPaymentPanel({
                                         Diskon Manual (Rp)
                                     </label>
                                     <div className="relative">
-                                        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-slate-400">
+                                        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-slate-500 dark:text-slate-400">
                                             Rp
                                         </span>
                                         <input
@@ -301,7 +301,7 @@ export default function CheckoutPaymentPanel({
                                             </select>
                                             {tender.method && (
                                                 <div className="relative">
-                                                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-slate-400">
+                                                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-slate-500 dark:text-slate-400">
                                                         Rp
                                                     </span>
                                                     <input
@@ -468,7 +468,7 @@ export default function CheckoutPaymentPanel({
                                             <p className="text-sm font-semibold text-slate-800 dark:text-white">
                                                 Pembayaran Tunai
                                             </p>
-                                            <p className="text-xs text-slate-500 dark:text-slate-400">
+                                            <p className="text-xs text-slate-600 dark:text-slate-400">
                                                 Total tagihan {formatPrice(payable)}
                                             </p>
                                         </div>
@@ -490,7 +490,7 @@ export default function CheckoutPaymentPanel({
                                             Jumlah Bayar
                                         </label>
                                         <div className="relative">
-                                            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-slate-400">
+                                            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-slate-500 dark:text-slate-400">
                                                 Rp
                                             </span>
                                             <input
@@ -548,7 +548,7 @@ export default function CheckoutPaymentPanel({
                                         <span className={`text-lg font-bold ${
                                             showsChange
                                                 ? "text-success-600 dark:text-success-400"
-                                                : "text-slate-400"
+                                                : "text-slate-500 dark:text-slate-400"
                                         }`}>
                                             {formatPrice(change)}
                                         </span>

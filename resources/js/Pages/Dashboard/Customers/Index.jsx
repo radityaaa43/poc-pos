@@ -87,7 +87,7 @@ function CustomerCard({ customer, canUpdate, canDelete }) {
                     {canUpdate && (
                         <Link
                             href={route("customers.edit", customer.id)}
-                            className="flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg bg-warning-100 text-warning-600 hover:bg-warning-200 dark:bg-warning-900/50 dark:text-warning-400 text-sm font-medium transition-colors"
+                            className="flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg bg-warning-100 text-warning-800 hover:bg-warning-200 dark:bg-warning-900/50 dark:text-warning-400 text-sm font-medium transition-colors"
                         >
                             <IconPencilCog size={16} />
                             <span>Edit</span>
@@ -98,7 +98,7 @@ function CustomerCard({ customer, canUpdate, canDelete }) {
                             type={"delete"}
                             icon={<IconTrash size={16} />}
                             className={
-                                "flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg bg-danger-100 text-danger-600 hover:bg-danger-200 dark:bg-danger-900/50 dark:text-danger-400 text-sm font-medium"
+                                "flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg bg-danger-100 text-danger-800 hover:bg-danger-200 dark:bg-danger-900/50 dark:text-danger-400 text-sm font-medium"
                             }
                             url={route("customers.destroy", customer.id)}
                             label="Hapus"

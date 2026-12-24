@@ -130,7 +130,7 @@ export default function Index({ orders, filters, suppliers }) {
                                         <p className="font-semibold text-slate-800 dark:text-slate-200">
                                             {order.document_number}
                                         </p>
-                                        <p className="text-xs text-slate-500">{order.created_at?.split("T")[0]}</p>
+                                        <p className="text-xs text-slate-500 dark:text-slate-400">{order.created_at?.split("T")[0]}</p>
                                     </Table.Td>
                                     <Table.Td>{order.supplier?.name || "-"}</Table.Td>
                                     <Table.Td>{statusBadge(order.status)}</Table.Td>

@@ -126,7 +126,7 @@ export default function DineOrderStatus({ order, table, storeName, payment: page
                                     <li
                                         key={step}
                                         aria-current={index === stepIndex ? "step" : undefined}
-                                        className={index <= stepIndex ? "font-semibold text-primary-700" : "text-slate-400"}
+                                        className={index <= stepIndex ? "font-semibold text-primary-700" : "text-slate-500"}
                                     >
                                         <span className={`mx-auto mb-1 block h-1.5 rounded-full ${index <= stepIndex ? "bg-primary-500" : "bg-slate-200"}`} />
                                         {step}
@@ -213,7 +213,7 @@ export default function DineOrderStatus({ order, table, storeName, payment: page
                                     {t("addOn.add")}
                                 </a>
                             )}
-                            <div className="flex items-center justify-between text-xs text-slate-400">
+                            <div className="flex items-center justify-between text-xs text-slate-500">
                                 <span>No. Pesanan: {currentOrder.id}</span>
                                 <button
                                     onClick={() => window.location.reload()}

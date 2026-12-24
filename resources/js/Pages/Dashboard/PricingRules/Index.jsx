@@ -11,6 +11,7 @@ import {
     IconSearch,
     IconTrash,
 } from "@tabler/icons-react";
+import { useTranslation } from "react-i18next";
 import { useAuthorization } from "@/Utils/authorization";
 
 const formatCurrency = (value = 0) =>
@@ -64,6 +65,7 @@ const kindLabel = (kind) => {
 };
 
 export default function Index({ rules, filters, summary = {}, recentAudits = [] }) {
+    const { t } = useTranslation();
     const { can } = useAuthorization();
     const hasData = rules.data.length > 0;
 
@@ -126,6 +128,7 @@ export default function Index({ rules, filters, summary = {}, recentAudits = [] 
                         <div className="relative md:col-span-2">
                             <input
                                 type="text"
+                                aria-label={t("filters.ruleSearch")}
                                 value={filters.search || ""}
                                 onChange={(event) =>
                                     handleFilterChange("search", event.target.value)
@@ -138,6 +141,7 @@ export default function Index({ rules, filters, summary = {}, recentAudits = [] 
                             </div>
                         </div>
                         <select
+                            aria-label={t("filters.status")}
                             value={filters.status || ""}
                             onChange={(event) =>
                                 handleFilterChange("status", event.target.value)
@@ -149,6 +153,7 @@ export default function Index({ rules, filters, summary = {}, recentAudits = [] 
                             <option value="inactive">Nonaktif</option>
                         </select>
                         <select
+                            aria-label={t("filters.ruleTarget")}
                             value={filters.target_type || ""}
                             onChange={(event) =>
                                 handleFilterChange("target_type", event.target.value)
@@ -161,6 +166,7 @@ export default function Index({ rules, filters, summary = {}, recentAudits = [] 
                             <option value="category">Kategori</option>
                         </select>
                         <select
+                            aria-label={t("filters.ruleType")}
                             value={filters.kind || ""}
                             onChange={(event) =>
                                 handleFilterChange("kind", event.target.value)

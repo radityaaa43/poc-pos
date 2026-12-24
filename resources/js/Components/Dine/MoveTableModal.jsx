@@ -60,7 +60,7 @@ export default function MoveTableModal({ order, onClose }) {
             <div className="w-full max-w-lg rounded-2xl bg-white shadow-xl dark:bg-slate-900">
                 <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3 dark:border-slate-700">
                     <h2 className="font-semibold text-slate-800 dark:text-slate-100">{t("dine.move.title")}</h2>
-                    <button type="button" onClick={onClose} className="rounded-lg px-2 py-1 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800">
+                    <button type="button" onClick={onClose} className="rounded-lg px-2 py-1 text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">
                         {t("dine.move.cancel")}
                     </button>
                 </div>
@@ -98,7 +98,7 @@ export default function MoveTableModal({ order, onClose }) {
                                     <span className="flex items-center justify-between gap-2">
                                         <span className="text-sm font-medium text-slate-800 dark:text-slate-100">
                                             {table.name}
-                                            {table.area_name ? <span className="ml-2 text-xs text-slate-400">{table.area_name}</span> : null}
+                                            {table.area_name ? <span className="ml-2 text-xs text-slate-600 dark:text-slate-400">{table.area_name}</span> : null}
                                         </span>
                                     </span>
                                     <TableStatusBadge status={table.status} openBills={table.open_bills} />

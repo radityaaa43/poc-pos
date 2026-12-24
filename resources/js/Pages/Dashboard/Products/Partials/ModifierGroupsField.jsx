@@ -6,7 +6,7 @@ import Select from "@/Components/Dashboard/Select";
 import hasAnyPermission from "@/Utils/Permission";
 
 const iconButton =
-    "size-11 inline-flex items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-30";
+    "size-11 inline-flex items-center justify-center rounded-xl text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-30";
 
 // The field leaves the form only for a menu, with modifiers-manage: otherwise the server answers 403, and a raw
 // material loses its groups on save anyway. The form keeps the choice, so unticking raw material restores it.

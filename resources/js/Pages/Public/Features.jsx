@@ -253,6 +253,7 @@ export default function Features() {
                         <h2 className="text-2xl md:text-3xl font-bold text-white mb-3">
                             Ada fitur yang kamu butuhkan?
                         </h2>
+                        {/* eslint-disable-next-line no-restricted-syntax -- on the dark call-to-action panel */}
                         <p className="text-slate-400 mb-6">
                             Karena open source, fitur baru bisa datang dari siapa saja —
                             termasuk kamu.

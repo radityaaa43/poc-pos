@@ -32,7 +32,7 @@ export default function Create({ warehouses = [] }) {
             <div className="mb-6">
                 <Link
                     href={route("stock-opnames.index")}
-                    className="mb-3 inline-flex items-center gap-2 text-sm text-slate-500 hover:text-primary-600"
+                    className="mb-3 inline-flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400 hover:text-primary-600 dark:hover:text-primary-400"
                 >
                     <IconArrowLeft size={16} />
                     Kembali ke daftar stock opname

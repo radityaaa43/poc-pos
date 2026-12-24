@@ -19,7 +19,7 @@ vi.mock("@inertiajs/react", () => ({
             auth: page.auth,
             payableAgingSummary: page.payables,
             receivableAgingSummary: page.receivables,
-            payableNotifications: [{ id: 5, title: "Hutang GR-20261123-0003", time: "3 hari lagi", subtitle: "Rp 100.000" }],
+            payableNotifications: [{ id: 5, title: "Hutang GR-20261123-0003", due_days: 0, subtitle: "Rp 100.000" }],
             receivableNotifications: [],
         },
     }),
@@ -35,6 +35,7 @@ describe("Aging payable rows", () => {
         render(<AgingIndex />);
 
         expect(screen.getByText("Hutang GR-20261123-0003")).toBeTruthy();
+        expect(screen.getByText("Jatuh tempo hari ini")).toBeTruthy();
         expect(screen.getByText("Hutang GR-20261123-0003").closest("a")).toBeNull();
     });
 

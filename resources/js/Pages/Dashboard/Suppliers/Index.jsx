@@ -80,7 +80,7 @@ export default function SuppliersIndex({ suppliers = [] }) {
                             <IconBuildingStore size={26} className="text-primary-500" />
                             Supplier
                         </h1>
-                        <p className="text-sm text-slate-500">
+                        <p className="text-sm text-slate-500 dark:text-slate-400">
                             Data pemasok untuk pencatatan hutang.
                         </p>
                     </div>
@@ -107,11 +107,11 @@ export default function SuppliersIndex({ suppliers = [] }) {
                                     <p className="text-sm font-semibold text-slate-800 dark:text-white">
                                         {sup.name}
                                     </p>
-                                    <p className="text-xs text-slate-500">
+                                    <p className="text-xs text-slate-500 dark:text-slate-400">
                                         {sup.phone || "-"} • {sup.email || "-"}
                                     </p>
                                     {sup.address && (
-                                        <p className="text-xs text-slate-500">
+                                        <p className="text-xs text-slate-500 dark:text-slate-400">
                                             {sup.address}
                                         </p>
                                     )}
@@ -141,7 +141,7 @@ export default function SuppliersIndex({ suppliers = [] }) {
                             </div>
                         ))
                     ) : (
-                        <div className="p-6 text-center text-slate-500">
+                        <div className="p-6 text-center text-slate-500 dark:text-slate-400">
                             Belum ada supplier.
                         </div>
                     )}

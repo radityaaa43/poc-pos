@@ -116,8 +116,8 @@ export default function PriceLists({ priceLists }) {
                             {priceLists.map(pl => (
                                 <div key={pl.id} className="p-4 flex items-center gap-4">
                                     <div className="flex-1">
-                                        <p className="font-semibold">{pl.name} <span className="text-xs text-slate-400">({pl.slug})</span></p>
-                                        <p className="text-sm text-slate-500">{scopeLabel[pl.customer_scope] || pl.customer_scope} • {pl.items_count} produk • Prioritas {pl.priority}</p>
+                                        <p className="font-semibold">{pl.name} <span className="text-xs text-slate-500 dark:text-slate-400">({pl.slug})</span></p>
+                                        <p className="text-sm text-slate-500 dark:text-slate-400">{scopeLabel[pl.customer_scope] || pl.customer_scope} • {pl.items_count} produk • Prioritas {pl.priority}</p>
                                     </div>
                                     <Link href={route("price-lists.show", pl.id)} className="p-2 rounded-lg text-slate-500 hover:bg-slate-100"><IconEye size={18} /></Link>
                                     <button onClick={() => openEdit(pl)} className="p-2 rounded-lg text-slate-500 hover:bg-slate-100"><IconPencil size={18} /></button>
@@ -126,7 +126,7 @@ export default function PriceLists({ priceLists }) {
                             ))}
                         </div>
                     ) : (
-                        <div className="p-8 text-center text-slate-400">Belum ada price list.</div>
+                        <div className="p-8 text-center text-slate-500 dark:text-slate-400">Belum ada price list.</div>
                     )}
                 </div>
             </div>

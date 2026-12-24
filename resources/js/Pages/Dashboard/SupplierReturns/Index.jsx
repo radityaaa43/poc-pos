@@ -123,7 +123,7 @@ export default function Index({ returns, filters, suppliers }) {
                                 <tr key={ret.id} className="transition-colors hover:bg-slate-50 dark:hover:bg-slate-800/50">
                                     <Table.Td>
                                         <p className="font-semibold text-slate-800 dark:text-slate-200">{ret.document_number}</p>
-                                        <p className="text-xs text-slate-500">{ret.created_at?.split("T")[0]}</p>
+                                        <p className="text-xs text-slate-500 dark:text-slate-400">{ret.created_at?.split("T")[0]}</p>
                                     </Table.Td>
                                     <Table.Td>{ret.supplier?.name || "-"}</Table.Td>
                                     <Table.Td>{statusBadge(ret.status)}</Table.Td>

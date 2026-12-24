@@ -218,7 +218,7 @@ export default function AddCustomerModal({
                                     <p className="text-sm font-semibold text-slate-900 dark:text-white">
                                         Registrasi Member
                                     </p>
-                                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                                    <p className="text-xs text-slate-600 dark:text-slate-400">
                                         Aktifkan jika pelanggan perlu langsung menerima benefit harga dan poin member.
                                     </p>
                                 </div>

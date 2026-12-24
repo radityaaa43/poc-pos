@@ -122,7 +122,7 @@ export default function Printer({ settings }) {
                     </fieldset>
 
                     <div className="pt-4 border-t border-slate-100 dark:border-slate-800 space-y-3">
-                        <p className="text-sm text-slate-500">Printer thermal terhubung via WebUSB (Chrome/Edge)</p>
+                        <p className="text-sm text-slate-500 dark:text-slate-400">Printer thermal terhubung via WebUSB (Chrome/Edge)</p>
                         <div className="flex flex-wrap gap-2">
                             {!printerConnected ? (
                                 <button type="button" onClick={handleConnect} disabled={printerBusy}

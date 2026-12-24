@@ -106,7 +106,7 @@ function UserCard({
                     {canUpdate && (
                         <Link
                             href={route("users.edit", user.id)}
-                            className="flex-1 flex items-center justify-center gap-1.5 py-3 text-warning-600 hover:bg-warning-50 dark:hover:bg-warning-950/50 text-sm font-medium transition-colors"
+                            className="flex-1 flex items-center justify-center gap-1.5 py-3 text-warning-700 dark:text-warning-600 hover:bg-warning-50 dark:hover:bg-warning-950/50 text-sm font-medium transition-colors"
                         >
                             <IconPencilCog size={16} />
                             <span>Edit</span>
@@ -359,7 +359,7 @@ export default function Index() {
                                                     <p className="text-sm font-medium text-slate-800 dark:text-slate-200">
                                                         {user.name}
                                                     </p>
-                                                    <p className="text-xs text-slate-500">
+                                                    <p className="text-xs text-slate-500 dark:text-slate-400">
                                                         {user.email}
                                                     </p>
                                                 </div>

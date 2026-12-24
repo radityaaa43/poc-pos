@@ -42,7 +42,7 @@ test.describe('guided tours', () => {
         await closeTour();
 
         // "Putar Ulang Panduan" in the user menu forgets every completed tour, so it starts again.
-        await page.getByRole('button', { name: 'Z', exact: true }).click();
+        await page.getByRole('button', { name: 'Zeta Tour', exact: true }).click();
         await page.getByRole('menuitem', { name: 'Putar Ulang Panduan' }).click();
         await expect(tour.getByText('Halaman Dashboard')).toBeVisible();
     });

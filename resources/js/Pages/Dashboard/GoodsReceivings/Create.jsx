@@ -81,7 +81,7 @@ export default function Create({ orders }) {
             <div className="mb-6">
                 <Link
                     href={route("goods-receivings.index")}
-                    className="mb-3 inline-flex items-center gap-2 text-sm text-slate-500 hover:text-primary-600"
+                    className="mb-3 inline-flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400 hover:text-primary-600 dark:hover:text-primary-400"
                 >
                     <IconArrowLeft size={16} />
                     Kembali ke daftar penerimaan
@@ -133,10 +133,10 @@ export default function Create({ orders }) {
                                             <tr key={item.purchase_order_item_id} className="border-b border-slate-100 dark:border-slate-800">
                                                 <td className="px-3 py-3">
                                                     <p className="font-medium text-slate-800 dark:text-slate-200">{item.product_title}</p>
-                                                    <p className="text-xs text-slate-500">{item.product_sku}</p>
+                                                    <p className="text-xs text-slate-500 dark:text-slate-400">{item.product_sku}</p>
                                                 </td>
                                                 <td className="px-3 py-3 text-right">{item.qty_ordered} {item.unit_symbol}</td>
-                                                <td className="px-3 py-3 text-right text-slate-500">{item.qty_received_already} {item.unit_symbol}</td>
+                                                <td className="px-3 py-3 text-right text-slate-500 dark:text-slate-400">{item.qty_received_already} {item.unit_symbol}</td>
                                                 <td className="px-3 py-3 text-right font-semibold text-warning-600">{item.outstanding} {item.unit_symbol}</td>
                                                 <td className="px-3 py-3 text-right">
                                                     <input

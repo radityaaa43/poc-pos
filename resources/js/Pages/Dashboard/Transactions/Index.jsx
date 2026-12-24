@@ -830,7 +830,7 @@ export default function Index({
                         className={`flex-1 flex items-center justify-center gap-2 py-3 text-sm font-medium transition-colors ${
                             mobileView === "products"
                                 ? "text-primary-600 border-b-2 border-primary-500"
-                                : "text-slate-500"
+                                : "text-slate-500 dark:text-slate-400"
                         }`}
                     >
                         <IconShoppingCart size={18} />
@@ -841,7 +841,7 @@ export default function Index({
                         className={`flex-1 flex items-center justify-center gap-2 py-3 text-sm font-medium transition-colors relative ${
                             mobileView === "cart"
                                 ? "text-primary-600 border-b-2 border-primary-500"
-                                : "text-slate-500"
+                                : "text-slate-500 dark:text-slate-400"
                         }`}
                     >
                         <IconReceipt size={18} />
@@ -1004,11 +1004,11 @@ export default function Index({
                                                         "Produk"}
                                                 </p>
                                                 <LineModifiers item={{ options: pricingItem?.options, note: item.note }} />
-                                                <div className="text-xs text-slate-500">
+                                                <div className="text-xs text-slate-500 dark:text-slate-400">
                                                     {pricingRule &&
                                                         effectiveUnitPrice <
                                                             baseUnitPrice && (
-                                                            <p className="line-through text-slate-400">
+                                                            <p className="line-through text-slate-500 dark:text-slate-400">
                                                                 {formatPrice(
                                                                     baseUnitPrice
                                                                 )}{" "}
@@ -1065,14 +1065,14 @@ export default function Index({
                     <div className="flex-shrink-0 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/80 p-3">
                         {/* Summary Row */}
                         <div className="flex justify-between items-center mb-2 text-sm">
-                            <span className="text-slate-500">Subtotal Dasar</span>
+                            <span className="text-slate-500 dark:text-slate-400">Subtotal Dasar</span>
                             <span className="font-medium">
                                 {formatPrice(baseSubtotal)}
                             </span>
                         </div>
                         {promoDiscount > 0 && (
                             <div className="flex justify-between items-center mb-2 text-sm">
-                                <span className="text-slate-500">
+                                <span className="text-slate-500 dark:text-slate-400">
                                     Promo Otomatis
                                 </span>
                                 <span className="text-emerald-600">

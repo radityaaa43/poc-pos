@@ -90,7 +90,7 @@ export default function Show({
                 <div className="mb-6">
                     <Link
                         href={route("customers.index")}
-                        className="mb-3 inline-flex items-center gap-2 text-sm text-slate-500 hover:text-primary-600"
+                        className="mb-3 inline-flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400 hover:text-primary-600 dark:hover:text-primary-400"
                     >
                         <IconArrowLeft size={16} />
                         Kembali ke Pelanggan
@@ -164,7 +164,7 @@ export default function Show({
                             </h2>
                             <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
                                 <div className="rounded-2xl bg-slate-50 p-4 dark:bg-slate-800/60">
-                                    <p className="text-xs uppercase tracking-wide text-slate-500">
+                                    <p className="text-xs uppercase tracking-wide text-slate-500 dark:text-slate-400">
                                         Total Transaksi
                                     </p>
                                     <p className="mt-2 text-2xl font-bold text-slate-900 dark:text-white">
@@ -172,7 +172,7 @@ export default function Show({
                                     </p>
                                 </div>
                                 <div className="rounded-2xl bg-slate-50 p-4 dark:bg-slate-800/60">
-                                    <p className="text-xs uppercase tracking-wide text-slate-500">
+                                    <p className="text-xs uppercase tracking-wide text-slate-500 dark:text-slate-400">
                                         Total Belanja
                                     </p>
                                     <p className="mt-2 text-lg font-bold text-slate-900 dark:text-white">
@@ -180,7 +180,7 @@ export default function Show({
                                     </p>
                                 </div>
                                 <div className="rounded-2xl bg-slate-50 p-4 dark:bg-slate-800/60">
-                                    <p className="text-xs uppercase tracking-wide text-slate-500">
+                                    <p className="text-xs uppercase tracking-wide text-slate-500 dark:text-slate-400">
                                         Member Sejak
                                     </p>
                                     <p className="mt-2 text-sm font-semibold text-slate-900 dark:text-white">
@@ -192,7 +192,7 @@ export default function Show({
                                     </p>
                                 </div>
                                 <div className="rounded-2xl bg-slate-50 p-4 dark:bg-slate-800/60">
-                                    <p className="text-xs uppercase tracking-wide text-slate-500">
+                                    <p className="text-xs uppercase tracking-wide text-slate-500 dark:text-slate-400">
                                         Kunjungan Terakhir
                                     </p>
                                     <p className="mt-2 text-sm font-semibold text-slate-900 dark:text-white">
@@ -350,7 +350,7 @@ export default function Show({
                             </h2>
                             <div className="space-y-3 text-sm text-slate-500 dark:text-slate-400">
                                 <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-700 dark:bg-slate-800">
-                                    <p className="text-xs uppercase tracking-wide text-slate-500">
+                                    <p className="text-xs uppercase tracking-wide text-slate-500 dark:text-slate-400">
                                         Tier Loyalty
                                     </p>
                                     <p className="mt-1 font-semibold text-slate-900 dark:text-white">
@@ -360,7 +360,7 @@ export default function Show({
                                     </p>
                                 </div>
                                 <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-700 dark:bg-slate-800">
-                                    <p className="text-xs uppercase tracking-wide text-slate-500">
+                                    <p className="text-xs uppercase tracking-wide text-slate-500 dark:text-slate-400">
                                         Saldo Poin
                                     </p>
                                     <p className="mt-1 font-semibold text-slate-900 dark:text-white">
@@ -368,7 +368,7 @@ export default function Show({
                                     </p>
                                 </div>
                                 <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-700 dark:bg-slate-800">
-                                    <p className="text-xs uppercase tracking-wide text-slate-500">
+                                    <p className="text-xs uppercase tracking-wide text-slate-500 dark:text-slate-400">
                                         Total Nilai Transaksi
                                     </p>
                                     <p className="mt-1 font-semibold text-slate-900 dark:text-white">

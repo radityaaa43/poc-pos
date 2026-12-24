@@ -48,7 +48,7 @@ export default function Create({ warehouses, warehouseId, reasons, items }) {
         <>
             <Head title={t("waste.create")} />
             <div className="mb-6">
-                <Link href={route("stock-waste.index")} className="mb-3 inline-flex items-center gap-2 text-sm text-slate-500 hover:text-primary-600">
+                <Link href={route("stock-waste.index")} className="mb-3 inline-flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400 hover:text-primary-600 dark:hover:text-primary-400">
                     <IconArrowLeft size={16} /> {t("waste.back")}
                 </Link>
                 <h1 className="text-2xl font-bold text-slate-900 dark:text-white">{t("waste.create")}</h1>

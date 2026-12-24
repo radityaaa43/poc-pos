@@ -4,6 +4,7 @@ import { Head, router } from "@inertiajs/react";
 import Table from "@/Components/Dashboard/Table";
 import Pagination from "@/Components/Dashboard/Pagination";
 import { IconHistory } from "@tabler/icons-react";
+import { useTranslation } from "react-i18next";
 
 const formatDateTime = (value) =>
     value
@@ -14,6 +15,7 @@ const formatDateTime = (value) =>
         : "-";
 
 export default function Index({ stockMutations, products, warehouses = [], filters }) {
+    const { t } = useTranslation();
     const updateFilter = (key, value) => {
         router.get(
             route("stock-mutations.index"),
@@ -43,6 +45,7 @@ export default function Index({ stockMutations, products, warehouses = [], filte
 
             <div className="mb-4 grid grid-cols-1 gap-3 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900 md:grid-cols-5">
                 <select
+                    aria-label={t("filters.product")}
                     value={filters.product_id || ""}
                     onChange={(event) =>
                         updateFilter("product_id", event.target.value)
@@ -58,6 +61,7 @@ export default function Index({ stockMutations, products, warehouses = [], filte
                 </select>
 
                 <select
+                    aria-label={t("filters.mutationType")}
                     value={filters.mutation_type || ""}
                     onChange={(event) =>
                         updateFilter("mutation_type", event.target.value)
@@ -71,6 +75,7 @@ export default function Index({ stockMutations, products, warehouses = [], filte
                 </select>
 
                 <select
+                    aria-label={t("filters.warehouse")}
                     value={filters.warehouse_id || ""}
                     onChange={(event) => updateFilter("warehouse_id", event.target.value)}
                     className="h-11 rounded-xl border border-slate-200 bg-slate-50 px-4 text-sm text-slate-800 outline-none transition focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
@@ -83,6 +88,7 @@ export default function Index({ stockMutations, products, warehouses = [], filte
 
                 <input
                     type="date"
+                    aria-label={t("filters.dateFrom")}
                     value={filters.date_from || ""}
                     onChange={(event) =>
                         updateFilter("date_from", event.target.value)
@@ -92,6 +98,7 @@ export default function Index({ stockMutations, products, warehouses = [], filte
 
                 <input
                     type="date"
+                    aria-label={t("filters.dateTo")}
                     value={filters.date_to || ""}
                     onChange={(event) =>
                         updateFilter("date_to", event.target.value)

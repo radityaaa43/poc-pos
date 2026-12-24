@@ -5,7 +5,7 @@ import { addedTax, includedTax, includedTaxLabel, taxLabel } from "@/Utils/billT
 function Row({ label, value, tone = "font-medium" }) {
     return (
         <div className="flex justify-between items-center mb-2 text-sm">
-            <span className="text-slate-500">{label}</span>
+            <span className="text-slate-500 dark:text-slate-400">{label}</span>
             <span className={tone}>{value}</span>
         </div>
     );

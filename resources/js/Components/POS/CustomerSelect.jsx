@@ -182,6 +182,7 @@ export default function CustomerSelect({
                                     </p>
                                 </>
                             ) : (
+                                // eslint-disable-next-line no-restricted-syntax -- a placeholder, not text (#816)
                                 <p className="text-sm text-slate-400 dark:text-slate-500">
                                     {placeholder}
                                 </p>
@@ -330,7 +331,7 @@ export default function CustomerSelect({
                                     ))}
                                 </ul>
                             ) : (
-                                <div className="py-8 text-center text-slate-400 dark:text-slate-500">
+                                <div className="py-8 text-center text-slate-500 dark:text-slate-400">
                                     <IconUser
                                         size={24}
                                         className="mx-auto mb-2 opacity-50"

@@ -147,7 +147,7 @@ export default function Create({ suppliers, goodsReceivings, products, warehouse
             <div className="mb-6">
                 <Link
                     href={route("supplier-returns.index")}
-                    className="mb-3 inline-flex items-center gap-2 text-sm text-slate-500 hover:text-primary-600"
+                    className="mb-3 inline-flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400 hover:text-primary-600 dark:hover:text-primary-400"
                 >
                     <IconArrowLeft size={16} />
                     Kembali ke daftar retur
@@ -263,7 +263,7 @@ export default function Create({ suppliers, goodsReceivings, products, warehouse
                                                     <p className="font-medium text-slate-800 dark:text-slate-200">
                                                         {grItem.product?.title || "Produk #" + grItem.product_id}
                                                     </p>
-                                                    <p className="text-xs text-slate-500">
+                                                    <p className="text-xs text-slate-500 dark:text-slate-400">
                                                         {grItem.product?.sku || "-"} &bull; Sisa {outstanding}
                                                         {grItem.unit ? ` ${grItem.unit.symbol}` : ""} &bull; Harga: {formatCurrency(grItem.purchase_order_item?.unit_price || 0)}
                                                         {grItem.unit ? ` / ${grItem.unit.symbol}` : ""}
@@ -297,9 +297,9 @@ export default function Create({ suppliers, goodsReceivings, products, warehouse
                                     >
                                         <div>
                                             <p className="font-medium text-slate-800 dark:text-slate-200">{product.title}</p>
-                                            <p className="text-xs text-slate-500">{product.sku || "-"} &bull; Stok: {product.stock}</p>
+                                            <p className="text-xs text-slate-500 dark:text-slate-400">{product.sku || "-"} &bull; Stok: {product.stock}</p>
                                         </div>
-                                        <span className="text-xs text-slate-500">{formatCurrency(product.buy_price)}</span>
+                                        <span className="text-xs text-slate-500 dark:text-slate-400">{formatCurrency(product.buy_price)}</span>
                                     </button>
                                 ))}
                             </div>
@@ -324,7 +324,7 @@ export default function Create({ suppliers, goodsReceivings, products, warehouse
                                             <tr key={index} className="border-b border-slate-100 dark:border-slate-800">
                                                 <td className="px-3 py-3">
                                                     <p className="font-medium text-slate-800 dark:text-slate-200">{item.product_title}</p>
-                                                    <p className="text-xs text-slate-500">{item.product_sku}</p>
+                                                    <p className="text-xs text-slate-500 dark:text-slate-400">{item.product_sku}</p>
                                                 </td>
                                                 <td className="px-3 py-3 text-left">
                                                     {item.goods_receiving_item_id ? (
@@ -343,7 +343,7 @@ export default function Create({ suppliers, goodsReceivings, products, warehouse
                                                             ))}
                                                         </select>
                                                     ) : (
-                                                        <span className="text-slate-500">-</span>
+                                                        <span className="text-slate-500 dark:text-slate-400">-</span>
                                                     )}
                                                     {errors[`items.${index}.unit_id`] && (
                                                         <p className="mt-1 text-xs text-danger-500">{errors[`items.${index}.unit_id`]}</p>

@@ -235,7 +235,7 @@ export default function Edit({
             <div className="mb-6">
                 <Link
                     href={route("products.index")}
-                    className="inline-flex items-center gap-2 text-sm text-slate-500 hover:text-primary-600 mb-3"
+                    className="inline-flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400 hover:text-primary-600 dark:hover:text-primary-400 mb-3"
                 >
                     <IconArrowLeft size={16} />
                     Kembali ke Produk
@@ -244,7 +244,7 @@ export default function Edit({
                     <IconPackage size={28} className="text-primary-500" />
                     Edit Produk
                 </h1>
-                <p className="text-sm text-slate-500 mt-1">{product.title}</p>
+                <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">{product.title}</p>
             </div>
 
             <form onSubmit={submitCompositeAware}>
@@ -269,7 +269,7 @@ export default function Edit({
                                             size={48}
                                             className="mx-auto text-slate-400 mb-2"
                                         />
-                                        <p className="text-sm text-slate-500">
+                                        <p className="text-sm text-slate-600 dark:text-slate-400">
                                             Belum ada gambar
                                         </p>
                                     </div>
@@ -377,7 +377,7 @@ export default function Edit({
                                     </p>
                                 )}
                                 {data.units.length === 0 && (
-                                    <p className="text-sm text-slate-500">
+                                    <p className="text-sm text-slate-500 dark:text-slate-400">
                                         Satuan dasar otomatis dibuat jika tidak
                                         ditambahkan. Tambahkan satuan (box, kg,
                                         dll) untuk penjualan multi-satuan.
@@ -710,7 +710,7 @@ export default function Edit({
                                         </p>
                                     )}
                                     {data.components.length === 0 && (
-                                        <p className="text-sm text-slate-500">
+                                        <p className="text-sm text-slate-500 dark:text-slate-400">
                                             Belum ada komponen. Untuk resep, pilih
                                             bahan baku dan isi takaran dalam
                                             satuan stoknya (bilangan bulat, mis.

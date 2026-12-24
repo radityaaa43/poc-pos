@@ -91,7 +91,7 @@ export default function Show({ return: ret }) {
             <div className="mb-6">
                 <Link
                     href={route("supplier-returns.index")}
-                    className="mb-3 inline-flex items-center gap-2 text-sm text-slate-500 hover:text-primary-600"
+                    className="mb-3 inline-flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400 hover:text-primary-600 dark:hover:text-primary-400"
                 >
                     <IconArrowLeft size={16} />
                     Kembali ke daftar retur
@@ -108,7 +108,7 @@ export default function Show({ return: ret }) {
                             &bull; {formatDateTime(ret.created_at)}
                         </p>
                         {ret.returned_at && (
-                            <p className="text-sm text-slate-500">
+                            <p className="text-sm text-slate-500 dark:text-slate-400">
                                 Diselesaikan: {formatDateTime(ret.returned_at)}
                             </p>
                         )}
@@ -158,17 +158,17 @@ export default function Show({ return: ret }) {
                                                 <p className="font-medium text-slate-800 dark:text-slate-200">
                                                     {item.product?.title || "Produk #" + item.product_id}
                                                 </p>
-                                                <p className="text-xs text-slate-500">{item.product?.sku || "-"}</p>
+                                                <p className="text-xs text-slate-500 dark:text-slate-400">{item.product?.sku || "-"}</p>
                                             </Table.Td>
                                             <Table.Td className="font-semibold">{item.unit ? `${item.qty_returned} ${item.unit.symbol}` : item.qty_returned}</Table.Td>
                                             <Table.Td>
                                                 {formatCurrency(item.unit_price)}
-                                                {item.unit && <span className="text-xs text-slate-500"> / {item.unit.symbol}</span>}
+                                                {item.unit && <span className="text-xs text-slate-500 dark:text-slate-400"> / {item.unit.symbol}</span>}
                                             </Table.Td>
                                             <Table.Td className="font-semibold">
                                                 {formatCurrency(item.qty_returned * item.unit_price)}
                                             </Table.Td>
-                                            <Table.Td className="text-xs text-slate-500">{item.reason || "-"}</Table.Td>
+                                            <Table.Td className="text-xs text-slate-500 dark:text-slate-400">{item.reason || "-"}</Table.Td>
                                         </tr>
                                     ))
                                 ) : (
@@ -185,7 +185,7 @@ export default function Show({ return: ret }) {
                         {ret.items?.length > 0 && (
                             <div className="mt-4 flex justify-end border-t border-slate-100 pt-4 dark:border-slate-800">
                                 <div className="text-right">
-                                    <p className="text-sm font-semibold text-slate-500">Total Retur</p>
+                                    <p className="text-sm font-semibold text-slate-500 dark:text-slate-400">Total Retur</p>
                                     <p className="text-xl font-bold text-danger-600">{formatCurrency(total)}</p>
                                 </div>
                             </div>
@@ -205,12 +205,12 @@ export default function Show({ return: ret }) {
                         <h2 className="mb-3 text-lg font-semibold text-slate-900 dark:text-white">Informasi</h2>
                         <div className="space-y-2 text-sm">
                             <div className="flex justify-between">
-                                <span className="text-slate-500">Dokumen</span>
+                                <span className="text-slate-500 dark:text-slate-400">Dokumen</span>
                                 <span className="font-semibold text-slate-800 dark:text-white">{ret.document_number}</span>
                             </div>
                             {ret.goodsReceiving && (
                                 <div className="flex justify-between">
-                                    <span className="text-slate-500">GR Referensi</span>
+                                    <span className="text-slate-500 dark:text-slate-400">GR Referensi</span>
                                     <Link
                                         href={route("goods-receivings.show", ret.goodsReceiving.id)}
                                         className="font-medium text-primary-600 hover:text-primary-700 dark:text-primary-400"
@@ -221,7 +221,7 @@ export default function Show({ return: ret }) {
                             )}
                             {ret.payable && (
                                 <div className="flex justify-between">
-                                    <span className="text-slate-500">Hutang Supplier</span>
+                                    <span className="text-slate-500 dark:text-slate-400">Hutang Supplier</span>
                                     <Link
                                         href={route("payables.show", ret.payable.id)}
                                         className="font-medium text-primary-600 hover:text-primary-700 dark:text-primary-400"
@@ -231,16 +231,16 @@ export default function Show({ return: ret }) {
                                 </div>
                             )}
                             <div className="flex justify-between">
-                                <span className="text-slate-500">Supplier</span>
+                                <span className="text-slate-500 dark:text-slate-400">Supplier</span>
                                 <span className="font-semibold text-slate-800 dark:text-white">{ret.supplier?.name || "-"}</span>
                             </div>
                             <div className="flex justify-between">
-                                <span className="text-slate-500">Tanggal Dibuat</span>
+                                <span className="text-slate-500 dark:text-slate-400">Tanggal Dibuat</span>
                                 <span className="text-slate-800 dark:text-white">{formatDateTime(ret.created_at)}</span>
                             </div>
                             {ret.returned_at && (
                                 <div className="flex justify-between">
-                                    <span className="text-slate-500">Tanggal Selesai</span>
+                                    <span className="text-slate-500 dark:text-slate-400">Tanggal Selesai</span>
                                     <span className="text-slate-800 dark:text-white">{formatDateTime(ret.returned_at)}</span>
                                 </div>
                             )}
