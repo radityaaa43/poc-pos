@@ -259,7 +259,7 @@ class CustomerSegmentationService
     private function matchesOverdueCustomer(Customer $customer): bool
     {
         return $customer->receivables
-            ->filter(fn ($receivable) => $receivable->status !== 'paid' && $receivable->due_date && now()->gt($receivable->due_date))
+            ->filter(fn ($receivable) => $receivable->status !== 'paid' && $receivable->due_date && today()->gt($receivable->due_date))
             ->isNotEmpty();
     }
 }

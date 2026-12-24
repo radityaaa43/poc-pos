@@ -51,7 +51,7 @@ class PayableController extends AppsPayableController
 
         $payables = $query->paginate($this->perPage())->withQueryString();
         $payables->getCollection()->transform(function ($item) {
-            if ($item->status !== 'paid' && $item->due_date && now()->gt($item->due_date)) {
+            if ($item->status !== 'paid' && $item->due_date && today()->gt($item->due_date)) {
                 $item->status = 'overdue';
             }
 
@@ -103,11 +103,11 @@ class PayableController extends AppsPayableController
             ->get();
 
         $payables->transform(function ($item) {
-            if ($item->status !== 'paid' && $item->due_date && now()->gt($item->due_date)) {
+            if ($item->status !== 'paid' && $item->due_date && today()->gt($item->due_date)) {
                 $item->status = 'overdue';
             }
             $daysOverdue = $item->status === 'overdue' && $item->due_date
-                ? now()->diffInDays($item->due_date, true)
+                ? today()->diffInDays($item->due_date, true)
                 : 0;
 
             $item->aging_bucket = match (true) {
@@ -211,7 +211,7 @@ class PayableController extends AppsPayableController
             $payable->paid = ($payable->paid ?? 0) + $validated['amount'];
             $remaining = max(0, ($payable->total ?? 0) - ($payable->paid ?? 0));
             $payable->status = $remaining <= 0 ? 'paid' : 'partial';
-            if ($payable->status !== 'paid' && $payable->due_date && now()->gt($payable->due_date)) {
+            if ($payable->status !== 'paid' && $payable->due_date && today()->gt($payable->due_date)) {
                 $payable->status = 'overdue';
             }
             $payable->save();

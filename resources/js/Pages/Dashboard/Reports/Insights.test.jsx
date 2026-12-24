@@ -36,4 +36,12 @@ describe("Insights page", () => {
         expect(screen.getByText("Periode: sejak 1 Des 2026")).toBeInTheDocument();
         expect(screen.getByText("Produk Kurang Laku")).toBeInTheDocument();
     });
+
+    it("words the empty states like their titles", () => {
+        window.route = (name) => `/${name}`;
+        render(<Insights {...props} />);
+
+        expect(screen.getByText("Belum ada data produk kurang laku pada periode ini.")).toBeInTheDocument();
+        expect(screen.getByText("Belum ada pelanggan berulang pada periode ini.")).toBeInTheDocument();
+    });
 });

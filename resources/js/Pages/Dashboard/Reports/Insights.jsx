@@ -307,7 +307,7 @@ export default function Insights({
                                     </tr>
                                 ))
                             ) : (
-                                <Table.Empty colSpan={5} message="Belum ada data low performing pada periode ini." />
+                                <Table.Empty colSpan={5} message="Belum ada data produk kurang laku pada periode ini." />
                             )}
                         </Table.Tbody>
                     </Table>
@@ -495,7 +495,7 @@ export default function Insights({
                             ) : (
                                 <Table.Empty
                                     colSpan={6}
-                                    message="Belum ada pelanggan repeat pada periode ini."
+                                    message="Belum ada pelanggan berulang pada periode ini."
                                 />
                             )}
                         </Table.Tbody>
