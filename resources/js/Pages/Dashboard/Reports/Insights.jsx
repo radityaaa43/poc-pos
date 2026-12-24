@@ -11,6 +11,7 @@ import {
     IconX,
 } from "@tabler/icons-react";
 import ChartCard from "./Insights/ChartCard";
+import PeriodLine from "./Insights/PeriodLine";
 import RepeatSummaryGrid from "./Insights/RepeatSummaryGrid";
 import SummaryGrid from "./Insights/SummaryGrid";
 import TopSellingProductsTable from "./Insights/TopSellingProductsTable";
@@ -146,6 +147,7 @@ export default function Insights({
                             Insight operasional penjualan, margin, produk, dan
                             performa kasir dalam satu dashboard.
                         </p>
+                        <PeriodLine filters={filters} />
                     </div>
                     <button
                         onClick={() => setShowFilters((value) => !value)}
@@ -160,10 +162,7 @@ export default function Insights({
                     </button>
                 </div>
 
-                <SummaryGrid
-                    summary={summary}
-                    cashierPerformance={cashierPerformance}
-                />
+                <SummaryGrid summary={summary} cashierPerformance={cashierPerformance} />
 
                 {showFilters && (
                     <div
@@ -276,7 +275,7 @@ export default function Insights({
 
                 <TopSellingProductsTable topSellingProducts={topSellingProducts} />
 
-                <Table.Card title="Low Performing Products">
+                <Table.Card title="Produk Kurang Laku">
                     <Table>
                         <Table.Thead>
                             <tr>

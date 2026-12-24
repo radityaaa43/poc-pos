@@ -33,3 +33,12 @@ describe("Dashboard Transaksi Baru button", () => {
         expect(screen.getByText("Transaksi Baru").closest("a").getAttribute("href")).toBe("/transactions.index");
     });
 });
+
+describe("Dashboard slow-moving card", () => {
+    it("is titled in Indonesian", () => {
+        window.route = (name) => `/${name}`;
+        render(<Dashboard />);
+
+        expect(screen.getByText("Produk Lambat Terjual")).toBeTruthy();
+    });
+});

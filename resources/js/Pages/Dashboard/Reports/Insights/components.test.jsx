@@ -51,13 +51,14 @@ describe("Insights components", () => {
     it("SummaryGrid renders the revenue card from the summary", () => {
         render(
             <SummaryGrid
-                summary={{ revenue_total: 5000, orders_count: 2 }}
+                summary={{ revenue_total: 14856600, orders_count: 120, profit_total: 8813040, average_order: 123805 }}
                 cashierPerformance={[]}
             />
         );
 
         expect(screen.getByText("Pendapatan")).toBeInTheDocument();
-        expect(screen.getByText("2 transaksi")).toBeInTheDocument();
+        expect(screen.getByText(/^120 transaksi • rata-rata Rp\s?123\.805$/)).toBeInTheDocument();
+        expect(screen.getByText(/^Rata-rata Rp\s?73\.442 per transaksi$/)).toBeInTheDocument();
     });
 
     it("RepeatSummaryGrid renders the active-customer card", () => {
@@ -68,8 +69,22 @@ describe("Insights components", () => {
             />
         );
 
-        expect(screen.getByText("Customer Aktif")).toBeInTheDocument();
+        expect(screen.getByText("Pelanggan Aktif")).toBeInTheDocument();
         expect(screen.getByText("1 pelanggan baru")).toBeInTheDocument();
+    });
+
+    it("RepeatSummaryGrid names the repeat and member-share cards for what they measure", () => {
+        render(
+            <RepeatSummaryGrid
+                repeatSummary={{ repeat_customers: 12, member_revenue_total: 1250000, member_revenue_share: 25 }}
+                stockCoverageSummary={{}}
+            />
+        );
+
+        expect(screen.getByText("Pelanggan Berulang")).toBeInTheDocument();
+        expect(screen.getByText("12 pelanggan belanja lebih dari sekali")).toBeInTheDocument();
+        expect(screen.getByText("Porsi Penjualan Member")).toBeInTheDocument();
+        expect(screen.getByText(/^Rp\s?1\.250\.000 dari seluruh penjualan$/)).toBeInTheDocument();
     });
 
     it("TopSellingProductsTable renders a product row", () => {

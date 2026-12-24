@@ -7,6 +7,8 @@ import Button from "@/Components/Dashboard/Button";
 import Table from "@/Components/Dashboard/Table";
 import Pagination from "@/Components/Dashboard/Pagination";
 import PaidAfterCloseBadge from "@/Pages/Dashboard/Transactions/PaidAfterCloseBadge";
+import PeriodLine from "./Insights/PeriodLine";
+import { formatDateTime } from "./Insights/format";
 import {
     IconCoin,
     IconDatabaseOff,
@@ -113,6 +115,7 @@ const Sales = ({ transactions, summary, filters, cashiers, customers, warehouses
             invoice: castFilterString(filters?.invoice),
             cashier_id: castFilterString(filters?.cashier_id),
             customer_id: castFilterString(filters?.customer_id),
+            warehouse_id: castFilterString(filters?.warehouse_id),
         });
     }, [filters]);
 
@@ -175,11 +178,17 @@ const Sales = ({ transactions, summary, filters, cashiers, customers, warehouses
             summary?.paid_after_close_estimated_count ?? 0,
     };
 
+    const profitPerOrder = safeSummary.orders_count
+        ? Math.round(safeSummary.profit_total / safeSummary.orders_count)
+        : 0;
+
     const summaryCards = [
         {
             title: "Pendapatan Bersih",
             value: formatCurrency(safeSummary.revenue_total),
-            description: "Total setelah diskon",
+            description: `Setelah diskon • rata-rata ${formatCurrency(
+                safeSummary.average_order
+            )} per transaksi`,
             icon: <IconReceipt2 />,
             gradient: "from-primary-500 to-primary-700",
         },
@@ -187,8 +196,8 @@ const Sales = ({ transactions, summary, filters, cashiers, customers, warehouses
             title: "Total Profit",
             value: formatCurrency(safeSummary.profit_total),
             description: `Rata-rata ${formatCurrency(
-                safeSummary.average_order
-            )}`,
+                profitPerOrder
+            )} per transaksi`,
             icon: <IconCoin />,
             gradient: "from-success-500 to-success-700",
         },
@@ -229,6 +238,7 @@ const Sales = ({ transactions, summary, filters, cashiers, customers, warehouses
                         <p className="text-sm text-slate-500 dark:text-slate-400">
                             Analisis dan ringkasan penjualan
                         </p>
+                        <PeriodLine filters={filters} />
                     </div>
                     <button
                         onClick={() => setShowFilters(!showFilters)}
@@ -433,7 +443,7 @@ const Sales = ({ transactions, summary, filters, cashiers, customers, warehouses
                                                 <PaidAfterCloseBadge transaction={trx} />
                                             </td>
                                             <td className="px-4 py-4 text-sm text-slate-600 dark:text-slate-400">
-                                                {trx.created_at}
+                                                {formatDateTime(trx.created_at)}
                                             </td>
                                             <td className="px-4 py-4 text-sm text-slate-600 dark:text-slate-400">
                                                 {trx.customer?.name ?? "-"}

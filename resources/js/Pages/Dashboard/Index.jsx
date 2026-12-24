@@ -496,7 +496,7 @@ export default function Dashboard({
 
                     {/* Slow Moving Products */}
                     <ListCard
-                        title="Slow Moving"
+                        title="Produk Lambat Terjual"
                         subtitle="Tidak terjual 30 hari"
                         icon={IconPackageOff}
                         emptyMessage="Semua produk laku"
