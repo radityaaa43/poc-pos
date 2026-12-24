@@ -1,13 +1,21 @@
 import React from "react";
+import { useEffect, useRef } from "react";
 import { usePage } from "@inertiajs/react";
 import { IconLayoutGrid } from "@tabler/icons-react";
 import LinkItem from "@/Components/Dashboard/LinkItem";
 import LinkItemDropdown from "@/Components/Dashboard/LinkItemDropdown";
-import Menu from "@/Utils/Menu";
+import Menu, { menuEntries } from "@/Utils/Menu";
 
 export default function Sidebar({ sidebarOpen }) {
     const { auth, storeProfile, appVersion } = usePage().props;
     const menuNavigation = Menu();
+    const navRef = useRef(null);
+    const currentHref = menuEntries(menuNavigation).find((entry) => entry.active)?.href;
+
+    // The current entry can sit below the fold of the sidebar; "nearest" leaves a visible one where it is.
+    useEffect(() => {
+        navRef.current?.querySelector('[aria-current="page"]')?.scrollIntoView?.({ block: "nearest" });
+    }, [currentHref]);
 
     const storeName = storeProfile?.name || "KASIR";
     const storeLogo = storeProfile?.logo || null;
@@ -29,23 +37,26 @@ export default function Sidebar({ sidebarOpen }) {
             `}
         >
             {/* Logo */}
-            <div className="flex items-center justify-center h-16 border-b border-slate-100 dark:border-slate-800">
+            <div className="flex items-center justify-center h-16 shrink-0 px-3 border-b border-slate-100 dark:border-slate-800">
                 {sidebarOpen ? (
-                    <div className="flex items-center gap-2">
+                    <div className="flex min-w-0 items-center gap-2">
                         {storeLogo ? (
                             <img
                                 src={storeLogo}
                                 alt={storeName}
-                                className="w-10 h-10  object-cover"
+                                className="w-10 h-10 shrink-0 object-cover"
                             />
                         ) : (
-                            <div className="w-10 h-10  bg-gradient-to-br from-primary-500 to-primary-700 flex items-center justify-center">
+                            <div className="w-10 h-10 shrink-0 bg-gradient-to-br from-primary-500 to-primary-700 flex items-center justify-center">
                                 <span className="text-white font-bold text-sm">
                                     {storeInitial}
                                 </span>
                             </div>
                         )}
-                        <span className="text-xl font-bold text-slate-800 dark:text-white truncate">
+                        <span
+                            className="line-clamp-2 min-w-0 break-words text-base font-bold leading-tight text-slate-800 dark:text-white"
+                            title={storeName}
+                        >
                             {storeName}
                         </span>
                     </div>
@@ -67,7 +78,7 @@ export default function Sidebar({ sidebarOpen }) {
             </div>
 
             {/* Navigation */}
-            <nav className="dashboard-scrollbar min-h-0 flex-1 overflow-y-auto py-3">
+            <nav ref={navRef} className="dashboard-scrollbar min-h-0 flex-1 overflow-y-auto py-3">
                 {menuNavigation.map((section, index) => {
                     const hasPermission = section.details.some(
                         (detail) => detail.permissions === true
@@ -79,7 +90,7 @@ export default function Sidebar({ sidebarOpen }) {
                             {/* Section Title */}
                             {sidebarOpen && (
                                 <div className="px-4 py-2">
-                                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-600">
+                                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                                         {section.title}
                                     </span>
                                 </div>
@@ -115,6 +126,7 @@ export default function Sidebar({ sidebarOpen }) {
                                             title={detail.title}
                                             icon={detail.icon}
                                             href={detail.href}
+                                            active={detail.active}
                                             access={detail.permissions}
                                             sidebarOpen={sidebarOpen}
                                         />
@@ -129,7 +141,7 @@ export default function Sidebar({ sidebarOpen }) {
             {/* Version/Footer */}
             {sidebarOpen && (
                 <div className="p-4 border-t border-slate-100 dark:border-slate-800">
-                    <p className="text-[10px] text-slate-400 dark:text-slate-600 text-center">
+                    <p className="text-[10px] text-slate-500 dark:text-slate-400 text-center">
                         Point of Sales {appVersion}
                     </p>
                 </div>

@@ -242,6 +242,13 @@
                 "secure": "Aman & Terpercaya",
                 "complete": "Fitur Lengkap"
             }
+        },
+        "resetPassword": {
+            "title": "Atur ulang kata sandi",
+            "email": "Email",
+            "password": "Kata sandi baru",
+            "confirmPassword": "Ulangi kata sandi baru",
+            "submit": "Simpan kata sandi"
         }
     },
     "sidebar": {
@@ -1219,7 +1226,10 @@
         "userStatus": "Status",
         "changePassword": "Ubah Password",
         "newPassword": "Password Baru",
-        "confirmPassword": "Konfirmasi Password"
+        "confirmPassword": "Konfirmasi Password",
+        "selectUser": "Pilih {{name}}",
+        "gridView": "Tampilan kartu",
+        "listView": "Tampilan daftar"
     },
     "roles": {
         "title": "Role",
@@ -2320,6 +2330,32 @@
             "deleted": "(dihapus)",
             "empty": "Belum ada absen atau jadwal di bulan ini."
         }
+    },
+    "profile": {
+        "title": "Profil",
+        "saved": "Tersimpan.",
+        "info": {
+            "title": "Informasi profil",
+            "description": "Perbarui nama dan email akun Anda.",
+            "email": "Email"
+        },
+        "password": {
+            "title": "Ubah kata sandi",
+            "description": "Pakai kata sandi yang panjang dan sulit ditebak.",
+            "current": "Kata sandi saat ini",
+            "new": "Kata sandi baru",
+            "confirm": "Ulangi kata sandi baru"
+        },
+        "delete": {
+            "title": "Hapus akun",
+            "description": "Setelah akun dihapus, semua sumber daya dan datanya dihapus permanen. Sebelum menghapus akun, unduh data atau informasi yang ingin Anda simpan.",
+            "confirmTitle": "Yakin ingin menghapus akun Anda?",
+            "confirmDescription": "Setelah akun dihapus, semua sumber daya dan datanya dihapus permanen. Masukkan kata sandi untuk mengonfirmasi bahwa Anda ingin menghapus akun secara permanen.",
+            "password": "Kata sandi"
+        }
+    },
+    "notifications": {
+        "bell": "Notifikasi ({{count}})"
     },
     "reportFigures": {
         "period": "Periode: {{period}}",

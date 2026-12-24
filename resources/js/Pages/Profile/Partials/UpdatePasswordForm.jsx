@@ -2,9 +2,11 @@ import { useRef } from 'react';
 import Button from '@/Components/Dashboard/Button';
 import Input from '@/Components/Dashboard/Input';
 import { useForm } from '@inertiajs/react';
+import { useTranslation } from 'react-i18next';
 import { Transition } from '@headlessui/react';
 
 export default function UpdatePasswordForm({ className = '' }) {
+    const { t } = useTranslation();
     const passwordInput = useRef();
     const currentPasswordInput = useRef();
 
@@ -37,17 +39,17 @@ export default function UpdatePasswordForm({ className = '' }) {
     return (
         <section className={className}>
             <header>
-                <h2 className="text-lg font-medium text-gray-900">Update Password</h2>
+                <h2 className="text-lg font-medium text-slate-800 dark:text-slate-200">{t('profile.password.title')}</h2>
 
-                <p className="mt-1 text-sm text-gray-600">
-                    Ensure your account is using a long, random password to stay secure.
+                <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                    {t('profile.password.description')}
                 </p>
             </header>
 
             <form onSubmit={updatePassword} className="mt-6 space-y-6">
                 <Input
                     id="current_password"
-                    label="Current Password"
+                    label={t('profile.password.current')}
                     ref={currentPasswordInput}
                     value={data.current_password}
                     onChange={(e) => setData('current_password', e.target.value)}
@@ -58,7 +60,7 @@ export default function UpdatePasswordForm({ className = '' }) {
 
                 <Input
                     id="password"
-                    label="New Password"
+                    label={t('profile.password.new')}
                     ref={passwordInput}
                     value={data.password}
                     onChange={(e) => setData('password', e.target.value)}
@@ -69,7 +71,7 @@ export default function UpdatePasswordForm({ className = '' }) {
 
                 <Input
                     id="password_confirmation"
-                    label="Confirm Password"
+                    label={t('profile.password.confirm')}
                     value={data.password_confirmation}
                     onChange={(e) => setData('password_confirmation', e.target.value)}
                     type="password"
@@ -78,7 +80,7 @@ export default function UpdatePasswordForm({ className = '' }) {
                 />
 
                 <div className="flex items-center gap-4">
-                    <Button type="submit" label="Save" disabled={processing} className="bg-primary-600 text-white hover:bg-primary-700 disabled:opacity-50" />
+                    <Button type="submit" label={t('common.buttons.save')} disabled={processing} className="bg-primary-600 text-white hover:bg-primary-700 disabled:opacity-50" />
 
                     <Transition
                         show={recentlySuccessful}
@@ -87,7 +89,7 @@ export default function UpdatePasswordForm({ className = '' }) {
                         leave="transition ease-in-out"
                         leaveTo="opacity-0"
                     >
-                        <p className="text-sm text-gray-600">Saved.</p>
+                        <p className="text-sm text-slate-500 dark:text-slate-400">{t('profile.saved')}</p>
                     </Transition>
                 </div>
             </form>
