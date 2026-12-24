@@ -131,11 +131,25 @@ class PaginationTest extends TestCase
             Role::create(['name' => 'extra-role-'.$i, 'guard_name' => 'web']);
         }
 
-        foreach (['users' => 'users', 'permissions' => 'permissions', 'roles' => 'roles'] as $path => $prop) {
-            $this->actingAs($admin)->get("/dashboard/{$path}")
-                ->assertInertia(fn ($page) => $page->where("{$prop}.per_page", 10));
-            $this->actingAs($admin)->get("/dashboard/{$path}?per_page=5")
-                ->assertInertia(fn ($page) => $page->where("{$prop}.per_page", 5));
+        $this->actingAs($admin)->get('/dashboard/users')
+            ->assertInertia(fn ($page) => $page->where('users.per_page', 10));
+        $this->actingAs($admin)->get('/dashboard/users?per_page=5')
+            ->assertInertia(fn ($page) => $page->where('users.per_page', 5));
+    }
+
+    // The roles and permissions pages group and search in the browser, so they get every row.
+    public function test_role_and_permission_pages_receive_the_whole_list(): void
+    {
+        $admin = User::factory()->create();
+        $admin->assignRole(Role::firstOrCreate(['name' => 'super-admin', 'guard_name' => 'web']));
+        foreach (range(1, 12) as $i) {
+            Permission::create(['name' => 'extra-'.$i, 'guard_name' => 'web']);
+            Role::create(['name' => 'extra-role-'.$i, 'guard_name' => 'web']);
         }
+
+        $this->actingAs($admin)->get('/dashboard/permissions?per_page=5&search=extra-1')
+            ->assertInertia(fn ($page) => $page->has('permissions', Permission::count()));
+        $this->actingAs($admin)->get('/dashboard/roles?per_page=5&search=extra-role-1')
+            ->assertInertia(fn ($page) => $page->has('roles', Role::count())->has('permissions', Permission::count()));
     }
 }

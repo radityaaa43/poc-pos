@@ -38,8 +38,7 @@ test.describe('settings-manage', () => {
         await confirmPassword(page);
         await page.goto('/dashboard/roles');
         await page.getByRole('button', { name: 'Tambah Group' }).click();
-        await page.getByRole('button', { name: 'Pilh Hak Akses' }).click();
 
-        await expect(page.getByRole('option', { name: 'settings-manage' })).toBeVisible();
+        await expect(page.getByRole('dialog').getByRole('checkbox', { name: /settings-manage/ })).toBeVisible();
     });
 });

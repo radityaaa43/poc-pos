@@ -40,7 +40,7 @@ test.describe('users', () => {
         await page.getByPlaceholder('email@example.com').fill('cashier@e2e.test');
         await page.getByPlaceholder('Minimal 8 karakter').fill('password');
         await page.getByPlaceholder('Ulangi kata sandi').fill('different');
-        await page.getByRole('checkbox', { name: 'cashier', exact: true }).check();
+        await page.getByRole('checkbox', { name: 'Kasir', exact: true }).check();
         await page.getByRole('button', { name: 'Simpan' }).click();
         await expect(page.getByText('The email has already been taken.')).toBeVisible();
         await expect(page.getByText('The password field confirmation does not match.')).toBeVisible();
@@ -54,18 +54,18 @@ test.describe('users', () => {
         // The new user is listed with the cashier role.
         await search(page, name);
         await expect(userCard(page, name).getByText(email)).toBeVisible();
-        await expect(userCard(page, name).getByText('cashier', { exact: true })).toBeVisible();
+        await expect(userCard(page, name).getByText('Kasir', { exact: true })).toBeVisible();
 
         // Edit: another name and the manager role instead of cashier; the password stays.
         await userCard(page, name).getByRole('link', { name: 'Edit' }).click();
         await expect(page.getByPlaceholder('Nama pengguna')).toHaveValue(name);
         await page.getByPlaceholder('Nama pengguna').fill(`${name} Senior`);
-        await page.getByRole('checkbox', { name: 'cashier', exact: true }).uncheck();
-        await page.getByRole('checkbox', { name: 'manager', exact: true }).check();
+        await page.getByRole('checkbox', { name: 'Kasir', exact: true }).uncheck();
+        await page.getByRole('checkbox', { name: 'Manajer', exact: true }).check();
         await page.getByRole('button', { name: 'Simpan Perubahan' }).click();
         await expect(page).toHaveURL(/\/dashboard\/users$/);
         await search(page, name);
-        await expect(userCard(page, `${name} Senior`).getByText('manager', { exact: true })).toBeVisible();
+        await expect(userCard(page, `${name} Senior`).getByText('Manajer', { exact: true })).toBeVisible();
 
         // The user signs in with the password the admin set.
         await page.context().clearCookies();

@@ -13,12 +13,11 @@ class PermissionController extends Controller
      */
     public function index()
     {
+        // Whole list: the page groups and searches by labels only the browser has.
         $permissions = Permission::query()
-            ->when(request()->search, fn ($query) => $query->where('name', 'like', '%'.request()->search.'%'))
             ->select('id', 'name')
-            ->latest()
-            ->paginate($this->perPage())
-            ->withQueryString();
+            ->orderBy('name')
+            ->get();
 
         // render view
         return Inertia::render('Dashboard/Permissions/Index', [

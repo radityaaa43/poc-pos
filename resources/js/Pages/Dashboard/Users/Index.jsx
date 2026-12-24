@@ -21,6 +21,7 @@ import { useAuthorization } from "@/Utils/authorization";
 import useConfirm from "@/Components/Dashboard/ConfirmDialog";
 import toast from "react-hot-toast";
 import { useTranslation } from "react-i18next";
+import { roleLabel } from "@/Utils/accessLabels";
 
 // User Card for Grid View
 function UserCard({
@@ -93,7 +94,7 @@ function UserCard({
                             className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium rounded-full bg-accent-100 dark:bg-accent-900/50 text-accent-700 dark:text-accent-400"
                         >
                             <IconShield size={12} />
-                            {role.name}
+                            {roleLabel(role.name, t)}
                         </span>
                     ))}
                 </div>
@@ -372,7 +373,7 @@ export default function Index() {
                                                             key={index}
                                                             className="px-2 py-0.5 text-xs font-medium bg-accent-100 dark:bg-accent-900/50 text-accent-700 dark:text-accent-400 rounded-full"
                                                         >
-                                                            {role.name}
+                                                            {roleLabel(role.name, t)}
                                                         </span>
                                                     )
                                                 )}

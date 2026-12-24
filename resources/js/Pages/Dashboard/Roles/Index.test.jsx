@@ -1,0 +1,135 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import Index from "./Index";
+
+const posted = vi.fn();
+let pageProps;
+
+vi.mock("@/Layouts/DashboardLayout", () => ({ default: ({ children }) => children }));
+vi.mock("@/Utils/authorization", () => ({ useAuthorization: () => ({ can: () => true }) }));
+vi.mock("@inertiajs/react", async () => {
+    const { statefulUseForm } = await import("@/test/inertiaForm");
+
+    return {
+        Head: () => null,
+        usePage: () => ({ props: pageProps }),
+        useForm: statefulUseForm((...args) => posted(...args)),
+    };
+});
+
+const permissions = [
+    { id: 1, name: "categories-access" },
+    { id: 2, name: "categories-create" },
+    { id: 3, name: "products-access" },
+    { id: 4, name: "products-create" },
+];
+const role = (id, name, ids = []) => ({ id, name, permissions: permissions.filter((p) => ids.includes(p.id)) });
+
+const box = (name) => screen.getByRole("checkbox", { name });
+const save = () => userEvent.click(screen.getByRole("button", { name: "Simpan" }));
+
+describe("Roles page", () => {
+    beforeEach(() => {
+        vi.clearAllMocks();
+        pageProps = {
+            roles: [role(10, "products-access", [3, 4]), role(11, "kepala gudang", [1, 4]), role(12, "cashier", [3])],
+            permissions,
+            errors: {},
+        };
+    });
+
+    it("heads the work roles first and the module sets after them, under readable names", () => {
+        render(<Index />);
+
+        expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual(["Peran Kerja", "Akses per Modul"]);
+        expect(screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual([
+            "Kasir",
+            "kepala gudang",
+            "Akses Produk",
+        ]);
+        expect(screen.getAllByText("Produk: tambah")[0]).toHaveAttribute("title", "products-create");
+    });
+
+    it("finds a role by the name on screen and by its technical name", async () => {
+        render(<Index />);
+        const search = screen.getByRole("searchbox", { name: "Cari akses group..." });
+        const found = () => screen.queryAllByRole("heading", { level: 3 }).map((h) => h.textContent);
+
+        await userEvent.type(search, "kasir");
+        expect(found()).toEqual(["Kasir"]);
+        await userEvent.clear(search);
+        await userEvent.type(search, "products-acc");
+        expect(found()).toEqual(["Akses Produk"]);
+    });
+
+    it("groups the permissions by area and searches the label and the technical name", async () => {
+        render(<Index />);
+        await userEvent.click(screen.getByRole("button", { name: "Tambah Group" }));
+        const dialog = within(screen.getByRole("dialog"));
+        const search = dialog.getByRole("searchbox", { name: "Cari hak akses…" });
+
+        expect(box("Kategori")).not.toBeChecked();
+        expect(box("Produk")).not.toBeChecked();
+
+        await userEvent.type(search, "Produk: tambah");
+        expect(box(/products-create/)).toBeInTheDocument();
+        expect(screen.queryByRole("checkbox", { name: /products-access/ })).not.toBeInTheDocument();
+        expect(screen.queryByRole("checkbox", { name: "Kategori" })).not.toBeInTheDocument();
+
+        await userEvent.clear(search);
+        await userEvent.type(search, "categories-acc{Enter}");
+        expect(box(/categories-access/)).toBeInTheDocument();
+        expect(screen.queryByRole("checkbox", { name: /products-create/ })).not.toBeInTheDocument();
+        expect(posted).not.toHaveBeenCalled();
+    });
+
+    it("ticks a whole area, shows a part of it as mixed, and sends the same payload on create", async () => {
+        render(<Index />);
+        await userEvent.click(screen.getByRole("button", { name: "Tambah Group" }));
+        await userEvent.type(screen.getByRole("textbox", { name: "Nama group" }), "gudang");
+
+        await userEvent.click(box("Produk"));
+        expect(screen.getByText("2 hak akses dipilih")).toBeInTheDocument();
+        expect(box(/products-access/)).toBeChecked();
+
+        await userEvent.click(box(/products-access/));
+        expect(box("Produk")).toBePartiallyChecked();
+        await userEvent.click(box("Produk"));
+        expect(box("Produk")).toBeChecked();
+
+        await userEvent.click(box("Kategori"));
+        await userEvent.click(box("Kategori"));
+        expect(screen.getByText("2 hak akses dipilih")).toBeInTheDocument();
+        await save();
+
+        expect(posted).toHaveBeenCalledWith("/roles.store", {
+            id: "",
+            name: "gudang",
+            selectedPermission: expect.arrayContaining([3, 4]),
+            isUpdate: false,
+            isOpen: true,
+            _method: "post",
+        });
+        expect(posted.mock.calls[0][1].selectedPermission).toHaveLength(2);
+    });
+
+    it("keeps a role's permissions when it is edited and saved", async () => {
+        render(<Index />);
+        const card = screen.getByRole("heading", { name: "kepala gudang" }).closest(".overflow-hidden");
+        await userEvent.click(within(card).getByRole("button", { name: "Edit" }));
+
+        expect(screen.getByText("2 hak akses dipilih")).toBeInTheDocument();
+        expect(box("Kategori")).toBePartiallyChecked();
+        await save();
+
+        expect(posted).toHaveBeenCalledWith("/roles.update", {
+            id: 11,
+            name: "kepala gudang",
+            selectedPermission: [1, 4],
+            isUpdate: true,
+            isOpen: true,
+            _method: "put",
+        });
+    });
+});
