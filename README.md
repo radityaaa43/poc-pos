@@ -260,6 +260,7 @@ Prerequisites: `git`, [`gh`](https://cli.github.com/) (logged in: `gh auth login
 
 | Dokumen | Isi |
 |---------|-----|
+| [`PRODUCT.md`](PRODUCT.md) | Konteks produk: pengguna, posisi, batasan, prinsip |
 | `docs/getting-started.md` | Setup lengkap |
 | `docs/demo-data.md` | Seeder demo lengkap + akun demo |
 | `docs/configuration.md` | Konfigurasi environment, payment, pajak, printer, WhatsApp |
