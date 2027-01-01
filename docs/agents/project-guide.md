@@ -171,10 +171,6 @@ The ownership, branch and PR rules for parallel work are in `CONTRIBUTING.md` an
   worktrees: removing a worktree deletes the main checkout's packages through the link.
 - **Cap: 3 builders at a time on one machine.** At most one of them runs a heavy local job (a full
   build or a dependency install) at a time. Queue the rest and start the next one when a builder finishes.
-- **Load the developer role.** In Claude Code, start builders with `subagent_type: "developer"`
-  (definition `~/.claude/agents/developer.md`), model `sonnet`, effort `high`. Its *Running as a
-  subagent* section skips the session loop and the board. Agents without that definition give a
-  general subagent the same brief and tell it to read `AGENTS.md` and this file first.
 - **The brief** names: the issue number, the worktree and branch, the files the unit owns, the
   touch points already found, the local checks to run (Pint, Vitest, build; PHPUnit and e2e run on
   CI), and the report to return (PR link, files changed, tests added, what was skipped). Builders

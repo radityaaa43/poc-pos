@@ -21,9 +21,8 @@ Nothing goes directly to `main`. Workflow skills come from
 
 | Step | Do | Skill |
 |---|---|---|
-| 1. Align | Business / PM: get the requirement unambiguous before writing anything | `/grill-with-docs` |
-| 2. Issue | Business / PM: publish the spec (PRD) as an issue; split it into tickets | `/to-spec`, `/to-tickets` |
-| 2b. Plan | Tech Lead: technical plan on the issue, Effort, `Builder:`, then `ready-for-*` | `superpowers:writing-plans` |
+| 1. Align | Get the requirement unambiguous before writing anything | `/grill-with-docs` |
+| 2. Issue | Publish the spec (PRD) as an issue; split it into tickets | `/to-spec`, `/to-tickets` |
 | 3. Branch | `git switch main && git pull && git switch -c <type>/<issue>-<slug>` | — |
 | 4. Build | Test-first, in thin vertical slices | `/implement` → `/tdd` |
 | 5. Verify | Fast static checks locally; PHPUnit and e2e run **only on CI**; no manual test, no screenshots | — |
@@ -37,13 +36,8 @@ On-ramps onto this flow: `/triage` for issues someone else raised (never for tic
 made: they are already agent-ready), `/diagnosing-bugs` for a hard bug, and `/wayfinder` for an
 effort too big for one session (it hands off at step 2, `/to-spec`, never straight to `/implement`).
 
-Four roles carry an issue across the project board (Backlog → Planning → Todo → In progress →
-Review → Done): **Business / PM** (steps 1–2), **Tech Lead** (step 2b, the only review of every
-developer PR, high risk included, and the `Tech Lead review` status on VERIFIED; runs the board), **Developer**
-(steps 3–7, including the business check on the PR and arming auto-merge) and the
-**maintainer** (decides, owns the Standards, overrules). There is no verifier role since 2026-11-30. The board is the channel between them: a card move is the hand-off.
-Columns, Definition of Ready and Effort: [`docs/agents/issue-tracker.md` → Board and roles](docs/agents/issue-tracker.md#board-and-roles).
-Flow rules (developers pull their own work, column limits, finish before starting): [`docs/agents/handoff.md` → 0](docs/agents/handoff.md#0-flow-rules-pull-limits-priorities).
+The maintainer (`@radityaaa43`) decides, owns the Standards and merges. There are no other roles: whoever picks
+up an issue, a person or an agent, carries it through steps 3–7.
 
 Optional helpers inside a step (they never replace one): `superpowers:brainstorming` in step 1 for
 large features, `superpowers:writing-plans` in step 4 for multi-step issues, `ponytail-review` in
@@ -65,15 +59,13 @@ issue, stdlib and native features before new libraries.
   a REQ needs each criterion tagged with the AC it covers (`- [ ] [AC-01] ...`); work that builds no AC
   of the REQ (a success metric, a follow-up) says `Backlog: none — builds REQ-<n> <what>`. When the backlog
   disagrees with the code, the design or the issue, stop and ask the requester; never pick a side.
-- New issues start `needs-triage`; developers only pick up `ready-for-agent`. Only the Tech Lead (when
-  the plan is on the issue) or the maintainer sets `ready-for-*`; no other agent does it on its own.
+- New issues start `needs-triage`; work starts only on `ready-for-agent`, which only the maintainer sets
+  (`ready-for-human` too); no agent does it on its own.
 - **Humans steer, agents ask.** An agent never fills in *What good looks like* itself: it interviews
   the requester (`/grill-with-docs`, one question at a time) and records the answers to: (1) who uses
   it, and when; (2) what they do and see when it works; (3) the source of truth and who agreed it;
   (4) unusual cases and errors, and what the user sees; (5) where the data comes from. Anything
   unanswered stays `?` and the issue gets `needs-info`. The acceptance criteria are derived from the answers.
-  While the maintainer delegates ([`docs/agents/issue-tracker.md` → Delegation](docs/agents/issue-tracker.md#delegation)),
-  Business / PM is the requester for business questions and the Tech Lead for technical ones.
 
 ### Branches, commits, PRs
 
@@ -90,17 +82,13 @@ issue, stdlib and native features before new libraries.
   joined by `;` (level `low`…`max`, or `unknown`), or `none`. CI checks the format.
 - **PRs** follow `.github/pull_request_template.md`: `Closes #<n>` per finished issue, one per line
   (`Refs` closes nothing), the evidence per criterion, and the docs updated. CI's *PR checklist* enforces it.
-  The developer posts the business check on the PR and moves the card to Review; the Tech Lead
-  reviews it in full (maintainer, 2026-11-30). While every session shares one GitHub
-  login, the Tech Lead's checklist posted as a PR comment is the approval. On VERIFIED the developer
-  marks the PR ready and arms auto-merge (`gh pr merge <n> --auto --squash`); GitHub merges once
-  every required check is green. An Owner may merge their own `chore`, `docs`, `ci`, `test` PR
-  once CI is green; every other PR needs another reviewer's approval.
+  The maintainer merges once every required check is green, or asks for auto-merge
+  (`gh pr merge <n> --auto --squash`); an agent never merges or arms it unasked.
   Never push to `main` or force-push a reviewed branch. After any
   post-review change, wait for green CI again.
 - **Draft first**: open every PR as a draft. A draft runs only a light set (backend tests and picked e2e specs,
-  `tests/e2e/README.md` → In CI), so the Tech Lead's review and its fixes cost no full CI run. Mark the PR ready
-  (`gh pr ready`) once the review is VERIFIED; Tests then runs in full once for that head.
+  `tests/e2e/README.md` → In CI), so fixes cost no full CI run. Mark the PR ready
+  (`gh pr ready`) once the diff is final; Tests then runs in full once for that head.
 - **E2E only for what matters** (owner, 2026-12-14): CI's one `E2E` job runs, in sequence, only the
   folders in `tests/e2e/critical.json`: flows where a bug loses money or stock, opens access or stops a
   sale. A feature or enhancement adds Playwright only when it changes such a flow: a few scenarios (the
@@ -119,7 +107,7 @@ issue, stdlib and native features before new libraries.
 ### Working in parallel
 
 - Finish or hand back your assigned issues before claiming more (`gh issue list --assignee @me`;
-  agents check their human's). Exception: tickets the Tech Lead rated Effort `low` may run in
+  agents check their human's). Exception: small tickets may run in
   parallel, up to three, when they touch different files. Claim before starting (`gh issue edit <n> --add-assignee @me`); never
   start on someone else's issue.
 - One short-lived PR per issue: aim under 1500 counted lines (tests count). Over 2000 the PR size
@@ -142,9 +130,7 @@ issue, stdlib and native features before new libraries.
 ## Verify: fast checks locally, the tests in CI
 
 **PHPUnit and e2e are not run during development** (maintainer, 2026-11-26; e2e, not even a new spec,
-2026-11-29). The developer writes the e2e scenarios the plan's test plan lists, one per acceptance
-criterion, business rule and behavioural technical criterion, then pushes the branch and lets GitHub
-CI run them. Every PR passes through the same full suites, which saves the local
+2026-11-29). Write the tests, push the branch and let GitHub CI run them. Every PR passes through the same full suites, which saves the local
 machine's CPU and memory. Locally, run only the fast checks:
 
 ```bash
@@ -161,9 +147,8 @@ CI runs PHPUnit (SQLite and MySQL 8.4) and the full e2e regression suite (Playwr
 
 - **CI is the gate.** Merge only with CI green; GitHub auto-merge waits for it. The CI run is
   the evidence for PHPUnit and e2e.
-- **No manual test** (maintainer, 2026-11-29). Neither the developer nor the Tech Lead walks the app by
-  hand or takes screenshots: the e2e test per criterion is the proof, and the Tech Lead reads it next to
-  CI's result.
+- **No manual test** (maintainer, 2026-11-29). Nobody walks the app by hand or takes
+  screenshots: the test per criterion and CI's result are the proof.
 - **Tests for what the change touches**, derived from the acceptance criteria: add tests for new behavior, update
   them for changed behavior, delete them for removed behavior. No behavior change → no new tests,
   and the PR says so.

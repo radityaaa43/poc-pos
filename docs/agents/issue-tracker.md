@@ -81,78 +81,21 @@ Fog); its tickets are sub-issues labelled `wayfinder:<type>` (`research`, `proto
 - **Resolve**: `gh issue comment <n> --body "<answer>"`, `gh issue close <n>`, then add a gist and
   link under the map's `## Decisions so far`.
 
-## Board and roles
+## Board
 
 All open issues live on the project board
 [poc-pos](https://github.com/users/radityaaa43/projects/1), linked to this repo. Each card has a
-**Status** and an **Effort**. Five roles move the cards, and a role can be a person or an agent
-session. Until a role is staffed, the maintainer names who covers it.
-
-### Delegation
-
-Since 2026-11-25 the maintainer delegates day-to-day decisions by track:
-
-- **Business / PM decides the business track**: scope, behaviour, edge cases, acceptance criteria,
-  priorities and backlog item status. It acts as the requester for *What good looks like*, records
-  each decision with its date and "Business/PM, delegated by the maintainer", and merges `docs` PRs
-  that only touch `backlog/`.
-- **The Tech Lead decides the technical track**: architecture, database, implementation, skills and
-  tooling, and the review of every developer PR (maintainer, 2026-11-30).
-- **The Tech Lead also decides whether a ticket is done, and runs the flow**: the only review of every
-  PR, high risk included; keeps the board and its limits, and writes the flow report. The
-  `verifier` and `verifier2` roles are retired, and developers arm GitHub auto-merge after a
-  VERIFIED verdict (maintainer, 2026-11-30).
-- **Still the maintainer's call**: irreversible or outward-facing actions outside the repo
-  (production data, deploys, paid services, credentials, legal), and weakening a CI gate or a Never
-  rule. The maintainer can overrule any decision.
-
-When a question spans both tracks, Business / PM and the Tech Lead agree it between them and record
-it on the issue.
-
-| Role | Does |
-|---|---|
-| **Maintainer** (`@radityaaa43`) | Makes business decisions (through Business/PM), is the Standards owner, can overrule any role or card |
-| **Business / PM** | Analyses requests and interviews the maintainer, writes `backlog/REQ-*`, the PRD issue and its tickets as sub-issues, answers business questions raised on PRs, fills in *Delivered by* ([`handoff.md` → 4](handoff.md#4-business-track-business--pm)) |
-| **Tech Lead** | Writes the technical plan (architecture, database and migrations, backend, frontend, risks), sets Effort, picks the developer, keeps parallel work from colliding, reviews every developer PR in full (the only review) and posts the `Tech Lead review` status on VERIFIED, keeps the board and its limits, is the only session that polls GitHub, writes the daily flow report ([`handoff.md` → 5](handoff.md#5-flow-track-tech-lead)) |
-| **Developer** | Builds a planned ticket test-first, does the business check on the PR, opens it as a draft, fixes review findings and arms auto-merge once VERIFIED |
-
-| Status | Owner | A card moves on when | Moved by |
-|---|---|---|---|
-| **Backlog** | Business / PM | It meets the business Definition of Ready (below) | Business / PM → Planning |
-| **Planning** | Tech Lead | The plan is a comment on the issue, Effort is set, the plan names the developer, and `ready-for-agent` (or `ready-for-human`) is set | Tech Lead → Todo |
-| **Todo** | Developer | The developer starts on a branch | Developer → In progress |
-| **In progress** | Developer | A draft PR with `Closes #<n>` is open, with its Evidence and the developer's business checklist | Developer → Review |
-| **Review** | Tech Lead | The Tech Lead reviews in full in one Requirement & AC checklist, each criterion read against its tagged e2e test or the test its exception names; the `Tech Lead review` status is posted on the head commit and CI is green. On a failed check the card goes back to In progress | GitHub auto-merge, armed by the developer |
-| **Done** | Tech Lead | — | The *Item closed* workflow; the Tech Lead checks it, once the review passed and the PR is merged ([`handoff.md`](handoff.md) → 3) |
-
-New issues land in Backlog. Dependencies stay as native blocked-by links (with their `Blocked by
+**Status** and an **Effort**, for overview only: no role owns a column. New issues land in Backlog, and the
+*Item closed* workflow moves a card to Done. Dependencies stay as native blocked-by links (with their `Blocked by
 #<n>` line) and sub-issues; there is no Blocked column.
 
-**Business Definition of Ready.** *What good looks like* holds the requester's answers with no `?`
-left; exactly one `module:*` label; every item under `## Business acceptance criteria` is tagged with its criterion (or
+**Ready to build.** *What good looks like* holds the requester's answers with no `?` left; exactly one
+`module:*` label; every item under `## Business acceptance criteria` is tagged with its criterion (or
 `Backlog: none — <reason>`); the REQ item is on `main` with Status `ready`.
 
-**Technical plan.** A comment on the issue before coding, sized to the ticket: what changes in the
-database, backend and frontend, the files and hotspot files touched, migration order, risks, and the
-tests per criterion, ending with `Builder: <developer>` (e.g. `Builder: dev1`). Large decisions also
-get an ADR in `docs/adr/`. The exact formats for the plan and the assignment, the
-developer's delivery with evidence and business check, and the Tech Lead's review checklist are in
-[`handoff.md`](handoff.md).
-
-**One GitHub login.** While every session uses the same account, the assignee can't tell developers
-apart and GitHub refuses a self-requested review. So the `Builder:` line in the plan names who builds
-it (the assignee still marks the issue as claimed), review is requested by moving the card to
-Review, and the Tech Lead's checklist posted with `gh pr comment` is its approval (`CONTRIBUTING.md` → Single
-maintainer). Drop this once each role has its own account.
-
-**Worktrees.** A developer works in their own git worktree with its own `composer install` and
+**Worktrees.** Parallel work uses one git worktree per ticket, with its own `composer install` and
 `npm ci`, and runs PHP in it. E2e for a second worktree: `tests/e2e/README.md` → *Several worktrees at
 once*.
-
-**Effort.** The Tech Lead sets the Effort field (`low`, `medium`, `high`, `xhigh`, `max`, the same
-scale as the `AI used` line). A developer works on one ticket at a time, except that tickets whose
-Effort is `low` may run in parallel, up to three at once, as long as they don't touch the same
-files.
 
 **Moving a card**: `gh project item-list 1 --owner radityaaa43 --format json` gives the item IDs, then
 `gh project item-edit --project-id PVT_kwHOA9U6R84BtLzZ --id <item> --field-id

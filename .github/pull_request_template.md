@@ -15,7 +15,7 @@ Mermaid diagram, plus 1–2 sentences. Use GLOSSARY.md terms. -->
 <!-- One row per Done-when line, per AC on the Backlog line, and per plan item. Evidence = the e2e
 spec + its @REQ-<n>-AC-<n> / @BR-<n> / @TC-<n> tag for a criterion on a critical flow (tests/e2e/critical.json);
 a PHPUnit or Vitest test name for any other; a `path:line` for a code fact. No manual test, no screenshots
-(maintainer, 2026-11-29). Format: docs/agents/handoff.md → 2a. -->
+(maintainer, 2026-11-29). "Works", "tested" or "done" alone is not evidence. -->
 
 | # | Item (Done-when / AC / plan) | Done | Evidence |
 |---|---|---|---|
