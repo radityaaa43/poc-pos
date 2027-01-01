@@ -137,7 +137,7 @@ Indonesian and English (`kitchen.*` in `resources/js/i18n/locales/`).
 - `app/Models/KitchenItem.php`, `app/Services/KitchenIntakeService.php`, `app/Services/KitchenItemService.php`, `app/Console/Commands/RecoverKitchenIntakeCommand.php`
 - `app/Http/Controllers/Apps/KitchenPrintDeviceController.php`, `app/Services/KitchenTicketService.php`
 - `resources/js/Pages/Dashboard/Kitchen/Index.jsx`, `PrintDevicePanel.jsx`, `resources/js/Hooks/useKitchenPrintDevice.js`, `resources/js/Utils/printQueue.js`
-- E2E: `tests/e2e/features/32-kitchen-display/`, `tests/e2e/features/33-kitchen-printer/`
+- Tests: `tests/Feature/Kitchen/`
 
 ## Kitchen stations
 
@@ -149,7 +149,7 @@ A kitchen station is a named place in the kitchen (Dapur, Bar, Panggang). Each p
 - At intake (`KitchenIntakeService`) each kitchen item copies its product's station into `kitchen_items.kitchen_station_id`; a product with no station, or whose station was deleted, gives Dapur. Moving the product later does not change items already in the kitchen.
 - Deleting a station is a soft delete in one transaction: its products go back to Dapur, its kitchen items are untouched and still show its name (`KitchenItem::kitchenStation()` uses `withTrashed()`). A deleted station's name can be used again.
 - Audit log events (module `kitchen_stations`): `kitchen_station.created`, `.updated`, `.deleted` (with the number of products moved).
-- Files: `app/Http/Controllers/Apps/KitchenStationController.php`, `app/Services/KitchenStationService.php`, `app/Models/KitchenStation.php`, `resources/js/Pages/Dashboard/Settings/KitchenStations.jsx`. E2E: `tests/e2e/features/34-kitchen-stations/`.
+- Files: `app/Http/Controllers/Apps/KitchenStationController.php`, `app/Services/KitchenStationService.php`, `app/Models/KitchenStation.php`, `resources/js/Pages/Dashboard/Settings/KitchenStations.jsx`. Tests: `tests/Feature/Kitchen/KitchenStationTest.php`.
 
 ### Station filter on the display
 
@@ -159,7 +159,7 @@ A kitchen station is a named place in the kitchen (Dapur, Bar, Panggang). Each p
 - **Siap diambil** / "Ready for pickup" (#361): on a filtered display, an order whose shown items, cancelled ones aside, are all `ready` (at least one) leaves the working grid for this section below it; one item still to make keeps it above. The heading counts them; the 10 waiting longest since ready (latest `orders[].items[].ready_at`, else the order's `since`) show first, and **Lihat semua (n)** / **Tampilkan lebih sedikit** expands and collapses the list, a choice the 5 s poll keeps until reload. Semua stasiun has no such section.
 - **Semua siap** (`POST kitchen.orders.all-ready`) takes an optional `station_ids` (array of integers). A filtered display sends its stations, so only their items become ready (`KitchenItemService::allReady($transaction, $user, $stationIds)`); without it every open item of the sale does. An unknown id changes nothing; anything that is not an array of integers is a 422. The dine order still becomes `ready` only when every item of every station is ready. The whole-order buttons on the Dine-in Orders page call it without a scope.
 - **Serahkan semua** (`POST kitchen.orders.hand-over-all`) takes the same optional `station_ids` and applies the same rule through one shared scope (`KitchenItem::scopeInStations`): the stations asked for, and, when the default station Dapur is among them, also items with no station or whose station was removed. Only `ready` items are touched; cancelled items never.
-- Payload code: `app/Support/Kitchen/KitchenOrders.php`, `app/Http/Controllers/Apps/KitchenController.php`. Tests: `tests/Feature/Kitchen/KitchenStationDisplayTest.php`; e2e `34-kitchen-stations/05..08`.
+- Payload code: `app/Support/Kitchen/KitchenOrders.php`, `app/Http/Controllers/Apps/KitchenController.php`. Tests: `tests/Feature/Kitchen/KitchenStationDisplayTest.php`.
 
 ## Nomor antrean
 

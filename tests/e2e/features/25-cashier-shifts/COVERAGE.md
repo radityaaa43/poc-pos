@@ -8,6 +8,6 @@
 | `19-short-transfer-holds-the-close` (#646 `@BR-4`): a transfer received short holds its shift close with the rest owed and only the received amount in the recap; once the rest is collected the close goes through | cashier |
 | `20-rounding-metric-before-after` (#691 BR-1..BR-4): a manager reads Sebelum and Sesudah from the switch-on date, uncounted and older shifts change nothing; `21-rounding-metric-off-or-unknown` (BR-1): only the sentence when rounding is off or its start unknown; `22-bill-rule-outlets` (BR-5, BR-6): an outlet editor sees 1 of 2, a manager without `outlets-update` sees no line | manager, outlet editor |
 
-Not covered here (PHPUnit): the cancel of failed and expired sales, returned sales, a split with a failed gateway part or paid by a gateway webhook after the close, payment of a booked bill in a later shift. The disabled close button while a sale waits to sync is proved in `30-offline-sale/06` (the sync is blocked, the page stays online).
+Not covered here (PHPUnit): the cancel of failed and expired sales, returned sales, a split with a failed gateway part or paid by a gateway webhook after the close, payment of a booked bill in a later shift. The disabled close button while a sale waits to sync has no e2e step since #823.
 
 Manual (needs a real device): printing the X and Z shift reports on a thermal printer.

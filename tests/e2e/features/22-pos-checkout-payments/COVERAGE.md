@@ -22,4 +22,4 @@
 
 #647: `17-short-split-transfer` — `@BR-1` `@BR-4` only the transfer part is short and Bayar selisih from Belum Lunas takes the rest. `18-short-transfer-after-return` — `@BR-2` `@BR-4` after a return the rest is measured on what is owed. `19-return-settles-short-sale` — `@BR-3` a return under the money received makes it Lunas with the excess flagged.
 
-#648: `11-confirm-transfer-received` — `@BR-3` a receipt above a Bayar Belakangan bill's transfer ask pays it and flags the excess; no sale refuses a short receipt any more. Short receipts on bills: `23-pos-receivable/12-short-transfer-pay-later` and `38-dine-orders-queue/12-short-transfer-dine-bill`.
+#648: `11-confirm-transfer-received` — `@BR-3` a receipt above a Bayar Belakangan bill's transfer ask pays it and flags the excess; no sale refuses a short receipt any more. Short receipts on bills: `23-pos-receivable/12-short-transfer-pay-later`.
