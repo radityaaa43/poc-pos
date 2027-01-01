@@ -37,7 +37,7 @@ test.describe('POS checkout: confirm a transfer with the amount received', () =>
     });
 
     // #648: no sale refuses a receipt for being short any more (short receipts: this folder 14 and 17, bills in
-    // 23-pos-receivable and 38-dine-orders-queue). A receipt above a bill's ask is still flagged as an excess.
+    // 23-pos-receivable). A receipt above a bill's ask is still flagged as an excess.
     test('a receipt above a bill\'s transfer ask pays the bill and flags the excess', { tag: ['@BR-3'] }, async ({ arrange, browser }) => {
         arrange('pos.open-shift', { cash: 100000 });
         const { invoice } = arrange('posretry.pay-later-transfer');

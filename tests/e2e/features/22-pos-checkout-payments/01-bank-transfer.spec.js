@@ -45,7 +45,7 @@ test.describe('POS checkout: bank transfer', () => {
 
         // A manager sees the same receipt with the confirm button, and confirming marks it paid.
         // A fresh manager login: the password step-up below must not leak into the shared saved session,
-        // or later steps that expect the step-up (61-price-lists) see none.
+        // or later steps that expect the step-up see none.
         const boss = await (await browser.newContext({ locale: 'id-ID', serviceWorkers: 'block' })).newPage();
         await login(boss, manager.email);
         await expect(boss).toHaveURL(/\/dashboard/);

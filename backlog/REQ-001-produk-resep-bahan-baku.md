@@ -59,5 +59,5 @@ satuan supplier dan HPP rata-rata per gudang adalah item terpisah (belum dibuat)
 - Issue: #7 · PR: #8 (semua AC; dibangun sebelum proses backlog).
 - Bukti e2e per AC (`tests/e2e/features/`): AC-01, AC-06 `42-recipes/03` · AC-02 `42-recipes/01` ·
   AC-03, AC-04 `42-recipes/02` · AC-05 `42-recipes/04` (#246) · AC-07 `42-recipes/05` · AC-08
-  `43-raw-materials/03` (#186).
+  `43-raw-materials/03` (#186). Spec e2e ini dihapus di #823.
 - Ditutup oleh #269 (Business/PM, didelegasikan pemilik, 2026-11-25).
