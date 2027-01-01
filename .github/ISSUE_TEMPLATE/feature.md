@@ -30,7 +30,7 @@ Unanswered → write `?` and add `needs-info`. -->
 
 ## User stories
 
-<!-- Business/PM: the REQ's user stories this ticket covers, with their journeys, e.g.
+<!-- The REQ's user stories this ticket covers, with their journeys, e.g.
 | US | As a … I want … so that … | Journey | AC |
 |---|---|---|---|
 | US-1 | As a cashier I want … so that … | J-1 (main), J-1.3 (failure) | AC-01 |
@@ -42,13 +42,13 @@ The trace runs US → J → AC / BR → TC → test. `n/a — <reason>` for tech
 
 ## Business acceptance criteria
 
-<!-- Business/PM: one line per criterion `- [ ] [AC-xx] ...` and per business rule or edge case `- [ ] [BR-n] ...`, plus the mandatory evidence lines (docs/agents/handoff.md → 2a). -->
+<!-- One line per criterion `- [ ] [AC-xx] ...` and per business rule or edge case `- [ ] [BR-n] ...`. -->
 
 - [ ]
 
 ## Technical acceptance criteria
 
-<!-- Tech Lead fills at Planning: `- [ ] [TC-n] ...` (schema/migration, server-side permissions, tests per behaviour, e2e per criterion, docs, size). -->
+<!-- `- [ ] [TC-n] ...` (schema/migration, server-side permissions, tests per behaviour, e2e per criterion, docs, size). -->
 
 - [ ]
 

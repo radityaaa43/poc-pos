@@ -31,10 +31,8 @@ name the date you read it.
 5. **Split** (`/to-tickets`) into thin end-to-end slices (all layers plus tests for one behavior)
    that merge independently, not into a backend ticket and a frontend ticket. Mark order with a
    native blocked-by link plus a `Blocked by #<n>` line ([`docs/agents/issue-tracker.md`](docs/agents/issue-tracker.md) → Blocking).
-6. **Plan, then build.** Exactly one `module:*` label per ticket. Business / PM moves a ticket that
-   meets the Definition of Ready to Planning; the Tech Lead plans it, sets Effort and a `Builder:`,
-   and sets `ready-for-agent`; the developer runs `/ship-issue <n>` (roles and board:
-   [`docs/agents/issue-tracker.md` → Board and roles](docs/agents/issue-tracker.md#board-and-roles)).
+6. **Build.** Exactly one `module:*` label per ticket. The maintainer sets `ready-for-agent`; whoever takes
+   the ticket runs `/ship-issue <n>`.
 
 **The backlog disagrees with the code, the design or the issue?** The backlog is the source of
 truth and only its owner changes it. Whoever finds the mismatch stops and tells the requester the
@@ -59,8 +57,7 @@ upstream Git Flow (`development`, `release/*`) is not used here (ADR 0001). Rele
 ## Ownership
 
 Every area of the product has an Owner and backups. The Owner decides scope questions in their
-module, through Business / PM. The Tech Lead reviews developer PRs in full in every module, and GitHub auto-merge merges them (maintainer, 2026-11-30). When the
-Owner is away, ask the Backup.
+module. When the Owner is away, ask the Backup.
 
 | Label | Module | Scope | Paths | Owner | Backup |
 |---|---|---|---|---|---|
@@ -74,11 +71,7 @@ Owner is away, ask the Backup.
 
 - **Every issue gets exactly one `module:*` label** at triage: the module whose behavior its
   acceptance criteria change. Work that spans modules takes the main one and names the others in Background.
-- **Ask for review**: move the card to Review and wake the Tech Lead
-  (`docs/agents/handoff.md` → 2b); it reviews, and the developer arms auto-merge on VERIFIED. While every session shares
-  one GitHub login (its checklist as a PR comment is the approval), otherwise `gh pr edit <n> --add-reviewer
-  <handle>`. A change that also
-  touches another module's code mentions that module's Owner in the PR.
+- A change that also touches another module's code mentions that module's Owner in the PR.
 - Anyone may work on any module; claiming an issue still applies. Ownership is about who decides
   and reviews, not who is allowed to code.
 - Changes to this table are Standards changes (below).
@@ -100,10 +93,9 @@ The repo's basic standards are owned by `@radityaaa43`:
 
 ### Single maintainer
 
-While `@radityaaa43` is the only maintainer, the "another reviewer's approval" for `feat`, `fix` and
-`refactor` PRs is an agent review: for a ticket with Expected size L or larger run `/code-review`
-(and optionally `ponytail-review`) on the final diff, resolve or answer every finding, and paste the
-result in the PR; the Tech Lead's review covers XS, S and M. Add a human reviewer as soon as a second person joins.
+While `@radityaaa43` is the only maintainer, no second person approves a PR. For a ticket with Expected size L or
+larger run `/code-review` (and optionally `ponytail-review`) on the final diff, resolve or answer every finding,
+and paste the result in the PR. Add a human reviewer as soon as a second person joins.
 
 **A PR between 2000 and 3000 counted lines merges like any other** (maintainer, 2026-11-29: "bypass
 lines over 2000, do merge"). The PR size check warns, and auto-merge merges it once every other gate
@@ -116,16 +108,8 @@ PR stays the exception: PRs over 1500 lines were sent back twice as often (2026-
 The repository is public on GitHub Free and `main` is protected by the ruleset
 "governance: default branch": changes only through a pull request, no force-push, no deletion, and
 these checks must pass: **PR checklist**, **Standards approval**, **PR size**, **File length**,
-**Backend**, **Frontend**, **E2E** and **Tech Lead review**. No approving review is required, so the maintainer can merge their own PR once the
+**Backend**, **Frontend** and **E2E**. No approving review is required, so the maintainer can merge their own PR once the
 checks are green.
-
-**Tech Lead review** is a commit status, not a workflow (ruleset 27731300). A scheduled script
-(`dev-tools/review-status.py --auto-approve`, run every 5 minutes by the quota job) posts it only when a
-`VERIFIED` checklist comment names the PR's head commit and CI is green on that head; the Tech Lead (for a
-Tech Lead PR, the developer who reviews it) writes that comment
-([`docs/agents/handoff.md` → 3](docs/agents/handoff.md#3-review-tech-lead-review-then-auto-merge)).
-The `verifier` and `verifier2` sessions are retired (maintainer, 2026-11-30), and the check, once named "Verifier", is now "Tech Lead review".
-A push after the status needs the Tech Lead's re-check and a new status.
 
 *Migration order*, *Glossary terms* and *Script and hook tests* are not required checks because they
 only run when migrations, the glossary or governance scripts change; a required check that never runs
